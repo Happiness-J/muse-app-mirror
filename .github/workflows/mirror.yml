@@ -100,17 +100,13 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           $uploadRoot = ([string]$release.uploadUrl).Split('?')[0]
-          $existingAssets = @(gh api "repos/$env:GH_REPO/releases/$($release.id)/assets" --jq '.[] | [.id, .name] | @tsv')
+          $existingNames = @(gh release view $env:RELEASE_TAG --repo $env:GH_REPO --json assets --jq '.assets[].name')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           foreach ($asset in $assets) {
             $name = [System.IO.Path]::GetFileName($asset)
-            foreach ($row in $existingAssets) {
-              if (-not $row) { continue }
-              $parts = $row -split "`t", 2
-              if ($parts.Length -eq 2 -and $parts[1] -eq $name) {
-                gh api --method DELETE "repos/$env:GH_REPO/releases/assets/$($parts[0])"
-                if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-              }
+            if ($existingNames -contains $name) {
+              gh release delete-asset $env:RELEASE_TAG $name --yes --repo $env:GH_REPO
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             }
             $encodedName = [System.Uri]::EscapeDataString($name)
             gh api --method POST -H "Accept: application/vnd.github+json" -H "Content-Type: application/octet-stream" --input $asset "$uploadRoot`?name=$encodedName"
