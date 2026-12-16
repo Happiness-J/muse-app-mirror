@@ -88,10 +88,21 @@ DOWNLOAD_TIMEOUT_SECONDS = 120
 DOWNLOAD_ATTEMPTS = 3
 
 
-def require_https_url(url: str) -> None:
+def require_package_download_url(url: str) -> None:
+    """Allow only Microsoft Store package hosts.
+
+    FE3 FileUrl values for these packages are http://*.dl.delivery.mp.microsoft.com.
+    That host's TLS certificate does not match the name, so rewriting the scheme to
+    https fails. Anything outside this host, including GitHub, must be https.
+    """
     parsed = urllib.parse.urlparse(url)
-    if parsed.scheme != "https" or not parsed.hostname:
-        raise ValueError(f"refusing a download URL that is not https: {url}")
+    host = (parsed.hostname or "").lower().rstrip(".")
+    official = host == "dl.delivery.mp.microsoft.com" or host.endswith(".dl.delivery.mp.microsoft.com")
+    if official and parsed.scheme in {"http", "https"}:
+        return
+    if parsed.scheme == "https" and host:
+        return
+    raise ValueError(f"refusing a download URL outside the Microsoft Store package host: {url}")
 
 
 def download_to_file(
@@ -104,7 +115,7 @@ def download_to_file(
 ) -> int:
     if attempts < 1:
         raise ValueError(f"attempts must be at least 1, got {attempts}")
-    require_https_url(url)
+    require_package_download_url(url)
     destination.parent.mkdir(parents=True, exist_ok=True)
     last_error: Exception | None = None
     for attempt in range(1, attempts + 1):
@@ -127,7 +138,7 @@ def download_to_file(
 
 def download_once(url: str, destination: Path, partial: Path, label: str, timeout: int) -> int:
     del label
-    require_https_url(url)
+    require_package_download_url(url)
     request = urllib.request.Request(
         url,
         headers={"User-Agent": "muse-app-mirror/1.0", "Accept-Encoding": "identity"},
