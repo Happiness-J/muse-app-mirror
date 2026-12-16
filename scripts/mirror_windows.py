@@ -137,7 +137,6 @@ def download_to_file(
 
 
 def download_once(url: str, destination: Path, partial: Path, label: str, timeout: int) -> int:
-    del label
     require_package_download_url(url)
     request = urllib.request.Request(
         url,
