@@ -703,5 +703,269 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(calls["n"], 2)
 
 
+
+class OfflinePipelineTests(unittest.TestCase):
+    PRODUCT_ID = "9PPFK9B2FP5M"
+    IDENTITY = "Facebook.Muse"
+    VERSION = "6.28.0.0"
+    PUBLISHER = "CN=00000000-0000-0000-0000-000000000000"
+    DEPENDENCY = "Microsoft.WindowsAppRuntime.2"
+    DEPENDENCY_VERSION = "2.7.2.0"
+
+    def main_moniker(self, version=None):
+        return f"{self.IDENTITY}_{version or self.VERSION}_neutral_~_8xx8rvfyw5nnt"
+
+    def dependency_moniker(self, version=None, architecture="x64"):
+        return f"{self.DEPENDENCY}_{version or self.DEPENDENCY_VERSION}_{architecture}__8wekyb3d8bbwe"
+
+    def package_bytes(self, version=None, dependency_version=None):
+        version = version or self.VERSION
+        dependency_version = dependency_version or self.DEPENDENCY_VERSION
+        inner_manifest = (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">\n'
+            f'  <Identity Name="{self.IDENTITY}" Publisher="{self.PUBLISHER}" Version="{version}" ProcessorArchitecture="x64" />\n'
+            "  <Dependencies>\n"
+            '    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />\n'
+            f'    <PackageDependency Name="{self.DEPENDENCY}" MinVersion="2.5.1.0" Publisher="CN=Microsoft Corporation" />\n'
+            "  </Dependencies>\n"
+            "</Package>"
+        )
+        bundle_manifest = (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<Bundle xmlns="http://schemas.microsoft.com/appx/2013/bundle" SchemaVersion="5.0">\n'
+            f'  <Identity Name="{self.IDENTITY}" Publisher="{self.PUBLISHER}" Version="{version}" />\n'
+            "  <Packages>\n"
+            f'    <Package Type="application" Version="{version}" Architecture="x64" FileName="{self.IDENTITY}_{version}_x64.msix" Offset="0" Size="42" />\n'
+            "  </Packages>\n"
+            "</Bundle>"
+        )
+        inner_buffer = io.BytesIO()
+        with zipfile.ZipFile(inner_buffer, "w") as inner_archive:
+            inner_archive.writestr("AppxManifest.xml", inner_manifest)
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("AppxMetadata/AppxBundleManifest.xml", bundle_manifest)
+            archive.writestr(f"{self.IDENTITY}_{version}_x64.msix", inner_buffer.getvalue())
+        return buffer.getvalue()
+
+    def dependency_bytes(self, version=None, architecture="x64"):
+        version = version or self.DEPENDENCY_VERSION
+        manifest = (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">\n'
+            f'  <Identity Name="{self.DEPENDENCY}" Publisher="{self.PUBLISHER}" Version="{version}" ProcessorArchitecture="{architecture}" />\n'
+            "</Package>"
+        )
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("AppxManifest.xml", manifest)
+        return buffer.getvalue()
+
+    def fixtures(self, version=None, dependency_version=None, catalog_hash=None, catalog_moniker=None):
+        version = version or self.VERSION
+        main_bytes = self.package_bytes(version, dependency_version)
+        dependency_bytes = self.dependency_bytes(dependency_version)
+        main_moniker = self.main_moniker(version)
+        dependency_moniker = self.dependency_moniker(dependency_version)
+        files = {
+            main_moniker: main_bytes,
+            dependency_moniker: dependency_bytes,
+        }
+        resolution = {
+            "wuCategoryId": "20729fd0-dc58-4125-b374-faf14ca9675a",
+            "main": {
+                "version": version,
+                "packageMoniker": main_moniker,
+                "architecture": "neutral",
+                "bundle": True,
+                "packageType": "UAP",
+                "updateId": "c9476078-d074-49e1-82bb-19afb40ac108",
+                "revisionNumber": "1",
+                "url": f"fixture://{main_moniker}",
+            },
+            "dependencies": [
+                {
+                    "version": dependency_version or self.DEPENDENCY_VERSION,
+                    "packageMoniker": dependency_moniker,
+                    "architecture": "x64",
+                    "bundle": False,
+                    "url": f"fixture://{dependency_moniker}",
+                }
+            ],
+        }
+        digest = hashlib.sha256(main_bytes).digest()
+        catalog = {
+            "title": "Muse from Meta",
+            "publisherName": "Meta",
+            "productId": self.PRODUCT_ID,
+            "catalogVersion": version,
+            "catalogPackageMoniker": catalog_moniker or main_moniker,
+            "packageFormat": "MsixBundle",
+            "packageFamilyName": "Facebook.Muse_8xx8rvfyw5nnt",
+            "architectures": ["x64"],
+            "maxDownloadSizeInBytes": len(main_bytes),
+            "hashAlgorithm": "SHA256",
+            "hash": catalog_hash if catalog_hash is not None else base64.b64encode(digest).decode("ascii"),
+        }
+        return files, resolution, catalog
+
+    def pipeline(self, files, resolution, catalog, release_exists=False, expected_version="", release_tag=""):
+        def resolve(*_args, **_kwargs):
+            return resolution
+
+        def download(url, destination, _label, attempts=1):
+            moniker = url.removeprefix("fixture://")
+            destination.write_bytes(files[moniker])
+            return len(files[moniker])
+
+        def sign(_path):
+            return {
+                "status": "Pkcs7Verified",
+                "signerSubject": self.PUBLISHER,
+                "signerIssuer": "CN=Microsoft Marketplace CA",
+                "signerThumbprint": None,
+                "signerNotBefore": None,
+                "signerNotAfter": None,
+                "timeStamperSubject": None,
+                "trust": "fixture",
+            }
+
+        def lookup(_repo, _tag, _token):
+            return release_exists
+
+        return resolve, download, sign, lambda _product_id: dict(catalog), lookup
+
+    def test_new_version_is_published_from_local_fixtures(self):
+        files, resolution, catalog = self.fixtures()
+        resolve, download, sign, catalog_lookup, release_lookup = self.pipeline(files, resolution, catalog)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            probe = probe_release.probe_release(
+                product_id=self.PRODUCT_ID,
+                package_identity=self.IDENTITY,
+                repo="Happiness-J/muse-app-mirror",
+                resolve=resolve,
+                release_lookup=release_lookup,
+            )
+            self.assertTrue(probe["shouldRelease"])
+            self.assertFalse(probe["releaseExists"])
+            self.assertEqual(probe["version"], self.VERSION)
+            summary = mirror_windows.mirror_packages(
+                product_id=self.PRODUCT_ID,
+                package_identity=self.IDENTITY,
+                out_dir=root / "dist",
+                release_tag=probe["releaseTag"],
+                expected_version=probe["version"],
+                attempts=1,
+                resolve=resolve,
+                download=download,
+                sign=sign,
+                catalog=catalog_lookup,
+                sleep=lambda _seconds: None,
+            )
+            manifest = json.loads((root / "dist" / "release-manifest.json").read_text(encoding="utf-8"))
+            checksums = (root / "dist" / "SHA256SUMS-windows.txt").read_text(encoding="utf-8")
+        self.assertEqual(summary["version"], self.VERSION)
+        self.assertEqual(summary["releaseTag"], f"muse-app-{self.VERSION}")
+        self.assertEqual(manifest["windows"]["version"], self.VERSION)
+        self.assertTrue(manifest["storeCatalog"]["hashMatchesResolved"])
+        self.assertIn(summary["bundleSha256"], checksums)
+        self.assertEqual(manifest["windows"]["dependencies"][0]["version"], self.DEPENDENCY_VERSION)
+
+    def test_published_version_is_skipped(self):
+        files, resolution, catalog = self.fixtures()
+        resolve, _download, _sign, _catalog, release_lookup = self.pipeline(
+            files, resolution, catalog, release_exists=True
+        )
+        probe = probe_release.probe_release(
+            product_id=self.PRODUCT_ID,
+            package_identity=self.IDENTITY,
+            repo="Happiness-J/muse-app-mirror",
+            resolve=resolve,
+            release_lookup=release_lookup,
+        )
+        self.assertFalse(probe["shouldRelease"])
+        self.assertTrue(probe["releaseExists"])
+        self.assertEqual(probe["skipReason"], f"release muse-app-{self.VERSION} already exists")
+
+    def test_probe_and_package_version_mismatch_stops(self):
+        files, resolution, catalog = self.fixtures()
+        resolve, download, sign, catalog_lookup, _lookup = self.pipeline(files, resolution, catalog)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaisesRegex(RuntimeError, "probe version 6.27.0.0"):
+                mirror_windows.mirror_packages(
+                    product_id=self.PRODUCT_ID,
+                    package_identity=self.IDENTITY,
+                    out_dir=Path(temp_dir) / "dist",
+                    expected_version="6.27.0.0",
+                    attempts=1,
+                    resolve=resolve,
+                    download=download,
+                    sign=sign,
+                    catalog=catalog_lookup,
+                    sleep=lambda _seconds: None,
+                )
+            self.assertFalse((Path(temp_dir) / "dist" / "release-manifest.json").exists())
+
+    def test_catalog_hash_mismatch_stops(self):
+        files, resolution, catalog = self.fixtures(catalog_hash=base64.b64encode(b"\x11" * 32).decode("ascii"))
+        resolve, download, sign, catalog_lookup, _lookup = self.pipeline(files, resolution, catalog)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaisesRegex(RuntimeError, "does not match DisplayCatalog hash"):
+                mirror_windows.mirror_packages(
+                    product_id=self.PRODUCT_ID,
+                    package_identity=self.IDENTITY,
+                    out_dir=Path(temp_dir) / "dist",
+                    expected_version=self.VERSION,
+                    attempts=1,
+                    resolve=resolve,
+                    download=download,
+                    sign=sign,
+                    catalog=catalog_lookup,
+                    sleep=lambda _seconds: None,
+                )
+            self.assertFalse((Path(temp_dir) / "dist" / "release-manifest.json").exists())
+
+    def test_missing_and_older_dependency_stop(self):
+        files, resolution, catalog = self.fixtures()
+        missing = json.loads(json.dumps(resolution))
+        missing["dependencies"] = []
+        resolve, download, sign, catalog_lookup, _lookup = self.pipeline(files, missing, catalog)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaisesRegex(RuntimeError, "missing required dependency"):
+                mirror_windows.mirror_packages(
+                    product_id=self.PRODUCT_ID,
+                    package_identity=self.IDENTITY,
+                    out_dir=Path(temp_dir) / "dist",
+                    expected_version=self.VERSION,
+                    attempts=1,
+                    resolve=resolve,
+                    download=download,
+                    sign=sign,
+                    catalog=catalog_lookup,
+                    sleep=lambda _seconds: None,
+                )
+
+        older_files, older_resolution, older_catalog = self.fixtures(dependency_version="2.4.0.0")
+        resolve, download, sign, catalog_lookup, _lookup = self.pipeline(
+            older_files, older_resolution, older_catalog
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self.assertRaisesRegex(RuntimeError, "missing required dependency"):
+                mirror_windows.mirror_packages(
+                    product_id=self.PRODUCT_ID,
+                    package_identity=self.IDENTITY,
+                    out_dir=Path(temp_dir) / "dist",
+                    expected_version=self.VERSION,
+                    attempts=1,
+                    resolve=resolve,
+                    download=download,
+                    sign=sign,
+                    catalog=catalog_lookup,
+                    sleep=lambda _seconds: None,
+                )
+
+
 if __name__ == "__main__":
     unittest.main()

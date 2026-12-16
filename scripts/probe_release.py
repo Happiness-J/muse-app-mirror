@@ -187,6 +187,33 @@ def build_probe_result(
     }
 
 
+def probe_release(
+    *,
+    product_id: str,
+    package_identity: str,
+    repo: str = "",
+    token: str = "",
+    release_tag: str = "",
+    force: bool = False,
+    resolve=resolve_store_packages,
+    release_lookup=release_exists,
+) -> dict:
+    resolved = resolve(product_id, package_identity, architecture="neutral")
+    main_package = resolved["main"]
+    derived_tag = release_tag.strip() or release_tag_for(str(main_package["version"]))
+    exists = False
+    if repo:
+        exists = release_lookup(repo, derived_tag, token or None)
+    return build_probe_result(
+        product_id=product_id,
+        package_identity=package_identity,
+        main=main_package,
+        release_tag_override=release_tag,
+        force=force,
+        release_already_exists=exists,
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     configure_stdio()
     parser = argparse.ArgumentParser(description=__doc__)
@@ -206,21 +233,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", default="probe.json")
     args = parser.parse_args(argv)
 
-    resolved = resolve_store_packages(args.product_id, args.package_identity, architecture="neutral")
-    main_package = resolved["main"]
-    derived_tag = args.release_tag.strip() or release_tag_for(str(main_package["version"]))
-    exists = False
-    if args.repo:
-        exists = release_exists(args.repo, derived_tag, args.token or None)
-
-    result = build_probe_result(
+    result = probe_release(
         product_id=args.product_id,
         package_identity=args.package_identity,
-        main=main_package,
-        release_tag_override=args.release_tag,
+        repo=args.repo,
+        token=args.token,
+        release_tag=args.release_tag,
         force=args.force,
-        release_already_exists=exists,
     )
+
     output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
