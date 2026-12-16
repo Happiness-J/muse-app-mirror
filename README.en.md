@@ -146,7 +146,9 @@ To pin a release, add `-ReleaseTag muse-app-6.25.0.0` at the end. If a newer Mus
 
 The main package is one `.msixbundle` that contains both x64 and arm64, so both architectures use the same command. Online install on x64 has been run on a Windows 11 virtual machine. arm64 has only been checked as script architecture selection plus the arm64 dependency file being present in the Release. **It has not been installed on ARM64 hardware.**
 
-The line runs on Windows PowerShell 5.1 and PowerShell 7. On 2026-12-17, the same Windows 11 x64 virtual machine was used for both: 5.1 (`5.1.26100.9444`) had already completed an online install; PowerShell 7.6.11 ran the line after Muse was removed and installed `Facebook.Muse` 6.27.0.0 (Status Ok). Running it again printed `Nothing changed`. `-Online -VerifyOnly` checked 3 packages and exited without installing.
+The line runs on Windows PowerShell 5.1 and PowerShell 7. It works for a standard user and for an elevated administrator; the package is registered for the current user, not for every account. A SYSTEM scheduled task with no interactive logon fails while installing the dependency (observed HRESULT 0x80073CF9) and should not be used.
+
+ On 2026-12-17, the same Windows 11 x64 virtual machine was used for both: 5.1 (`5.1.26100.9444`) had already completed an online install; PowerShell 7.6.11 ran the line after Muse was removed and installed `Facebook.Muse` 6.27.0.0 (Status Ok). Running it again printed `Nothing changed`. `-Online -VerifyOnly` checked 3 packages and exited without installing.
 
 ### Upgrading
 

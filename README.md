@@ -146,7 +146,9 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
 
 主包是同时包含 x64 与 arm64 的 `.msixbundle`，两种架构共用这一行命令。x64 的在线安装已在 Windows 11 虚拟机上跑通；arm64 只核对了脚本的架构选择和 arm64 依赖包在 Release 里，**没有在 ARM64 实机上安装过**。
 
-这一行在 Windows PowerShell 5.1 和 PowerShell 7 上都能跑。2026-12-17 在同一台 Windows 11 x64 虚拟机上实测：5.1（`5.1.26100.9444`）此前已完成在线安装；PowerShell 7.6.11 卸掉 Muse 后执行该行，装回 `Facebook.Muse` 6.27.0.0（Status Ok），再跑一次输出 `Nothing changed`，`-Online -VerifyOnly` 校验 3 个包后退出、没有安装。
+这一行在 Windows PowerShell 5.1 和 PowerShell 7 上都能跑。普通用户和已提升权限的管理员都能执行；包只注册给当前用户，不是全机安装。没有交互登录的 SYSTEM 任务会在安装依赖时失败（本次实测 HRESULT 0x80073CF9），不要用那种方式运行。
+
+2026-12-17 在同一台 Windows 11 x64 虚拟机上实测：5.1（`5.1.26100.9444`）此前已完成在线安装；PowerShell 7.6.11 卸掉 Muse 后执行该行，装回 `Facebook.Muse` 6.27.0.0（Status Ok），再跑一次输出 `Nothing changed`，`-Online -VerifyOnly` 校验 3 个包后退出、没有安装。
 
 ### 怎么升级到新版本
 
