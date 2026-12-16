@@ -108,12 +108,12 @@ jobs:
               if (-not $row) { continue }
               $parts = $row -split "`t", 2
               if ($parts.Length -eq 2 -and $parts[1] -eq $name) {
-                gh api --method DELETE "repos/$env:GH_REPO/releases/assets/$($parts[0])" --silent
+                gh api --method DELETE "repos/$env:GH_REPO/releases/assets/$($parts[0])"
                 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
               }
             }
             $encodedName = [System.Uri]::EscapeDataString($name)
-            gh api --method POST -H "Accept: application/vnd.github+json" -H "Content-Type: application/octet-stream" --input $asset "$uploadRoot`?name=$encodedName" --silent
+            gh api --method POST -H "Accept: application/vnd.github+json" -H "Content-Type: application/octet-stream" --input $asset "$uploadRoot`?name=$encodedName"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
