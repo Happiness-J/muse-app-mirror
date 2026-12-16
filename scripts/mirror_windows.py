@@ -832,6 +832,25 @@ def render_release_notes(manifest: dict) -> str:
             "本项目与 Meta、Microsoft 无关联。Muse 的账号、服务地区与功能可用性由 Meta 官方决定；"
             "本镜像不绕过账号、地区、授权或组织策略限制。若官方渠道可用，请优先使用 Microsoft Store。",
             "",
+            "## English",
+            "",
+            f"Unofficial mirror of Muse for Windows {windows['version']}. "
+            "The package bytes are copied from the Microsoft Store and are not modified.",
+            "",
+            f"- Version: `{windows['version']}`",
+            f"- Package: `{windows['packageMoniker']}`",
+            f"- SHA-256: `{windows['sha256']}`",
+            "",
+            "One-line install in Windows PowerShell. The script downloads this Release's installer, checks SHA-256, then installs:",
+            "",
+            "```powershell",
+            "& ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online",
+            "```",
+            "",
+            "This project is not affiliated with Meta or Microsoft. "
+            "It does not bypass account, region, license, or organization policy. "
+            "If the Microsoft Store is available, use that instead.",
+            "",
         ]
     )
     return "\n".join(lines)

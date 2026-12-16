@@ -1,5 +1,7 @@
 # muse-app-mirror
 
+[English](README.en.md)
+
 > 把 Meta 的 **Muse 桌面端官方安装包**原样、可校验、可追溯地镜像到 GitHub Release。  
 > Windows 先行，macOS 规划接入，Linux 随官方客户端发布同步支持。
 
@@ -363,8 +365,6 @@ MSI 重打包会修改或重新封装官方安装包，导致原始签名失效�
 - 第三方代码归属与许可声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 上游安装包（Muse、Windows App Runtime 等）：版权与许可归其各自权利人所有，不适用本仓库的 MIT License。
 
-## English summary
+## English
 
-An unofficial, MIT-licensed, cross-platform mirror pipeline for the Meta Muse desktop app. The Windows MVP resolves the official `MsixBundle` and `Microsoft.WindowsAppRuntime.2` dependencies from Microsoft Store metadata, mirrors the bytes verbatim into GitHub Releases, verifies SHA-256 and Authenticode signatures, inspects bundle manifests, and publishes a release manifest, checksum files, an optional PowerShell installer, and a static download page.
-
-A 2026-12-17 check found public references to an official Muse app on Mac, but no official `.dmg`, `.pkg`, or Mac App Store package to mirror; see `docs/macos-feasibility.md`. Linux stays out until Meta publishes a desktop client. The project does not modify packages, create MSI repacks, or bypass region, account, or enterprise policies. Upstream binaries remain the property of their respective owners.
+The English README is [README.en.md](README.en.md).

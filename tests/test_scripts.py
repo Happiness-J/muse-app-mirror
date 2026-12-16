@@ -156,8 +156,29 @@ class MirrorHelperTests(unittest.TestCase):
                 )
 
 
-if __name__ == "__main__":
-    unittest.main()
+
+    def test_release_notes_include_english(self):
+        notes = mirror_windows.render_release_notes(
+            {
+                "product": {"storeProductId": "9PPFK9B2FP5M"},
+                "windows": {
+                    "version": "6.27.0.0",
+                    "packageMoniker": "Facebook.Muse_6.27.0.0_neutral_~_8xx8rvfyw5nnt",
+                    "architectures": ["x64", "arm64"],
+                    "minWindowsVersion": "10.0.19041.0",
+                    "contentLength": 222307897,
+                    "sha256": "b" * 64,
+                    "fileName": "Facebook.Muse_6.27.0.0_neutral_._8xx8rvfyw5nnt.msixbundle",
+                    "dependencies": [],
+                },
+            }
+        )
+        self.assertIn("非官方镜像", notes)
+        self.assertIn("## English", notes)
+        self.assertIn("Unofficial mirror of Muse for Windows 6.27.0.0", notes)
+        self.assertIn("SHA-256: `" + ("b" * 64) + "`", notes)
+        self.assertIn("Install-Muse.ps1))) -Online", notes)
+        self.assertIn("not affiliated with Meta or Microsoft", notes)
 
 
 class ManifestAndSignatureTests(unittest.TestCase):
@@ -680,3 +701,7 @@ class RetryTests(unittest.TestCase):
         finally:
             mirror_windows.download_once = original
         self.assertEqual(calls["n"], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

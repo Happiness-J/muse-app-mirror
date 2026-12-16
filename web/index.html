@@ -17,15 +17,19 @@
       <nav class="nav" aria-label="主导航">
         <a id="repo-link" href="https://github.com/" target="_blank" rel="noreferrer">GitHub 仓库</a>
         <a href="https://apps.microsoft.com/detail/9PPFK9B2FP5M" target="_blank" rel="noreferrer">Microsoft Store</a>
+        <span class="lang-switch" role="group" aria-label="Language">
+          <button id="lang-zh" type="button" aria-pressed="true">中文</button>
+          <button id="lang-en" type="button" aria-pressed="false">English</button>
+        </span>
       </nav>
     </div>
   </header>
 
   <main class="container">
     <section class="hero">
-      <span class="badge">非官方开源镜像</span>
-      <h1>Muse for Windows 直链下载</h1>
-      <p class="lead">
+      <span id="badge" class="badge">非官方开源镜像</span>
+      <h1 id="hero-title">Muse for Windows 直链下载</h1>
+      <p id="hero-lead" class="lead">
         原样镜像 Microsoft Store 中的官方安装包，保留原始签名，提供可直接下载的
         <code>.msixbundle</code>、依赖包、SHA-256 校验与机器可读版本清单。
       </p>
@@ -48,40 +52,40 @@
       </a>
 
       <div class="assist-row">
-        <span>安装依赖：</span>
+        <span id="dep-label">安装依赖：</span>
         <div id="dependencies" class="asset-list"><span class="muted">—</span></div>
       </div>
 
       <div class="assist-row">
-        <span>校验与脚本：</span>
+        <span id="verify-label">校验与脚本：</span>
         <div id="verification-links" class="asset-list"><span class="muted">—</span></div>
       </div>
 
       <div class="command-block">
         <div class="command-head">
-          <span>一行安装（Windows PowerShell）</span>
+          <span id="command-label">一行安装（Windows PowerShell）</span>
           <button id="copy-command" type="button">复制</button>
         </div>
         <pre><code id="install-command">&amp; ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online</code></pre>
-        <p class="muted small">脚本会下载最新 Release 的安装包，核对 SHA-256 后再安装。已安装时重跑同一行会覆盖升级到当前最新版。这是非官方镜像，不修改官方包。</p>
+        <p id="command-note" class="muted small">脚本会下载最新 Release 的安装包，核对 SHA-256 后再安装。已安装时重跑同一行会覆盖升级到当前最新版。这是非官方镜像，不修改官方包。</p>
       </div>
     </section>
 
     <section class="grid three" aria-label="安装信息">
       <article class="card info-card">
-        <h2>安装包信息</h2>
+        <h2 id="info-title">安装包信息</h2>
         <dl class="facts">
-          <div><dt>包标识</dt><dd><code>Facebook.Muse</code></dd></div>
-          <div><dt>架构</dt><dd>x64 / ARM64</dd></div>
-          <div><dt>系统要求</dt><dd>Windows 10 19041+ / Windows 11</dd></div>
-          <div><dt>依赖</dt><dd><code>Microsoft.WindowsAppRuntime.2</code></dd></div>
-          <div><dt>来源</dt><dd>Microsoft Store（原样镜像）</dd></div>
+          <div><dt id="fact-id-label">包标识</dt><dd><code>Facebook.Muse</code></dd></div>
+          <div><dt id="fact-arch-label">架构</dt><dd id="fact-arch">x64 / ARM64</dd></div>
+          <div><dt id="fact-os-label">系统要求</dt><dd id="fact-os">Windows 10 19041+ / Windows 11</dd></div>
+          <div><dt id="fact-dep-label">依赖</dt><dd><code>Microsoft.WindowsAppRuntime.2</code></dd></div>
+          <div><dt id="fact-src-label">来源</dt><dd id="fact-src">Microsoft Store（原样镜像）</dd></div>
         </dl>
       </article>
 
       <article class="card info-card">
-        <h2>怎么安装</h2>
-        <ol class="steps">
+        <h2 id="steps-title">怎么安装</h2>
+        <ol id="steps" class="steps">
           <li>下载对应架构的 "Windows App Runtime" 依赖包并安装。</li>
           <li>双击 <code>.msixbundle</code> 调起 App Installer，或运行 Release 中的 <code>Install-Muse.ps1</code>。</li>
           <li>安装完成后从开始菜单打开 Muse，并登录 Meta 账号。</li>
@@ -89,23 +93,22 @@
       </article>
 
       <article class="card info-card">
-        <h2>如何验证</h2>
+        <h2 id="verify-title">如何验证</h2>
         <pre><code>Get-FileHash -Algorithm SHA256 .\Facebook.Muse_*.msixbundle
 Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
-        <p class="muted small">签名状态应为 <code>Valid</code>。本项目不修改官方安装包，也不绕过账号、地区或组织策略限制。</p>
+        <p id="verify-note" class="muted small">签名状态应为 <code>Valid</code>。本项目不修改官方安装包，也不绕过账号、地区或组织策略限制。</p>
       </article>
     </section>
 
     <section class="notice" aria-label="免责声明">
-      <strong>声明：</strong>
-      本项目与 Meta、Microsoft 无关联，仅提供公开可下载的官方安装包镜像。Muse 的账号、服务地区与功能可用性由 Meta 官方决定；
-      若你的地区可直接使用 Microsoft Store，请优先使用官方商店。
+      <strong id="notice-label">声明：</strong>
+      <span id="notice-text">本项目与 Meta、Microsoft 无关联，仅提供公开可下载的官方安装包镜像。Muse 的账号、服务地区与功能可用性由 Meta 官方决定；若你的地区可直接使用 Microsoft Store，请优先使用官方商店。</span>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>Muse App Mirror · 代码以 MIT 许可开源，安装包版权归其各自权利人所有。</span>
+      <span id="footer-note">Muse App Mirror · 代码以 MIT 许可开源，安装包版权归其各自权利人所有。</span>
       <span class="footer-links">
         <a id="repo-link-footer" href="https://github.com/" target="_blank" rel="noreferrer">GitHub</a>
         <a href="https://ai.meta.com/muse/" target="_blank" rel="noreferrer">Muse 官网</a>
