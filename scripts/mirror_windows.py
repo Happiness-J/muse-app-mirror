@@ -40,8 +40,9 @@ PRODUCT_NAME = "Muse"
 PUBLISHER = "Meta"
 DEFAULT_PACKAGE_FAMILY_NAME = "Facebook.Muse_8xx8rvfyw5nnt"
 OFFICIAL_SITE = "https://ai.meta.com/muse/"
-STORE_URL = "https://apps.microsoft.com/detail/9PPFK9B2FP5M"
+STORE_URL_PREFIX = "https://apps.microsoft.com/detail/"
 INSTALL_SCRIPT_NAME = "Install-Muse.ps1"
+SCHEMA_PATH = ROOT / "schemas" / "release-manifest.schema.json"
 
 SIGNATURE_SCRIPT = r"""
 $ErrorActionPreference = 'Stop'
@@ -611,6 +612,27 @@ def fetch_display_catalog(product_id: str, attempts: int = 3, timeout: int = 30,
     }
 
 
+
+def store_url_for(product_id: str) -> str:
+    product_id = product_id.strip()
+    if not product_id or "/" in product_id or "\\" in product_id:
+        raise ValueError(f"invalid store product id: {product_id!r}")
+    return f"{STORE_URL_PREFIX}{urllib.parse.quote(product_id, safe='')}"
+
+
+def validate_release_manifest(manifest: dict, schema_path: Path = SCHEMA_PATH) -> None:
+    try:
+        import jsonschema
+    except ImportError as error:
+        raise RuntimeError("jsonschema is required to validate release-manifest.json") from error
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    try:
+        jsonschema.validate(manifest, schema)
+    except jsonschema.ValidationError as error:
+        location = "/".join(str(part) for part in error.absolute_path) or "<root>"
+        raise RuntimeError(f"release manifest failed schema validation at {location}: {error.message}") from error
+
+
 def build_manifest(
     product_id: str,
     package_identity: str,
@@ -643,7 +665,7 @@ def build_manifest(
             "storeProductId": product_id,
             "packageIdentity": package_identity,
             "packageFamilyName": package_family_name,
-            "storeUrl": STORE_URL,
+            "storeUrl": store_url_for(product_id),
             "officialSite": OFFICIAL_SITE,
         },
         "windows": {
@@ -927,6 +949,7 @@ def main(argv: list[str] | None = None) -> int:
         release_tag=release_tag,
     )
 
+    validate_release_manifest(manifest)
     manifest_path = out_dir / "release-manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

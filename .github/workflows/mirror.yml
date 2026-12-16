@@ -46,6 +46,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install Python dependencies
+        run: python -m pip install --disable-pip-version-check jsonschema==4.26.0
+
       - name: Build StoreLink resolver
         shell: pwsh
         run: dotnet build scripts/store-link/StoreLink.csproj -c Release
@@ -75,6 +78,12 @@ jobs:
           EXPECTED_VERSION: ${{ steps.probe.outputs.version }}
         run: |
           python scripts/mirror_windows.py --out-dir dist/windows --release-tag $env:RELEASE_TAG --expected-version $env:EXPECTED_VERSION
+
+      - name: Validate release manifest schema
+        if: steps.probe.outputs.should_release == 'true'
+        shell: pwsh
+        run: |
+          python -c "import json, pathlib, sys; sys.path.insert(0, 'scripts'); import mirror_windows; mirror_windows.validate_release_manifest(json.loads(pathlib.Path('dist/windows/release-manifest.json').read_text(encoding='utf-8')))"
 
       - name: Publish GitHub Release
         if: steps.probe.outputs.should_release == 'true'

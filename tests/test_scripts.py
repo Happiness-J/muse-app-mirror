@@ -393,13 +393,8 @@ class InstallScriptStaticTests(unittest.TestCase):
 
 
 class ReleaseManifestSchemaTests(unittest.TestCase):
-    def test_sample_manifest_matches_schema(self):
-        try:
-            import jsonschema
-        except ImportError:
-            self.skipTest("jsonschema is not installed")
-        schema = json.loads((ROOT / "schemas" / "release-manifest.schema.json").read_text(encoding="utf-8"))
-        sample = {
+    def valid_manifest_sample(self):
+        return {
             "schemaVersion": 1,
             "generatedAt": "2026-12-16T00:00:00Z",
             "releaseTag": "muse-app-6.22.0.0",
@@ -439,7 +434,34 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
             },
             "storeCatalog": None,
         }
-        jsonschema.validate(sample, schema)
+
+    def test_sample_manifest_matches_schema(self):
+        try:
+            import jsonschema
+        except ImportError:
+            self.skipTest("jsonschema is not installed")
+        schema = json.loads((ROOT / "schemas" / "release-manifest.schema.json").read_text(encoding="utf-8"))
+        jsonschema.validate(self.valid_manifest_sample(), schema)
+        mirror_windows.validate_release_manifest(self.valid_manifest_sample())
+
+    def test_store_url_follows_product_id(self):
+        self.assertEqual(
+            mirror_windows.store_url_for("9PPFK9B2FP5M"),
+            "https://apps.microsoft.com/detail/9PPFK9B2FP5M",
+        )
+        self.assertEqual(
+            mirror_windows.store_url_for("9NBLGGH4R32N"),
+            "https://apps.microsoft.com/detail/9NBLGGH4R32N",
+        )
+        with self.assertRaises(ValueError):
+            mirror_windows.store_url_for("bad/id")
+
+    def test_validate_release_manifest_rejects_bad_sha256(self):
+        sample = self.valid_manifest_sample()
+        sample["windows"]["sha256"] = "not-a-sha256"
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.validate_release_manifest(sample)
+        self.assertIn("schema validation", str(caught.exception))
 
 
 class WorkflowReportTests(unittest.TestCase):

@@ -1,3 +1,7 @@
+# muse-app-mirror Install-Muse.ps1
+# ScriptVersion: 6.27.0.0
+# ScriptRevision: 2026-12-17
+# Matches the mirrored Windows package tag muse-app-6.27.0.0.
 #Requires -Version 5.1
 <#
 .SYNOPSIS
