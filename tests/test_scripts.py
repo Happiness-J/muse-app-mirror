@@ -590,6 +590,32 @@ class RetryTests(unittest.TestCase):
             path = Path(directory) / "package.bin"
             with self.assertRaises(ValueError):
                 mirror_windows.download_to_file("http://example.test/file", path, "file", attempts=1)
+            with self.assertRaises(ValueError):
+                mirror_windows.download_to_file("http://github.com/file", path, "file", attempts=1)
+
+    def test_download_allows_store_http_host(self):
+        seen = {}
+
+        def once(url, destination, partial, label, timeout):
+            seen["url"] = url
+            destination.write_bytes(b"abc")
+            return 3
+
+        original = mirror_windows.download_once
+        mirror_windows.download_once = once
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "package.bin"
+                total = mirror_windows.download_to_file(
+                    "http://tlu.dl.delivery.mp.microsoft.com/filestreamingservice/files/abc",
+                    path,
+                    "file",
+                    attempts=1,
+                )
+                self.assertEqual(total, 3)
+                self.assertTrue(seen["url"].startswith("http://tlu.dl.delivery.mp.microsoft.com/"))
+        finally:
+            mirror_windows.download_once = original
 
     def test_download_stops_after_limit(self):
         calls = {"n": 0}
