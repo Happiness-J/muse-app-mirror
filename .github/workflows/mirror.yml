@@ -136,24 +136,46 @@ jobs:
             gh release edit $env:RELEASE_TAG --title "Muse App Mirror $env:VERSION" --notes-file 'dist/windows/release-notes.md'
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          $uploadRoot = ([string]$release.uploadUrl) -replace '\{\?.*$', ''
-          $existingNames = @(gh release view $env:RELEASE_TAG --repo $env:GH_REPO --json assets --jq '.assets[].name')
+          $uploadRoot = ([string]$release.uploadUrl).Split([char]0x7B)[0]
+          $assetRows = @(gh release view $env:RELEASE_TAG --repo $env:GH_REPO --json assets --jq '.assets[] | {name,state}')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          foreach ($asset in $assets) {
-            $name = [System.IO.Path]::GetFileName($asset)
-            if ($existingNames -contains $name) {
-              gh release delete-asset $env:RELEASE_TAG $name --yes --repo $env:GH_REPO
-              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            }
-            $encodedName = [System.Uri]::EscapeDataString($name)
+          $assetJson = '[' + ($assetRows -join ',') + ']'
+          $assetFile = Join-Path $env:RUNNER_TEMP 'muse-release-assets.json'
+          [System.IO.File]::WriteAllText($assetFile, $assetJson)
+          $python = if (Get-Command python -ErrorAction SilentlyContinue) { 'python' } else { 'python3' }
+          $planJson = & $python scripts/publish_release_assets.py --assets $assetFile --directory 'dist/windows'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $plan = $planJson | ConvertFrom-Json
+          foreach ($action in @($plan | Where-Object { $_.action -eq 'delete' -and $_.name.StartsWith('uploading-') })) {
+            gh release delete-asset $env:RELEASE_TAG $action.name --yes --repo $env:GH_REPO
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          $uploadedIds = @{}
+          foreach ($action in @($plan | Where-Object { $_.action -eq 'upload' })) {
+            $encodedName = [System.Uri]::EscapeDataString([string]$action.upload_name)
             # Send the original bytes. A multipart body would be stored as the asset.
-            curl.exe --fail-with-body --silent --show-error --request POST `
+            $created = curl.exe --fail-with-body --silent --show-error --request POST `
               --header "Authorization: Bearer $env:GH_TOKEN" `
               --header "Accept: application/vnd.github+json" `
               --header "Content-Type: application/octet-stream" `
               --header "X-GitHub-Api-Version: 2022-11-28" `
-              --data-binary "@$asset" `
+              --data-binary "@$($action.path)" `
               ($uploadRoot + "?name=" + $encodedName)
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $createdAsset = $created | ConvertFrom-Json
+            $localSize = (Get-Item -LiteralPath $action.path).Length
+            if ($createdAsset.state -ne 'uploaded' -or [int64]$createdAsset.size -ne $localSize) {
+              throw "Uploaded asset $($action.name) is $($createdAsset.state), not a complete uploaded file."
+            }
+            $uploadedIds[[string]$action.upload_name] = [string]$createdAsset.id
+          }
+          foreach ($action in @($plan | Where-Object { $_.action -eq 'delete' -and -not $_.name.StartsWith('uploading-') })) {
+            gh release delete-asset $env:RELEASE_TAG $action.name --yes --repo $env:GH_REPO
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          foreach ($action in @($plan | Where-Object { $_.action -eq 'rename' })) {
+            $assetId = $uploadedIds[[string]$action.from]
+            gh api --method PATCH "repos/$env:GH_REPO/releases/assets/$assetId" -f name="$($action.name)" | Out-Null
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
