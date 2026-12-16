@@ -87,8 +87,29 @@ jobs:
           if ($assets.Count -eq 0) {
             throw 'No release assets were generated.'
           }
-          # gh release upload rewrites "~" in asset names. The official moniker
-          # contains "~", and checksums name that file, so upload through the API.
+          # GitHub stores "~" in an asset name as ".". Rename only those package
+          # files and the same filename strings in the checksum metadata.
+          $renamed = @()
+          Get-ChildItem -LiteralPath 'dist/windows' -File | ForEach-Object {
+            if ($_.Name.Contains('~')) {
+              $publishedName = $_.Name.Replace('~', '.')
+              Rename-Item -LiteralPath $_.FullName -NewName $publishedName
+              $renamed += [pscustomobject]@{ From = $_.Name; To = $publishedName }
+              Write-Host "Renamed $($_.Name) to $publishedName for the GitHub asset name"
+            }
+          }
+          if ($renamed.Count -gt 0) {
+            foreach ($metadataName in @('SHA256SUMS-windows.txt', 'release-manifest.json', 'release-notes.md')) {
+              $metadataPath = Join-Path 'dist/windows' $metadataName
+              if (-not (Test-Path -LiteralPath $metadataPath)) { continue }
+              $metadata = [System.IO.File]::ReadAllText($metadataPath)
+              foreach ($item in $renamed) {
+                $metadata = $metadata.Replace($item.From, $item.To)
+              }
+              [System.IO.File]::WriteAllText($metadataPath, $metadata)
+            }
+          }
+          $assets = @(Get-ChildItem -LiteralPath 'dist/windows' -File | ForEach-Object { $_.FullName })
           $release = gh release view $env:RELEASE_TAG --json id,uploadUrl 2>$null | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or -not $release) {
             gh release create $env:RELEASE_TAG --title "Muse App Mirror $env:VERSION" --notes-file 'dist/windows/release-notes.md'
@@ -109,7 +130,7 @@ jobs:
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             }
             $encodedName = [System.Uri]::EscapeDataString($name)
-            # Windows gh sends -F as a raw body. curl --form is the multipart upload GitHub requires.
+            # Send the original bytes. A multipart body would be stored as the asset.
             curl.exe --fail-with-body --silent --show-error --request POST `
               --header "Authorization: Bearer $env:GH_TOKEN" `
               --header "Accept: application/vnd.github+json" `
