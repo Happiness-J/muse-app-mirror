@@ -331,7 +331,7 @@ class InstallScriptStaticTests(unittest.TestCase):
         install_at = self.script.index("Add-AppxPackage")
         self.assertLess(checksum_at, install_at)
         self.assertIn("SHA256SUMS-windows.txt", self.script)
-        self.assertIn("Facebook.Muse_*.msixbundle", self.script)
+        self.assertIn("Facebook.Muse msixbundle", self.script)
 
     def test_script_supports_preview_and_verify_only(self):
         self.assertIn("[switch]$VerifyOnly", self.script)
@@ -357,6 +357,13 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("curl.exe", self.script)
         self.assertIn("--continue-at", self.script)
         self.assertNotIn("DownloadString", self.script)
+
+    def test_installs_bundle_named_by_checksums(self):
+        self.assertNotIn("Filter 'Facebook.Muse_*.msixbundle'", self.script)
+        self.assertIn("SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle.", self.script)
+        checksum_names = self.script.index(r"Facebook\.Muse_.*\.msixbundle")
+        install_at = self.script.index("Add-AppxPackage -Path $bundle.FullName")
+        self.assertLess(checksum_names, install_at)
 
 
 class ReleaseManifestSchemaTests(unittest.TestCase):

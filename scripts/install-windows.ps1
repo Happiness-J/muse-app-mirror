@@ -219,10 +219,18 @@ foreach ($line in Get-Content -LiteralPath $checksumFile) {
     $verifiedFiles += 1
 }
 
-$bundle = Get-ChildItem -LiteralPath $packageDir -Filter 'Facebook.Muse_*.msixbundle' -File |
-    Select-Object -First 1
+$bundleName = @(
+    Get-Content -LiteralPath $checksumFile |
+        ForEach-Object { $_.Trim() } |
+        Where-Object { $_ -match '^([0-9a-fA-F]{64})\s{2}(Facebook\.Muse_.*\.msixbundle)$' } |
+        ForEach-Object { $Matches[2] }
+) | Select-Object -First 1
+if (-not $bundleName) {
+    throw "SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle."
+}
+$bundle = Get-Item -LiteralPath (Join-Path $packageDir $bundleName)
 if ($null -eq $bundle) {
-    throw "No Facebook.Muse_*.msixbundle file was found in $packageDir."
+    throw "No Facebook.Muse msixbundle named by SHA256SUMS-windows.txt was found in $packageDir."
 }
 
 if ($VerifyOnly) {
