@@ -258,27 +258,29 @@ def verify_extracted_pkcs7(signature_path: Path) -> dict[str, str]:
     issuer name to be Microsoft Marketplace CA. This is not Windows trust validation.
     """
     openssl = openssl_executable()
-    completed = subprocess.run(
-        [
-            openssl,
-            "cms",
-            "-verify",
-            "-inform",
-            "DER",
-            "-in",
-            str(signature_path),
-            "-noverify",
-            "-out",
-            "/dev/null",
-        ],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    detail = (completed.stderr or "").strip()
-    if completed.returncode != 0:
-        raise RuntimeError(f"PKCS#7 structure check failed: {detail}")
+    with tempfile.TemporaryDirectory(prefix="muse-pkcs7-") as temp_dir:
+        verified_payload = Path(temp_dir) / "verified.bin"
+        completed = subprocess.run(
+            [
+                openssl,
+                "cms",
+                "-verify",
+                "-inform",
+                "DER",
+                "-in",
+                str(signature_path),
+                "-noverify",
+                "-out",
+                str(verified_payload),
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        detail = (completed.stderr or "").strip()
+        if completed.returncode != 0:
+            raise RuntimeError(f"PKCS#7 structure check failed: {detail}")
 
     printed = subprocess.run(
         [
