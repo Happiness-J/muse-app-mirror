@@ -856,76 +856,89 @@ def render_release_notes(manifest: dict) -> str:
     return "\n".join(lines)
 
 
-def main(argv: list[str] | None = None) -> int:
-    configure_stdio()
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--product-id", default=os.environ.get("PRODUCT_ID", DEFAULT_PRODUCT_ID))
-    parser.add_argument(
-        "--package-identity",
-        default=os.environ.get("PACKAGE_IDENTITY", DEFAULT_PACKAGE_IDENTITY),
-    )
-    parser.add_argument("--out-dir", default="dist/windows")
-    parser.add_argument("--release-tag", default=os.environ.get("RELEASE_TAG", ""))
-    parser.add_argument("--expected-version", default=os.environ.get("EXPECTED_VERSION", ""))
-    parser.add_argument("--attempts", type=int, default=3)
-    args = parser.parse_args(argv)
+def package_filename(role: str, package: dict) -> str:
+    suffix = ".msixbundle" if role == "main" or package.get("bundle") else ".appx"
+    return f"{package['packageMoniker']}{suffix}"
 
-    out_dir = Path(args.out_dir).resolve()
+
+def download_resolved_packages(
+    out_dir: Path,
+    resolution: dict,
+    verified: dict[str, dict],
+    download=download_to_file,
+    sign=get_authenticode_signature,
+) -> None:
+    packages = [("main", resolution["main"])] + [
+        ("dependency", dependency) for dependency in (resolution.get("dependencies") or [])
+    ]
+    current_monikers = {package["packageMoniker"] for _, package in packages}
+    for moniker in list(verified):
+        record = verified[moniker]
+        if moniker not in current_monikers or not (out_dir / record["fileName"]).exists():
+            del verified[moniker]
+    for role, package in packages:
+        moniker = package["packageMoniker"]
+        if moniker in verified:
+            continue
+        filename = package_filename(role, package)
+        destination = out_dir / filename
+        print(f"[mirror] downloading {filename}", flush=True)
+        content_length = download(package["url"], destination, filename, attempts=1)
+        sha256 = sha256_file(destination)
+        signature = sign(destination)
+        verified[moniker] = {
+            "fileName": filename,
+            "contentLength": content_length,
+            "sha256": sha256,
+            "signature": signature,
+        }
+
+
+def mirror_packages(
+    *,
+    product_id: str,
+    package_identity: str,
+    out_dir: Path,
+    release_tag: str = "",
+    expected_version: str = "",
+    attempts: int = 3,
+    resolve=resolve_store_packages,
+    download=download_to_file,
+    sign=get_authenticode_signature,
+    catalog=fetch_display_catalog,
+    sleep=time.sleep,
+) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     verified: dict[str, dict] = {}
     resolution: dict | None = None
     last_error: Exception | None = None
 
-    for attempt in range(1, args.attempts + 1):
+    for attempt in range(1, attempts + 1):
         try:
-            resolution = resolve_store_packages(
-                args.product_id,
-                args.package_identity,
+            resolution = resolve(
+                product_id,
+                package_identity,
                 architecture="neutral",
                 include_dependencies=True,
             )
-            packages = [("main", resolution["main"])] + [
-                ("dependency", dependency) for dependency in (resolution.get("dependencies") or [])
-            ]
-            current_monikers = {package["packageMoniker"] for _, package in packages}
-            for moniker in list(verified):
-                record = verified[moniker]
-                if moniker not in current_monikers or not (out_dir / record["fileName"]).exists():
-                    del verified[moniker]
-            for role, package in packages:
-                moniker = package["packageMoniker"]
-                if moniker in verified:
-                    continue
-                suffix = ".msixbundle" if role == "main" or package.get("bundle") else ".appx"
-                filename = f"{moniker}{suffix}"
-                destination = out_dir / filename
-                print(f"[mirror] downloading {filename}", flush=True)
-                content_length = download_to_file(package["url"], destination, filename, attempts=1)
-                sha256 = sha256_file(destination)
-                signature = get_authenticode_signature(destination)
-                verified[moniker] = {
-                    "fileName": filename,
-                    "contentLength": content_length,
-                    "sha256": sha256,
-                    "signature": signature,
-                }
+            download_resolved_packages(out_dir, resolution, verified, download=download, sign=sign)
             last_error = None
             break
         except Exception as error:
             last_error = error
-            print(f"[mirror] attempt {attempt}/{args.attempts} failed: {error}", file=sys.stderr, flush=True)
-            if attempt < args.attempts:
-                time.sleep(5 * attempt)
+            print(f"[mirror] attempt {attempt}/{attempts} failed: {error}", file=sys.stderr, flush=True)
+            if attempt < attempts:
+                sleep(5 * attempt)
 
     if resolution is None or last_error is not None:
-        raise RuntimeError(f"failed to mirror Muse packages after {args.attempts} attempts: {last_error}")
+        raise RuntimeError(f"failed to mirror Muse packages after {attempts} attempts: {last_error}")
 
     main_package = resolution["main"]
     main_record = verified[main_package["packageMoniker"]]
     main_path = out_dir / main_record["fileName"]
     bundle_info = inspect_bundle(
         main_path,
-        args.package_identity,
+        package_identity,
         main_package["version"],
         main_record["signature"],
     )
@@ -934,7 +947,7 @@ def main(argv: list[str] | None = None) -> int:
 
     catalog_info: dict | None = None
     try:
-        catalog_info = fetch_display_catalog(args.product_id)
+        catalog_info = catalog(product_id)
         if catalog_info.get("catalogPackageMoniker") == main_package["packageMoniker"]:
             catalog_info["hashChecked"] = True
             if str(catalog_info.get("hashAlgorithm", "")).upper() == "SHA256" and catalog_info.get("hash"):
@@ -955,17 +968,21 @@ def main(argv: list[str] | None = None) -> int:
         catalog_info = None
 
     package_version = str(bundle_info["version"])
-    release_tag = args.release_tag.strip() or f"muse-app-{package_version}"
-    assert_release_versions_consistent(args.expected_version.strip() or package_version, release_tag, package_version)
+    resolved_release_tag = release_tag.strip() or f"muse-app-{package_version}"
+    assert_release_versions_consistent(
+        expected_version.strip() or package_version,
+        resolved_release_tag,
+        package_version,
+    )
     manifest = build_manifest(
-        product_id=args.product_id,
-        package_identity=args.package_identity,
+        product_id=product_id,
+        package_identity=package_identity,
         resolution=resolution,
         main_record=main_record,
         dependency_records=dependency_records,
         bundle_info=bundle_info,
         catalog_info=catalog_info,
-        release_tag=release_tag,
+        release_tag=resolved_release_tag,
     )
 
     validate_release_manifest(manifest)
@@ -982,19 +999,39 @@ def main(argv: list[str] | None = None) -> int:
 
     (out_dir / "release-notes.md").write_text(render_release_notes(manifest), encoding="utf-8")
 
-    print(
-        json.dumps(
-            {
-                "version": package_version,
-                "releaseTag": release_tag,
-                "mainFile": main_record["fileName"],
-                "bundleSha256": main_record["sha256"],
-                "dependencies": [record["fileName"] for record in dependency_records],
-                "manifest": str(manifest_path),
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
+    summary = {
+        "version": package_version,
+        "releaseTag": resolved_release_tag,
+        "mainFile": main_record["fileName"],
+        "bundleSha256": main_record["sha256"],
+        "dependencies": [record["fileName"] for record in dependency_records],
+        "manifest": str(manifest_path),
+    }
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return summary
+
+
+def main(argv: list[str] | None = None) -> int:
+    configure_stdio()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--product-id", default=os.environ.get("PRODUCT_ID", DEFAULT_PRODUCT_ID))
+    parser.add_argument(
+        "--package-identity",
+        default=os.environ.get("PACKAGE_IDENTITY", DEFAULT_PACKAGE_IDENTITY),
+    )
+    parser.add_argument("--out-dir", default="dist/windows")
+    parser.add_argument("--release-tag", default=os.environ.get("RELEASE_TAG", ""))
+    parser.add_argument("--expected-version", default=os.environ.get("EXPECTED_VERSION", ""))
+    parser.add_argument("--attempts", type=int, default=3)
+    args = parser.parse_args(argv)
+
+    mirror_packages(
+        product_id=args.product_id,
+        package_identity=args.package_identity,
+        out_dir=Path(args.out_dir).resolve(),
+        release_tag=args.release_tag,
+        expected_version=args.expected_version,
+        attempts=args.attempts,
     )
     return 0
 
