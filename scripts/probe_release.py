@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Probe the latest Muse package from Microsoft Store metadata and decide whether to publish."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_PRODUCT_ID = "9PPFK9B2FP5M"
+DEFAULT_PACKAGE_IDENTITY = "Facebook.Muse"
+
+
+def configure_stdio() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def release_tag_for(version: str) -> str:
+    return f"muse-app-{version}"
+
+
+def parse_bool(value: str) -> bool:
+    return str(value).strip().lower() in {"1", "true", "yes", "on"}
+
+
+def resolve_dotnet() -> str:
+    dotnet = os.environ.get("DOTNET_EXE") or shutil.which("dotnet")
+    if not dotnet:
+        raise RuntimeError("dotnet executable not found; install .NET 10 SDK or set DOTNET_EXE")
+    return dotnet
+
+
+def store_link_command() -> list[str]:
+    dotnet = resolve_dotnet()
+    dll = ROOT / "scripts" / "store-link" / "bin" / "Release" / "net10.0" / "StoreLink.dll"
+    if dll.exists():
+        return [dotnet, str(dll)]
+    project = ROOT / "scripts" / "store-link" / "StoreLink.csproj"
+    return [dotnet, "run", "--project", str(project), "-c", "Release", "--"]
+
+
+def resolve_store_packages(
+    product_id: str,
+    package_identity: str,
+    architecture: str = "neutral",
+    include_dependencies: bool = False,
+    attempts: int = 3,
+) -> dict:
+    command = store_link_command() + [product_id, architecture, package_identity, "--json"]
+    if include_dependencies:
+        command.append("--include-dependencies")
+
+    last_error = ""
+    for attempt in range(1, attempts + 1):
+        print(
+            f"[store-link] resolving {product_id} / {package_identity} (attempt {attempt}/{attempts})",
+            flush=True,
+        )
+        completed = subprocess.run(
+            command,
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if completed.returncode == 0:
+            try:
+                data = json.loads(completed.stdout)
+            except json.JSONDecodeError as exc:
+                raise RuntimeError(f"StoreLink returned invalid JSON: {exc}") from exc
+            if "main" not in data:
+                raise RuntimeError("StoreLink response is missing 'main'.")
+            return data
+
+        last_error = f"exit={completed.returncode}: {completed.stderr.strip()[-2000:]}"
+        print(f"[store-link] failed: {last_error}", file=sys.stderr, flush=True)
+        if attempt < attempts:
+            time.sleep(5 * attempt)
+
+    raise RuntimeError(f"StoreLink failed after {attempts} attempts: {last_error}")
+
+
+def github_request(method: str, url: str, token: str | None) -> tuple[int, dict]:
+    headers = {
+        "User-Agent": "muse-app-mirror/1.0",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(url, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            raw = response.read().decode("utf-8") or "{}"
+            return response.status, json.loads(raw)
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        try:
+            payload = json.loads(body)
+        except json.JSONDecodeError:
+            payload = {"message": body[:500]}
+        return exc.code, payload
+
+
+def release_exists(repo: str, tag: str, token: str | None) -> bool:
+    if not repo:
+        return False
+    encoded_tag = urllib.parse.quote(tag, safe="")
+    url = f"https://api.github.com/repos/{repo}/releases/tags/{encoded_tag}"
+    status, payload = github_request("GET", url, token)
+    if status == 200:
+        return True
+    if status == 404:
+        return False
+    message = payload.get("message", "") if isinstance(payload, dict) else ""
+    raise RuntimeError(f"GitHub API failed while checking release {tag}: HTTP {status} {message}")
+
+
+def write_github_outputs(outputs: dict[str, str]) -> None:
+    path = os.environ.get("GITHUB_OUTPUT")
+    if not path:
+        return
+    with open(path, "a", encoding="utf-8", newline="\n") as handle:
+        for key, value in outputs.items():
+            text = str(value).replace("\r", " ").replace("\n", " ")
+            handle.write(f"{key}={text}\n")
+
+
+def build_probe_result(
+    product_id: str,
+    package_identity: str,
+    main: dict,
+    release_tag_override: str = "",
+    force: bool = False,
+    release_already_exists: bool = False,
+) -> dict:
+    version = str(main["version"])
+    release_tag = release_tag_override.strip() or release_tag_for(version)
+    should_release = bool(force or not release_already_exists)
+    skip_reason = "" if should_release else f"release {release_tag} already exists"
+    return {
+        "generatedAt": utc_now(),
+        "productId": product_id,
+        "packageIdentity": package_identity,
+        "version": version,
+        "releaseTag": release_tag,
+        "packageMoniker": main["packageMoniker"],
+        "architecture": main.get("architecture", "neutral"),
+        "bundle": bool(main.get("bundle")),
+        "force": bool(force),
+        "releaseExists": bool(release_already_exists),
+        "shouldRelease": should_release,
+        "skipReason": skip_reason,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    configure_stdio()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--product-id", default=os.environ.get("PRODUCT_ID", DEFAULT_PRODUCT_ID))
+    parser.add_argument(
+        "--package-identity",
+        default=os.environ.get("PACKAGE_IDENTITY", DEFAULT_PACKAGE_IDENTITY),
+    )
+    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
+    parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN", ""))
+    parser.add_argument("--release-tag", default=os.environ.get("RELEASE_TAG_OVERRIDE", ""))
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        default=parse_bool(os.environ.get("FORCE_RELEASE", "false")),
+    )
+    parser.add_argument("--output", default="probe.json")
+    args = parser.parse_args(argv)
+
+    resolved = resolve_store_packages(args.product_id, args.package_identity, architecture="neutral")
+    main_package = resolved["main"]
+    derived_tag = args.release_tag.strip() or release_tag_for(str(main_package["version"]))
+    exists = False
+    if args.repo:
+        exists = release_exists(args.repo, derived_tag, args.token or None)
+
+    result = build_probe_result(
+        product_id=args.product_id,
+        package_identity=args.package_identity,
+        main=main_package,
+        release_tag_override=args.release_tag,
+        force=args.force,
+        release_already_exists=exists,
+    )
+    output_path = Path(args.output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+    write_github_outputs(
+        {
+            "should_release": "true" if result["shouldRelease"] else "false",
+            "version": result["version"],
+            "release_tag": result["releaseTag"],
+            "package_moniker": result["packageMoniker"],
+            "skip_reason": result["skipReason"],
+        }
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as error:
+        print(f"probe_release.py failed: {error}", file=sys.stderr)
+        raise SystemExit(1)

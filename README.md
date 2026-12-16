@@ -1,0 +1,336 @@
+# muse-app-mirror
+
+> 把 Meta 的 **Muse 桌面端官方安装包**原样、可校验、可追溯地镜像到 GitHub Release。  
+> Windows 先行，macOS 规划接入，Linux 随官方客户端发布同步支持。
+
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20planned%20%7C%20Linux%20tracking-2ea44f)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
+面向不习惯使用 Microsoft Store、商店地区受限，或需要直链下载、离线安装、固定版本归档与哈希校验的用户，提供官方安装包、运行时依赖、校验文件、发布清单和安装脚本。
+
+> [!IMPORTANT]
+> **非官方项目**：与 Meta Platforms, Inc.、Microsoft Corporation 无任何隶属、合作或背书关系。  
+> 本项目只原样镜像官方渠道提供的安装包，**不修改、不捆绑、不破解、不绕过**账号、地区、授权或企业策略。如果 Microsoft Store 可直接使用，请优先选择 [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M)。
+
+## 为什么做这个项目
+
+### 1. 大多数人更习惯直接下载安装包
+
+最直接的原因：**在 Windows 上，大多数人更习惯从网页下载 `.exe` 安装包，双击后按向导安装，而不是先打开 Microsoft Store 搜索、登录账号、再点安装。**
+
+这种习惯看重的并不只是扩展名，而是：
+
+- **入口直接**：打开网页或链接就能下载，不需要先经过商店客户端；
+- **文件透明**：文件名、版本、大小、发布时间都可见，可以自己计算和核对哈希；
+- **可保存、可携带**：下载一次后可以备份、传到内网、拷进 U 盘，或在离线机器上安装；
+- **可固定版本**：需要回滚或批量部署时，可以直接保留指定版本；
+- **可校验**：可以核对 SHA-256 和数字签名，而不是只能点击“安装”。
+
+### 2. Microsoft Store 并不总是最顺手的渠道
+
+Microsoft Store 是官方渠道，但并非对所有用户都方便：
+
+- 可能受 Store 客户端状态、账号登录、区域商店可用性和网络环境影响；
+- 在中国大陆等地区，Store 中可能搜索不到 Muse；
+- 历史版本、精确版本直链、离线分发和自动化部署不够直接；
+- 下载或安装失败时，问题可能来自商店、账号、区域、网络或本机策略，排查链路较长。
+
+因此，本项目提供一个**官方直链镜像**作为补充：不替代官方渠道，也不改变 Meta 对账号、地区和服务可用性的限制。
+
+### 3. 原样镜像，而不是重打包
+
+目前 Muse Windows 版官方分发的是带数字签名的 `.msixbundle`，Meta 并没有提供官方 `.exe` 或 `.msi`。把 `.msixbundle` 解包重打成 `.msi`，或者伪装成官方 `.exe`，会带来几个问题：
+
+- 破坏 Meta / Microsoft 的原始数字签名，无法证明文件来源；
+- 可能破坏包清单、依赖声明、更新机制和权限模型；
+- 用户难以区分“官方原包”和“第三方改包”；
+- 增加不必要的安全和合规风险。
+
+所以本项目采取更稳妥的做法：
+
+1. 原样镜像官方 `.msixbundle` 和运行时依赖 `.appx`；
+2. 自动计算 SHA-256，验证 Authenticode 签名和包内清单；
+3. 提供 PowerShell 安装脚本，把“校验文件 → 安装依赖 → 安装 Muse”串起来；
+4. 后续如有必要，再增加**独立、开源、非官方**的 `.exe` 引导器：它只负责下载或读取官方包、校验完整性和签名，再调用系统安装接口，不修改 Muse 本体。
+
+### 4. 为什么未来还要加入 macOS 和 Linux
+
+Muse 是跨平台产品，不同系统的官方分发方式也不一样：
+
+- **Windows**：官方通过 Microsoft Store 分发 `.msixbundle`，采用 `.exe` 习惯的用户缺少直接下载入口；
+- **macOS**：Meta 官方通过官网提供 `.dmg` 安装包，不走 Mac App Store。macOS 用户打开 `.dmg` 后，将 `Muse.app` 拖入 `Applications` 即可完成安装。这同样是“官网直链 + 下载后校验”的场景，适合原样镜像；
+- **Linux**：截至 2026-12-16，Meta 尚未发布官方 Linux 桌面客户端。本项目不会制作或分发非官方重打包版本；一旦官方发布，将按同样的原样镜像与校验标准接入。
+
+最终目标是让这个仓库成为 **Meta Muse 桌面端安装包的跨平台归档入口**：不管用户使用 Windows、macOS 还是 Linux，都能找到官方原包、清楚知道文件来源，并能验证文件没有被修改。
+
+## 项目目标
+
+- 为 Muse 桌面端提供**跨平台官方安装包镜像**：Windows → macOS → Linux。
+- 每次发布都明确回答三个问题：**文件来自哪里、是否被修改、如何校验**。
+- 为普通用户提供尽量简单的下载与安装体验，也为自动化和归档场景提供稳定的机器可读元数据。
+- 坚持原样分发：不修改官方包、不捆绑任何内容、不绕过地区/账号/组织策略。
+- 保持透明：安装包、校验值、签名信息、生成脚本和发布流程全部公开可查。
+
+## 平台支持状态
+
+| 平台 | 官方分发方式 | 当前状态 | 计划产物 |
+| --- | --- | --- | --- |
+| Windows | Microsoft Store `.msixbundle` + 运行时依赖 | **已可用（MVP）** | 官方主包、依赖包、SHA-256、`release-manifest.json`、`Install-Muse.ps1`、静态下载页 |
+| macOS | 官网 `.dmg` 安装包（非 Mac App Store） | **规划中** | 官方 `.dmg` 镜像、SHA-256、`codesign` / 公证校验、`Info.plist` 解析、下载页 |
+| Linux | 官方尚未发布 | **持续关注** | 官方客户端发布后原样接入，保留其实际发行格式并校验 |
+
+## 当前镜像内容（Windows）
+
+| 项目 | 值 |
+| --- | --- |
+| 产品 | Muse from Meta |
+| Store Product ID | `9PPFK9B2FP5M` |
+| 包身份 | `Facebook.Muse` |
+| PackageFamilyName | `Facebook.Muse_8xx8rvfyw5nnt` |
+| 包格式 | `MsixBundle`（内含 `x64` 与 `arm64`） |
+| 最低系统 | Windows 10 build 19041 / Windows 11 |
+| 运行时依赖 | `Microsoft.WindowsAppRuntime.2`（当前清单最低版本 `2.5.1.0`） |
+| 主包体积 | 约 222 MB（随版本变化） |
+
+每个 Windows Release 包含：
+
+- `Facebook.Muse_<version>_neutral_~_8xx8rvfyw5nnt.msixbundle` — 官方 Muse 主安装包
+- `Microsoft.WindowsAppRuntime.2_<version>_{x64,arm64}__8wekyb3d8bbwe.appx` — 必需的框架依赖包
+- `SHA256SUMS-windows.txt` — 所有安装包的 SHA-256
+- `release-manifest.json` — 机器可读元数据（版本、签名、依赖、内部包信息）
+- `Install-Muse.ps1` — 可选的校验与安装脚本
+- `release-notes.md` — 发布说明
+
+后续 macOS / Linux 接入后，Release 会增加对应平台的原始安装包和校验文件；`release-manifest.json` 计划在现有顶层 `windows` 字段旁增加 `macos`、`linux` 字段，必要时通过 `schemaVersion` 升级保持兼容。
+
+## 下载与安装
+
+当前开放 Windows 版本。发布后可在仓库的 **Releases** 页面下载全部文件；`web/` 目录提供静态下载页，可部署到 GitHub Pages 或任意静态托管。
+
+### 方式一：手动安装
+
+1. 下载 `.msixbundle` 主包和对应架构的 `Microsoft.WindowsAppRuntime.2_*.appx` 依赖包（`x64` 或 `arm64`）。
+2. 先安装依赖包：双击 `.appx`，或运行：
+
+   ```powershell
+   Add-AppxPackage .\Microsoft.WindowsAppRuntime.2_*_x64__8wekyb3d8bbwe.appx
+   ```
+
+3. 双击 `Facebook.Muse_*.msixbundle`（会调起 Windows App Installer），按提示完成安装。
+4. 从开始菜单启动 Muse，并登录 Meta 账号。
+
+### 方式二：使用安装脚本
+
+将 Release 中的全部文件放在同一个目录，然后运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -VerifyOnly   # 只校验，不安装
+powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -WhatIf       # 预演安装步骤，不实际安装
+powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1              # 校验、装依赖、装 Muse
+powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Architecture arm64
+```
+
+脚本会：
+
+- 按 `SHA256SUMS-windows.txt` 校验同目录所有安装包；
+- 根据当前系统架构选择并安装 `Microsoft.WindowsAppRuntime.2`（如果系统中已有同版本或更新版本则跳过）；
+- 调用 `Add-AppxPackage` 安装 Muse 的 `.msixbundle`。
+
+脚本不会绕过企业/学校的侧载（sideloading）策略或 App Installer 限制。
+
+## 校验安装包
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\Facebook.Muse_*.msixbundle
+Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle |
+  Format-List Status, StatusMessage, SignerCertificate
+```
+
+- 计算出的 SHA-256 应与 `SHA256SUMS-windows.txt` 和 `release-manifest.json` 中一致。
+- 签名 `Status` 应为 `Valid`。Muse 主包使用 Microsoft Store 签名证书（证书 Subject 为 GUID 形式的 `CN=...`，与包清单 Publisher 一致，签发者为 `Microsoft Marketplace CA`），并带时间戳。
+- 工作流发布前会自动验证：文件长度、SHA-256、Authenticode 签名、发布者匹配、bundle 版本、内部 `.msix` 架构，以及 `Microsoft.WindowsAppRuntime.2` 依赖版本是否满足内部清单声明。
+
+## macOS 接入计划
+
+### 官方安装方式
+
+截至 2026-12-16，Meta 已通过官网提供 Muse macOS 版，公开分发形式为 `.dmg`，不是 Mac App Store。常规安装流程是：
+
+1. 从 Muse 官方下载页获取 `.dmg`；
+2. 双击打开磁盘映像；
+3. 将 `Muse.app` 拖入 `Applications`；
+4. 推出磁盘映像并从“应用程序”启动；首次启动时按 macOS 的 Gatekeeper 提示确认。
+
+> 具体支持的 macOS 最低版本、CPU 架构和安装包格式以官方下载页及安装包内 `Info.plist` 为准。
+
+### 为什么值得接入
+
+- 官方本身就是直链 `.dmg`，适合做镜像、校验和版本归档；
+- macOS 用户同样可能遇到官网下载慢、断点重试、找不到历史版本或需要离线安装的问题；
+- 原样保存 `.dmg` 后，可以用 `shasum -a 256`、`codesign`、`spctl` 等工具核对完整性和签名，比来源不明的第三方重打包更可信。
+
+### 计划实现方式
+
+- 新增 macOS 探测与镜像脚本，解析官方公开下载地址并下载原始 `.dmg`；
+- 校验 SHA-256、`codesign` 签名与开发者团队标识、委托公证状态，以及 `Info.plist` 中的版本号、最低系统版本和架构；
+- 原样保留 `.dmg` 文件名，增加 `SHA256SUMS-macos.txt`，并在 `release-manifest.json` 中写入 macOS 平台信息；
+- 在静态下载页增加 macOS 区块和安装说明；
+- 如果 Windows 与 macOS 的版本号不同步，则按平台分别记录版本；不会为了凑同一个版本号而伪造或改动安装包。
+
+## Linux 接入计划
+
+截至 2026-12-16，Muse 尚无官方 Linux 桌面客户端，因此本项目不提供、也不推荐任何非官方的 Linux 重打包版本。
+
+一旦 Meta 发布官方 Linux 桌面客户端，本项目会按同样的原样镜像原则接入：
+
+- 仅从官方渠道获取原始安装包，保留原始格式和文件名（无论实际是 `.deb`、`.rpm`、AppImage 还是其他格式）；
+- 计算 SHA-256；如果官方提供 GPG 签名、仓库元数据或官方校验和，则一并验证；
+- 增加 `SHA256SUMS-linux.txt`、`release-manifest.json` 的 `linux` 字段及下载页 Linux 区块；
+- 在 CI 中增加 Linux 平台解析和校验测试。
+
+## 工作原理
+
+1. **解析官方直链**：`scripts/store-link`（C# / .NET 10）通过 Microsoft DisplayCatalog 获取 `WuCategoryId`，再调用 FE3 `SyncUpdates` 与 `GetExtendedUpdateInfo2`，取得 Microsoft CDN 上未经修改的 `.msixbundle` 与依赖包下载地址。
+2. **版本探测**：`scripts/probe_release.py` 解析最新主包版本并生成 `muse-app-<version>` 标签；如果该 Release 已存在则跳过，也支持 `--force`。
+3. **下载与验证**：`scripts/mirror_windows.py` 下载主包和依赖包，计算 SHA-256，在 Windows 上调用 `Get-AuthenticodeSignature` 验证 Authenticode；在 Linux 上若存在 `osslsigncode`，则做 PKCS#7 结构与 Microsoft Marketplace 签发者检查（不是完整信任链）。随后解析 `AppxBundleManifest.xml` 和内部 `AppxManifest.xml`，校验版本、发布者、架构与依赖，生成 `release-manifest.json`、校验和、`release-notes.md` 和 `Install-Muse.ps1`。
+4. **自动发布**：`.github/workflows/mirror.yml` 每 6 小时定时探测，也支持手动触发；发现新版本后发布 GitHub Release 并上传资产。
+5. **下载页**：`web/` 静态页面读取最新 GitHub Release，展示直链、校验文件与发布信息。
+
+> 版本号以 FE3 解析到的最新商店包为准。DisplayCatalog 可能短暂滞后（例如目录仍是 `6.20.0.0` 时 FE3 已返回 `6.22.0.0`）；manifest 会记录两者状态。
+
+## 版本与发布规则
+
+- 当前 Windows Release 使用 `muse-app-<version>` 作为 tag，例如 `muse-app-6.22.0.0`。
+- Release 标题、body、`release-manifest.json`、`SHA256SUMS-windows.txt` 和安装脚本保持版本一致。
+- 如果某次探测发现 Release 已经存在，默认跳过，避免重复上传；需要重发时可使用 `force_release`。
+- 未来多平台版本号可能不同步：优先按平台记录真实版本，必要时采用平台前缀 tag，或在同一 Release 中标注各平台的实际版本与状态。
+
+## 路线图
+
+- [x] Windows 官方 `.msixbundle` 与依赖包自动探测、下载、校验、发布
+- [x] SHA-256、Authenticode、包清单、发布者、架构与依赖校验
+- [x] PowerShell 一键校验与安装脚本
+- [x] 静态下载页与 GitHub Pages 工作流
+- [ ] macOS 官方 `.dmg` 镜像、签名/公证校验与下载页支持
+- [ ] 多平台统一 Release 与下载页平台切换
+- [ ] 可选 Windows `.exe` 引导安装器：只负责下载/校验官方包并调用系统安装接口
+- [ ] 可选加速镜像与对象存储（如 Cloudflare R2 或国内 CDN）以及下载统计
+- [ ] 可选桌面管理器：检查更新、一键安装、校验与卸载
+- [ ] Linux 官方桌面客户端支持（等待 Meta 正式发布）
+
+## 部署到你的 GitHub 仓库
+
+1. 创建一个新仓库（建议名 `muse-app-mirror`），将本项目推送到 `main` 分支；不要提交 `dist/`（已加入 `.gitignore`）。
+2. 确认工作流权限：**Settings → Actions → General → Workflow permissions** 选择 **Read and write permissions**，否则 `gh release create` 会失败。
+3. 打开 **Actions → Mirror Muse Windows Installer → Run workflow**。首次运行可勾选 `force_release`；之后定时任务会自动探测新版本。
+4. 工作流会创建 `muse-app-<version>` 标签与 Release，并上传约 320 MB 的安装包与校验文件。
+5. （可选）启用 GitHub Pages 下载页：
+   - 在仓库 **Settings → Pages → Build and deployment** 中把 **Source** 设为 **GitHub Actions**；
+   - 推送 `web/` 改动或手动运行 **Deploy Download Page** 工作流，`.github/workflows/pages.yml` 会发布 `web/` 目录；
+   - 通过 `https://<owner>.github.io/muse-app-mirror/` 访问时，页面会自动推断仓库；
+   - 使用自定义域名或本地预览时，在 `web/config.js` 中填写 `repo: "owner/muse-app-mirror"`。
+
+## 本地开发
+
+环境要求：
+
+- .NET 10 SDK
+- Python 3.12+（仅使用标准库）
+- Windows PowerShell 5.1 或 PowerShell 7（验证签名所需）
+
+```powershell
+# 1. 编译解析器
+dotnet build scripts/store-link/StoreLink.csproj -c Release
+
+# 2. 解析 Muse 主包与依赖包（输出 JSON，包含临时 CDN 直链）
+dotnet .\scripts\store-link\bin\Release\net10.0\StoreLink.dll `
+  9PPFK9B2FP5M neutral Facebook.Muse --json --include-dependencies
+
+# 3. 探测最新版本
+python scripts/probe_release.py --output probe.json
+
+# 4. 下载、校验并生成发布文件
+python scripts/mirror_windows.py --out-dir dist/windows
+
+# 5. 运行单元测试
+python -m unittest discover -s tests -v
+```
+
+说明：
+
+- `StoreLink` 默认参数就是 Muse（`9PPFK9B2FP5M` / `Facebook.Muse`），可简写为 `StoreLink.dll --json --include-dependencies`。
+- 解析出的 CDN URL 是**短期签名地址**，需要立即下载；脚本在下载失败时会重新解析重试。
+- Windows 上用 `Get-AuthenticodeSignature` 做完整 Authenticode 信任链校验。Linux CI 没有这条信任链：安装 `osslsigncode` 和 `openssl` 后，脚本会抽出 APPX 的 PKCS#7，确认签名结构，并核对签发者名称是 `Microsoft Marketplace CA`。这一步**不能**代替 Windows 的证书链、吊销和时间戳校验；发布工作流仍固定在 `windows-latest`。
+
+## 项目结构
+
+```text
+.
+├── .github/workflows/
+│   ├── ci.yml                  # 构建、Python 语法检查、单元测试
+│   ├── mirror.yml              # 定时探测 + 下载校验 + 发布 Release
+│   └── pages.yml               # 发布 web/ 到 GitHub Pages
+├── scripts/
+│   ├── store-link/             # DisplayCatalog → FE3 → Microsoft CDN 解析器（C#）
+│   ├── probe_release.py        # 版本探测与是否需要发布
+│   ├── mirror_windows.py       # 下载、签名/清单校验、生成 manifest
+│   └── install-windows.ps1     # 校验并安装 Release 中的安装包
+├── schemas/
+│   └── release-manifest.schema.json
+├── web/                        # 静态下载页（index.html / styles.css / app.js / config.js）
+├── tests/
+│   └── test_scripts.py
+├── DISCLAIMER.md
+├── THIRD_PARTY_NOTICES.md
+├── LICENSE
+└── README.md
+```
+
+## 常见问题
+
+### 为什么下载下来是 `.msixbundle`，不是 `.exe`？
+
+因为 Meta 官方目前给 Windows 提供的就是 `.msixbundle`，没有官方 `.exe` 或 `.msi`。本项目不做破坏签名的重打包，只镜像官方原包。后续可增加 `.exe` 引导器，让使用体验更接近用户习惯。
+
+### 为什么不直接提供 `.msi`？
+
+MSI 重打包会修改或重新封装官方安装包，导致原始签名失效，并可能改变更新、服务和权限行为。除非上游官方提供 MSI，否则本项目不会制作第三方 MSI。
+
+### 安装后还是登录不了，或者功能不可用？
+
+镜像只解决“下载和安装官方安装包”的问题。Muse 账号登录、功能开放和云端服务仍取决于 Meta 的账号政策、地区支持和服务条款，本项目不提供绕过方法。
+
+### Windows 提示“已被系统管理员阻止”怎么办？
+
+这通常是企业或学校的侧载（sideloading）策略、App Installer 限制或受管设备策略导致的。可以尝试在管理员终端中运行 `Add-AppxPackage` 查看具体错误；受管设备需要联系管理员放行。本项目不会也不能绕过这些限制。
+
+### 如何确认安装包没有被篡改？
+
+优先从本仓库 Releases 下载完整的一组文件，核对 `SHA256SUMS-windows.txt` 或 `release-manifest.json` 中的 SHA-256，再检查 Authenticode 签名是否为 `Valid`。不要使用来源不明的网盘转存或二次打包文件。
+
+### 会自动更新吗？
+
+本项目负责发现和归档官方新版本，不会修改 Muse 的更新逻辑。客户端是否以及如何更新取决于官方安装包与系统机制；获取新版本可关注本仓库 Releases 或下载页。
+
+## 安全、合规与非目标
+
+- **不做**：修改、破解、注入、捆绑或重打包官方安装包。
+- **不做**：绕过账号、地区、授权、支付或企业/学校设备策略。
+- **不做**：发布来源不明的第三方构建或伪装成官方的安装器。
+- **不做**：保证 Muse 服务在任意地区或账号下可用。
+- **会做**：原样镜像官方安装包，公开校验值、签名信息、元数据和生成流程。
+- **会做**：在官方发布新平台客户端后，按同样标准扩展到 macOS 和 Linux。
+
+详细免责声明见 [DISCLAIMER.md](DISCLAIMER.md)。
+
+## License
+
+- 本仓库源码与文档：MIT，见 [LICENSE](LICENSE)。
+- 第三方代码归属与许可声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- 上游安装包（Muse、Windows App Runtime 等）：版权与许可归其各自权利人所有，不适用本仓库的 MIT License。
+
+## English summary
+
+An unofficial, MIT-licensed, cross-platform mirror pipeline for the Meta Muse desktop app. The Windows MVP resolves the official `MsixBundle` and `Microsoft.WindowsAppRuntime.2` dependencies from Microsoft Store metadata, mirrors the bytes verbatim into GitHub Releases, verifies SHA-256 and Authenticode signatures, inspects bundle manifests, and publishes a release manifest, checksum files, an optional PowerShell installer, and a static download page.
+
+The roadmap adds the official macOS `.dmg` (direct download from Meta, not the Mac App Store) with signature/notarization checks, and will integrate the official Linux desktop client once Meta releases one. The project does not modify packages, create MSI repacks, or bypass region, account, or enterprise policies. Upstream binaries remain the property of their respective owners.

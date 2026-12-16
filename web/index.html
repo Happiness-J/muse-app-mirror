@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Muse for Windows 的非官方开源镜像：原样搬运 Microsoft Store 官方安装包，提供直链、SHA-256 和签名校验。">
+  <title>Muse App Mirror — Windows 直链下载</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span>Muse App Mirror</span>
+      </a>
+      <nav class="nav" aria-label="主导航">
+        <a id="repo-link" href="https://github.com/" target="_blank" rel="noreferrer">GitHub 仓库</a>
+        <a href="https://apps.microsoft.com/detail/9PPFK9B2FP5M" target="_blank" rel="noreferrer">Microsoft Store</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="badge">非官方开源镜像</span>
+      <h1>Muse for Windows 直链下载</h1>
+      <p class="lead">
+        原样镜像 Microsoft Store 中的官方安装包，保留原始签名，提供可直接下载的
+        <code>.msixbundle</code>、依赖包、SHA-256 校验与机器可读版本清单。
+      </p>
+    </section>
+
+    <section class="card download-card" aria-labelledby="download-title">
+      <div class="card-head">
+        <div>
+          <h2 id="download-title">最新版本</h2>
+          <p id="release-meta" class="muted">正在读取 GitHub Release…</p>
+        </div>
+        <a id="release-page-link" class="text-link" href="https://github.com/" target="_blank" rel="noreferrer">查看 Release 页面</a>
+      </div>
+
+      <div id="status" class="status" role="status" aria-live="polite">正在获取最新版本信息…</div>
+
+      <a id="main-download" class="button primary disabled" href="#" aria-disabled="true">
+        <span id="main-download-label">下载 Muse 安装包</span>
+        <small id="main-download-meta">等待 Release 数据</small>
+      </a>
+
+      <div class="assist-row">
+        <span>安装依赖：</span>
+        <div id="dependencies" class="asset-list"><span class="muted">—</span></div>
+      </div>
+
+      <div class="assist-row">
+        <span>校验与脚本：</span>
+        <div id="verification-links" class="asset-list"><span class="muted">—</span></div>
+      </div>
+    </section>
+
+    <section class="grid three" aria-label="安装信息">
+      <article class="card info-card">
+        <h2>安装包信息</h2>
+        <dl class="facts">
+          <div><dt>包标识</dt><dd><code>Facebook.Muse</code></dd></div>
+          <div><dt>架构</dt><dd>x64 / ARM64</dd></div>
+          <div><dt>系统要求</dt><dd>Windows 10 19041+ / Windows 11</dd></div>
+          <div><dt>依赖</dt><dd><code>Microsoft.WindowsAppRuntime.2</code></dd></div>
+          <div><dt>来源</dt><dd>Microsoft Store（原样镜像）</dd></div>
+        </dl>
+      </article>
+
+      <article class="card info-card">
+        <h2>怎么安装</h2>
+        <ol class="steps">
+          <li>下载对应架构的 "Windows App Runtime" 依赖包并安装。</li>
+          <li>双击 <code>.msixbundle</code> 调起 App Installer，或运行 Release 中的 <code>Install-Muse.ps1</code>。</li>
+          <li>安装完成后从开始菜单打开 Muse，并登录 Meta 账号。</li>
+        </ol>
+      </article>
+
+      <article class="card info-card">
+        <h2>如何验证</h2>
+        <pre><code>Get-FileHash -Algorithm SHA256 .\Facebook.Muse_*.msixbundle
+Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
+        <p class="muted small">签名状态应为 <code>Valid</code>。本项目不修改官方安装包，也不绕过账号、地区或组织策略限制。</p>
+      </article>
+    </section>
+
+    <section class="notice" aria-label="免责声明">
+      <strong>声明：</strong>
+      本项目与 Meta、Microsoft 无关联，仅提供公开可下载的官方安装包镜像。Muse 的账号、服务地区与功能可用性由 Meta 官方决定；
+      若你的地区可直接使用 Microsoft Store，请优先使用官方商店。
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Muse App Mirror · 代码以 MIT 许可开源，安装包版权归其各自权利人所有。</span>
+      <span class="footer-links">
+        <a id="repo-link-footer" href="https://github.com/" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://ai.meta.com/muse/" target="_blank" rel="noreferrer">Muse 官网</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="./config.js"></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

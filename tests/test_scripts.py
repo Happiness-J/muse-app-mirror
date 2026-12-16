@@ -1,0 +1,375 @@
+import base64
+import hashlib
+import io
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import mirror_windows  # noqa: E402
+import probe_release  # noqa: E402
+
+
+class ProbeReleaseTests(unittest.TestCase):
+    def test_release_tag_for_version(self):
+        self.assertEqual(probe_release.release_tag_for("6.22.0.0"), "muse-app-6.22.0.0")
+
+    def test_parse_bool(self):
+        for value in ("true", "TRUE", "1", "yes", "on"):
+            self.assertTrue(probe_release.parse_bool(value))
+        for value in ("false", "0", "no", "off", ""):
+            self.assertFalse(probe_release.parse_bool(value))
+
+    def test_build_probe_result_first_release(self):
+        main = {"version": "6.22.0.0", "packageMoniker": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt", "architecture": "neutral", "bundle": True}
+        result = probe_release.build_probe_result("9PPFK9B2FP5M", "Facebook.Muse", main)
+        self.assertTrue(result["shouldRelease"])
+        self.assertEqual(result["releaseTag"], "muse-app-6.22.0.0")
+        self.assertEqual(result["skipReason"], "")
+
+    def test_build_probe_result_existing_release(self):
+        main = {"version": "6.22.0.0", "packageMoniker": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt"}
+        result = probe_release.build_probe_result(
+            "9PPFK9B2FP5M", "Facebook.Muse", main, release_already_exists=True
+        )
+        self.assertFalse(result["shouldRelease"])
+        self.assertIn("already exists", result["skipReason"])
+
+    def test_build_probe_result_force(self):
+        main = {"version": "6.22.0.0", "packageMoniker": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt"}
+        result = probe_release.build_probe_result(
+            "9PPFK9B2FP5M", "Facebook.Muse", main, force=True, release_already_exists=True
+        )
+        self.assertTrue(result["shouldRelease"])
+        self.assertEqual(result["skipReason"], "")
+
+    def test_build_probe_result_tag_override(self):
+        main = {"version": "6.22.0.0", "packageMoniker": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt"}
+        result = probe_release.build_probe_result(
+            "9PPFK9B2FP5M", "Facebook.Muse", main, release_tag_override="muse-app-custom"
+        )
+        self.assertEqual(result["releaseTag"], "muse-app-custom")
+
+
+class MirrorHelperTests(unittest.TestCase):
+    def test_version_tuple(self):
+        self.assertEqual(mirror_windows.version_tuple("6.22.0.0"), (6, 22, 0, 0))
+        self.assertEqual(mirror_windows.version_tuple("2.7.2.0"), (2, 7, 2, 0))
+        self.assertGreater(mirror_windows.version_tuple("2.7.2.0"), mirror_windows.version_tuple("2.5.1.0"))
+
+    def test_base64_sha256_to_hex(self):
+        raw = bytes(range(32))
+        encoded = base64.b64encode(raw).decode("ascii")
+        self.assertEqual(mirror_windows.base64_sha256_to_hex(encoded), raw.hex())
+
+    def test_base64_sha256_rejects_wrong_length(self):
+        with self.assertRaises(ValueError):
+            mirror_windows.base64_sha256_to_hex(base64.b64encode(b"short").decode("ascii"))
+
+    def test_sha256_file(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "payload.bin"
+            payload = b"muse-app-mirror-test"
+            path.write_bytes(payload)
+            self.assertEqual(mirror_windows.sha256_file(path), hashlib.sha256(payload).hexdigest())
+
+    def test_verify_declared_dependencies_accepts_satisfied(self):
+        bundle = {
+            "architectures": ["arm64", "x64"],
+            "declaredDependencies": [
+                {
+                    "name": "Microsoft.WindowsAppRuntime.2",
+                    "minVersion": "2.5.1.0",
+                    "publisher": "CN=Microsoft Corporation",
+                    "type": "package",
+                    "optional": False,
+                }
+            ],
+        }
+        dependencies = [
+            {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": "x64"},
+            {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": "arm64"},
+        ]
+        mirror_windows.verify_declared_dependencies(bundle, dependencies)
+
+    def test_verify_declared_dependencies_rejects_missing(self):
+        bundle = {
+            "architectures": ["arm64", "x64"],
+            "declaredDependencies": [
+                {
+                    "name": "Microsoft.WindowsAppRuntime.2",
+                    "minVersion": "2.5.1.0",
+                    "publisher": "CN=Microsoft Corporation",
+                    "type": "package",
+                    "optional": False,
+                }
+            ],
+        }
+        dependencies = [
+            {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": "x64"},
+        ]
+        with self.assertRaises(RuntimeError):
+            mirror_windows.verify_declared_dependencies(bundle, dependencies)
+
+    def test_inspect_appx_accepts_matching_package(self):
+        publisher = "CN=Microsoft Corporation, O=Microsoft Corporation"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "dependency.appx"
+            manifest = f'''<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
+  <Identity Name="Test.Package" Publisher="{publisher}" Version="1.2.3.0" ProcessorArchitecture="x64" />
+</Package>'''
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("AppxManifest.xml", manifest)
+
+            info = mirror_windows.inspect_appx(
+                path,
+                "Test.Package_1.2.3.0_x64__abc",
+                {"signerSubject": publisher},
+            )
+            self.assertEqual(info["name"], "Test.Package")
+            self.assertEqual(info["version"], "1.2.3.0")
+            self.assertEqual(info["architecture"], "x64")
+
+    def test_inspect_appx_rejects_publisher_mismatch(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "dependency.appx"
+            manifest = '''<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
+  <Identity Name="Test.Package" Publisher="CN=Expected" Version="1.2.3.0" ProcessorArchitecture="x64" />
+</Package>'''
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("AppxManifest.xml", manifest)
+            with self.assertRaises(RuntimeError):
+                mirror_windows.inspect_appx(
+                    path,
+                    "Test.Package_1.2.3.0_x64__abc",
+                    {"signerSubject": "CN=SomeoneElse"},
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class ManifestAndSignatureTests(unittest.TestCase):
+    def bundle_bytes(self, publisher, version="6.22.0.0"):
+        inner_manifest = (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">\n'
+            f'  <Identity Name="Facebook.Muse" Publisher="{publisher}" Version="{version}" ProcessorArchitecture="x64" />\n'
+            "  <Dependencies>\n"
+            '    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />\n'
+            '    <PackageDependency Name="Microsoft.WindowsAppRuntime.2" MinVersion="2.5.1.0" Publisher="CN=Microsoft Corporation" />\n'
+            "  </Dependencies>\n"
+            "</Package>"
+        )
+        bundle_manifest = (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<Bundle xmlns="http://schemas.microsoft.com/appx/2013/bundle" SchemaVersion="5.0">\n'
+            f'  <Identity Name="Facebook.Muse" Publisher="{publisher}" Version="{version}" />\n'
+            "  <Packages>\n"
+            f'    <Package Type="application" Version="{version}" Architecture="x64" FileName="Facebook.Muse_{version}_x64.msix" Offset="0" Size="42" />\n'
+            f'    <Package Type="application" Version="{version}" Architecture="arm64" FileName="Facebook.Muse_{version}_arm64.msix" Offset="0" Size="42" />\n'
+            "  </Packages>\n"
+            "</Bundle>"
+        )
+        inner_buffer = io.BytesIO()
+        with zipfile.ZipFile(inner_buffer, "w") as inner_archive:
+            inner_archive.writestr("AppxManifest.xml", inner_manifest)
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("AppxMetadata/AppxBundleManifest.xml", bundle_manifest)
+            archive.writestr(f"Facebook.Muse_{version}_x64.msix", inner_buffer.getvalue())
+        return buffer.getvalue()
+
+    def test_inspect_bundle_reads_identity_and_dependencies(self):
+        publisher = "CN=00000000-0000-0000-0000-000000000000"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "Facebook.Muse_6.22.0.0_neutral.msixbundle"
+            path.write_bytes(self.bundle_bytes(publisher))
+            info = mirror_windows.inspect_bundle(
+                path,
+                "Facebook.Muse",
+                "6.22.0.0",
+                {"signerSubject": publisher},
+            )
+        self.assertEqual(info["name"], "Facebook.Muse")
+        self.assertEqual(info["architectures"], ["x64", "arm64"])
+        self.assertEqual(info["minWindowsVersion"], "10.0.19041.0")
+        self.assertEqual(info["declaredDependencies"][0]["name"], "Microsoft.WindowsAppRuntime.2")
+        self.assertEqual(info["declaredDependencies"][0]["minVersion"], "2.5.1.0")
+
+    def test_inspect_bundle_rejects_version_mismatch(self):
+        publisher = "CN=Expected"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "bundle.msixbundle"
+            path.write_bytes(self.bundle_bytes(publisher))
+            with self.assertRaises(RuntimeError):
+                mirror_windows.inspect_bundle(path, "Facebook.Muse", "9.9.9.9", {"signerSubject": publisher})
+
+    def test_inspect_bundle_rejects_missing_manifest(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "not-a-bundle.zip"
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("readme.txt", "not a package")
+            with self.assertRaises(RuntimeError):
+                mirror_windows.inspect_bundle(path, "Facebook.Muse", "6.22.0.0", {"signerSubject": "CN=Expected"})
+
+    def test_verify_declared_dependencies_rejects_older_version(self):
+        bundle = {
+            "architectures": ["x64"],
+            "declaredDependencies": [
+                {
+                    "name": "Microsoft.WindowsAppRuntime.2",
+                    "minVersion": "2.7.2.0",
+                    "type": "package",
+                    "optional": False,
+                }
+            ],
+        }
+        dependencies = [
+            {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.5.1.0", "architecture": "x64"},
+        ]
+        with self.assertRaises(RuntimeError):
+            mirror_windows.verify_declared_dependencies(bundle, dependencies)
+
+    def test_checksum_file_uses_two_spaces(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            out_dir = Path(temp_dir)
+            mirror_windows.write_checksums(out_dir, [("b.appx", "ab" * 32), ("a.msixbundle", "cd" * 32)])
+            text = (out_dir / "SHA256SUMS-windows.txt").read_text(encoding="utf-8")
+        self.assertEqual(text, f"{'cd' * 32}  a.msixbundle\n{'ab' * 32}  b.appx\n")
+
+    def test_marketplace_issuer_matcher(self):
+        self.assertTrue(mirror_windows.issuer_is_microsoft_marketplace("CN=Microsoft Marketplace CA G2"))
+        self.assertTrue(
+            mirror_windows.issuer_is_microsoft_marketplace("CN=Microsoft Marketplace CA, O=Microsoft Corporation")
+        )
+        self.assertFalse(mirror_windows.issuer_is_microsoft_marketplace("CN=Someone Else"))
+
+    def test_parse_certificate_text(self):
+        parsed = mirror_windows.parse_certificate_text(
+            "subject=CN=Package Signer\nissuer=CN=Microsoft Marketplace CA G2\n"
+        )
+        self.assertEqual(parsed["subject"], "CN=Package Signer")
+        self.assertEqual(parsed["issuer"], "CN=Microsoft Marketplace CA G2")
+
+    def test_verify_extracted_pkcs7_accepts_marketplace_signer(self):
+        openssl = mirror_windows.find_executable(("openssl",))
+        if not openssl:
+            self.skipTest("openssl is not installed")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            directory = Path(temp_dir)
+            key = directory / "key.pem"
+            cert = directory / "cert.pem"
+            payload = directory / "payload.bin"
+            signature = directory / "signature.p7x"
+            payload.write_bytes(b"offline-signature-fixture")
+            subprocess.run(
+                [
+                    openssl, "req", "-x509", "-newkey", "rsa:2048",
+                    "-keyout", str(key), "-out", str(cert),
+                    "-days", "1", "-nodes", "-subj", "/CN=Microsoft Marketplace CA",
+                ],
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(
+                [
+                    openssl, "cms", "-sign", "-binary",
+                    "-in", str(payload), "-signer", str(cert), "-inkey", str(key),
+                    "-outform", "DER", "-nodetach", "-out", str(signature),
+                ],
+                check=True,
+                capture_output=True,
+            )
+            certificate = mirror_windows.verify_extracted_pkcs7(signature)
+        self.assertTrue(mirror_windows.issuer_is_microsoft_marketplace(certificate["issuer"]))
+
+    def test_verify_extracted_pkcs7_rejects_garbage(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            signature = Path(temp_dir) / "bad.p7x"
+            signature.write_bytes(b"not-a-pkcs7")
+            with self.assertRaises(RuntimeError):
+                mirror_windows.verify_extracted_pkcs7(signature)
+
+
+class InstallScriptStaticTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+
+    def test_script_checks_checksums_before_install(self):
+        checksum_at = self.script.index("Get-FileHash")
+        install_at = self.script.index("Add-AppxPackage")
+        self.assertLess(checksum_at, install_at)
+        self.assertIn("SHA256SUMS-windows.txt", self.script)
+        self.assertIn("Facebook.Muse_*.msixbundle", self.script)
+
+    def test_script_supports_preview_and_verify_only(self):
+        self.assertIn("[switch]$VerifyOnly", self.script)
+        self.assertIn("SupportsShouldProcess", self.script)
+        self.assertIn("WhatIf", self.script)
+        self.assertIn("SkipDependencies", self.script)
+
+    def test_script_does_not_bypass_policy(self):
+        lowered = self.script.lower()
+        self.assertNotIn("bypassgrouppolicy", lowered)
+        self.assertNotIn("-allowunsigned", lowered)
+
+
+class ReleaseManifestSchemaTests(unittest.TestCase):
+    def test_sample_manifest_matches_schema(self):
+        try:
+            import jsonschema
+        except ImportError:
+            self.skipTest("jsonschema is not installed")
+        schema = json.loads((ROOT / "schemas" / "release-manifest.schema.json").read_text(encoding="utf-8"))
+        sample = {
+            "schemaVersion": 1,
+            "generatedAt": "2026-12-16T00:00:00Z",
+            "releaseTag": "muse-app-6.22.0.0",
+            "product": {
+                "name": "Muse",
+                "publisher": "Meta",
+                "storeProductId": "9PPFK9B2FP5M",
+                "packageIdentity": "Facebook.Muse",
+                "storeUrl": "https://apps.microsoft.com/detail/9PPFK9B2FP5M",
+            },
+            "windows": {
+                "version": "6.22.0.0",
+                "packageMoniker": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt",
+                "packageFormat": "MsixBundle",
+                "fileName": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt.msixbundle",
+                "contentLength": 10,
+                "sha256": "ab" * 32,
+                "architectures": ["x64"],
+                "source": {"type": "microsoft-store"},
+                "verification": {
+                    "authenticodeStatus": "Pkcs7Verified",
+                    "publisherMatchesManifest": True,
+                    "signature": {"trust": "test"},
+                },
+                "dependencies": [
+                    {
+                        "packageMoniker": "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe",
+                        "name": "Microsoft.WindowsAppRuntime.2",
+                        "version": "2.7.2.0",
+                        "architecture": "x64",
+                        "fileName": "runtime.appx",
+                        "contentLength": 10,
+                        "sha256": "cd" * 32,
+                        "signature": {"trust": "test"},
+                    }
+                ],
+            },
+            "storeCatalog": None,
+        }
+        jsonschema.validate(sample, schema)

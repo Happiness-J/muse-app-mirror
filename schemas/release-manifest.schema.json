@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/muse-app-mirror/schemas/release-manifest.schema.json",
+  "title": "muse-app-mirror release manifest",
+  "type": "object",
+  "required": ["schemaVersion", "generatedAt", "product", "windows"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "generatedAt": { "type": "string", "minLength": 1 },
+    "releaseTag": { "type": "string", "minLength": 1 },
+    "project": { "type": "object" },
+    "product": {
+      "type": "object",
+      "required": ["name", "publisher", "storeProductId", "packageIdentity", "storeUrl"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "publisher": { "type": "string", "minLength": 1 },
+        "storeProductId": { "type": "string", "minLength": 1 },
+        "packageIdentity": { "type": "string", "minLength": 1 },
+        "packageFamilyName": { "type": "string" },
+        "storeUrl": { "type": "string", "format": "uri" },
+        "officialSite": { "type": "string", "format": "uri" }
+      },
+      "additionalProperties": true
+    },
+    "windows": {
+      "type": "object",
+      "required": [
+        "version",
+        "packageMoniker",
+        "packageFormat",
+        "fileName",
+        "contentLength",
+        "sha256",
+        "architectures",
+        "source",
+        "verification",
+        "dependencies"
+      ],
+      "properties": {
+        "version": { "type": "string", "minLength": 1 },
+        "packageMoniker": { "type": "string", "minLength": 1 },
+        "packageType": { "type": "string" },
+        "packageFormat": { "type": "string", "enum": ["MsixBundle", "Msix"] },
+        "bundle": { "type": "boolean" },
+        "fileName": { "type": "string", "minLength": 1 },
+        "contentLength": { "type": "integer", "minimum": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "architectures": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1
+        },
+        "minWindowsVersion": { "type": "string" },
+        "maxVersionTested": { "type": "string" },
+        "innerPackages": { "type": "array", "items": { "type": "object" } },
+        "declaredDependencies": { "type": "array", "items": { "type": "object" } },
+        "source": { "type": "object" },
+        "verification": {
+          "type": "object",
+          "required": ["authenticodeStatus", "publisherMatchesManifest", "signature"],
+          "properties": {
+            "authenticodeStatus": { "enum": ["Valid", "Pkcs7Verified"] },
+            "publisherMatchesManifest": { "const": true },
+            "signature": { "type": "object" }
+          },
+          "additionalProperties": true
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["packageMoniker", "name", "version", "architecture", "fileName", "contentLength", "sha256", "signature"],
+            "properties": {
+              "fileName": { "type": "string", "minLength": 1 },
+              "contentLength": { "type": "integer", "minimum": 1 },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "storeCatalog": { "type": ["object", "null"] }
+  },
+  "additionalProperties": true
+}

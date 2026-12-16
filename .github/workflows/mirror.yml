@@ -1,0 +1,112 @@
+name: Mirror Muse Windows Installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      force_release:
+        description: Publish even when the release tag already exists
+        required: false
+        default: false
+        type: boolean
+      release_tag:
+        description: Optional release tag override (defaults to muse-app-<version>)
+        required: false
+        type: string
+  schedule:
+    - cron: "23 */6 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: muse-app-mirror
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  PRODUCT_ID: "9PPFK9B2FP5M"
+  PACKAGE_IDENTITY: "Facebook.Muse"
+
+jobs:
+  mirror:
+    name: Mirror Windows package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build StoreLink resolver
+        shell: pwsh
+        run: dotnet build scripts/store-link/StoreLink.csproj -c Release
+
+      - name: Probe latest Muse package
+        id: probe
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FORCE_RELEASE: ${{ inputs.force_release || 'false' }}
+          RELEASE_TAG_OVERRIDE: ${{ inputs.release_tag }}
+        run: |
+          $arguments = @('scripts/probe_release.py', '--output', 'probe.json')
+          if ($env:FORCE_RELEASE -eq 'true') {
+            $arguments += '--force'
+          }
+          if ($env:RELEASE_TAG_OVERRIDE) {
+            $arguments += @('--release-tag', $env:RELEASE_TAG_OVERRIDE)
+          }
+          python @arguments
+
+      - name: Download and verify installers
+        if: steps.probe.outputs.should_release == 'true'
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ steps.probe.outputs.release_tag }}
+        run: |
+          python scripts/mirror_windows.py --out-dir dist/windows --release-tag $env:RELEASE_TAG
+
+      - name: Publish GitHub Release
+        if: steps.probe.outputs.should_release == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.probe.outputs.release_tag }}
+          VERSION: ${{ steps.probe.outputs.version }}
+        run: |
+          $assets = @(Get-ChildItem -LiteralPath 'dist/windows' -File | ForEach-Object { $_.FullName })
+          if ($assets.Count -eq 0) {
+            throw 'No release assets were generated.'
+          }
+          $existing = gh release view $env:RELEASE_TAG --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:RELEASE_TAG @assets --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            gh release edit $env:RELEASE_TAG --title "Muse App Mirror $env:VERSION" --notes-file 'dist/windows/release-notes.md'
+          } else {
+            gh release create $env:RELEASE_TAG @assets --title "Muse App Mirror $env:VERSION" --notes-file 'dist/windows/release-notes.md'
+          }
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+      - name: Write job summary
+        shell: pwsh
+        run: |
+          @"
+          ### Muse App Mirror
+          - should_release: ${{ steps.probe.outputs.should_release }}
+          - version: ${{ steps.probe.outputs.version }}
+          - release_tag: ${{ steps.probe.outputs.release_tag }}
+          - package: ${{ steps.probe.outputs.package_moniker }}
+          - skip_reason: ${{ steps.probe.outputs.skip_reason }}
+          "@ | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8

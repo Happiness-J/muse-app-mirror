@@ -1,0 +1,865 @@
+#!/usr/bin/env python3
+"""Download and verify the official Muse Windows packages, then build release metadata."""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from probe_release import (
+    DEFAULT_PACKAGE_IDENTITY,
+    DEFAULT_PRODUCT_ID,
+    ROOT,
+    configure_stdio,
+    parse_bool,
+    resolve_store_packages,
+    utc_now,
+)
+
+PROJECT_NAME = "muse-app-mirror"
+PRODUCT_NAME = "Muse"
+PUBLISHER = "Meta"
+DEFAULT_PACKAGE_FAMILY_NAME = "Facebook.Muse_8xx8rvfyw5nnt"
+OFFICIAL_SITE = "https://ai.meta.com/muse/"
+STORE_URL = "https://apps.microsoft.com/detail/9PPFK9B2FP5M"
+INSTALL_SCRIPT_NAME = "Install-Muse.ps1"
+
+SIGNATURE_SCRIPT = r"""
+$ErrorActionPreference = 'Stop'
+$sig = Get-AuthenticodeSignature -LiteralPath $env:MUSE_SIGNATURE_PATH
+$cert = $sig.SignerCertificate
+[pscustomobject]@{
+  status = [string]$sig.Status
+  statusMessage = [string]$sig.StatusMessage
+  signerSubject = if ($cert) { [string]$cert.Subject } else { $null }
+  signerIssuer = if ($cert) { [string]$cert.Issuer } else { $null }
+  signerThumbprint = if ($cert) { [string]$cert.Thumbprint } else { $null }
+  signerNotBefore = if ($cert) { $cert.NotBefore.ToUniversalTime().ToString('o') } else { $null }
+  signerNotAfter = if ($cert) { $cert.NotAfter.ToUniversalTime().ToString('o') } else { $null }
+  timeStamperSubject = if ($sig.TimeStamperCertificate) { [string]$sig.TimeStamperCertificate.Subject } else { $null }
+} | ConvertTo-Json -Compress
+"""
+
+
+def version_tuple(value: str) -> tuple[int, ...]:
+    parts: list[int] = []
+    for part in str(value).split("."):
+        if not part.isdigit():
+            break
+        parts.append(int(part))
+    return tuple(parts)
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def base64_sha256_to_hex(value: str) -> str:
+    raw = base64.b64decode(value)
+    if len(raw) != 32:
+        raise ValueError(f"expected a 32-byte SHA-256 digest, got {len(raw)} bytes")
+    return raw.hex()
+
+
+def download_to_file(url: str, destination: Path, label: str) -> int:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    partial = destination.with_name(destination.name + ".part")
+    if partial.exists():
+        partial.unlink()
+
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "muse-app-mirror/1.0", "Accept-Encoding": "identity"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response, partial.open("wb") as handle:
+            length_header = response.headers.get("Content-Length")
+            expected_length = int(length_header) if length_header and length_header.isdigit() else 0
+            total = 0
+            last_reported = -1
+            while True:
+                chunk = response.read(1024 * 1024)
+                if not chunk:
+                    break
+                handle.write(chunk)
+                total += len(chunk)
+                if expected_length:
+                    percent = int(total * 100 / expected_length)
+                    if percent >= last_reported + 25:
+                        print(f"[download] {label}: {percent}% ({total}/{expected_length} bytes)", flush=True)
+                        last_reported = percent
+        if expected_length and total != expected_length:
+            raise RuntimeError(f"size mismatch for {label}: expected {expected_length}, got {total}")
+        if total == 0:
+            raise RuntimeError(f"downloaded an empty file for {label}")
+        partial.replace(destination)
+        print(f"[download] {label}: saved {destination.name} ({total} bytes)", flush=True)
+        return total
+    except Exception:
+        if partial.exists():
+            partial.unlink()
+        raise
+
+
+def find_executable(names: tuple[str, ...]) -> str | None:
+    for name in names:
+        executable = shutil.which(name)
+        if executable:
+            return executable
+    return None
+
+
+def find_powershell() -> str | None:
+    return find_executable(("pwsh", "powershell"))
+
+
+def find_osslsigncode() -> str | None:
+    configured = os.environ.get("OSSLSIGNCODE", "").strip()
+    if configured and Path(configured).is_file():
+        return configured
+    return find_executable(("osslsigncode",))
+
+
+def normalize_distinguished_name(value: str | None) -> str:
+    if not value:
+        return ""
+    return ", ".join(part.strip() for part in str(value).split(",") if part.strip())
+
+
+def issuer_is_microsoft_marketplace(issuer: str | None) -> bool:
+    return normalize_distinguished_name(issuer).lower().startswith("cn=microsoft marketplace ca")
+
+
+def signature_record(
+    *,
+    status: str,
+    signer_subject: str | None,
+    signer_issuer: str | None,
+    signer_thumbprint: str | None = None,
+    signer_not_before: str | None = None,
+    signer_not_after: str | None = None,
+    time_stamper_subject: str | None = None,
+    trust: str,
+) -> dict:
+    return {
+        "status": status,
+        "signerSubject": signer_subject,
+        "signerIssuer": signer_issuer,
+        "signerThumbprint": signer_thumbprint,
+        "signerNotBefore": signer_not_before,
+        "signerNotAfter": signer_not_after,
+        "timeStamperSubject": time_stamper_subject,
+        "trust": trust,
+    }
+
+
+def get_authenticode_signature(path: Path) -> dict:
+    powershell = find_powershell()
+    if powershell:
+        return get_authenticode_signature_windows(path, powershell)
+    osslsigncode = find_osslsigncode()
+    if osslsigncode:
+        return get_authenticode_signature_osslsigncode(path, osslsigncode)
+    raise RuntimeError(
+        "Authenticode verification needs Windows PowerShell (Get-AuthenticodeSignature) "
+        "or osslsigncode plus openssl"
+    )
+
+
+def get_authenticode_signature_windows(path: Path, powershell: str) -> dict:
+    environment = os.environ.copy()
+    environment["MUSE_SIGNATURE_PATH"] = str(path)
+    completed = subprocess.run(
+        [
+            powershell,
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-Command",
+            SIGNATURE_SCRIPT,
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=environment,
+    )
+    if completed.returncode != 0:
+        raise RuntimeError(f"Get-AuthenticodeSignature failed for {path.name}: {completed.stderr.strip()}")
+    try:
+        payload = json.loads(completed.stdout.strip())
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"could not parse signature result for {path.name}: {completed.stdout[:500]}") from exc
+
+    status = str(payload.get("status") or "")
+    if status.lower() != "valid":
+        raise RuntimeError(
+            f"authenticode signature for {path.name} is not valid: {status} {payload.get('statusMessage', '')}".strip()
+        )
+    issuer = payload.get("signerIssuer")
+    if not issuer_is_microsoft_marketplace(issuer):
+        raise RuntimeError(f"signer issuer for {path.name} is not Microsoft Marketplace CA: {issuer}")
+    return signature_record(
+        status=status,
+        signer_subject=payload.get("signerSubject"),
+        signer_issuer=payload.get("signerIssuer"),
+        signer_thumbprint=payload.get("signerThumbprint"),
+        signer_not_before=payload.get("signerNotBefore"),
+        signer_not_after=payload.get("signerNotAfter"),
+        time_stamper_subject=payload.get("timeStamperSubject"),
+        trust="windows-authenticode",
+    )
+
+
+def openssl_executable() -> str:
+    openssl = find_executable(("openssl",))
+    if not openssl:
+        raise RuntimeError("openssl is required to inspect the APPX signer certificate")
+    return openssl
+
+
+def parse_certificate_text(text: str) -> dict[str, str]:
+    subjects = re.findall(r"(?m)^subject=(.*)$", text)
+    issuers = re.findall(r"(?m)^issuer=(.*)$", text)
+    if not subjects or not issuers:
+        raise RuntimeError("APPX signature did not contain a signer certificate")
+    return {"subject": subjects[0].strip(), "issuer": issuers[0].strip()}
+
+
+def verify_extracted_pkcs7(signature_path: Path) -> dict[str, str]:
+    """Parse the extracted PKCS#7 and confirm it has a verifiable signer structure.
+
+    `-noverify` skips chain building on purpose: the public CA bundle on Linux does
+    not complete the Microsoft Marketplace chain. Callers still require the leaf
+    issuer name to be Microsoft Marketplace CA. This is not Windows trust validation.
+    """
+    openssl = openssl_executable()
+    completed = subprocess.run(
+        [
+            openssl,
+            "cms",
+            "-verify",
+            "-inform",
+            "DER",
+            "-in",
+            str(signature_path),
+            "-noverify",
+            "-out",
+            "/dev/null",
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    detail = (completed.stderr or "").strip()
+    if completed.returncode != 0:
+        raise RuntimeError(f"PKCS#7 structure check failed: {detail}")
+
+    printed = subprocess.run(
+        [
+            openssl,
+            "pkcs7",
+            "-inform",
+            "DER",
+            "-in",
+            str(signature_path),
+            "-print_certs",
+            "-noout",
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if printed.returncode != 0:
+        raise RuntimeError(f"could not read signer certificate: {printed.stderr.strip()}")
+    return parse_certificate_text(printed.stdout)
+
+
+def get_authenticode_signature_osslsigncode(path: Path, osslsigncode: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix="muse-signature-") as temp_dir:
+        signature_path = Path(temp_dir) / "signature.p7x"
+        completed = subprocess.run(
+            [osslsigncode, "extract-signature", "-in", str(path), "-out", str(signature_path)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        detail = (completed.stdout + "\n" + completed.stderr).strip()
+        if completed.returncode != 0 or not signature_path.is_file() or signature_path.stat().st_size == 0:
+            raise RuntimeError(f"osslsigncode could not extract a signature from {path.name}: {detail}")
+        certificate = verify_extracted_pkcs7(signature_path)
+
+    issuer = certificate["issuer"]
+    if not issuer_is_microsoft_marketplace(issuer):
+        raise RuntimeError(f"signer issuer for {path.name} is not Microsoft Marketplace CA: {issuer}")
+    return signature_record(
+        status="Pkcs7Verified",
+        signer_subject=certificate["subject"],
+        signer_issuer=issuer,
+        trust="osslsigncode-pkcs7",
+    )
+
+
+def local_name(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def first_child(element: ET.Element, name: str) -> ET.Element | None:
+    for child in element:
+        if local_name(child.tag) == name:
+            return child
+    return None
+
+
+def children_named(element: ET.Element, name: str) -> list[ET.Element]:
+    return [child for child in element if local_name(child.tag) == name]
+
+
+def parse_xml_from_zip(archive: zipfile.ZipFile, entry_name: str) -> ET.Element:
+    try:
+        data = archive.read(entry_name)
+    except KeyError as exc:
+        raise RuntimeError(f"missing {entry_name} in package") from exc
+    return ET.fromstring(data)
+
+
+def inspect_appx(path: Path, expected_moniker: str, signature: dict) -> dict:
+    with zipfile.ZipFile(path) as archive:
+        manifest_name = next((name for name in archive.namelist() if name.lower() == "appxmanifest.xml"), None)
+        if not manifest_name:
+            raise RuntimeError(f"{path.name} does not contain AppxManifest.xml")
+        root = parse_xml_from_zip(archive, manifest_name)
+
+    identity = first_child(root, "Identity")
+    if identity is None:
+        raise RuntimeError(f"{path.name} AppxManifest.xml has no Identity")
+
+    name = identity.attrib.get("Name", "")
+    version = identity.attrib.get("Version", "")
+    publisher = identity.attrib.get("Publisher", "")
+    architecture = identity.attrib.get("ProcessorArchitecture", "")
+    parts = expected_moniker.split("_")
+    expected_name = parts[0] if len(parts) > 0 else ""
+    expected_version = parts[1] if len(parts) > 1 else ""
+    expected_architecture = parts[2] if len(parts) > 2 else ""
+    if name.lower() != expected_name.lower():
+        raise RuntimeError(f"{path.name}: identity mismatch ({name} != {expected_name})")
+    if version != expected_version:
+        raise RuntimeError(f"{path.name}: version mismatch ({version} != {expected_version})")
+    if architecture.lower() != expected_architecture.lower():
+        raise RuntimeError(f"{path.name}: architecture mismatch ({architecture} != {expected_architecture})")
+    if signature.get("signerSubject") != publisher:
+        raise RuntimeError(f"{path.name}: signer subject does not match manifest publisher")
+
+    return {
+        "name": name,
+        "version": version,
+        "architecture": architecture,
+        "publisher": publisher,
+    }
+
+
+def inspect_bundle(path: Path, expected_identity: str, expected_version: str, signature: dict) -> dict:
+    with zipfile.ZipFile(path) as archive:
+        bundle_manifest_name = next(
+            (name for name in archive.namelist() if name.lower() == "appxmetadata/appxbundlemanifest.xml"),
+            None,
+        )
+        if not bundle_manifest_name:
+            raise RuntimeError(f"{path.name} is not an MSIX bundle (AppxBundleManifest.xml not found)")
+        bundle_root = parse_xml_from_zip(archive, bundle_manifest_name)
+
+        identity = first_child(bundle_root, "Identity")
+        if identity is None:
+            raise RuntimeError("AppxBundleManifest.xml has no Identity")
+        name = identity.attrib.get("Name", "")
+        version = identity.attrib.get("Version", "")
+        publisher = identity.attrib.get("Publisher", "")
+        if name.lower() != expected_identity.lower():
+            raise RuntimeError(f"bundle identity mismatch: {name} != {expected_identity}")
+        if version != expected_version:
+            raise RuntimeError(f"bundle version mismatch: {version} != {expected_version}")
+        if signature.get("signerSubject") != publisher:
+            raise RuntimeError("bundle signer subject does not match manifest publisher")
+
+        inner_packages: list[dict] = []
+        packages_element = first_child(bundle_root, "Packages")
+        if packages_element is not None:
+            for package_element in children_named(packages_element, "Package"):
+                if package_element.attrib.get("Type", "").lower() != "application":
+                    continue
+                inner_packages.append(
+                    {
+                        "architecture": package_element.attrib.get("Architecture", ""),
+                        "fileName": package_element.attrib.get("FileName", ""),
+                        "size": int(package_element.attrib.get("Size", "0") or 0),
+                    }
+                )
+        if not inner_packages:
+            raise RuntimeError(f"{path.name}: bundle contains no application packages")
+
+        chosen_package = sorted(
+            inner_packages,
+            key=lambda package: (0 if package["architecture"].lower() == "x64" else 1, package["architecture"]),
+        )[0]
+        entry = next(
+            (item for item in archive.infolist() if item.filename == chosen_package["fileName"]),
+            None,
+        )
+        if entry is None:
+            raise RuntimeError(f"{path.name}: bundle entry {chosen_package['fileName']} is missing")
+
+        with tempfile.TemporaryDirectory(prefix="muse-inspect-") as temp_dir:
+            inner_path = Path(temp_dir) / "inner.msix"
+            with archive.open(entry) as source, inner_path.open("wb") as target:
+                shutil.copyfileobj(source, target, length=1024 * 1024)
+            with zipfile.ZipFile(inner_path) as inner_archive:
+                inner_manifest_name = next(
+                    (item for item in inner_archive.namelist() if item.lower() == "appxmanifest.xml"),
+                    None,
+                )
+                if not inner_manifest_name:
+                    raise RuntimeError(f"{chosen_package['fileName']} does not contain AppxManifest.xml")
+                inner_root = parse_xml_from_zip(inner_archive, inner_manifest_name)
+
+    declared_dependencies: list[dict] = []
+    min_windows_version = ""
+    max_version_tested = ""
+    dependencies_element = first_child(inner_root, "Dependencies")
+    if dependencies_element is not None:
+        for child in dependencies_element:
+            tag = local_name(child.tag)
+            if tag == "TargetDeviceFamily":
+                min_windows_version = child.attrib.get("MinVersion", "")
+                max_version_tested = child.attrib.get("MaxVersionTested", "")
+            elif tag == "PackageDependency":
+                declared_dependencies.append(
+                    {
+                        "name": child.attrib.get("Name", ""),
+                        "minVersion": child.attrib.get("MinVersion", ""),
+                        "publisher": child.attrib.get("Publisher", ""),
+                        "type": "package",
+                        "optional": False,
+                    }
+                )
+            elif tag == "ExternalDependency":
+                declared_dependencies.append(
+                    {
+                        "name": child.attrib.get("Name", ""),
+                        "minVersion": child.attrib.get("MinVersion", ""),
+                        "publisher": child.attrib.get("Publisher", ""),
+                        "type": "external",
+                        "optional": child.attrib.get("Optional", "").lower() == "true",
+                    }
+                )
+
+    ordered_architectures = sorted(
+        {package["architecture"] for package in inner_packages if package["architecture"]},
+        key=lambda architecture: (0 if architecture.lower() == "x64" else 1, architecture.lower()),
+    )
+
+    return {
+        "name": name,
+        "version": version,
+        "publisher": publisher,
+        "architectures": ordered_architectures,
+        "innerPackages": [
+            {
+                "architecture": package["architecture"],
+                "fileName": package["fileName"],
+                "size": package["size"],
+            }
+            for package in inner_packages
+        ],
+        "minWindowsVersion": min_windows_version,
+        "maxVersionTested": max_version_tested,
+        "declaredDependencies": declared_dependencies,
+    }
+
+
+def fetch_display_catalog(product_id: str) -> dict:
+    url = (
+        f"https://displaycatalog.mp.microsoft.com/v7.0/products/{urllib.parse.quote(product_id)}"
+        "?market=US&languages=en-US,en,neutral&fieldsTemplate=Details"
+    )
+    request = urllib.request.Request(url, headers={"User-Agent": "muse-app-mirror/1.0"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+
+    product = payload.get("Product") or {}
+    localized = (product.get("LocalizedProperties") or [{}])[0]
+    skus = product.get("DisplaySkuAvailabilities") or []
+    if isinstance(skus, dict):
+        skus = [skus]
+
+    package: dict = {}
+    for availability in skus:
+        sku = availability.get("Sku") or {}
+        packages = ((sku.get("Properties") or {}).get("Packages") or [])
+        if packages:
+            package = packages[0]
+            break
+
+    package_moniker = package.get("PackageFullName") or ""
+    catalog_version = package_moniker.split("_")[1] if "_" in package_moniker else ""
+    return {
+        "title": localized.get("ProductTitle") or PRODUCT_NAME,
+        "publisherName": localized.get("PublisherName") or PUBLISHER,
+        "productId": product.get("ProductId") or product_id,
+        "catalogVersion": catalog_version,
+        "catalogPackageMoniker": package_moniker,
+        "packageFormat": package.get("PackageFormat"),
+        "packageFamilyName": package.get("PackageFamilyName") or "",
+        "architectures": package.get("Architectures") or [],
+        "maxDownloadSizeInBytes": package.get("MaxDownloadSizeInBytes"),
+        "hashAlgorithm": package.get("HashAlgorithm"),
+        "hash": package.get("Hash"),
+    }
+
+
+def build_manifest(
+    product_id: str,
+    package_identity: str,
+    resolution: dict,
+    main_record: dict,
+    dependency_records: list[dict],
+    bundle_info: dict,
+    catalog_info: dict | None,
+    release_tag: str,
+) -> dict:
+    main = resolution["main"]
+    package_family_name = DEFAULT_PACKAGE_FAMILY_NAME
+    architectures = bundle_info["architectures"]
+    if catalog_info and catalog_info.get("packageFamilyName"):
+        package_family_name = catalog_info["packageFamilyName"]
+
+    return {
+        "schemaVersion": 1,
+        "generatedAt": utc_now(),
+        "releaseTag": release_tag,
+        "project": {
+            "name": PROJECT_NAME,
+            "unofficial": True,
+            "disclaimer": "Unofficial mirror. Not affiliated with Meta or Microsoft.",
+            "codeLicense": "MIT",
+        },
+        "product": {
+            "name": PRODUCT_NAME,
+            "publisher": PUBLISHER,
+            "storeProductId": product_id,
+            "packageIdentity": package_identity,
+            "packageFamilyName": package_family_name,
+            "storeUrl": STORE_URL,
+            "officialSite": OFFICIAL_SITE,
+        },
+        "windows": {
+            "version": main["version"],
+            "packageMoniker": main["packageMoniker"],
+            "packageType": main.get("packageType", "UAP"),
+            "packageFormat": "MsixBundle" if main.get("bundle") else "Msix",
+            "bundle": bool(main.get("bundle")),
+            "fileName": main_record["fileName"],
+            "contentLength": main_record["contentLength"],
+            "sha256": main_record["sha256"],
+            "architectures": architectures,
+            "innerPackages": bundle_info["innerPackages"],
+            "minWindowsVersion": bundle_info["minWindowsVersion"],
+            "maxVersionTested": bundle_info["maxVersionTested"],
+            "declaredDependencies": bundle_info["declaredDependencies"],
+            "source": {
+                "type": "microsoft-store",
+                "productId": product_id,
+                "packageIdentity": package_identity,
+                "wuCategoryId": resolution["wuCategoryId"],
+                "updateId": main["updateId"],
+                "revisionNumber": main["revisionNumber"],
+            },
+            "verification": {
+                "authenticodeStatus": main_record["signature"]["status"],
+                "publisherMatchesManifest": True,
+                "signature": main_record["signature"],
+            },
+            "dependencies": dependency_records,
+        },
+        "storeCatalog": catalog_info,
+    }
+
+
+def build_dependency_records(
+    out_dir: Path,
+    resolution: dict,
+    verified: dict[str, dict],
+) -> list[dict]:
+    records: list[dict] = []
+    for dependency in resolution.get("dependencies") or []:
+        moniker = dependency["packageMoniker"]
+        verified_info = verified[moniker]
+        path = out_dir / verified_info["fileName"]
+        manifest_info = inspect_appx(path, moniker, verified_info["signature"])
+        records.append(
+            {
+                "packageMoniker": moniker,
+                "name": manifest_info["name"],
+                "version": manifest_info["version"],
+                "architecture": manifest_info["architecture"],
+                "publisher": manifest_info["publisher"],
+                "fileName": verified_info["fileName"],
+                "contentLength": verified_info["contentLength"],
+                "sha256": verified_info["sha256"],
+                "signature": verified_info["signature"],
+            }
+        )
+    return records
+
+
+def verify_declared_dependencies(bundle_info: dict, dependency_records: list[dict]) -> None:
+    for declared in bundle_info.get("declaredDependencies") or []:
+        if declared.get("type") == "external" or declared.get("optional"):
+            continue
+        name = declared.get("name", "")
+        min_version = declared.get("minVersion", "0.0.0.0")
+        for architecture in bundle_info.get("architectures") or []:
+            candidates = [
+                dependency
+                for dependency in dependency_records
+                if dependency["name"].lower() == name.lower()
+                and dependency["architecture"].lower() == architecture.lower()
+            ]
+            if not any(version_tuple(dependency["version"]) >= version_tuple(min_version) for dependency in candidates):
+                raise RuntimeError(
+                    f"missing required dependency {name} >= {min_version} for {architecture}"
+                )
+
+
+def write_checksums(out_dir: Path, entries: list[tuple[str, str]]) -> None:
+    lines = [f"{sha256}  {filename}" for filename, sha256 in sorted(entries, key=lambda item: item[0].lower())]
+    (out_dir / "SHA256SUMS-windows.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def render_release_notes(manifest: dict) -> str:
+    windows = manifest["windows"]
+    product = manifest["product"]
+    lines = [
+        f"# Muse for Windows {windows['version']}（非官方镜像）",
+        "",
+        f"- 来源：Microsoft Store（`{product['storeProductId']}`），原样镜像，未修改安装包",
+        f"- 包标识：`{windows['packageMoniker']}`",
+        f"- 架构：{', '.join(windows['architectures'])}",
+        f"- 最低 Windows：{windows['minWindowsVersion']}",
+        f"- 主安装包大小：{windows['contentLength']} bytes",
+        f"- SHA-256：`{windows['sha256']}`",
+        "",
+        "## 文件",
+        "",
+        f"- `{windows['fileName']}`（Muse 主安装包）",
+    ]
+    for dependency in windows.get("dependencies") or []:
+        lines.append(
+            f"- `{dependency['fileName']}`（{dependency['name']} {dependency['version']} / {dependency['architecture']}）"
+        )
+    lines.extend(
+        [
+            "- `SHA256SUMS-windows.txt`（全部安装包校验和）",
+            "- `release-manifest.json`（机器可读元数据、签名与版本信息）",
+            f"- `{INSTALL_SCRIPT_NAME}`（可选的校验与安装脚本）",
+            "",
+            "## 安装",
+            "",
+            "1. 按系统架构安装依赖包（x64 或 arm64）。",
+            "2. 双击 `.msixbundle` 调起 Windows App Installer，或运行：",
+            "",
+            "```powershell",
+            f"powershell -ExecutionPolicy Bypass -File .\\{INSTALL_SCRIPT_NAME}",
+            "```",
+            "",
+            "## 校验",
+            "",
+            "```powershell",
+            f"Get-FileHash -Algorithm SHA256 .\\{windows['fileName']}",
+            "Get-AuthenticodeSignature .\\Facebook.Muse_*.msixbundle | Format-List Status, StatusMessage, SignerCertificate",
+            "```",
+            "",
+            "签名状态应为 `Valid`。安装包由 Microsoft Store 签名，本仓库不修改原始二进制文件。",
+            "",
+            "## 声明",
+            "",
+            "本项目与 Meta、Microsoft 无关联。Muse 的账号、服务地区与功能可用性由 Meta 官方决定；"
+            "本镜像不绕过账号、地区、授权或组织策略限制。若官方渠道可用，请优先使用 Microsoft Store。",
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    configure_stdio()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--product-id", default=os.environ.get("PRODUCT_ID", DEFAULT_PRODUCT_ID))
+    parser.add_argument(
+        "--package-identity",
+        default=os.environ.get("PACKAGE_IDENTITY", DEFAULT_PACKAGE_IDENTITY),
+    )
+    parser.add_argument("--out-dir", default="dist/windows")
+    parser.add_argument("--release-tag", default=os.environ.get("RELEASE_TAG", ""))
+    parser.add_argument("--attempts", type=int, default=3)
+    args = parser.parse_args(argv)
+
+    out_dir = Path(args.out_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    verified: dict[str, dict] = {}
+    resolution: dict | None = None
+    last_error: Exception | None = None
+
+    for attempt in range(1, args.attempts + 1):
+        try:
+            resolution = resolve_store_packages(
+                args.product_id,
+                args.package_identity,
+                architecture="neutral",
+                include_dependencies=True,
+            )
+            packages = [("main", resolution["main"])] + [
+                ("dependency", dependency) for dependency in (resolution.get("dependencies") or [])
+            ]
+            current_monikers = {package["packageMoniker"] for _, package in packages}
+            for moniker in list(verified):
+                record = verified[moniker]
+                if moniker not in current_monikers or not (out_dir / record["fileName"]).exists():
+                    del verified[moniker]
+            for role, package in packages:
+                moniker = package["packageMoniker"]
+                if moniker in verified:
+                    continue
+                suffix = ".msixbundle" if role == "main" or package.get("bundle") else ".appx"
+                filename = f"{moniker}{suffix}"
+                destination = out_dir / filename
+                print(f"[mirror] downloading {filename}", flush=True)
+                content_length = download_to_file(package["url"], destination, filename)
+                sha256 = sha256_file(destination)
+                signature = get_authenticode_signature(destination)
+                verified[moniker] = {
+                    "fileName": filename,
+                    "contentLength": content_length,
+                    "sha256": sha256,
+                    "signature": signature,
+                }
+            last_error = None
+            break
+        except Exception as error:
+            last_error = error
+            print(f"[mirror] attempt {attempt}/{args.attempts} failed: {error}", file=sys.stderr, flush=True)
+            if attempt < args.attempts:
+                time.sleep(5 * attempt)
+
+    if resolution is None or last_error is not None:
+        raise RuntimeError(f"failed to mirror Muse packages after {args.attempts} attempts: {last_error}")
+
+    main_package = resolution["main"]
+    main_record = verified[main_package["packageMoniker"]]
+    main_path = out_dir / main_record["fileName"]
+    bundle_info = inspect_bundle(
+        main_path,
+        args.package_identity,
+        main_package["version"],
+        main_record["signature"],
+    )
+    dependency_records = build_dependency_records(out_dir, resolution, verified)
+    verify_declared_dependencies(bundle_info, dependency_records)
+
+    catalog_info: dict | None = None
+    try:
+        catalog_info = fetch_display_catalog(args.product_id)
+        if catalog_info.get("catalogPackageMoniker") == main_package["packageMoniker"]:
+            catalog_info["hashChecked"] = True
+            if str(catalog_info.get("hashAlgorithm", "")).upper() == "SHA256" and catalog_info.get("hash"):
+                catalog_sha256 = base64_sha256_to_hex(catalog_info["hash"])
+                catalog_info["hashMatchesResolved"] = catalog_sha256.lower() == main_record["sha256"].lower()
+                if not catalog_info["hashMatchesResolved"]:
+                    raise RuntimeError("downloaded bundle SHA-256 does not match DisplayCatalog hash")
+            else:
+                catalog_info["hashMatchesResolved"] = None
+        else:
+            catalog_info["hashChecked"] = False
+            catalog_info["hashMatchesResolved"] = None
+        catalog_info.pop("hash", None)
+    except Exception as error:
+        if catalog_info and catalog_info.get("hashChecked"):
+            raise
+        print(f"[mirror] warning: could not read DisplayCatalog metadata: {error}", file=sys.stderr, flush=True)
+        catalog_info = None
+
+    release_tag = args.release_tag.strip() or f"muse-app-{main_package['version']}"
+    manifest = build_manifest(
+        product_id=args.product_id,
+        package_identity=args.package_identity,
+        resolution=resolution,
+        main_record=main_record,
+        dependency_records=dependency_records,
+        bundle_info=bundle_info,
+        catalog_info=catalog_info,
+        release_tag=release_tag,
+    )
+
+    manifest_path = out_dir / "release-manifest.json"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    checksum_entries = [(main_record["fileName"], main_record["sha256"])]
+    checksum_entries.extend((record["fileName"], record["sha256"]) for record in dependency_records)
+    write_checksums(out_dir, checksum_entries)
+
+    install_script_source = ROOT / "scripts" / "install-windows.ps1"
+    if install_script_source.exists():
+        shutil.copy2(install_script_source, out_dir / INSTALL_SCRIPT_NAME)
+
+    (out_dir / "release-notes.md").write_text(render_release_notes(manifest), encoding="utf-8")
+
+    print(
+        json.dumps(
+            {
+                "version": main_package["version"],
+                "releaseTag": release_tag,
+                "mainFile": main_record["fileName"],
+                "bundleSha256": main_record["sha256"],
+                "dependencies": [record["fileName"] for record in dependency_records],
+                "manifest": str(manifest_path),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as error:
+        print(f"mirror_windows.py failed: {error}", file=sys.stderr)
+        raise SystemExit(1)

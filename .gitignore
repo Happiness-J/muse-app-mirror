@@ -1,0 +1,21 @@
+# Local build and download outputs
+dist/
+probe.json
+probe-manifest.json
+
+# .NET
+scripts/store-link/bin/
+scripts/store-link/obj/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.part
+*.msixbundle
+*.appx
+*.msix
