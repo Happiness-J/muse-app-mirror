@@ -109,7 +109,7 @@ jobs:
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             }
             $encodedName = [System.Uri]::EscapeDataString($name)
-            gh api --method POST -H "Accept: application/vnd.github+json" -H "Content-Type: application/octet-stream" --input $asset "$uploadRoot`?name=$encodedName"
+            gh api --method POST -H "Accept: application/vnd.github+json" -F "file=@$asset" "$uploadRoot`?name=$encodedName"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
