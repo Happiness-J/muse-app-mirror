@@ -119,9 +119,26 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
 3. 双击 `Facebook.Muse_*.msixbundle`（会调起 Windows App Installer），按提示完成安装。
 4. 从开始菜单启动 Muse，并登录 Meta 账号。
 
-### 方式二：使用安装脚本
+### 方式二：一条命令在线安装
 
-将 Release 中的全部文件放在同一个目录，然后运行：
+在 Windows PowerShell 里运行下面这一行。它会从最新的 GitHub Release 下载安装脚本，再由脚本下载校验清单和全部安装包，核对 SHA-256，安装对应架构的依赖，然后安装 Muse：
+
+```powershell
+irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1 | iex
+```
+
+`irm | iex` 会直接执行刚下载的脚本。只想先看清它会做什么，可以先把脚本存下来：
+
+```powershell
+irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1 -OutFile .\Install-Muse.ps1
+powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online -VerifyOnly
+powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online -WhatIf
+powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
+```
+
+指定某一次发布时加上 `-ReleaseTag muse-app-6.25.0.0`。ARM64 机器加上 `-Architecture arm64`。直接从 Release 地址运行时，文件下载到 `%USERPROFILE%\MuseAppMirror`；用 `-Destination` 可以换目录。已经存在且 SHA-256 相符的文件不会重复下载。脚本默认在线下载；安装包已经在脚本旁边时，加 `-Online:$false` 就只做本地校验和安装。
+
+### 方式三：文件已经下载到同一个目录
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -VerifyOnly   # 只校验，不安装
@@ -132,7 +149,8 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Architecture arm64
 
 脚本会：
 
-- 按 `SHA256SUMS-windows.txt` 校验同目录所有安装包；
+- 在线模式下，先从 GitHub Release 下载 `SHA256SUMS-windows.txt` 和其中列出的安装包；
+- 按 `SHA256SUMS-windows.txt` 校验同目录所有安装包，任一文件不符就停止，不安装；
 - 根据当前系统架构选择并安装 `Microsoft.WindowsAppRuntime.2`（如果系统中已有同版本或更新版本则跳过）；
 - 调用 `Add-AppxPackage` 安装 Muse 的 `.msixbundle`。
 
@@ -274,7 +292,7 @@ python -m unittest discover -s tests -v
 │   ├── store-link/             # DisplayCatalog → FE3 → Microsoft CDN 解析器（C#）
 │   ├── probe_release.py        # 版本探测与是否需要发布
 │   ├── mirror_windows.py       # 下载、签名/清单校验、生成 manifest
-│   └── install-windows.ps1     # 校验并安装 Release 中的安装包
+│   └── install-windows.ps1     # 下载、校验并安装 Release 中的安装包
 ├── schemas/
 │   └── release-manifest.schema.json
 ├── web/                        # 静态下载页（index.html / styles.css / app.js / config.js）

@@ -324,6 +324,18 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertNotIn("bypassgrouppolicy", lowered)
         self.assertNotIn("-allowunsigned", lowered)
 
+    def test_online_mode_downloads_before_checksums(self):
+        self.assertIn("[bool]$Online = $true", self.script)
+        self.assertIn("$PSCommandPath -match", self.script)
+        self.assertIn("MuseAppMirror", self.script)
+        self.assertIn("releases/latest", self.script)
+        self.assertIn("SHA256SUMS-windows.txt", self.script)
+        download_at = self.script.index("Receive-ReleasePackages")
+        checksum_at = self.script.index("Get-FileHash -Algorithm SHA256 -LiteralPath $filePath")
+        self.assertLess(download_at, checksum_at)
+        self.assertNotIn("Invoke-Expression", self.script)
+        self.assertNotIn("DownloadString", self.script)
+
 
 class ReleaseManifestSchemaTests(unittest.TestCase):
     def test_sample_manifest_matches_schema(self):
