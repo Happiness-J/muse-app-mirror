@@ -58,7 +58,7 @@ Microsoft Store 是官方渠道，但并非对所有用户都方便：
 Muse 是跨平台产品，不同系统的官方分发方式也不一样：
 
 - **Windows**：官方通过 Microsoft Store 分发 `.msixbundle`，采用 `.exe` 习惯的用户缺少直接下载入口；
-- **macOS**：Meta 官方通过官网提供 `.dmg` 安装包，不走 Mac App Store。macOS 用户打开 `.dmg` 后，将 `Muse.app` 拖入 `Applications` 即可完成安装。这同样是“官网直链 + 下载后校验”的场景，适合原样镜像；
+- **macOS**：2026-12-17 的公开页面能确认有 Mac 上的官方 Muse 应用，但没有找到官网 `.dmg` / `.pkg` 直链，也没有独立的 Mac App Store 记录。详情和未实测项见 [docs/macos-feasibility.md](docs/macos-feasibility.md)。在找到可校验的官方原包之前，不把它写成已支持；
 - **Linux**：截至 2026-12-16，Meta 尚未发布官方 Linux 桌面客户端。本项目不会制作或分发非官方重打包版本；一旦官方发布，将按同样的原样镜像与校验标准接入。
 
 最终目标是让这个仓库成为 **Meta Muse 桌面端安装包的跨平台归档入口**：不管用户使用 Windows、macOS 还是 Linux，都能找到官方原包、清楚知道文件来源，并能验证文件没有被修改。
@@ -76,7 +76,7 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
 | 平台 | 官方分发方式 | 当前状态 | 计划产物 |
 | --- | --- | --- | --- |
 | Windows | Microsoft Store `.msixbundle` + 运行时依赖 | **已可用（MVP）** | 官方主包、依赖包、SHA-256、`release-manifest.json`、`Install-Muse.ps1`、静态下载页 |
-| macOS | 官网 `.dmg` 安装包（非 Mac App Store） | **规划中** | 官方 `.dmg` 镜像、SHA-256、`codesign` / 公证校验、`Info.plist` 解析、下载页 |
+| macOS | 官方 Mac 应用存在；安装包渠道未确认 | **未接入** | 找到官方原包后再做镜像与校验；见 `docs/macos-feasibility.md` |
 | Linux | 官方尚未发布 | **持续关注** | 官方客户端发布后原样接入，保留其实际发行格式并校验 |
 
 ## 当前镜像内容（Windows）
@@ -190,32 +190,13 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle |
 - 签名 `Status` 应为 `Valid`。Muse 主包使用 Microsoft Store 签名证书（证书 Subject 为 GUID 形式的 `CN=...`，与包清单 Publisher 一致，签发者为 `Microsoft Marketplace CA`），并带时间戳。
 - 工作流发布前会自动验证：文件长度、SHA-256、Authenticode 签名、发布者匹配、bundle 版本、内部 `.msix` 架构，以及 `Microsoft.WindowsAppRuntime.2` 依赖版本是否满足内部清单声明。
 
-## macOS 接入计划
+## macOS
 
-### 官方安装方式
+2026-12-17 只做了可行性调研，没有接入，也没有承诺接入时间。[docs/macos-feasibility.md](docs/macos-feasibility.md) 记录了来源和未实测项。
 
-截至 2026-12-16，Meta 已通过官网提供 Muse macOS 版，公开分发形式为 `.dmg`，不是 Mac App Store。常规安装流程是：
+当天能确认的是：`muse.ai` 和 Meta 帮助中心都描述 Mac 上的官方 Muse 应用。不能确认的是安装包本身：公开页面没有 `.dmg` 或 `.pkg` 直链，iTunes Search API 也没有返回独立的 Mac App Store 软件记录。因此这里不写安装步骤。
 
-1. 从 Muse 官方下载页获取 `.dmg`；
-2. 双击打开磁盘映像；
-3. 将 `Muse.app` 拖入 `Applications`；
-4. 推出磁盘映像并从“应用程序”启动；首次启动时按 macOS 的 Gatekeeper 提示确认。
-
-> 具体支持的 macOS 最低版本、CPU 架构和安装包格式以官方下载页及安装包内 `Info.plist` 为准。
-
-### 为什么值得接入
-
-- 官方本身就是直链 `.dmg`，适合做镜像、校验和版本归档；
-- macOS 用户同样可能遇到官网下载慢、断点重试、找不到历史版本或需要离线安装的问题；
-- 原样保存 `.dmg` 后，可以用 `shasum -a 256`、`codesign`、`spctl` 等工具核对完整性和签名，比来源不明的第三方重打包更可信。
-
-### 计划实现方式
-
-- 新增 macOS 探测与镜像脚本，解析官方公开下载地址并下载原始 `.dmg`；
-- 校验 SHA-256、`codesign` 签名与开发者团队标识、委托公证状态，以及 `Info.plist` 中的版本号、最低系统版本和架构；
-- 原样保留 `.dmg` 文件名，增加 `SHA256SUMS-macos.txt`，并在 `release-manifest.json` 中写入 macOS 平台信息；
-- 在静态下载页增加 macOS 区块和安装说明；
-- 如果 Windows 与 macOS 的版本号不同步，则按平台分别记录版本；不会为了凑同一个版本号而伪造或改动安装包。
+以后只有拿到无需登录、可重复获取的官方原包，才按 Windows 的标准原样保存并校验。Apple 签名和公证要在 macOS 上检查；Linux CI 不能把结构检查说成公证通过。版本号不与 Windows 的 `6.27.0.0` 强行对齐。
 
 ## Linux 接入计划
 
@@ -251,7 +232,7 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle |
 - [x] SHA-256、Authenticode、包清单、发布者、架构与依赖校验
 - [x] PowerShell 一键校验与安装脚本
 - [x] 静态下载页与 GitHub Pages 工作流
-- [ ] macOS 官方 `.dmg` 镜像、签名/公证校验与下载页支持
+- [ ] macOS：官方原包地址核实后再考虑镜像，不预支 `.dmg` 支持
 - [ ] 多平台统一 Release 与下载页平台切换
 - [ ] 可选 Windows `.exe` 引导安装器：只负责下载/校验官方包并调用系统安装接口
 - [ ] 可选加速镜像与对象存储（如 Cloudflare R2 或国内 CDN）以及下载统计
@@ -269,6 +250,10 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle |
    - 推送 `web/` 改动或手动运行 **Deploy Download Page** 工作流，`.github/workflows/pages.yml` 会发布 `web/` 目录；
    - 通过 `https://<owner>.github.io/muse-app-mirror/` 访问时，页面会自动推断仓库；
    - 使用自定义域名或本地预览时，在 `web/config.js` 中填写 `repo: "owner/muse-app-mirror"`。
+
+## 参与贡献
+
+报告问题和提交改动的方式见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 本地开发
 
@@ -315,11 +300,16 @@ python -m unittest discover -s tests -v
 │   ├── probe_release.py        # 版本探测与是否需要发布
 │   ├── mirror_windows.py       # 下载、签名/清单校验、生成 manifest
 │   └── install-windows.ps1     # 下载、校验并安装 Release 中的安装包
+├── docs/
+│   ├── architecture.md
+│   ├── operations.md          # 发布、失败处理和旧版本保留
+│   └── macos-feasibility.md   # 2026-12-17 macOS 调研，不是已支持
 ├── schemas/
 │   └── release-manifest.schema.json
 ├── web/                        # 静态下载页（index.html / styles.css / app.js / config.js）
 ├── tests/
 │   └── test_scripts.py
+├── CONTRIBUTING.md
 ├── DISCLAIMER.md
 ├── THIRD_PARTY_NOTICES.md
 ├── LICENSE
@@ -377,4 +367,4 @@ MSI 重打包会修改或重新封装官方安装包，导致原始签名失效�
 
 An unofficial, MIT-licensed, cross-platform mirror pipeline for the Meta Muse desktop app. The Windows MVP resolves the official `MsixBundle` and `Microsoft.WindowsAppRuntime.2` dependencies from Microsoft Store metadata, mirrors the bytes verbatim into GitHub Releases, verifies SHA-256 and Authenticode signatures, inspects bundle manifests, and publishes a release manifest, checksum files, an optional PowerShell installer, and a static download page.
 
-The roadmap adds the official macOS `.dmg` (direct download from Meta, not the Mac App Store) with signature/notarization checks, and will integrate the official Linux desktop client once Meta releases one. The project does not modify packages, create MSI repacks, or bypass region, account, or enterprise policies. Upstream binaries remain the property of their respective owners.
+A 2026-12-17 check found public references to an official Muse app on Mac, but no official `.dmg`, `.pkg`, or Mac App Store package to mirror; see `docs/macos-feasibility.md`. Linux stays out until Meta publishes a desktop client. The project does not modify packages, create MSI repacks, or bypass region, account, or enterprise policies. Upstream binaries remain the property of their respective owners.
