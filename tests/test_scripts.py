@@ -55,6 +55,7 @@ class ProbeReleaseTests(unittest.TestCase):
             "9PPFK9B2FP5M", "Facebook.Muse", main, release_tag_override="muse-app-custom"
         )
         self.assertEqual(result["releaseTag"], "muse-app-custom")
+        self.assertEqual(result["version"], "6.22.0.0")
 
 
 class MirrorHelperTests(unittest.TestCase):
@@ -239,6 +240,25 @@ class ManifestAndSignatureTests(unittest.TestCase):
         ]
         with self.assertRaises(RuntimeError):
             mirror_windows.verify_declared_dependencies(bundle, dependencies)
+
+    def test_release_stops_when_probe_version_differs_from_package(self):
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.assert_release_versions_consistent(
+                "6.27.0.0",
+                "muse-app-6.25.0.0",
+                "6.25.0.0",
+            )
+        message = str(caught.exception)
+        self.assertIn("6.27.0.0", message)
+        self.assertIn("6.25.0.0", message)
+        self.assertIn("refusing to publish", message)
+
+    def test_release_versions_accept_verified_package(self):
+        mirror_windows.assert_release_versions_consistent(
+            "6.25.0.0",
+            "muse-app-6.25.0.0",
+            "6.25.0.0",
+        )
 
     def test_checksum_file_uses_two_spaces(self):
         with tempfile.TemporaryDirectory() as temp_dir:

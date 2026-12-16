@@ -71,8 +71,9 @@ jobs:
         shell: pwsh
         env:
           RELEASE_TAG: ${{ steps.probe.outputs.release_tag }}
+          EXPECTED_VERSION: ${{ steps.probe.outputs.version }}
         run: |
-          python scripts/mirror_windows.py --out-dir dist/windows --release-tag $env:RELEASE_TAG
+          python scripts/mirror_windows.py --out-dir dist/windows --release-tag $env:RELEASE_TAG --expected-version $env:EXPECTED_VERSION
 
       - name: Publish GitHub Release
         if: steps.probe.outputs.should_release == 'true'
@@ -81,8 +82,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ steps.probe.outputs.release_tag }}
-          VERSION: ${{ steps.probe.outputs.version }}
         run: |
+          $manifest = Get-Content -LiteralPath 'dist/windows/release-manifest.json' -Raw | ConvertFrom-Json
+          $version = [string]$manifest.windows.version
+          if ($env:RELEASE_TAG -ne "muse-app-$version") {
+            throw "Release tag $env:RELEASE_TAG does not match verified package version $version."
+          }
+          $env:VERSION = $version
           $assets = @(Get-ChildItem -LiteralPath 'dist/windows' -File | ForEach-Object { $_.FullName })
           if ($assets.Count -eq 0) {
             throw 'No release assets were generated.'

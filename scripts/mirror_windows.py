@@ -641,6 +641,31 @@ def build_dependency_records(
     return records
 
 
+def version_from_moniker(package_moniker: str) -> str:
+    parts = package_moniker.split("_")
+    return parts[1] if len(parts) > 1 else ""
+
+
+def release_versions_match(release_tag: str, package_version: str) -> bool:
+    tag = release_tag.strip()
+    prefix = "muse-app-"
+    if tag.startswith(prefix):
+        return tag[len(prefix):] == package_version
+    return False
+
+
+def assert_release_versions_consistent(probe_version: str, release_tag: str, package_version: str) -> None:
+    mismatches = []
+    if probe_version != package_version:
+        mismatches.append(f"probe version {probe_version} != downloaded package version {package_version}")
+    if not release_versions_match(release_tag, package_version):
+        mismatches.append(f"release tag {release_tag} != downloaded package version {package_version}")
+    if mismatches:
+        raise RuntimeError(
+            "refusing to publish: " + "; ".join(mismatches) + ". The release title, tag, manifest, and package must use the verified package version."
+        )
+
+
 def verify_declared_dependencies(bundle_info: dict, dependency_records: list[dict]) -> None:
     for declared in bundle_info.get("declaredDependencies") or []:
         if declared.get("type") == "external" or declared.get("optional"):
@@ -730,6 +755,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--out-dir", default="dist/windows")
     parser.add_argument("--release-tag", default=os.environ.get("RELEASE_TAG", ""))
+    parser.add_argument("--expected-version", default=os.environ.get("EXPECTED_VERSION", ""))
     parser.add_argument("--attempts", type=int, default=3)
     args = parser.parse_args(argv)
 
@@ -817,7 +843,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[mirror] warning: could not read DisplayCatalog metadata: {error}", file=sys.stderr, flush=True)
         catalog_info = None
 
-    release_tag = args.release_tag.strip() or f"muse-app-{main_package['version']}"
+    package_version = str(bundle_info["version"])
+    release_tag = args.release_tag.strip() or f"muse-app-{package_version}"
+    assert_release_versions_consistent(args.expected_version.strip() or package_version, release_tag, package_version)
     manifest = build_manifest(
         product_id=args.product_id,
         package_identity=args.package_identity,
@@ -845,7 +873,7 @@ def main(argv: list[str] | None = None) -> int:
     print(
         json.dumps(
             {
-                "version": main_package["version"],
+                "version": package_version,
                 "releaseTag": release_tag,
                 "mainFile": main_record["fileName"],
                 "bundleSha256": main_record["sha256"],
