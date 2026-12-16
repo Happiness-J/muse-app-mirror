@@ -15,6 +15,21 @@
 
 .PARAMETER SkipDependencies
     Skip installing the bundled Windows App Runtime dependency package.
+
+.PARAMETER Online
+    Download the checksum list and every package it names from a GitHub Release
+    before verifying and installing. This is the default. -Online:$false keeps
+    the script offline and requires the packages to already be next to it.
+    Files that already match their checksum are not downloaded again.
+
+.PARAMETER ReleaseTag
+    GitHub Release tag to download. Defaults to the latest release.
+
+.PARAMETER Repository
+    GitHub repository that publishes the mirror, in owner/name form.
+
+.PARAMETER Destination
+    Directory that receives downloaded files. Defaults to the script directory.
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
@@ -23,7 +38,15 @@ param(
 
     [switch]$VerifyOnly,
 
-    [switch]$SkipDependencies
+    [switch]$SkipDependencies,
+
+    [bool]$Online = $true,
+
+    [string]$ReleaseTag,
+
+    [string]$Repository = 'Happiness-J/muse-app-mirror',
+
+    [string]$Destination
 )
 
 $ErrorActionPreference = 'Stop'
@@ -46,8 +69,107 @@ function Get-TargetArchitecture {
     return 'x64'
 }
 
+function Get-ReleaseApiObject {
+    param(
+        [string]$Repo,
+        [string]$Tag
+    )
+
+    if ($Tag) {
+        $apiUri = "https://api.github.com/repos/$Repo/releases/tags/$Tag"
+    } else {
+        $apiUri = "https://api.github.com/repos/$Repo/releases/latest"
+    }
+
+    return Invoke-RestMethod -Uri $apiUri -Headers @{ 'User-Agent' = 'muse-app-mirror-installer'; Accept = 'application/vnd.github+json' }
+}
+
+function Save-ReleaseAsset {
+    param(
+        $Asset,
+        [string]$TargetPath
+    )
+
+    $partPath = "$TargetPath.partial"
+    if (Test-Path -LiteralPath $partPath) {
+        Remove-Item -LiteralPath $partPath -Force
+    }
+
+    Invoke-WebRequest -Uri $Asset.browser_download_url -OutFile $partPath -UseBasicParsing
+    Move-Item -LiteralPath $partPath -Destination $TargetPath -Force
+}
+
+function Receive-ReleasePackages {
+    param(
+        [string]$Repo,
+        [string]$Tag,
+        [string]$TargetDirectory
+    )
+
+    if ($Repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
+        throw "Repository must look like owner/name. Got: $Repo"
+    }
+
+    New-Item -ItemType Directory -Force -Path $TargetDirectory | Out-Null
+    Write-Host "Downloading release metadata from $Repo..." -ForegroundColor Cyan
+    $release = Get-ReleaseApiObject -Repo $Repo -Tag $Tag
+    $checksumAsset = @($release.assets | Where-Object { $_.name -eq 'SHA256SUMS-windows.txt' }) | Select-Object -First 1
+    if ($null -eq $checksumAsset) {
+        throw "Release $($release.tag_name) does not contain SHA256SUMS-windows.txt."
+    }
+
+    $checksumPath = Join-Path $TargetDirectory 'SHA256SUMS-windows.txt'
+    Save-ReleaseAsset -Asset $checksumAsset -TargetPath $checksumPath
+
+    foreach ($line in Get-Content -LiteralPath $checksumPath) {
+        $trimmed = $line.Trim()
+        if (-not $trimmed -or $trimmed.StartsWith('#')) {
+            continue
+        }
+        if ($trimmed -notmatch '^([0-9a-fA-F]{64})\s{2}(.+)$') {
+            throw "Invalid checksum line: $line"
+        }
+
+        $expectedHash = $Matches[1].ToLowerInvariant()
+        $fileName = $Matches[2]
+        if ($fileName -match '[\\/]' -or $fileName -match '^\.' ) {
+            throw "Checksum entry is not a plain file name: $fileName"
+        }
+
+        $filePath = Join-Path $TargetDirectory $fileName
+        if (Test-Path -LiteralPath $filePath) {
+            $existingHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $filePath).Hash.ToLowerInvariant()
+            if ($existingHash -eq $expectedHash) {
+                Write-Host "  keep  $fileName"
+                continue
+            }
+            Write-Host "  replace  $fileName (checksum does not match the release)"
+        }
+
+        $asset = @($release.assets | Where-Object { $_.name -eq $fileName }) | Select-Object -First 1
+        if ($null -eq $asset) {
+            throw "Release $($release.tag_name) does not contain $fileName."
+        }
+
+        Write-Host "  download  $fileName" -ForegroundColor Cyan
+        Save-ReleaseAsset -Asset $asset -TargetPath $filePath
+    }
+
+    Write-Host "Downloaded packages for release $($release.tag_name)." -ForegroundColor Green
+}
+
 $architectureName = Get-TargetArchitecture -Requested $Architecture
-$packageDir = $PSScriptRoot
+$invokedFromRelease = [bool]($PSCommandPath -and ($PSCommandPath -match '(?i)^https?://'))
+if ($Destination) {
+    $packageDir = $Destination
+} elseif ($invokedFromRelease -or -not $PSScriptRoot) {
+    $packageDir = Join-Path $env:USERPROFILE 'MuseAppMirror'
+} else {
+    $packageDir = $PSScriptRoot
+}
+if ($Online) {
+    Receive-ReleasePackages -Repo $Repository -Tag $ReleaseTag -TargetDirectory $packageDir
+}
 $checksumFile = Join-Path $packageDir 'SHA256SUMS-windows.txt'
 
 if (-not (Test-Path -LiteralPath $checksumFile)) {
