@@ -18,9 +18,9 @@
 
 .PARAMETER Online
     Download the checksum list and every package it names from a GitHub Release
-    before verifying and installing. This is the default. -Online:$false keeps
-    the script offline and requires the packages to already be next to it.
-    Files that already match their checksum are not downloaded again.
+    before verifying and installing. Files that already match their checksum are
+    not downloaded again. Omit it only when every package is already next to the
+    script. Running the script from its Release URL turns this on automatically.
 
 .PARAMETER ReleaseTag
     GitHub Release tag to download. Defaults to the latest release.
@@ -40,7 +40,7 @@ param(
 
     [switch]$SkipDependencies,
 
-    [bool]$Online = $true,
+    [switch]$Online,
 
     [string]$ReleaseTag,
 
@@ -163,11 +163,11 @@ $invokedFromRelease = [bool]($PSCommandPath -and ($PSCommandPath -match '(?i)^ht
 if ($Destination) {
     $packageDir = $Destination
 } elseif ($invokedFromRelease -or -not $PSScriptRoot) {
-    $packageDir = Join-Path $env:USERPROFILE 'MuseAppMirror'
+    $packageDir = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'MuseAppMirror'
 } else {
     $packageDir = $PSScriptRoot
 }
-if ($Online) {
+if ($Online -or $invokedFromRelease) {
     Receive-ReleasePackages -Repo $Repository -Tag $ReleaseTag -TargetDirectory $packageDir
 }
 $checksumFile = Join-Path $packageDir 'SHA256SUMS-windows.txt'

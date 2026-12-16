@@ -325,7 +325,7 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertNotIn("-allowunsigned", lowered)
 
     def test_online_mode_downloads_before_checksums(self):
-        self.assertIn("[bool]$Online = $true", self.script)
+        self.assertIn("[switch]$Online", self.script)
         self.assertIn("$PSCommandPath -match", self.script)
         self.assertIn("MuseAppMirror", self.script)
         self.assertIn("releases/latest", self.script)

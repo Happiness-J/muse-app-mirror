@@ -121,10 +121,10 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
 
 ### 方式二：一条命令在线安装
 
-在 Windows PowerShell 里运行下面这一行。它会从最新的 GitHub Release 下载安装脚本，再由脚本下载校验清单和全部安装包，核对 SHA-256，安装对应架构的依赖，然后安装 Muse：
+在 Windows PowerShell 里运行下面这一行。它会从最新的 GitHub Release 下载安装脚本，带 `-Online` 执行，再由脚本下载校验清单和全部安装包，核对 SHA-256，安装对应架构的依赖，然后安装 Muse：
 
 ```powershell
-irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1 | iex
+& ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online
 ```
 
 `irm | iex` 会直接执行刚下载的脚本。只想先看清它会做什么，可以先把脚本存下来：
@@ -136,7 +136,7 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online -WhatIf
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
 ```
 
-指定某一次发布时加上 `-ReleaseTag muse-app-6.25.0.0`。ARM64 机器加上 `-Architecture arm64`。直接从 Release 地址运行时，文件下载到 `%USERPROFILE%\MuseAppMirror`；用 `-Destination` 可以换目录。已经存在且 SHA-256 相符的文件不会重复下载。脚本默认在线下载；安装包已经在脚本旁边时，加 `-Online:$false` 就只做本地校验和安装。
+指定某一次发布时，在命令末尾加上 `-ReleaseTag muse-app-6.25.0.0`。ARM64 机器加上 `-Architecture arm64`。这一行会把文件下载到 `%USERPROFILE%\MuseAppMirror`。已经存在且 SHA-256 相符的文件不会重复下载。安装包已经在脚本旁边时，不要加 `-Online`，直接运行脚本就只做本地校验和安装。
 
 ### 方式三：文件已经下载到同一个目录
 
