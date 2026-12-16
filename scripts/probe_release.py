@@ -55,13 +55,21 @@ def store_link_command() -> list[str]:
     return [dotnet, "run", "--project", str(project), "-c", "Release", "--"]
 
 
+STORE_LINK_TIMEOUT_SECONDS = 180
+
+
 def resolve_store_packages(
     product_id: str,
     package_identity: str,
     architecture: str = "neutral",
     include_dependencies: bool = False,
     attempts: int = 3,
+    timeout_seconds: int = STORE_LINK_TIMEOUT_SECONDS,
+    sleep=time.sleep,
+    run=subprocess.run,
 ) -> dict:
+    if attempts < 1:
+        raise ValueError(f"attempts must be at least 1, got {attempts}")
     command = store_link_command() + [product_id, architecture, package_identity, "--json"]
     if include_dependencies:
         command.append("--include-dependencies")
@@ -72,14 +80,22 @@ def resolve_store_packages(
             f"[store-link] resolving {product_id} / {package_identity} (attempt {attempt}/{attempts})",
             flush=True,
         )
-        completed = subprocess.run(
-            command,
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        try:
+            completed = run(
+                command,
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout_seconds,
+            )
+        except subprocess.TimeoutExpired:
+            last_error = f"timed out after {timeout_seconds}s"
+            print(f"[store-link] failed: {last_error}", file=sys.stderr, flush=True)
+            if attempt < attempts:
+                sleep(5 * attempt)
+            continue
         if completed.returncode == 0:
             try:
                 data = json.loads(completed.stdout)
@@ -92,7 +108,7 @@ def resolve_store_packages(
         last_error = f"exit={completed.returncode}: {completed.stderr.strip()[-2000:]}"
         print(f"[store-link] failed: {last_error}", file=sys.stderr, flush=True)
         if attempt < attempts:
-            time.sleep(5 * attempt)
+            sleep(5 * attempt)
 
     raise RuntimeError(f"StoreLink failed after {attempts} attempts: {last_error}")
 

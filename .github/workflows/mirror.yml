@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: muse-app-mirror
@@ -146,6 +147,20 @@ jobs:
               ($uploadRoot + "?name=" + $encodedName)
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+
+      - name: Report workflow failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python scripts/report_workflow.py failure
+
+      - name: Close workflow failure issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python scripts/report_workflow.py success
 
       - name: Write job summary
         shell: pwsh

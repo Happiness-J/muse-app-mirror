@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import mirror_windows  # noqa: E402
 import probe_release  # noqa: E402
+import report_workflow  # noqa: E402
 
 
 class ProbeReleaseTests(unittest.TestCase):
@@ -414,3 +415,181 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
             "storeCatalog": None,
         }
         jsonschema.validate(sample, schema)
+
+
+class WorkflowReportTests(unittest.TestCase):
+    def gh(self, responses):
+        calls = []
+
+        def fake(args):
+            calls.append(args)
+            stdout, code = responses.pop(0)
+            return subprocess.CompletedProcess(["gh", *args], code, stdout, "")
+
+        return calls, fake
+
+    def test_failure_records_run_and_step_then_creates(self):
+        calls, fake = self.gh(
+            [
+                ('[{"name":"Mirror Windows package","steps":["Probe latest Muse package"]}]\n', 0),
+                ("[]\n", 0),
+                ("https://github.com/example/repo/issues/7\n", 0),
+            ]
+        )
+        steps = report_workflow.failed_step_names("example/repo", "99", fake)
+        self.assertEqual(steps, ["Mirror Windows package / Probe latest Muse package"])
+        body = report_workflow.failure_body(
+            "https://github.com/example/repo/actions/runs/99",
+            steps,
+            "Mirror",
+            "schedule",
+            "refs/heads/main",
+            "abc",
+        )
+        self.assertIn("actions/runs/99", body)
+        self.assertIn("Probe latest Muse package", body)
+        created = report_workflow.report_failure(
+            "example/repo",
+            "https://github.com/example/repo/actions/runs/99",
+            body,
+            fake,
+        )
+        self.assertTrue(created.startswith("created:"))
+        self.assertEqual(calls[-1][0:2], ["issue", "create"])
+        self.assertIn("Mirror workflow failed", calls[-1])
+        self.assertIn(body, calls[-1])
+
+    def test_failure_comments_when_issue_exists(self):
+        calls, fake = self.gh(
+            [
+                ('[{"number":4,"title":"Mirror workflow failed"}]\n', 0),
+                ("", 0),
+            ]
+        )
+        result = report_workflow.report_failure("example/repo", "https://example/run", "again\n", fake)
+        self.assertEqual(result, "commented:4")
+        self.assertEqual(calls[1][0:3], ["issue", "comment", "4"])
+        self.assertNotIn("create", [item for call in calls for item in call])
+
+    def test_success_closes_open_issue(self):
+        calls, fake = self.gh(
+            [
+                ('[{"number":4,"title":"Mirror workflow failed"}]\n', 0),
+                ("", 0),
+                ("", 0),
+            ]
+        )
+        result = report_workflow.close_failure("example/repo", "https://example/run", fake)
+        self.assertEqual(result, "closed:4")
+        self.assertEqual(calls[2][0:2], ["issue", "close"])
+        self.assertIn("completed", calls[2])
+
+    def test_success_without_issue_does_nothing(self):
+        calls, fake = self.gh([("[]\n", 0)])
+        self.assertEqual(report_workflow.close_failure("example/repo", "https://example/run", fake), "none")
+        self.assertEqual(len(calls), 1)
+
+
+class RetryTests(unittest.TestCase):
+    def test_store_link_retries_then_succeeds(self):
+        calls = {"run": 0, "sleep": []}
+        self._dotnet = probe_release.resolve_dotnet
+        probe_release.resolve_dotnet = lambda: "dotnet"
+        self.addCleanup(lambda: setattr(probe_release, "resolve_dotnet", self._dotnet))
+
+        def run(*args, **kwargs):
+            calls["run"] += 1
+            self.assertEqual(kwargs["timeout"], 7)
+            if calls["run"] == 1:
+                return subprocess.CompletedProcess(args[0], 1, "", "fe3 down")
+            return subprocess.CompletedProcess(args[0], 0, '{"main":{"version":"1"}}', "")
+
+        data = probe_release.resolve_store_packages(
+            "pid",
+            "Facebook.Muse",
+            attempts=3,
+            timeout_seconds=7,
+            sleep=calls["sleep"].append,
+            run=run,
+        )
+        self.assertEqual(data["main"]["version"], "1")
+        self.assertEqual(calls["run"], 2)
+        self.assertEqual(calls["sleep"], [5])
+
+    def test_store_link_stops_after_limit(self):
+        calls = {"run": 0}
+        original = probe_release.resolve_dotnet
+        probe_release.resolve_dotnet = lambda: "dotnet"
+        self.addCleanup(lambda: setattr(probe_release, "resolve_dotnet", original))
+
+        def run(*args, **kwargs):
+            calls["run"] += 1
+            raise subprocess.TimeoutExpired(args[0], kwargs["timeout"])
+
+        with self.assertRaises(RuntimeError):
+            probe_release.resolve_store_packages(
+                "pid",
+                "Facebook.Muse",
+                attempts=2,
+                timeout_seconds=3,
+                sleep=lambda _seconds: None,
+                run=run,
+            )
+        self.assertEqual(calls["run"], 2)
+
+    def test_download_retries_then_saves(self):
+        calls = {"n": 0, "sleep": []}
+
+        def once(url, destination, partial, label, timeout):
+            calls["n"] += 1
+            self.assertEqual(timeout, 9)
+            if calls["n"] == 1:
+                raise TimeoutError("slow")
+            destination.write_bytes(b"abc")
+            return 3
+
+        original = mirror_windows.download_once
+        mirror_windows.download_once = once
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "package.bin"
+                total = mirror_windows.download_to_file(
+                    "http://example.test/file",
+                    path,
+                    "file",
+                    attempts=3,
+                    timeout=9,
+                    sleep=calls["sleep"].append,
+                )
+                self.assertEqual(total, 3)
+                self.assertEqual(path.read_bytes(), b"abc")
+        finally:
+            mirror_windows.download_once = original
+        self.assertEqual(calls["n"], 2)
+        self.assertEqual(calls["sleep"], [5])
+
+    def test_download_stops_after_limit(self):
+        calls = {"n": 0}
+
+        def once(*_args, **_kwargs):
+            calls["n"] += 1
+            raise OSError("reset")
+
+        original = mirror_windows.download_once
+        mirror_windows.download_once = once
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "package.bin"
+                with self.assertRaises(RuntimeError):
+                    mirror_windows.download_to_file(
+                        "http://example.test/file",
+                        path,
+                        "file",
+                        attempts=2,
+                        sleep=lambda _seconds: None,
+                    )
+                self.assertFalse(path.exists())
+                self.assertFalse(Path(str(path) + ".part").exists())
+        finally:
+            mirror_windows.download_once = original
+        self.assertEqual(calls["n"], 2)
