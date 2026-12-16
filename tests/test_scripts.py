@@ -360,6 +360,7 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("SupportsShouldProcess", self.script)
         self.assertIn("WhatIf", self.script)
         self.assertIn("SkipDependencies", self.script)
+        self.assertIn("$PSStyle.OutputRendering = 'PlainText'", self.script)
 
     def test_script_does_not_bypass_policy(self):
         lowered = self.script.lower()
