@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     actions = release_asset_actions(
         desired,
         existing,
-        lambda filename: f".uploading-{uuid.uuid4().hex}-{filename}",
+        lambda filename: f"uploading-{uuid.uuid4().hex}-{filename}",
     )
     by_name = {path.name: path for path in files}
     for action in actions:

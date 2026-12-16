@@ -146,7 +146,7 @@ jobs:
           $planJson = & $python scripts/publish_release_assets.py --assets $assetFile --directory 'dist/windows'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $plan = $planJson | ConvertFrom-Json
-          foreach ($action in @($plan | Where-Object { $_.action -eq 'delete' -and $_.name.StartsWith('.uploading-') })) {
+          foreach ($action in @($plan | Where-Object { $_.action -eq 'delete' -and $_.name.StartsWith('uploading-') })) {
             gh release delete-asset $env:RELEASE_TAG $action.name --yes --repo $env:GH_REPO
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
@@ -169,7 +169,7 @@ jobs:
             }
             $uploadedIds[[string]$action.upload_name] = [string]$createdAsset.id
           }
-          foreach ($action in @($plan | Where-Object { $_.action -eq 'delete' -and -not $_.name.StartsWith('.uploading-') })) {
+          foreach ($action in @($plan | Where-Object { $_.action -eq 'delete' -and -not $_.name.StartsWith('uploading-') })) {
             gh release delete-asset $env:RELEASE_TAG $action.name --yes --repo $env:GH_REPO
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

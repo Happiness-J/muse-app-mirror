@@ -1022,16 +1022,18 @@ def release_asset_actions(desired_names: list[str], existing_names: set[str], te
     """Plan the uploads, then the replacements.
 
     Existing names include a previous uploaded file and a starter left by a
-    failed upload. Leftover ``.uploading-`` assets are removed before anything
-    new is uploaded. Real assets are deleted only after every replacement upload
-    is part of the plan, so a failed upload does not remove the last good copy.
+    failed upload. Leftover ``uploading-`` assets are removed before anything
+    new is uploaded. The prefix has no leading dot: the release upload API stores
+    a name that starts with "." as "default." plus the rest. Real assets are
+    deleted only after every replacement upload is part of the plan, so a failed
+    upload does not remove the last good copy.
     """
     actions: list[dict] = [
         {"action": "delete", "name": name}
         for name in sorted(existing_names)
-        if name.startswith(".uploading-")
+        if name.startswith("uploading-")
     ]
-    occupied = {name for name in existing_names if not name.startswith(".uploading-")}
+    occupied = {name for name in existing_names if not name.startswith("uploading-")}
     staged: list[tuple[str, str]] = []
     for filename in desired_names:
         upload_name = release_asset_upload_name(filename, occupied, temporary_name)

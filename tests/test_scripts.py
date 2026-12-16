@@ -489,7 +489,7 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
 
 class ReleaseAssetPlanTests(unittest.TestCase):
     def names(self, filename):
-        return f".uploading-00000001-{filename}"
+        return f"uploading-00000001-{filename}"
 
     def test_new_release_uploads_final_names_without_deleting(self):
         actions = mirror_windows.release_asset_actions(
@@ -503,14 +503,14 @@ class ReleaseAssetPlanTests(unittest.TestCase):
     def test_replacement_keeps_old_assets_until_all_uploads_are_planned(self):
         actions = mirror_windows.release_asset_actions(
             ["Install-Muse.ps1", "SHA256SUMS-windows.txt"],
-            {"Install-Muse.ps1", "old.bin", ".uploading-deadbeef-SHA256SUMS-windows.txt"},
+            {"Install-Muse.ps1", "old.bin", "uploading-deadbeef-SHA256SUMS-windows.txt"},
             self.names,
         )
         kinds = [item["action"] for item in actions]
         self.assertEqual(kinds, ["delete", "upload", "upload", "delete", "rename"])
-        self.assertTrue(actions[0]["name"].startswith(".uploading-"))
+        self.assertTrue(actions[0]["name"].startswith("uploading-"))
         uploads = [item for item in actions if item["action"] == "upload"]
-        self.assertEqual(uploads[0]["upload_name"], ".uploading-00000001-Install-Muse.ps1")
+        self.assertEqual(uploads[0]["upload_name"], "uploading-00000001-Install-Muse.ps1")
         self.assertEqual(uploads[1]["upload_name"], "SHA256SUMS-windows.txt")
         first_real_delete = next(index for index, item in enumerate(actions) if item["action"] == "delete" and item["name"] == "Install-Muse.ps1")
         last_upload = max(index for index, item in enumerate(actions) if item["action"] == "upload")
