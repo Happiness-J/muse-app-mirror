@@ -95,7 +95,23 @@ function Save-ReleaseAsset {
         Remove-Item -LiteralPath $partPath -Force
     }
 
-    Invoke-WebRequest -Uri $Asset.browser_download_url -OutFile $partPath -UseBasicParsing
+    $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+    if ($curl) {
+        # Invoke-WebRequest on this Windows build stopped a 212 MB asset at 20 MB.
+        # curl retries and resumes until the file reaches the published size.
+        & $curl.Source --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --continue-at - --output $partPath $Asset.browser_download_url
+        if ($LASTEXITCODE -ne 0) {
+            throw "curl.exe failed to download $($Asset.name) (exit $LASTEXITCODE)."
+        }
+    } else {
+        Invoke-WebRequest -Uri $Asset.browser_download_url -OutFile $partPath -UseBasicParsing
+    }
+
+    $downloaded = Get-Item -LiteralPath $partPath
+    if ($Asset.size -gt 0 -and $downloaded.Length -ne [int64]$Asset.size) {
+        throw "Downloaded $($Asset.name) is $($downloaded.Length) bytes; the release lists $($Asset.size)."
+    }
+
     Move-Item -LiteralPath $partPath -Destination $TargetPath -Force
 }
 
