@@ -348,6 +348,10 @@ MSI 重打包会修改或重新封装官方安装包，导致原始签名失效�
 
 不会。本项目只发现和归档官方新版本，不修改 Muse 的更新逻辑，也不在你的电脑上留下计划任务。要装到当前最新版，重跑[一条命令在线安装](#方式二一条命令在线安装)里的那一行；它会下载最新 Release 并覆盖安装。
 
+### 签名证书只有几天，过期后还能安装吗？
+
+`signerNotAfter` 不是安装截止日期。商店叶子证书大约三天有效，所以 `release-manifest.json` 里的这个日期会早于你下载的日子。这三个已发布的包都有 RFC 3161 时间戳副署（`AppxSignature.p7x` 未认证属性 `1.3.6.1.4.1.311.3.3.1`）。2026-12-17 在 Windows 11 虚拟机上，叶子证书已于 2026-12-11 过期的两个 Windows App Runtime 依赖，`Get-AuthenticodeSignature` 仍是 `Status=Valid`，并且有 `TimeStamperCertificate`。主包叶子证书要到 2026-12-19T17:18:58Z 才过期，过期之后没有再跑 `Add-AppxPackage`。字段见 [docs/operations.md](docs/operations.md)。
+
 ## 安全、合规与非目标
 
 - **不做**：修改、破解、注入、捆绑或重打包官方安装包。

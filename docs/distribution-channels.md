@@ -44,7 +44,7 @@ MSIX 示例把 `InstallModes` 写成 `silent`，并填写 `PackageFamilyName`。
 - 同一文档第 7 步下载安装器，比对 `InstallerSha256`，做静态扫描和 PUA 检查。哈希不一致会失败；被标成 PUA 的包不能接收，不论应用本身是否正当。
 - 仓库 README 还写明：如果第三方禁止链接其材料，或者链接侵犯第三方权利，就不能提交。
 
-`github.com/Happiness-J/muse-app-mirror` 是非官方镜像，不是 Meta 的发布位置。把 Release 资产写成 `InstallerUrl`，正好落在上述镜像和第三方链接规则里。本次没有把商店 FE3 返回的 `tlu.dl.delivery.mp.microsoft.com` 地址写成可用替代：本仓库记录该地址会变化，而且 `6.27.0.0` 的签名证书 `NotAfter` 是 `2026-12-19T17:18:58Z`，不适合作为长期唯一 URL。商店直链是否会被域名校验接受，本次没有提交验证。
+`github.com/Happiness-J/muse-app-mirror` 是非官方镜像，不是 Meta 的发布位置。把 Release 资产写成 `InstallerUrl`，正好落在上述镜像和第三方链接规则里。本次没有把商店 FE3 返回的 `tlu.dl.delivery.mp.microsoft.com` 地址写成可用替代：本仓库记录该地址会变化，而且 `6.27.0.0` 的签名叶子证书 `NotAfter` 是 `2026-12-19T17:18:58Z`。该包有时间戳副署，证书过期后本机安装仍可验证（见 `docs/operations.md`），但这不改变直链会变、不能当长期唯一 URL 的结论。商店直链是否会被域名校验接受，本次没有提交验证。
 
 ### 审核和后续维护
 

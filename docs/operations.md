@@ -44,3 +44,35 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 `mirror.yml` 只对本次 `RELEASE_TAG` 调用 `gh release view`、`gh release create` 或 `gh release edit`。上传前只删除这个标签里与新文件同名的资产，不删除其他标签，也没有 `gh release delete`。新商店版本会新建 `muse-app-<version>`。因此版本增加不会清掉旧 Release。
 
 `force_release` 仍会替换它选中的那一个标签里的同名资产。不填 `release_tag` 时，这个标签是当前商店版本，不是旧版本。填了旧标签则会在版本一致性检查处停止，不会把旧 Release 重写成新包。
+
+## 签名证书过期
+
+商店叶子证书大约三天有效。`release-manifest.json` 的 `signerNotAfter` 早于下载日期，不表示这个已发布的包不能再装。
+
+2026-12-17 核对的是当时的 Release `muse-app-6.27.0.0`（manifest `generatedAt` `2026-12-16T20:47:12Z`）。三个包的 `AppxSignature.p7x` 都在签名者的未认证属性里带 `1.3.6.1.4.1.311.3.3.1`（Microsoft 的 RFC 3161 时间戳 countersignature）。时间戳令牌里的 `genTime`：
+
+- 主包 `Facebook.Muse_6.27.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`：`20261216172940.14Z`
+- `Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx`：`20261208171818.149Z`
+- `Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe.appx`：`20261208171818.489Z`
+
+同一天在 `muse-mirror-win`（Windows 11，x64）上对 GitHub Release 原文件执行 `Get-AuthenticodeSignature`。当时两个依赖的叶子证书已经过期（`NotAfter` 2026-12-11），主包尚未过期。三者都是 `Status=Valid`、`StatusMessage=Signature verified.`，并且 `TimeStamperCertificate` 不为空：
+
+| 文件 | 叶子 `NotAfter` | 时间戳证书主体里的 ESN | 时间戳证书 `NotAfter` |
+| --- | --- | --- | --- |
+| 主包 222307897 字节 | 2026-12-19T17:18:58Z | `591A-05E0-D947` | 2028-01-11T18:37:47Z |
+| x64 依赖 50489205 字节 | 2026-12-11T17:07:59Z | `7F00-05E0-D947` | 2027-05-17T19:39:49Z |
+| arm64 依赖 49794469 字节 | 2026-12-11T17:08:01Z | `651A-05E0-D947` | 2028-01-11T18:37:38Z |
+
+已安装的 `Facebook.Muse` 6.27.0.0（`C:\Program Files\WindowsApps\Facebook.Muse_6.27.0.0_x64__8xx8rvfyw5nnt\AppxSignature.p7x`）同样是 `Valid`，时间戳证书 ESN 是 `2D1A-05E0-D947`，`NotAfter` 2028-01-11T18:37:46Z。这是安装后的内部包，不是 bundle 本身，所以 ESN 与上表主包不同。
+
+发布该 manifest 的流水线是 run `49900797902`（2026-12-16T20:45:54Z）。日志只打印版本、文件名和 SHA-256，不打印 `timeStamperSubject`；该字段写在同一次生成、随后上传的 `release-manifest.json` 里，主体与上表一致。
+
+结论：叶子证书过期后，这几个已发布的包仍能通过 Authenticode 验证。没有在主包叶子证书过期之后再执行一次 `Add-AppxPackage`；6.27.0.0 是在其叶子证书过期之前装上的。依赖叶子证书在 2026-12-11 过期，而 2026-12-16 的安装脚本在这台虚拟机上仍把主包装上（依赖当时已存在，脚本跳过了依赖的 `Add-AppxPackage`）。不要把 `signerNotAfter` 当成安装截止日期。新商店版本仍由定时镜像另外发布；这一节不要求为此重发当前包。
+
+## 虚拟机磁盘
+
+2026-12-17 记录，未删除快照。`muse-mirror-win` 为 shut off。当前磁盘是外部快照 `disk.pre-m4-deps`，backing file 是 `disk.qcow2`。
+
+- `disk.qcow2`：virtual size 64 GiB，file length 22286106624 字节（约 20.8 GiB）。
+- `disk.pre-m4-deps`：virtual size 64 GiB，file length 23058251776 字节（约 21.5 GiB）。快照名 `pre-m4-deps`，描述是 before M4 dependency uninstall test，`snapshot-info` 为 external、shutoff、无父无子，且是 current。
+- 所在文件系统当时已用 283G、可用 1.5T。两份 qcow2 合计约 42 GiB，保留这份可回滚的快照是合理的。

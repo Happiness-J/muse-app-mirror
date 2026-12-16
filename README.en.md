@@ -349,6 +349,10 @@ Download the full set from this repository's Releases. Compare SHA-256 with `SHA
 
 No. This project only finds and archives official new versions. It does not change Muse's update logic and it does not leave a scheduled task on your computer. To move to the current latest build, run the line in [Option 2: one-line online install](#option-2-one-line-online-install) again. It downloads the latest Release and installs over the current one.
 
+### The signing certificate lasts only a few days. Can I still install after it expires?
+
+`signerNotAfter` is not an install deadline. The Store leaf certificate lasts about three days, so that date in `release-manifest.json` can be earlier than the day you download the package. All three published packages have an RFC 3161 timestamp countersignature (unauthenticated attribute `1.3.6.1.4.1.311.3.3.1` in `AppxSignature.p7x`). On 2026-12-17, on a Windows 11 VM, `Get-AuthenticodeSignature` still returned `Status=Valid` and a `TimeStamperCertificate` for both Windows App Runtime dependencies, whose leaf certificates had expired on 2026-12-11. The main package leaf does not expire until 2026-12-19T17:18:58Z, and `Add-AppxPackage` was not run again after that. The fields are in [docs/operations.md](docs/operations.md).
+
 ## Security, compliance, and non-goals
 
 - **Will not**: modify, crack, inject, bundle, or repack official installers.
