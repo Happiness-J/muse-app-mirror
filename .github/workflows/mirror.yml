@@ -87,16 +87,24 @@ jobs:
           if ($assets.Count -eq 0) {
             throw 'No release assets were generated.'
           }
-          $existing = gh release view $env:RELEASE_TAG --json tagName 2>$null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload $env:RELEASE_TAG @assets --clobber
+          # gh release upload rewrites "~" in asset names. The official moniker
+          # contains "~", and checksums name that file, so upload through the API.
+          $release = gh release view $env:RELEASE_TAG --json id,uploadUrl 2>$null | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or -not $release) {
+            gh release create $env:RELEASE_TAG --title "Muse App Mirror $env:VERSION" --notes-file 'dist/windows/release-notes.md'
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            gh release edit $env:RELEASE_TAG --title "Muse App Mirror $env:VERSION" --notes-file 'dist/windows/release-notes.md'
+            $release = gh release view $env:RELEASE_TAG --json id,uploadUrl | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } else {
-            gh release create $env:RELEASE_TAG @assets --title "Muse App Mirror $env:VERSION" --notes-file 'dist/windows/release-notes.md'
+            gh release edit $env:RELEASE_TAG --title "Muse App Mirror $env:VERSION" --notes-file 'dist/windows/release-notes.md'
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          if ($LASTEXITCODE -ne 0) {
-            exit $LASTEXITCODE
+          $uploadRoot = ([string]$release.uploadUrl).Split('?')[0]
+          foreach ($asset in $assets) {
+            $name = [System.IO.Path]::GetFileName($asset)
+            $encodedName = [System.Uri]::EscapeDataString($name)
+            gh api --method POST -H "Accept: application/vnd.github+json" -H "Content-Type: application/octet-stream" --input $asset "$uploadRoot`?name=$encodedName" --silent
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
       - name: Write job summary
