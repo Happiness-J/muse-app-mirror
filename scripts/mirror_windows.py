@@ -84,18 +84,50 @@ def base64_sha256_to_hex(value: str) -> str:
     return raw.hex()
 
 
-def download_to_file(url: str, destination: Path, label: str) -> int:
+DOWNLOAD_TIMEOUT_SECONDS = 120
+DOWNLOAD_ATTEMPTS = 3
+
+
+def download_to_file(
+    url: str,
+    destination: Path,
+    label: str,
+    attempts: int = DOWNLOAD_ATTEMPTS,
+    timeout: int = DOWNLOAD_TIMEOUT_SECONDS,
+    sleep=time.sleep,
+) -> int:
+    if attempts < 1:
+        raise ValueError(f"attempts must be at least 1, got {attempts}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     partial = destination.with_name(destination.name + ".part")
-    if partial.exists():
-        partial.unlink()
+    last_error: Exception | None = None
+    for attempt in range(1, attempts + 1):
+        if partial.exists():
+            partial.unlink()
+        try:
+            return download_once(url, destination, partial, label, timeout)
+        except Exception as error:
+            last_error = error
+            if partial.exists():
+                partial.unlink()
+            print(
+                f"[download] {label}: attempt {attempt}/{attempts} failed: {error}",
+                file=sys.stderr,
+                flush=True,
+            )
+            if attempt < attempts:
+                sleep(5 * attempt)
+    raise RuntimeError(f"download failed for {label} after {attempts} attempts: {last_error}")
 
+
+def download_once(url: str, destination: Path, partial: Path, label: str, timeout: int) -> int:
+    del label
     request = urllib.request.Request(
         url,
         headers={"User-Agent": "muse-app-mirror/1.0", "Accept-Encoding": "identity"},
     )
     try:
-        with urllib.request.urlopen(request, timeout=120) as response, partial.open("wb") as handle:
+        with urllib.request.urlopen(request, timeout=timeout) as response, partial.open("wb") as handle:
             length_header = response.headers.get("Content-Length")
             expected_length = int(length_header) if length_header and length_header.isdigit() else 0
             total = 0
@@ -506,14 +538,31 @@ def inspect_bundle(path: Path, expected_identity: str, expected_version: str, si
     }
 
 
-def fetch_display_catalog(product_id: str) -> dict:
+def fetch_display_catalog(product_id: str, attempts: int = 3, timeout: int = 30, sleep=time.sleep) -> dict:
+    if attempts < 1:
+        raise ValueError(f"attempts must be at least 1, got {attempts}")
     url = (
         f"https://displaycatalog.mp.microsoft.com/v7.0/products/{urllib.parse.quote(product_id)}"
         "?market=US&languages=en-US,en,neutral&fieldsTemplate=Details"
     )
     request = urllib.request.Request(url, headers={"User-Agent": "muse-app-mirror/1.0"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        payload = json.loads(response.read().decode("utf-8"))
+    last_error: Exception | None = None
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            break
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as error:
+            last_error = error
+            print(
+                f"[catalog] attempt {attempt}/{attempts} failed: {error}",
+                file=sys.stderr,
+                flush=True,
+            )
+            if attempt < attempts:
+                sleep(5 * attempt)
+    else:
+        raise RuntimeError(f"display catalog failed after {attempts} attempts: {last_error}")
 
     product = payload.get("Product") or {}
     localized = (product.get("LocalizedProperties") or [{}])[0]
@@ -789,7 +838,7 @@ def main(argv: list[str] | None = None) -> int:
                 filename = f"{moniker}{suffix}"
                 destination = out_dir / filename
                 print(f"[mirror] downloading {filename}", flush=True)
-                content_length = download_to_file(package["url"], destination, filename)
+                content_length = download_to_file(package["url"], destination, filename, attempts=1)
                 sha256 = sha256_file(destination)
                 signature = get_authenticode_signature(destination)
                 verified[moniker] = {
