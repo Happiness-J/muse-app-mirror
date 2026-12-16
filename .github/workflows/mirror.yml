@@ -54,7 +54,7 @@ jobs:
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          FORCE_RELEASE: ${{ inputs.force_release || 'false' }}
+          FORCE_RELEASE: ${{ inputs.force_release == true && 'true' || 'false' }}
           RELEASE_TAG_OVERRIDE: ${{ inputs.release_tag }}
         run: |
           $arguments = @('scripts/probe_release.py', '--output', 'probe.json')
