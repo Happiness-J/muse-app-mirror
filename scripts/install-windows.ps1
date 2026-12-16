@@ -84,35 +84,54 @@ function Get-ReleaseApiObject {
     return Invoke-RestMethod -Uri $apiUri -Headers @{ 'User-Agent' = 'muse-app-mirror-installer'; Accept = 'application/vnd.github+json' }
 }
 
+function Test-HttpsUrl {
+    param([string]$Url)
+
+    $parsed = $Url -as [uri]
+    if ($null -eq $parsed -or $parsed.Scheme -ne 'https' -or $parsed.IsUnc) {
+        throw "Refusing a download URL that is not https: $Url"
+    }
+}
+
 function Save-ReleaseAsset {
     param(
         $Asset,
         [string]$TargetPath
     )
 
-    $partPath = "$TargetPath.partial"
-    if (Test-Path -LiteralPath $partPath) {
-        Remove-Item -LiteralPath $partPath -Force
-    }
+    Test-HttpsUrl -Url ([string]$Asset.browser_download_url)
 
+    # A predictable sibling such as "<name>.download" can be planted as a directory,
+    # junction, or symlink before this script runs. Download into a new random file
+    # in the user temp directory, then replace the destination.
+    $partPath = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
     $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
-    if ($curl) {
-        # Invoke-WebRequest on this Windows build stopped a 212 MB asset at 20 MB.
-        # curl retries and resumes until the file reaches the published size.
-        & $curl.Source --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --continue-at - --output $partPath $Asset.browser_download_url
-        if ($LASTEXITCODE -ne 0) {
-            throw "curl.exe failed to download $($Asset.name) (exit $LASTEXITCODE)."
+    try {
+        if ($curl) {
+            # Invoke-WebRequest on this Windows build stopped a 212 MB asset at 20 MB.
+            # curl retries a fresh random file; it does not resume a planted file.
+            & $curl.Source --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --output $partPath $Asset.browser_download_url
+            if ($LASTEXITCODE -ne 0) {
+                throw "curl.exe failed to download $($Asset.name) (exit $LASTEXITCODE)."
+            }
+        } else {
+            Invoke-WebRequest -Uri $Asset.browser_download_url -OutFile $partPath -UseBasicParsing
         }
-    } else {
-        Invoke-WebRequest -Uri $Asset.browser_download_url -OutFile $partPath -UseBasicParsing
-    }
 
-    $downloaded = Get-Item -LiteralPath $partPath
-    if ($Asset.size -gt 0 -and $downloaded.Length -ne [int64]$Asset.size) {
-        throw "Downloaded $($Asset.name) is $($downloaded.Length) bytes; the release lists $($Asset.size)."
-    }
+        $downloaded = Get-Item -LiteralPath $partPath
+        if (-not $downloaded.PSIsContainer -and $Asset.size -gt 0 -and $downloaded.Length -ne [int64]$Asset.size) {
+            throw "Downloaded $($Asset.name) is $($downloaded.Length) bytes; the release lists $($Asset.size)."
+        }
+        if ($downloaded.PSIsContainer) {
+            throw "Download for $($Asset.name) did not produce a file."
+        }
 
-    Move-Item -LiteralPath $partPath -Destination $TargetPath -Force
+        Move-Item -LiteralPath $partPath -Destination $TargetPath -Force
+    } finally {
+        if (Test-Path -LiteralPath $partPath) {
+            Remove-Item -LiteralPath $partPath -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 function Receive-ReleasePackages {
@@ -129,6 +148,9 @@ function Receive-ReleasePackages {
     New-Item -ItemType Directory -Force -Path $TargetDirectory | Out-Null
     Write-Host "Downloading release metadata from $Repo..." -ForegroundColor Cyan
     $release = Get-ReleaseApiObject -Repo $Repo -Tag $Tag
+    foreach ($asset in @($release.assets)) {
+        Test-HttpsUrl -Url ([string]$asset.browser_download_url)
+    }
     $checksumAsset = @($release.assets | Where-Object { $_.name -eq 'SHA256SUMS-windows.txt' }) | Select-Object -First 1
     if ($null -eq $checksumAsset) {
         throw "Release $($release.tag_name) does not contain SHA256SUMS-windows.txt."

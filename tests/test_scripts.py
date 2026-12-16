@@ -356,7 +356,6 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertLess(download_at, checksum_at)
         self.assertNotIn("Invoke-Expression", self.script)
         self.assertIn("curl.exe", self.script)
-        self.assertIn("--continue-at", self.script)
         self.assertNotIn("DownloadString", self.script)
 
     def test_installs_bundle_named_by_checksums(self):
@@ -365,6 +364,16 @@ class InstallScriptStaticTests(unittest.TestCase):
         checksum_names = self.script.index(r"Facebook\.Muse_.*\.msixbundle")
         install_at = self.script.index("Add-AppxPackage -Path $bundle.FullName")
         self.assertLess(checksum_names, install_at)
+
+    def test_downloads_use_https_and_a_random_partial(self):
+        self.assertIn("function Test-HttpsUrl", self.script)
+        self.assertIn("GetRandomFileName", self.script)
+        self.assertIn("GetTempPath", self.script)
+        self.assertNotIn(".partial", self.script)
+        self.assertNotIn("--continue-at", self.script)
+        https_at = self.script.index("Test-HttpsUrl -Url ([string]$Asset.browser_download_url)")
+        download_at = self.script.index("--output $partPath")
+        self.assertLess(https_at, download_at)
 
 
 class ReleaseManifestSchemaTests(unittest.TestCase):
@@ -540,9 +549,13 @@ class RetryTests(unittest.TestCase):
     def test_download_retries_then_saves(self):
         calls = {"n": 0, "sleep": []}
 
+        seen = {}
+
         def once(url, destination, partial, label, timeout):
             calls["n"] += 1
             self.assertEqual(timeout, 9)
+            seen["partial"] = partial
+            seen["url"] = url
             if calls["n"] == 1:
                 raise TimeoutError("slow")
             destination.write_bytes(b"abc")
@@ -554,7 +567,7 @@ class RetryTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as directory:
                 path = Path(directory) / "package.bin"
                 total = mirror_windows.download_to_file(
-                    "http://example.test/file",
+                    "https://example.test/file",
                     path,
                     "file",
                     attempts=3,
@@ -563,10 +576,20 @@ class RetryTests(unittest.TestCase):
                 )
                 self.assertEqual(total, 3)
                 self.assertEqual(path.read_bytes(), b"abc")
+                self.assertEqual(seen["url"], "https://example.test/file")
+                self.assertTrue(seen["partial"].name.startswith(".package.bin."))
+                self.assertTrue(seen["partial"].name.endswith(".part"))
+                self.assertNotEqual(seen["partial"], path.with_name(path.name + ".part"))
         finally:
             mirror_windows.download_once = original
         self.assertEqual(calls["n"], 2)
         self.assertEqual(calls["sleep"], [5])
+
+    def test_download_rejects_non_https(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "package.bin"
+            with self.assertRaises(ValueError):
+                mirror_windows.download_to_file("http://example.test/file", path, "file", attempts=1)
 
     def test_download_stops_after_limit(self):
         calls = {"n": 0}
@@ -582,14 +605,14 @@ class RetryTests(unittest.TestCase):
                 path = Path(directory) / "package.bin"
                 with self.assertRaises(RuntimeError):
                     mirror_windows.download_to_file(
-                        "http://example.test/file",
+                        "https://example.test/file",
                         path,
                         "file",
                         attempts=2,
                         sleep=lambda _seconds: None,
                     )
                 self.assertFalse(path.exists())
-                self.assertFalse(Path(str(path) + ".part").exists())
+                self.assertFalse(list(Path(directory).glob(".package.bin.*.part")))
         finally:
             mirror_windows.download_once = original
         self.assertEqual(calls["n"], 2)
