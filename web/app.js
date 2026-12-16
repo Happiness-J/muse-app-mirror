@@ -177,6 +177,31 @@
     }
 
     setRepoLinks(repo);
+    var command = byId("install-command");
+    if (command) {
+      command.textContent =
+        "& ([scriptblock]::Create((irm https://github.com/" +
+        repo +
+        "/releases/latest/download/Install-Muse.ps1))) -Online";
+    }
+    var copyButton = byId("copy-command");
+    if (copyButton && command && !copyButton.dataset.bound) {
+      copyButton.dataset.bound = "1";
+      copyButton.addEventListener("click", function () {
+        var text = command.textContent || "";
+        var done = function () {
+          copyButton.textContent = "已复制";
+          window.setTimeout(function () {
+            copyButton.textContent = "复制";
+          }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () {
+            copyButton.textContent = "复制失败";
+          });
+        }
+      });
+    }
 
     fetch("https://api.github.com/repos/" + repo + "/releases/latest", {
       headers: { Accept: "application/vnd.github+json" }
