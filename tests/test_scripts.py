@@ -365,6 +365,22 @@ class InstallScriptStaticTests(unittest.TestCase):
         install_at = self.script.index("Add-AppxPackage -Path $bundle.FullName")
         self.assertLess(checksum_names, install_at)
 
+    def test_error_paths_name_the_reason(self):
+        self.assertIn("This PC is $native, so -Architecture $Requested cannot be installed.", self.script)
+        self.assertLess(
+            self.script.index("if ($Requested -ne $native)"),
+            self.script.index("Add-AppxPackage"),
+        )
+        self.assertIn("Windows will not replace it with older version", self.script)
+        self.assertLess(
+            self.script.index("Windows will not replace it with older version"),
+            self.script.rindex("Add-AppxPackage -Path $bundle.FullName"),
+        )
+        self.assertIn("Could not download $($Asset.name) after 6 attempts", self.script)
+        self.assertIn("No package was installed.", self.script)
+        self.assertIn("Could not read the GitHub release list", self.script)
+        self.assertIn("$packageDirExisted = Test-Path -LiteralPath $packageDir", self.script)
+
     def test_downloads_use_https_and_a_random_partial(self):
         self.assertIn("function Test-HttpsUrl", self.script)
         self.assertIn("GetRandomFileName", self.script)
