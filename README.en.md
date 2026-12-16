@@ -146,6 +146,8 @@ To pin a release, add `-ReleaseTag muse-app-6.25.0.0` at the end. If a newer Mus
 
 The main package is one `.msixbundle` that contains both x64 and arm64, so both architectures use the same command. Online install on x64 has been run on a Windows 11 virtual machine. arm64 has only been checked as script architecture selection plus the arm64 dependency file being present in the Release. **It has not been installed on ARM64 hardware.**
 
+The line runs on Windows PowerShell 5.1 and PowerShell 7. On 2026-12-17, the same Windows 11 x64 virtual machine was used for both: 5.1 (`5.1.26100.9444`) had already completed an online install; PowerShell 7.6.11 ran the line after Muse was removed and installed `Facebook.Muse` 6.27.0.0 (Status Ok). Running it again printed `Nothing changed`. `-Online -VerifyOnly` checked 3 packages and exited without installing.
+
 ### Upgrading
 
 The mirror does not change Muse's own update logic and does not upgrade in the background. After a new version is published, run the same line again. The script asks GitHub for the **latest** Release, downloads the checksum list and packages (files whose hash already matches are kept), and calls `Add-AppxPackage` after the checks pass. For the same `Facebook.Muse` package this is an in-place install, and the Start menu version becomes the new one. If that version is already installed, the script says nothing needs to change and exits. A failed download is retried a limited number of times, then the script says nothing was installed. To check without installing, save the script first and run `-Online -VerifyOnly` instead of ending the one-liner with `-Online`.
