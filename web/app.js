@@ -322,8 +322,8 @@
     var description = document.querySelector('meta[name="description"]');
     if (description) {
       description.setAttribute("content", lang === "en"
-        ? "Unofficial open-source mirror of Muse for Windows: the official Microsoft Store package, unchanged, with direct links, SHA-256, and signature checks."
-        : "Muse for Windows 的非官方开源镜像：原样搬运 Microsoft Store 官方安装包，提供直链、SHA-256 和签名校验。");
+        ? "Unofficial open-source mirror of Muse for Windows: the official Microsoft Store package, unchanged, with direct links, SHA-256, and signature checks. Not affiliated with Meta or Microsoft."
+        : "Muse for Windows 的非官方开源镜像：原样搬运 Microsoft Store 官方安装包，提供直链、SHA-256 和签名校验。与 Meta、Microsoft 无关联。");
     }
     textOf("repo-link", strings.repo);
     textOf("badge", strings.badge);
