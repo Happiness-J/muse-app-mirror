@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 官方 Muse 支持
+    url: https://muse.ai/support
+    about: 登录、账户、订阅和 Muse 功能问题向官方询问，不在本镜像仓库处理。

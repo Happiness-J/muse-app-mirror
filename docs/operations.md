@@ -30,3 +30,17 @@ GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**�
 arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。没有在 ARM64 实机上安装过。
 
 测完关掉 Muse 进程，再 `virsh shutdown muse-mirror-win`。账户和 WinRM 信息留在本机运维记录里，不进仓库。
+
+## 旧版本保留
+
+下载页和一行安装命令都读 GitHub 的 latest，不读取旧 Release。
+
+- `web/app.js` 请求 `https://api.github.com/repos/<owner>/<repo>/releases/latest`，再用返回的 `browser_download_url` 填链接。
+- 页面上的一行命令使用 `https://github.com/<owner>/<repo>/releases/latest/download/Install-Muse.ps1`。
+- `scripts/install-windows.ps1` 在 `-Online` 时请求同一个 `/releases/latest` API。
+
+2026-12-17 复核时，仓库有两个非草稿、非预发布 Release：`muse-app-6.27.0.0`（Latest，发布于 2026-12-16T19:02:00Z）和 `muse-app-6.25.0.0`（发布于 2026-12-16T16:31:28Z）。`/releases/latest/download/Install-Muse.ps1` 返回 HTTP 302，`Location` 指向 `muse-app-6.27.0.0`。6.25 的 Release 仍在。
+
+`mirror.yml` 只对本次 `RELEASE_TAG` 调用 `gh release view`、`gh release create` 或 `gh release edit`。上传前只删除这个标签里与新文件同名的资产，不删除其他标签，也没有 `gh release delete`。新商店版本会新建 `muse-app-<version>`。因此版本增加不会清掉旧 Release。
+
+`force_release` 仍会替换它选中的那一个标签里的同名资产。不填 `release_tag` 时，这个标签是当前商店版本，不是旧版本。填了旧标签则会在版本一致性检查处停止，不会把旧 Release 重写成新包。

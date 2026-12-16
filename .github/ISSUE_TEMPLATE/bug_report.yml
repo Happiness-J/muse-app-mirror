@@ -1,0 +1,48 @@
+name: Bug report
+description: 安装、下载或校验失败
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        只填写复现所需的公开信息。不要粘贴账户、密码、WinRM 地址、token、cookie，或 Muse 登录后的内容。
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: Release 标签或页面显示的版本，例如 muse-app-6.27.0.0。
+      placeholder: muse-app-6.27.0.0
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: 系统
+      description: Windows 版本、系统架构，以及 PowerShell 版本。
+      placeholder: Windows 11 24H2 x64, PowerShell 7.5
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: 执行的命令
+      description: 完整命令。如果用了 -Online、-VerifyOnly 或 -WhatIf，请保留。
+      render: powershell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: 脚本输出
+      description: 去掉个人信息后的完整输出，包括退出码。
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果
+    validations:
+      required: true
