@@ -76,3 +76,34 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 - `disk.qcow2`：virtual size 64 GiB，file length 22286106624 字节（约 20.8 GiB）。
 - `disk.pre-m4-deps`：virtual size 64 GiB，file length 23058251776 字节（约 21.5 GiB）。快照名 `pre-m4-deps`，描述是 before M4 dependency uninstall test，`snapshot-info` 为 external、shutoff、无父无子，且是 current。
 - 所在文件系统当时已用 283G、可用 1.5T。两份 qcow2 合计约 42 GiB，保留这份可回滚的快照是合理的。
+
+## 新版本发布演练
+
+2026-12-17 按 `mirror.yml` 的步骤读码，并用假的 `gh` / `curl.exe` 跑了发布脚本。没有手动触发 mirror。
+
+定时运行在 probe 之后分成两条路：
+
+- 标签 `muse-app-<版本>` 已有 Release，且没有 `force_release`：`shouldRelease=false`。下载、schema 校验和发布都跳过。成功步骤仍会关闭 **Mirror workflow failed**；没有这条 open issue 时什么也不做。
+- 标签不存在，或手动勾了 `force_release`：下载并校验包，校验 `release-manifest.json`，再发布。任一步失败都走失败 Issue；同名 issue 已开着就追加评论，不新开。
+
+重跑时的幂等：
+
+- 下载写到带进程号的临时文件，成功后才换到目标名。下一次运行在新的 runner 上，不接着上次的半个文件。
+- 版本不一致在发布前停止，不会建标签，也不会上传。
+- 发布步骤先看标签。没有 Release 就 `gh release create`，已有就 `gh release edit`。所以标签已经建好、资产还没传完时，下一轮走编辑，不重复建。
+- 新标签直接用最终文件名上传。GitHub 只在响应里的 `state` 为 `uploaded` 且字节数与本地文件一致时才继续。
+- 同名资产已存在时，不论它是 `uploaded` 还是失败留下的 `starter`，新文件先用 `.uploading-` 临时名上传。全部上传并核对之后，才删除旧名并改成最终名。上传失败时旧的完整文件还在。
+- 上一轮留下的 `.uploading-` 资产会在新上传之前删掉。其他名字、当前文件列表里没有的资产不删。
+- 不调用 `gh release delete`，也不改其他版本的标签。
+
+2026-12-17 另做了一次草稿 Release 上的中断上传（标签 `m23-upload-state-probe`，约 2MB，限速后立刻断开）。资产曾以 `starter` 出现，断开后 Release 上没有资产。这次草稿和它的标签已删除，现有 Release 只剩 `muse-app-6.27.0.0` 与 `muse-app-6.25.0.0`。
+
+## Actions 用量和保留
+
+2026-12-17 读取的是仓库 API，不是账单接口。个人账号的 Actions 账单接口返回 HTTP 404。
+
+- 仓库共 145 次 workflow run，时间从 2026-12-16T16:26:12Z 到 2026-12-16T23:18:51Z。其中 CI 111 次（1 次 failure）、Deploy Download Page 7 次（1 次 failure）、Mirror 25 次（7 次 failure）、Dependabot 2 次成功。`event=schedule` 的 run 数是 0。
+- 最旧一次失败 run `49845929190` 的日志接口仍返回 HTTP 200。没有查到仓库级日志保留天数设置。
+- Actions artifact 共 6 个，都是 Pages 的 `github-pages`，合计约 134 KiB。创建于 2026-12-16，`expires_at` 都在创建后约 24 小时。没有 Muse 安装包 artifact。
+- Actions cache 是 0 个、0 字节。
+

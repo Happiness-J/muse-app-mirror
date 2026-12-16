@@ -1011,6 +1011,40 @@ def mirror_packages(
     return summary
 
 
+def release_asset_upload_name(filename: str, existing_names: set[str], temporary_name) -> str:
+    """Keep an existing asset until its replacement has uploaded under another name."""
+    if filename in existing_names:
+        return temporary_name(filename)
+    return filename
+
+
+def release_asset_actions(desired_names: list[str], existing_names: set[str], temporary_name) -> list[dict]:
+    """Plan the uploads, then the replacements.
+
+    Existing names include a previous uploaded file and a starter left by a
+    failed upload. Leftover ``.uploading-`` assets are removed before anything
+    new is uploaded. Real assets are deleted only after every replacement upload
+    is part of the plan, so a failed upload does not remove the last good copy.
+    """
+    actions: list[dict] = [
+        {"action": "delete", "name": name}
+        for name in sorted(existing_names)
+        if name.startswith(".uploading-")
+    ]
+    occupied = {name for name in existing_names if not name.startswith(".uploading-")}
+    staged: list[tuple[str, str]] = []
+    for filename in desired_names:
+        upload_name = release_asset_upload_name(filename, occupied, temporary_name)
+        actions.append({"action": "upload", "name": filename, "upload_name": upload_name})
+        staged.append((filename, upload_name))
+    for filename, upload_name in staged:
+        if upload_name == filename:
+            continue
+        actions.append({"action": "delete", "name": filename})
+        actions.append({"action": "rename", "name": filename, "from": upload_name})
+    return actions
+
+
 def main(argv: list[str] | None = None) -> int:
     configure_stdio()
     parser = argparse.ArgumentParser(description=__doc__)
