@@ -334,6 +334,8 @@ class InstallScriptStaticTests(unittest.TestCase):
         checksum_at = self.script.index("Get-FileHash -Algorithm SHA256 -LiteralPath $filePath")
         self.assertLess(download_at, checksum_at)
         self.assertNotIn("Invoke-Expression", self.script)
+        self.assertIn("curl.exe", self.script)
+        self.assertIn("--continue-at", self.script)
         self.assertNotIn("DownloadString", self.script)
 
 
