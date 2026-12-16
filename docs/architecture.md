@@ -1,0 +1,49 @@
+# 流水线原理
+
+只记录到 2026-12-17 已经跑通的 Windows 镜像路径。macOS 和 Linux 还没有接入。
+
+## 探测
+
+`scripts/store-link`（.NET 10）先请求 DisplayCatalog：
+
+`https://displaycatalog.mp.microsoft.com/v7.0/products/9PPFK9B2FP5M`
+
+从产品 JSON 取出唯一的 `WuCategoryId`。目录 JSON 里没有安装包直链。随后对 `https://fe3.delivery.mp.microsoft.com` 依次调用 `GetCookie`、`SyncUpdates`、`GetExtendedUpdateInfo2`。包地址只接受 `dl.delivery.mp.microsoft.com` 及其子域上的 `http` 或 `https` URL。
+
+主包身份是 `Facebook.Muse`。同一次 SyncUpdates 里、身份不是 `Facebook.Muse`、架构为 x64 或 arm64 的最新包当作依赖。实测依赖是 `Microsoft.WindowsAppRuntime.2` 的 x64 与 arm64。
+
+`scripts/probe_release.py` 调用 StoreLink，版本号来自 FE3 返回的主包，标签默认是 `muse-app-<version>`。它用 GitHub API 查看这个标签是否已有 Release：已有则 `shouldRelease=false`，流水线跳过下载和发布。`--force` 或手动输入 `force_release` 时仍标记为发布。
+
+DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `6.22.0.0`，FE3 已是 `6.25.0.0`。目录里的 SHA-256 只在 `PackageFullName` 与解析出的 moniker 相同时才拿来比对，版本不同时不拿旧哈希否决新包。
+
+## 下载、验签、哈希
+
+`scripts/mirror_windows.py` 只在 `shouldRelease=true` 时运行。它再次解析主包和依赖，下载到 `dist/windows`，计算 SHA-256。下载 URL 必须是 `https`。每个尝试写入带进程号和时间的 `.part`，失败就删掉，不复用上一次的半截文件。
+
+发布流固定 `windows-latest`。签名用 `Get-AuthenticodeSignature`，状态必须是 `Valid`，签发者 DN 必须以 `CN=Microsoft Marketplace CA` 开头。Linux 上如果有 `osslsigncode` 和 `openssl`，只抽出 PKCS#7 看结构，并核对签发者名字；`authenticodeStatus` 记为 `Pkcs7Verified`，不是完整信任链。发布流没有走这条 Linux 路径。
+
+通过签名后解析 `AppxBundleManifest.xml` 和内部 `AppxManifest.xml`，核对版本、发布者、架构，以及声明的 `Microsoft.WindowsAppRuntime.2` 最低版本是否被下载到的依赖满足。probe 版本、`muse-app-<version>` 标签和包内版本必须一致，否则停止，不写发布文件之后的发布步骤。
+
+产出：
+
+- 主包 `.msixbundle` 和依赖 `.appx`
+- `SHA256SUMS-windows.txt`（64 位十六进制、两个空格、文件名）
+- `release-manifest.json`
+- `release-notes.md`
+- 从 `scripts/install-windows.ps1` 复制的 `Install-Muse.ps1`
+
+## 发布
+
+`.github/workflows/mirror.yml` 创建或编辑 `muse-app-<version>`。GitHub 资产名不能保留 `~`，上传前把文件名里的 `~` 换成 `.`，并同步改校验清单、manifest 和发布说明里的同一字符串。同名资产先删除再上传。上传用 `curl` 把原始字节 POST 到 Release 的 upload URL，不走会把 multipart 正文存成资产的方式。
+
+## 定时与失败
+
+定时是 `23 */6 * * *`。也可以手动 `workflow_dispatch`。`concurrency.group` 是 `muse-app-mirror`，`cancel-in-progress: false`，后来的运行排队，不取消正在发布的运行。
+
+任一步失败时，`scripts/report_workflow.py failure` 开一个标题固定为 `Mirror workflow failed` 的 Issue，正文含 run 链接、workflow、event、ref、sha 和失败步骤名。已有同名 open issue 就评论，不新建。整次运行成功时 `success` 评论并关闭该 issue；没有这个 issue 时打印 `none` 并退出 0。
+
+2026-12-17 不带 force 的手动运行在 probe 后跳过下载和发布，关闭步骤输出 `none`。当时最新 Release 是 `muse-app-6.27.0.0`。
+
+## 下载页
+
+`web/` 是静态页。打开后由 `app.js` 请求 `https://api.github.com/repos/Happiness-J/muse-app-mirror/releases/latest`，把返回的 `tag_name` 和 `browser_download_url` 填进页面。版本号不是构建时写进 HTML 的。2026-12-17 打开 `https://happiness-j.github.io/muse-app-mirror/`，页面显示 `6.27.0.0`，主包、两个依赖、校验清单、manifest 和安装脚本的链接都指向 `muse-app-6.27.0.0` 的资产。这些资产的 HEAD 都是 HTTP 200。

@@ -88,6 +88,12 @@ DOWNLOAD_TIMEOUT_SECONDS = 120
 DOWNLOAD_ATTEMPTS = 3
 
 
+def require_https_url(url: str) -> None:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        raise ValueError(f"refusing a download URL that is not https: {url}")
+
+
 def download_to_file(
     url: str,
     destination: Path,
@@ -98,12 +104,11 @@ def download_to_file(
 ) -> int:
     if attempts < 1:
         raise ValueError(f"attempts must be at least 1, got {attempts}")
+    require_https_url(url)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    partial = destination.with_name(destination.name + ".part")
     last_error: Exception | None = None
     for attempt in range(1, attempts + 1):
-        if partial.exists():
-            partial.unlink()
+        partial = destination.with_name(f".{destination.name}.{os.getpid()}.{time.time_ns()}.part")
         try:
             return download_once(url, destination, partial, label, timeout)
         except Exception as error:
@@ -122,6 +127,7 @@ def download_to_file(
 
 def download_once(url: str, destination: Path, partial: Path, label: str, timeout: int) -> int:
     del label
+    require_https_url(url)
     request = urllib.request.Request(
         url,
         headers={"User-Agent": "muse-app-mirror/1.0", "Accept-Encoding": "identity"},
