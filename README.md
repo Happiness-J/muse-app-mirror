@@ -136,13 +136,13 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online -WhatIf
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
 ```
 
-指定某一次发布时，在命令末尾加上 `-ReleaseTag muse-app-6.25.0.0`。默认按本机架构安装：`PROCESSOR_ARCHITECTURE`（或 WOW64 下的 `PROCESSOR_ARCHITEW6432`）为 `ARM64` 时选 arm64 依赖，否则选 x64。需要指定时加上 `-Architecture arm64` 或 `-Architecture x64`。这一行会把文件下载到 `%USERPROFILE%\MuseAppMirror`。已经存在且 SHA-256 相符的文件不会重复下载。安装包已经在脚本旁边时，不要加 `-Online`，直接运行脚本就只做本地校验和安装。
+指定某一次发布时，在命令末尾加上 `-ReleaseTag muse-app-6.25.0.0`。本机已经装了更新的 Muse 时，脚本会停下来并说明 Windows 不会用旧版本替换它，已安装的版本保持不变。默认按本机架构安装：`PROCESSOR_ARCHITECTURE`（或 WOW64 下的 `PROCESSOR_ARCHITEW6432`）为 `ARM64` 时选 arm64 依赖，否则选 x64。`-Architecture` 只能写成这台电脑的架构；写了另一套架构会直接报错，不会去装那个依赖包。这一行会把文件下载到 `%USERPROFILE%\MuseAppMirror`。已经存在且 SHA-256 相符的文件不会重复下载。安装包已经在脚本旁边时，不要加 `-Online`，直接运行脚本就只做本地校验和安装。
 
 主包是同时包含 x64 与 arm64 的 `.msixbundle`，两种架构共用这一行命令。x64 的在线安装已在 Windows 11 虚拟机上跑通；arm64 只核对了脚本的架构选择和 arm64 依赖包在 Release 里，**没有在 ARM64 实机上安装过**。
 
 ### 怎么升级到新版本
 
-镜像不会改 Muse 自己的更新逻辑，也不会在后台替你升级。新版本发布后，重跑上面那一行即可：脚本向 GitHub 要**最新** Release，下载校验清单和安装包（哈希已相符的文件会留下），校验通过后调用 `Add-AppxPackage`。对同一个 `Facebook.Muse` 包，这一步是覆盖安装，开始菜单里的版本会变成新版本。想先确认而不安装，把命令末尾的 `-Online` 换成先保存脚本再跑 `-Online -VerifyOnly`。
+镜像不会改 Muse 自己的更新逻辑，也不会在后台替你升级。新版本发布后，重跑上面那一行即可：脚本向 GitHub 要**最新** Release，下载校验清单和安装包（哈希已相符的文件会留下），校验通过后调用 `Add-AppxPackage`。对同一个 `Facebook.Muse` 包，这一步是覆盖安装，开始菜单里的版本会变成新版本。已经是这个版本时，脚本说明无需改动并退出。下载失败时会重试有限次数，然后说明没有安装任何包。想先确认而不安装，把命令末尾的 `-Online` 换成先保存脚本再跑 `-Online -VerifyOnly`。
 
 ### 怎么卸载
 

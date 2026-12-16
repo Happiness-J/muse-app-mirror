@@ -53,13 +53,7 @@ $ErrorActionPreference = 'Stop'
 $previewOnly = [bool]$WhatIfPreference
 $WhatIfPreference = $false
 
-function Get-TargetArchitecture {
-    param([string]$Requested)
-
-    if ($Requested -ne 'auto') {
-        return $Requested
-    }
-
+function Get-NativeArchitecture {
     $processorArchitecture = [string]$env:PROCESSOR_ARCHITECTURE
     $processorArchitectureWow = [string]$env:PROCESSOR_ARCHITEW6432
     if ($processorArchitecture -eq 'ARM64' -or $processorArchitectureWow -eq 'ARM64') {
@@ -67,6 +61,21 @@ function Get-TargetArchitecture {
     }
 
     return 'x64'
+}
+
+function Get-TargetArchitecture {
+    param([string]$Requested)
+
+    $native = Get-NativeArchitecture
+    if ($Requested -eq 'auto') {
+        return $native
+    }
+
+    if ($Requested -ne $native) {
+        throw "This PC is $native, so -Architecture $Requested cannot be installed. Run the command again without -Architecture."
+    }
+
+    return $Requested
 }
 
 function Get-ReleaseApiObject {
@@ -81,7 +90,11 @@ function Get-ReleaseApiObject {
         $apiUri = "https://api.github.com/repos/$Repo/releases/latest"
     }
 
-    return Invoke-RestMethod -Uri $apiUri -Headers @{ 'User-Agent' = 'muse-app-mirror-installer'; Accept = 'application/vnd.github+json' }
+    try {
+        return Invoke-RestMethod -Uri $apiUri -Headers @{ 'User-Agent' = 'muse-app-mirror-installer'; Accept = 'application/vnd.github+json' }
+    } catch {
+        throw "Could not read the GitHub release list for $Repo. Check the network connection and run the command again. Windows reported: $($_.Exception.Message)"
+    }
 }
 
 function Test-HttpsUrl {
@@ -112,7 +125,7 @@ function Save-ReleaseAsset {
             # curl retries a fresh random file; it does not resume a planted file.
             & $curl.Source --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --output $partPath $Asset.browser_download_url
             if ($LASTEXITCODE -ne 0) {
-                throw "curl.exe failed to download $($Asset.name) (exit $LASTEXITCODE)."
+                throw "Could not download $($Asset.name) after 6 attempts (curl.exe exit $LASTEXITCODE). Check the network connection and run the command again. No package was installed."
             }
         } else {
             Invoke-WebRequest -Uri $Asset.browser_download_url -OutFile $partPath -UseBasicParsing
@@ -205,8 +218,19 @@ if ($Destination) {
 } else {
     $packageDir = $PSScriptRoot
 }
+$packageDirExisted = Test-Path -LiteralPath $packageDir
 if ($Online -or $invokedFromRelease) {
-    Receive-ReleasePackages -Repo $Repository -Tag $ReleaseTag -TargetDirectory $packageDir
+    try {
+        Receive-ReleasePackages -Repo $Repository -Tag $ReleaseTag -TargetDirectory $packageDir
+    } catch {
+        if (-not $packageDirExisted) {
+            $leftovers = @(Get-ChildItem -LiteralPath $packageDir -Force -ErrorAction SilentlyContinue)
+            if ($leftovers.Count -eq 0) {
+                Remove-Item -LiteralPath $packageDir -Force -ErrorAction SilentlyContinue
+            }
+        }
+        throw
+    }
 }
 $checksumFile = Join-Path $packageDir 'SHA256SUMS-windows.txt'
 
@@ -314,7 +338,25 @@ if (-not $SkipDependencies) {
 if ($previewOnly) {
     Write-Host "WhatIf: would install $($bundle.Name)." -ForegroundColor DarkYellow
 } else {
+    $installedMuse = Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue |
+        Sort-Object Version -Descending |
+        Select-Object -First 1
+    if ($bundle.Name -match '^Facebook\.Muse_(\d+\.\d+\.\d+\.\d+)_') {
+        $bundleVersion = [version]$Matches[1]
+        if ($null -ne $installedMuse -and [version]$installedMuse.Version -gt $bundleVersion) {
+            throw "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion. To install the latest release, run this command again without -ReleaseTag."
+        }
+        if ($null -ne $installedMuse -and [version]$installedMuse.Version -eq $bundleVersion) {
+            Write-Host "Muse $($installedMuse.Version) is already installed. Nothing changed." -ForegroundColor Green
+            return
+        }
+    }
+
     Write-Host "Installing $($bundle.Name)..." -ForegroundColor Cyan
-    Add-AppxPackage -Path $bundle.FullName
+    try {
+        Add-AppxPackage -Path $bundle.FullName -ErrorAction Stop
+    } catch {
+        throw "Muse was not installed, and the copy already on this PC was left unchanged. Windows reported: $($_.Exception.Message)"
+    }
     Write-Host 'Muse installed. Launch it from the Start menu.' -ForegroundColor Green
 }
