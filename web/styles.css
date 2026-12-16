@@ -32,6 +32,10 @@ body {
 
 a { color: var(--accent); text-decoration: none; }
 a:hover { color: #b7c8ff; }
+a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 code, pre { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; }
 code { background: rgba(124, 156, 255, 0.12); border-radius: 6px; padding: 0.12em 0.36em; }
 pre {
@@ -135,8 +139,10 @@ h1 { margin: 0 0 14px; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; let
 .assist-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; font-size: 14px; color: var(--muted); }
 .asset-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .asset-link {
-  display: inline-block;
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
   border-radius: 8px;
   border: 1px solid var(--panel-border);
   background: rgba(124, 156, 255, 0.08);
@@ -170,7 +176,8 @@ h1 { margin: 0 0 14px; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; let
   color: var(--text);
   font: inherit;
   font-size: 13px;
-  padding: 4px 10px;
+  min-height: 44px;
+  padding: 8px 12px;
   cursor: pointer;
 }
 .command-head button:hover { background: rgba(124, 156, 255, 0.22); }
@@ -195,10 +202,13 @@ h1 { margin: 0 0 14px; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; let
 }
 @media (max-width: 600px) {
   .container { width: min(100% - 24px, 1080px); }
+  .header-inner { min-height: 0; align-items: flex-start; flex-wrap: wrap; padding: 10px 0; }
+  .nav { flex-wrap: wrap; gap: 8px 12px; }
+  .nav a, .lang-switch button, .command-head button { min-height: 44px; }
+  .nav a { display: inline-flex; align-items: center; }
   .hero { padding-top: 40px; }
   .download-card { padding: 18px; }
   .assist-row { flex-direction: column; gap: 6px; }
-  .nav { gap: 12px; }
 }
 
 .lang-switch { display: inline-flex; gap: 4px; align-items: center; }
@@ -209,7 +219,8 @@ h1 { margin: 0 0 14px; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; let
   color: var(--muted);
   font: inherit;
   font-size: 13px;
-  padding: 2px 8px;
+  min-height: 44px;
+  padding: 8px 12px;
   cursor: pointer;
 }
 .lang-switch button[aria-pressed="true"] {
