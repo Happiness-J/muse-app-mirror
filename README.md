@@ -105,7 +105,7 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
 
 ## 下载与安装
 
-当前开放 Windows 版本。发布后可在仓库的 **Releases** 页面下载全部文件；`web/` 目录提供静态下载页，可部署到 GitHub Pages 或任意静态托管。
+当前开放 Windows 版本。发布后可在仓库的 **Releases** 页面下载全部文件。本仓库的下载页在 <https://happiness-j.github.io/muse-app-mirror/>；`web/` 也可部署到任意静态托管。
 
 ### 方式一：手动安装
 
@@ -136,7 +136,21 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online -WhatIf
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
 ```
 
-指定某一次发布时，在命令末尾加上 `-ReleaseTag muse-app-6.25.0.0`。ARM64 机器加上 `-Architecture arm64`。这一行会把文件下载到 `%USERPROFILE%\MuseAppMirror`。已经存在且 SHA-256 相符的文件不会重复下载。安装包已经在脚本旁边时，不要加 `-Online`，直接运行脚本就只做本地校验和安装。
+指定某一次发布时，在命令末尾加上 `-ReleaseTag muse-app-6.25.0.0`。默认按本机架构安装：`PROCESSOR_ARCHITECTURE`（或 WOW64 下的 `PROCESSOR_ARCHITEW6432`）为 `ARM64` 时选 arm64 依赖，否则选 x64。需要指定时加上 `-Architecture arm64` 或 `-Architecture x64`。这一行会把文件下载到 `%USERPROFILE%\MuseAppMirror`。已经存在且 SHA-256 相符的文件不会重复下载。安装包已经在脚本旁边时，不要加 `-Online`，直接运行脚本就只做本地校验和安装。
+
+主包是同时包含 x64 与 arm64 的 `.msixbundle`，两种架构共用这一行命令。x64 的在线安装已在 Windows 11 虚拟机上跑通；arm64 只核对了脚本的架构选择和 arm64 依赖包在 Release 里，**没有在 ARM64 实机上安装过**。
+
+### 怎么升级到新版本
+
+镜像不会改 Muse 自己的更新逻辑，也不会在后台替你升级。新版本发布后，重跑上面那一行即可：脚本向 GitHub 要**最新** Release，下载校验清单和安装包（哈希已相符的文件会留下），校验通过后调用 `Add-AppxPackage`。对同一个 `Facebook.Muse` 包，这一步是覆盖安装，开始菜单里的版本会变成新版本。想先确认而不安装，把命令末尾的 `-Online` 换成先保存脚本再跑 `-Online -VerifyOnly`。
+
+### 怎么卸载
+
+```powershell
+Get-AppxPackage Facebook.Muse | Remove-AppxPackage
+```
+
+这只移除当前用户的 Muse。Windows App Runtime 是系统共享依赖，卸载 Muse 时不要删它。这一行在准备离线安装测试时用来卸掉已安装的 Muse，随后离线安装能再次装上。
 
 ### 方式三：文件已经下载到同一个目录
 
@@ -164,6 +178,14 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle |
   Format-List Status, StatusMessage, SignerCertificate
 ```
 
+- 把 `SHA256SUMS-windows.txt` 和安装包放在同一目录后，也可以一次对完：
+
+  ```powershell
+  Get-FileHash -Algorithm SHA256 .\Facebook.Muse_*.msixbundle, .\Microsoft.WindowsAppRuntime.2_*.appx
+  Get-Content .\SHA256SUMS-windows.txt
+  ```
+
+  左边两列是 64 位十六进制哈希，右边是文件名（中间两个空格）。哈希必须逐字相同；安装脚本发现任一文件不符会直接退出，不会调用安装。
 - 计算出的 SHA-256 应与 `SHA256SUMS-windows.txt` 和 `release-manifest.json` 中一致。
 - 签名 `Status` 应为 `Valid`。Muse 主包使用 Microsoft Store 签名证书（证书 Subject 为 GUID 形式的 `CN=...`，与包清单 Publisher 一致，签发者为 `Microsoft Marketplace CA`），并带时间戳。
 - 工作流发布前会自动验证：文件长度、SHA-256、Authenticode 签名、发布者匹配、bundle 版本、内部 `.msix` 架构，以及 `Microsoft.WindowsAppRuntime.2` 依赖版本是否满足内部清单声明。
@@ -332,7 +354,7 @@ MSI 重打包会修改或重新封装官方安装包，导致原始签名失效�
 
 ### 会自动更新吗？
 
-本项目负责发现和归档官方新版本，不会修改 Muse 的更新逻辑。客户端是否以及如何更新取决于官方安装包与系统机制；获取新版本可关注本仓库 Releases 或下载页。
+不会。本项目只发现和归档官方新版本，不修改 Muse 的更新逻辑，也不在你的电脑上留下计划任务。要装到当前最新版，重跑[一条命令在线安装](#方式二一条命令在线安装)里的那一行；它会下载最新 Release 并覆盖安装。
 
 ## 安全、合规与非目标
 

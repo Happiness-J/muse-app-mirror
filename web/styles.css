@@ -153,6 +153,29 @@ h1 { margin: 0 0 14px; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; let
 .facts dd { margin: 0; font-size: 14px; }
 .steps { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; display: grid; gap: 8px; }
 
+.command-block { margin-top: 18px; }
+.command-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.command-head button {
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: rgba(124, 156, 255, 0.12);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.command-head button:hover { background: rgba(124, 156, 255, 0.22); }
+.command-block pre { margin: 0 0 8px; white-space: pre-wrap; word-break: break-all; }
+
 .notice {
   padding: 16px 20px;
   margin: 0 0 48px;

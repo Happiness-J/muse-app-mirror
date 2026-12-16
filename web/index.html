@@ -56,6 +56,15 @@
         <span>校验与脚本：</span>
         <div id="verification-links" class="asset-list"><span class="muted">—</span></div>
       </div>
+
+      <div class="command-block">
+        <div class="command-head">
+          <span>一行安装（Windows PowerShell）</span>
+          <button id="copy-command" type="button">复制</button>
+        </div>
+        <pre><code id="install-command">&amp; ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online</code></pre>
+        <p class="muted small">脚本会下载最新 Release 的安装包，核对 SHA-256 后再安装。已安装时重跑同一行会覆盖升级到当前最新版。这是非官方镜像，不修改官方包。</p>
+      </div>
     </section>
 
     <section class="grid three" aria-label="安装信息">
