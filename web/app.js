@@ -70,6 +70,9 @@
       done: "三条都满足才算装好：绿色的一行是 Muse installed. Launch it from the Start menu.，下一行以 Success: 开头；已经是同一版时则是 Muse <版本号> is already installed. Nothing changed.；按 Windows 键能搜到 Muse 并打开；在同一个窗口输入 Get-AppxPackage Facebook.Muse 后回车，Status 是 Ok。装好只对你刚才使用的这个 Windows 账户有效。",
       errorsTitle: "常见报错",
       errors: [
+        { q: "提示磁盘空间不够，或 Not enough free disk space", a: "Muse 主包大约 212 MB，还要加上运行库。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下。没有任何包被安装。" },
+        { q: "提示这个文件夹拒绝写入", a: "当前账户写不了下载目录。换一个你能写入的文件夹，或在命令末尾加上 -Destination 并写上那个文件夹。本页不能绕过文件夹权限。" },
+        { q: "提示 This PC is x64, so -Architecture arm64 cannot be installed（或相反）", a: "你指定了另一套架构。去掉 -Architecture 再跑，脚本会按这台电脑自己选。" },
         { q: "提示找不到 SHA256SUMS，或 Missing file", a: "四个文件没有放在同一个文件夹。回到 Release，把主包、两个运行库和校验文件重新下到同一个新文件夹，再运行脚本。" },
         { q: "提示 SHA-256 mismatch", a: "有一个文件没下完整。删掉提示里的那个文件，重新下载一次。脚本核对不过就不会安装。" },
         { q: "提示 Could not download", a: "下载中途网络断了。同一条命令再跑一次。已经对得上的文件会写 keep，不会重下。" },
@@ -172,6 +175,9 @@
       done: "All three mean it installed: the green line is Muse installed. Launch it from the Start menu., and the next line starts with Success:; if this same version is already installed, the green line is Muse <version> is already installed. Nothing changed.; the Windows key finds Muse and it opens; in the same window, Get-AppxPackage Facebook.Muse shows Status Ok. The install applies only to the Windows account you just used.",
       errorsTitle: "Common errors",
       errors: [
+        { q: "It says Not enough free disk space", a: "The Muse package is about 212 MB, plus the runtime packages. Free at least 700 MB, then run the same command again. Files that already matched stay. Nothing was installed." },
+        { q: "It says this folder refused the write", a: "This account cannot write the download folder. Use a folder you can write, or add -Destination and name that folder. This page cannot bypass folder permissions." },
+        { q: "It says This PC is x64, so -Architecture arm64 cannot be installed (or the reverse)", a: "You named the other architecture. Run the command again without -Architecture. The script picks from this PC." },
         { q: "SHA256SUMS was not found, or it says Missing file", a: "The files are not in one folder. From the Release, download the main package, both runtimes, and the checksum file into one new folder, then run the script again." },
         { q: "It says SHA-256 mismatch", a: "One file did not finish downloading. Delete the file named in the message and download it again. The script stops and does not install." },
         { q: "It says Could not download", a: "The network dropped during the download. Run the same command again. A file that already matches is marked keep and is not downloaded again." },
