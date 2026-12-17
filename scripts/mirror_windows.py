@@ -873,7 +873,7 @@ def render_release_notes(manifest: dict) -> str:
         "& ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online",
         "```",
         "",
-        "3. 窗口会自己继续。你会看到 `Downloading release files from Happiness-J/muse-app-mirror (latest)...`，然后 `download` 和文件名。文件下到你的用户文件夹里的 `MuseAppMirror`（主包大约 212 MB）。这一步最后一行是绿色的 `Downloaded packages for release latest. Next: checksums.` 接着 `Verifying package checksums...`，每个文件一行 `OK`。对不上就停，不安装。",
+        f"3. 窗口会自己继续。你会看到 `Downloading release files from Happiness-J/muse-app-mirror (latest)...`，然后 `download` 和文件名。文件下到你的用户文件夹里的 `MuseAppMirror`（主包 {size_label}）。这一步最后一行是绿色的 `Downloaded packages for release latest. Next: checksums.` 接着 `Verifying package checksums...`，每个文件一行 `OK`。对不上就停，不安装。",
         "4. 然后是黄色提醒（这是非官方镜像）。没有所需运行库时写出 `Installing dependency ...`；已经有了就写 `<运行库名> <版本> (x64) is already installed. Skipping that runtime.`。",
         "5. 最后写出 `Installing Facebook.Muse_...`。成功时绿色的一行是 `Muse installed. Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` 到开始菜单打开 Muse。已经是同一版时会写 `Nothing changed`，这也是成功。",
         "",
@@ -953,7 +953,7 @@ def render_release_notes(manifest: dict) -> str:
         "& ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online",
         "```",
         "",
-        "3. The window continues on its own. It prints `Downloading release files from Happiness-J/muse-app-mirror (latest)...`, then `download` and a file name. Files are saved in `MuseAppMirror` inside your user folder (the Muse package is about 212 MB). This step ends with the green line `Downloaded packages for release latest. Next: checksums.` Then `Verifying package checksums...` and one `OK` per file. If a file does not match, it stops and does not install.",
+        f"3. The window continues on its own. It prints `Downloading release files from Happiness-J/muse-app-mirror (latest)...`, then `download` and a file name. Files are saved in `MuseAppMirror` inside your user folder (the Muse package is {size_label}). This step ends with the green line `Downloaded packages for release latest. Next: checksums.` Then `Verifying package checksums...` and one `OK` per file. If a file does not match, it stops and does not install.",
         "4. A yellow warning says this is an unofficial mirror. It prints `Installing dependency ...` when the runtime is missing, or `<runtime name> <version> (x64) is already installed. Skipping that runtime.` when it is already there.",
         "5. It then prints `Installing Facebook.Muse_...`. On success the green line is `Muse installed. Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` Open Muse from Start. If this version is already installed, it prints `Nothing changed`, which is also success.",
         "",
@@ -1320,6 +1320,9 @@ def release_notes_match_metadata(manifest: dict, notes: str, checksums: str) -> 
     if parsed != sorted(expected, key=lambda item: item[0].lower()):
         raise RuntimeError("checksum list does not match release manifest")
     if windows["version"] not in notes or windows["sha256"] not in notes:
+        raise RuntimeError("release notes do not match release manifest")
+    size_label = format_byte_size(windows.get("contentLength"))
+    if not size_label or size_label not in notes:
         raise RuntimeError("release notes do not match release manifest")
     for filename, digest in expected:
         if note_code(filename) not in notes or digest not in notes:

@@ -210,7 +210,9 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertTrue(notes.startswith("# Muse for Windows 6.27.0.0（非官方镜像）\n\n先下载"))
         self.assertLess(notes.index("先下载，再安装"), notes.index("## 这一版"))
         self.assertLess(notes.index("```powershell\nGet-FileHash"), notes.index("## 这一版"))
-        self.assertIn("约 212.0 MB（222307897 bytes）", notes)
+        self.assertEqual(notes.count("约 212.0 MB（222307897 bytes）"), 5)
+        self.assertNotIn("大约 212 MB", notes)
+        self.assertNotIn("about 212 MB", notes)
         self.assertIn("## English", notes)
         english = notes.split("## English", 1)[1]
         self.assertTrue(english.lstrip().startswith("Download first."))
@@ -1634,8 +1636,12 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             self.release_dir(incoming, "6.32.0.0", "c" * 64)
             manifest_path = incoming / "release-manifest.json"
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            listed = mirror_windows.format_byte_size(manifest["windows"]["contentLength"])
             manifest["windows"]["contentLength"] = manifest["windows"]["contentLength"] + 1
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            notes_path = incoming / "release-notes.md"
+            bumped = mirror_windows.format_byte_size(manifest["windows"]["contentLength"])
+            notes_path.write_text(notes_path.read_text(encoding="utf-8").replace(listed, bumped), encoding="utf-8")
             assets = root / "existing-assets.json"
             assets.write_text("[]\n", encoding="utf-8")
             with self.assertRaisesRegex(RuntimeError, "package size does not match release manifest"):
@@ -1643,3 +1649,20 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             package = incoming / "Facebook.Muse_6.32.0.0_neutral_._example.msixbundle"
             self.assertTrue(package.is_file())
             self.assertNotEqual(package.stat().st_size, manifest["windows"]["contentLength"])
+
+    def test_plan_stops_when_notes_size_does_not_match_manifest(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            notes_path = incoming / "release-notes.md"
+            notes = notes_path.read_text(encoding="utf-8")
+            manifest = json.loads((incoming / "release-manifest.json").read_text(encoding="utf-8"))
+            listed = mirror_windows.format_byte_size(manifest["windows"]["contentLength"])
+            self.assertIn(listed, notes)
+            notes_path.write_text(notes.replace(listed, "约 212.0 MB（1 bytes）"), encoding="utf-8")
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "release notes do not match release manifest"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            self.assertIn("约 212.0 MB（1 bytes）", notes_path.read_text(encoding="utf-8"))
