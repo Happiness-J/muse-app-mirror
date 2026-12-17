@@ -24,7 +24,7 @@
   <meta name="twitter:description" content="非官方开源镜像，原样提供 Microsoft Store 官方安装包。Unofficial mirror of the official package, unchanged. Not affiliated with Meta or Microsoft.">
   <meta name="twitter:image" content="https://happiness-j.github.io/muse-app-mirror/og.png">
   <meta name="twitter:image:alt" content="Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。">
-  <link rel="stylesheet" href="./styles.css?v=20261218-1">
+  <link rel="stylesheet" href="./styles.css?v=20261218-2">
 </head>
 <body>
   <header class="site-header">
@@ -49,9 +49,6 @@
   </header>
 
   <main class="container">
-    <img class="banner banner-wide" src="./banner.svg" width="1200" height="300" alt="Muse App Mirror：非官方镜像，每 6 小时探测 Microsoft Store 官方包，核对后发布到 GitHub Release。与 Meta、Microsoft 无关联。">
-    <img class="banner banner-narrow" src="./banner-narrow.svg" width="720" height="420" alt="">
-
     <section class="hero">
       <div class="hero-copy">
         <span id="badge" class="badge">非官方开源镜像</span>
@@ -80,18 +77,22 @@
 
     <section class="grid four" aria-label="特性说明">
       <article class="card feature">
+        <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="18" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 11h8M9 15.5h8M9 20h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M18.5 18.5l3.2 3.2 6-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <h2 id="card-1-title">官方原样</h2>
         <p id="card-1-body" class="muted">安装包从 Microsoft Store 原样下载，字节不改，数字签名还在。</p>
       </article>
       <article class="card feature">
+        <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4.5l9 3.2v7.6c0 5.4-3.6 9.4-9 11.2-5.4-1.8-9-5.8-9-11.2V7.7L16 4.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M11.2 16.2l3.1 3.1 6.5-6.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <h2 id="card-2-title">SHA-256 可校验</h2>
         <p id="card-2-body" class="muted">每个文件都有公开的 SHA-256。对不上就不要安装。</p>
       </article>
       <article class="card feature">
+        <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 9.5V16l4.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M22.5 6.2l1.2 3.6H27" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <h2 id="card-3-title">自动跟新版</h2>
         <p id="card-3-body" class="muted">每 6 小时探测一次官方新版本。有新包才发布，旧版本仍保留。</p>
       </article>
       <article class="card feature">
+        <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="24" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 12l2.4 2.2L8.5 16.5M13 17h5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 26h8M16 22v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         <h2 id="card-4-title">一条命令安装</h2>
         <p id="card-4-body" class="muted">PowerShell 里贴一行：先核对，再装运行库，最后装 Muse。</p>
       </article>
@@ -171,7 +172,7 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
             <span id="hash-label">主包文件名</span>
             <button id="copy-hash" type="button">复制</button>
           </div>
-          <pre><code id="hash-value">读取 Release 后显示主包文件名。SHA-256 在下方校验文件里，一行一个。</code></pre>
+          <p id="hash-value" class="filename">读取 Release 后显示主包文件名。SHA-256 在下方校验文件里，一行一个。</p>
         </div>
         <div class="assist-row"><span id="verify-label">校验与脚本：</span><span id="verification-links" class="asset-list"></span></div>
       </article>
@@ -194,6 +195,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js"></script>
-  <script src="./app.js?v=20261218-1" defer></script>
+  <script src="./app.js?v=20261218-2" defer></script>
 </body>
 </html>
