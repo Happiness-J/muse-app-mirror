@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://happiness-j.github.io/muse-app-mirror/sitemap.xml
