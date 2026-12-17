@@ -1548,3 +1548,22 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             mirror_windows.release_notes_match_metadata(manifest, notes, checksums)
             replaced = mirror_windows.apply_release_replacement(actions, {}, payloads)
             self.assertEqual(set(replaced), set(names))
+
+    def test_plan_stops_when_checksum_rename_is_skipped(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+
+            def skip_checksum(checksums, source, published):
+                return checksums
+
+            with mock.patch.object(mirror_windows, "replace_checksum_filename", skip_checksum):
+                with self.assertRaises(RuntimeError):
+                    publish_release_assets.plan_release_assets(assets, incoming)
+            published = incoming / "Facebook.Muse_6.32.0.0_neutral_._example.msixbundle"
+            self.assertTrue(published.is_file())
+            self.assertFalse((incoming / "Facebook.Muse_6.32.0.0_neutral_~_example.msixbundle").exists())
+            self.assertIn("~", (incoming / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"))

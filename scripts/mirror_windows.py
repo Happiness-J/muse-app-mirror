@@ -1163,6 +1163,7 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
 
     A name that contains "~" is renamed to the same name with ".". The same
     strings are replaced in the checksum list, manifest, and release notes.
+    After that replacement, those three files must still name the same packages.
     Returns the published name and the local path for each file.
     """
     directory = Path(directory)
@@ -1177,7 +1178,7 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
         path.rename(target)
         renamed.append((path.name, published))
     if renamed:
-        for metadata_name in ("SHA256SUMS-windows.txt", "release-manifest.json", "release-notes.md"):
+        for metadata_name in ("release-manifest.json", "release-notes.md"):
             metadata_path = directory / metadata_name
             if not metadata_path.is_file():
                 continue
@@ -1185,11 +1186,38 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
             for original, published in renamed:
                 metadata = metadata.replace(original, published)
             metadata_path.write_text(metadata, encoding="utf-8", newline="\n")
+        checksum_path = directory / "SHA256SUMS-windows.txt"
+        if checksum_path.is_file():
+            checksums = checksum_path.read_text(encoding="utf-8")
+            for original, published in renamed:
+                checksums = replace_checksum_filename(checksums, original, published)
+            checksum_path.write_text(checksums, encoding="utf-8", newline="\n")
+        manifest_path = directory / "release-manifest.json"
+        notes_path = directory / "release-notes.md"
+        if manifest_path.is_file() and notes_path.is_file() and checksum_path.is_file():
+            release_notes_match_metadata(
+                json.loads(manifest_path.read_text(encoding="utf-8")),
+                notes_path.read_text(encoding="utf-8"),
+                checksum_path.read_text(encoding="utf-8"),
+            )
     return [
         (path.name, str(path))
         for path in sorted(directory.iterdir(), key=lambda item: item.name.lower())
         if path.is_file()
     ]
+
+
+def replace_checksum_filename(checksums: str, original: str, published: str) -> str:
+    """Replace one checksum filename without touching the digest beside it."""
+    updated = []
+    for line in checksums.splitlines():
+        digest, separator, filename = line.partition("  ")
+        if separator and filename == original:
+            updated.append(f"{digest}  {published}")
+        else:
+            updated.append(line)
+    trailing = "\n" if checksums.endswith("\n") else ""
+    return "\n".join(updated) + trailing
 
 
 def unused_upload_name(filename: str, occupied: set[str], temporary_name, attempts: int = 8) -> str:
