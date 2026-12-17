@@ -148,12 +148,12 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
 3. 如果窗口弹出红字，问你是不是要运行从网上来的脚本，输入 `Y` 再按回车。这是 Windows 自己的确认。
 4. 然后窗口会自己往下走，你不用再点别的。它会依次做这些事：
 
-   - 写出 `Downloading release metadata...`，去取最新一版的文件清单。
-   - 写出 `download` 和文件名，把文件存到你的用户文件夹里的 `MuseAppMirror`（地址栏输入 `%USERPROFILE%\MuseAppMirror` 能打开）。主包大约 212 MB，加上一个运行库大约 48 MB，要等一会儿。已经下过、内容对得上的文件会写 `keep`，不再重下。
+   - 写出 `Downloading release files from Happiness-J/muse-app-mirror (latest)...`，去取最新一版的文件清单。
+   - 写出 `download` 和文件名，把文件存到你的用户文件夹里的 `MuseAppMirror`（地址栏输入 `%USERPROFILE%\MuseAppMirror` 能打开）。主包大约 212 MB，加上一个运行库大约 48 MB，要等一会儿。已经下过、内容对得上的文件会写 `keep  <文件名> (already matches this release)`，不再重下。下完这一步，最后一行是绿色的 `Downloaded packages for release latest. Next: checksums.`
    - 写出 `Verifying package checksums...`，然后每个文件一行 `OK`。对不上就停，**不会安装**。
    - 写出黄色提醒：这是非官方镜像。
-   - 如果这台电脑还没有所需的 Windows 运行库，写出 `Installing dependency ...` 并装上；已经有了就写 `already installed`，跳过。
-   - 写出 `Installing Facebook.Muse_...`，装上 Muse。装完写出绿色的 `Muse installed. Launch it from the Start menu.`
+   - 如果这台电脑还没有所需的 Windows 运行库，写出 `Installing dependency ...` 并装上；已经有了就写 `<运行库名> <版本> (x64) is already installed. Skipping that runtime.`，跳过。
+   - 写出 `Installing Facebook.Muse_...`，装上 Muse。装完写出绿色的 `Muse installed. Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
 
 5. 打开开始菜单，搜索 `Muse`，能打开就说明装好了。第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。登录、功能能不能用，由 Meta 决定，这个镜像管不了。
 
@@ -190,7 +190,7 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1
 ```
 
-   这里**不要**加 `-Online`。脚本只检查这个文件夹里的文件：先按 `SHA256SUMS-windows.txt` 逐个核对，有一个对不上就停、不安装；然后只装和这台电脑匹配的那个运行库（已有相同或更新的版本就跳过）；最后装 Muse。成功时最后一行是绿色的 `Muse installed. Launch it from the Start menu.`
+   这里**不要**加 `-Online`。脚本只检查这个文件夹里的文件：先按 `SHA256SUMS-windows.txt` 逐个核对，有一个对不上就停、不安装；然后只装和这台电脑匹配的那个运行库（已有相同或更新的版本就跳过）；最后装 Muse。成功时绿色的一行是 `Muse installed. Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
 5. 开始菜单里能搜到 `Muse` 并打开，即安装完成。
 
 不想用脚本、要自己点安装时，顺序不能反：
@@ -203,8 +203,8 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1
 
 ### 怎么确认装好了
 
-- 一条命令或脚本跑完后，最后一行是绿色的 `Muse installed. Launch it from the Start menu.`
-- 这台电脑上已经是同一版时，最后一行是 `Muse <版本号> is already installed. Nothing changed.` 这也是成功，不用再装。
+- 一条命令或脚本跑完后，绿色的一行是 `Muse installed. Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
+- 这台电脑上已经是同一版时，绿色的一行是 `Muse <版本号> is already installed. Nothing changed.` 下一行让你从开始菜单打开它。这也是成功，不用再装。
 - 开始菜单能搜到 **Muse**，点开能出现窗口。
 - 想再看一眼版本，在 PowerShell 里运行：
 
@@ -228,8 +228,8 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 
 - **红字说找不到 `SHA256SUMS-windows.txt`，或 `Missing file listed`。** 手动安装时，清单里点名的文件没有全部放在脚本同一个文件夹。回到 Release 页把主包、两个 `.appx` 和 `SHA256SUMS-windows.txt` 下全，再跑一次。
 - **红字 `SHA-256 mismatch`。** 有个文件下了一半或被改过。删掉这个文件重新下载。脚本不会在核对失败后继续安装。
-- **红字 `Could not download`，并写 `No package was installed`。** 网络中断。脚本已经重试过几次。检查网络后再跑同一行命令，已经下完整的文件不会重下。
-- **红字说 `Could not read the GitHub release list`。** 连不上 GitHub。稍后重试，或改用上面的手动下载。
+- **红字 `Could not download`，并写 `No package was installed`。** 网络中断。脚本已经重试过 6 次。检查网络后再跑同一行命令，已经对得上的文件会写 `keep`，不会重下。
+- **红字说 `Could not read release-manifest.json`，并写 `No package was installed`。** 连不上这一版的文件清单。稍后把同一行命令再跑一次，或改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字 `This PC is x64, so -Architecture arm64 cannot be installed`（或相反）。** 你指定了另一套架构。去掉 `-Architecture` 再跑，脚本会按这台电脑自己选。
 - **红字 `Muse <较高版本> is already installed`，并说不会用旧版本替换。** 这台电脑上的 Muse 比你要装的新。想装最新版就不要加 `-ReleaseTag`。已安装的版本不会被改掉。
 - **窗口提示需要管理员，或公司/学校设备拒绝安装。** 这是这台电脑的管理策略，不是包坏了。需要这台电脑的管理员允许安装来自商店以外的应用。本项目不能绕过这个限制。

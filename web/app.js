@@ -50,15 +50,15 @@
       copyFailed: "没复制上，请手动选中复制",
       downloadBusy: "正在打开下载…",
       downloadFail: "，到 Assets 里下载名字以 Facebook.Muse 开头、以 .msixbundle 结尾的文件。本页按钮还没有链接。",
-      commandNote: "复制上面这一整行，贴到蓝色的 Windows PowerShell 里，按回车。它会下载最新版、核对每个文件，再安装。文件在你的用户文件夹里的 MuseAppMirror。最后一行是绿色的 Muse installed 就是装好了。这是非官方镜像，不修改官方包。",
+      commandNote: "复制上面这一整行，贴到蓝色的 Windows PowerShell 里，按回车。它会下载最新版、核对每个文件，再安装。文件在你的用户文件夹里的 MuseAppMirror。绿色的一行 Muse installed. Launch it from the Start menu. 就是装好了，下一行以 Success: 开头。这是非官方镜像，不修改官方包。",
       guideTitle: "第一次安装，照着做",
       guideOnlineTitle: "推荐：一条命令",
       guideOfflineTitle: "或者：手动下载",
       stepsOnline: [
         "按键盘上的 Windows 键，输入 PowerShell。点开名字是 Windows PowerShell 的蓝色图标。不要选 ISE，也不用右键以管理员身份运行。",
         "点一下蓝色窗口，看到一行以 PS 开头、末尾是 > 的提示符。点本页上面的「复制」，在窗口里按 Ctrl+V，再按回车。如果红字问你是否运行网上的脚本，输入字母 Y，再按回车。",
-        "不要关窗口。主包大约 212 MB，下到你的用户文件夹里的 MuseAppMirror。中途红字停住，就看下面「常见报错」。",
-        "窗口最后一行是绿色的 Muse installed. Launch it from the Start menu. 后，再按 Windows 键，输入 Muse，回车打开。第一次停在欢迎页，用你自己的 Meta 账号登录。"
+        "不要关窗口。主包大约 212 MB，下到你的用户文件夹里的 MuseAppMirror。你会先看到 Downloading release files from Happiness-J/muse-app-mirror (latest)...，这一步最后一行是绿色的 Downloaded packages for release latest. Next: checksums. 中途红字停住，就看下面「常见报错」。",
+        "绿色的一行是 Muse installed. Launch it from the Start menu.，下一行以 Success: 开头。再按 Windows 键，输入 Muse，回车打开。第一次停在欢迎页，用你自己的 Meta 账号登录。"
       ],
       stepsOffline: [
         "点本页「查看 Release 页面」，在 Assets 里下载这四样到同一个新建文件夹：名字以 Facebook.Muse 开头、以 .msixbundle 结尾的主包；两个 Windows App Runtime（文件名里分别有 x64 和 arm64）；SHA256SUMS-windows.txt。再下载 Install-Muse.ps1。不要只下主包。",
@@ -67,12 +67,13 @@
         "不想用脚本：普通电脑先双击文件名里有 x64 的 .appx，装完再双击 .msixbundle。ARM 电脑改用文件名里有 arm64 的 .appx。只双击主包，Windows 会拒绝。"
       ],
       doneTitle: "怎么确认装好了",
-      done: "三条都满足才算装好：PowerShell 最后一行是绿色的 Muse installed，或写着 already installed. Nothing changed；按 Windows 键能搜到 Muse 并打开；在同一个窗口输入 Get-AppxPackage Facebook.Muse 后回车，Status 是 Ok。装好只对你刚才使用的这个 Windows 账户有效。",
+      done: "三条都满足才算装好：绿色的一行是 Muse installed. Launch it from the Start menu.，下一行以 Success: 开头；已经是同一版时则是 Muse <版本号> is already installed. Nothing changed.；按 Windows 键能搜到 Muse 并打开；在同一个窗口输入 Get-AppxPackage Facebook.Muse 后回车，Status 是 Ok。装好只对你刚才使用的这个 Windows 账户有效。",
       errorsTitle: "常见报错",
       errors: [
         { q: "提示找不到 SHA256SUMS，或 Missing file", a: "四个文件没有放在同一个文件夹。回到 Release，把主包、两个运行库和校验文件重新下到同一个新文件夹，再运行脚本。" },
         { q: "提示 SHA-256 mismatch", a: "有一个文件没下完整。删掉提示里的那个文件，重新下载一次。脚本核对不过就不会安装。" },
-        { q: "提示 Could not download", a: "下载中途网络断了。同一条命令再跑一次。已经下完并且对得上的文件不会重下。" },
+        { q: "提示 Could not download", a: "下载中途网络断了。同一条命令再跑一次。已经对得上的文件会写 keep，不会重下。" },
+        { q: "提示 Could not read release-manifest.json", a: "这一版的文件清单没读到，没有安装。同一条命令再跑一次，或改用上面的手动下载，不要加 -Online。" },
         { q: "提示管理员阻止，或这是公司、学校电脑", a: "需要这台电脑的管理员允许。本页不能绕过公司或学校的限制。" },
         { q: "窗口打开了，里面却是白的", a: "这种情况多见于只有虚拟显卡的虚拟机。同一份已经装好的包，在普通电脑上会显示欢迎页。" }
       ],
@@ -150,15 +151,15 @@
       copyFailed: "Not copied. Select the text and copy it yourself.",
       downloadBusy: "Opening the download…",
       downloadFail: ", then in Assets download the file whose name starts with Facebook.Muse and ends in .msixbundle. The button on this page has no link yet.",
-      commandNote: "Copy the whole line above, paste it into the blue Windows PowerShell window, and press Enter. It downloads the latest version, checks every file, then installs. Files go in MuseAppMirror inside your user folder. A green last line, Muse installed, means it finished. This is an unofficial mirror and it does not modify the official package.",
+      commandNote: "Copy the whole line above, paste it into the blue Windows PowerShell window, and press Enter. It downloads the latest version, checks every file, then installs. Files go in MuseAppMirror inside your user folder. The green line Muse installed. Launch it from the Start menu. means it finished, and the next line starts with Success:. This is an unofficial mirror and it does not modify the official package.",
       guideTitle: "First install, step by step",
       guideOnlineTitle: "Recommended: one command",
       guideOfflineTitle: "Or: download the files yourself",
       stepsOnline: [
         "Press the Windows key, type PowerShell, and open the blue icon named Windows PowerShell. Do not open ISE, and do not choose Run as administrator.",
         "Click the blue window so you see a prompt that starts with PS and ends with >. Click Copy above, press Ctrl+V in the window, then press Enter. If red text asks whether to run a script from the internet, type Y and press Enter.",
-        "Leave the window open. The Muse package is about 212 MB and is saved in MuseAppMirror inside your user folder. If red text stops the script, use Common errors below.",
-        "When the last line is the green text Muse installed. Launch it from the Start menu., press the Windows key, type Muse, and press Enter. The first launch stops on a welcome page. Sign in with your own Meta account."
+        "Leave the window open. The Muse package is about 212 MB and is saved in MuseAppMirror inside your user folder. You first see Downloading release files from Happiness-J/muse-app-mirror (latest).... That step ends with the green line Downloaded packages for release latest. Next: checksums. If red text stops the script, use Common errors below.",
+        "The green line is Muse installed. Launch it from the Start menu., and the next line starts with Success:. Then press the Windows key, type Muse, and press Enter. The first launch stops on a welcome page. Sign in with your own Meta account."
       ],
       stepsOffline: [
         "Open View the Release on this page. In Assets, download these four things into one new folder: the main package whose name starts with Facebook.Muse and ends in .msixbundle; both Windows App Runtime files (one name contains x64, the other arm64); SHA256SUMS-windows.txt. Also download Install-Muse.ps1. Do not download only the main package.",
@@ -167,12 +168,13 @@
         "To click instead of using the script, double-click the .appx whose name contains x64 (arm64 on an ARM PC), then double-click the .msixbundle. Windows refuses the main package if you double-click only that."
       ],
       doneTitle: "How to tell it installed",
-      done: "All three mean it installed: the last PowerShell line is green Muse installed, or it says already installed. Nothing changed; the Windows key finds Muse and it opens; in the same window, Get-AppxPackage Facebook.Muse shows Status Ok. The install applies only to the Windows account you just used.",
+      done: "All three mean it installed: the green line is Muse installed. Launch it from the Start menu., and the next line starts with Success:; if this same version is already installed, the green line is Muse <version> is already installed. Nothing changed.; the Windows key finds Muse and it opens; in the same window, Get-AppxPackage Facebook.Muse shows Status Ok. The install applies only to the Windows account you just used.",
       errorsTitle: "Common errors",
       errors: [
         { q: "SHA256SUMS was not found, or it says Missing file", a: "The files are not in one folder. From the Release, download the main package, both runtimes, and the checksum file into one new folder, then run the script again." },
         { q: "It says SHA-256 mismatch", a: "One file did not finish downloading. Delete the file named in the message and download it again. The script stops and does not install." },
-        { q: "It says Could not download", a: "The network dropped during the download. Run the same command again. Files that already match are not downloaded again." },
+        { q: "It says Could not download", a: "The network dropped during the download. Run the same command again. A file that already matches is marked keep and is not downloaded again." },
+        { q: "It says Could not read release-manifest.json", a: "The file list for this release was not read, and nothing was installed. Run the same command again, or use the manual download above and do not add -Online." },
         { q: "Windows says an administrator blocked it", a: "A work or school PC needs an administrator to allow the install. This page cannot bypass that." },
         { q: "The window opens, but the inside stays white", a: "That showed up on a virtual machine with only a basic virtual display. On a normal PC the same installed package shows the welcome page." }
       ],

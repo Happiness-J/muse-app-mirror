@@ -131,7 +131,7 @@ function Save-ReleaseFile {
             # curl retries a fresh random file; it does not resume a planted file.
             & $curl.Source --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --output $partPath $Url
             if ($LASTEXITCODE -ne 0) {
-                throw "Could not download $FileName after 6 attempts (curl.exe exit $LASTEXITCODE). Check the network connection and run the command again. No package was installed."
+                throw "Could not download $FileName after 6 attempts (curl.exe exit $LASTEXITCODE). Check the network connection and run the same command again. Files that already match are kept. No package was installed."
             }
         } else {
             Invoke-WebRequest -Uri $Url -OutFile $partPath -UseBasicParsing
@@ -139,7 +139,7 @@ function Save-ReleaseFile {
 
         $downloaded = Get-Item -LiteralPath $partPath
         if (-not $downloaded.PSIsContainer -and $ExpectedSize -gt 0 -and $downloaded.Length -ne $ExpectedSize) {
-            throw "Downloaded $FileName is $($downloaded.Length) bytes; the release lists $ExpectedSize."
+            throw "Downloaded $FileName is $($downloaded.Length) bytes; the release lists $ExpectedSize. Run the same command again. No package was installed."
         }
         if ($downloaded.PSIsContainer) {
             throw "Download for $FileName did not produce a file."
@@ -169,6 +169,7 @@ function Receive-ReleasePackages {
     Test-HttpsUrl -Url "$downloadBase/SHA256SUMS-windows.txt"
     $releaseLabel = if ($Tag) { $Tag } else { 'latest' }
     Write-Host "Downloading release files from $Repo ($releaseLabel)..." -ForegroundColor Cyan
+    Write-Host "  This step saves the checksum list, then each package. A finished file that already matches is kept."
 
     $checksumPath = Join-Path $TargetDirectory 'SHA256SUMS-windows.txt'
     Save-ReleaseFile -Url "$downloadBase/SHA256SUMS-windows.txt" -FileName 'SHA256SUMS-windows.txt' -TargetPath $checksumPath
@@ -193,7 +194,7 @@ function Receive-ReleasePackages {
             }
         }
     } catch {
-        throw "Could not read release-manifest.json from $Repo. No package was installed. Windows reported: $($_.Exception.Message)"
+        throw "Could not read release-manifest.json from $Repo. No package was installed. Download the packages from the Release page instead, then run Install-Muse.ps1 in that folder without -Online. Windows reported: $($_.Exception.Message)"
     }
 
     foreach ($line in Get-Content -LiteralPath $checksumPath) {
@@ -202,7 +203,7 @@ function Receive-ReleasePackages {
             continue
         }
         if ($trimmed -notmatch '^([0-9a-fA-F]{64})\s{2}(.+)$') {
-            throw "Invalid checksum line: $line"
+            throw "Invalid checksum line in SHA256SUMS-windows.txt: $line. Download SHA256SUMS-windows.txt from the Release page again. No package was installed."
         }
 
         $expectedHash = $Matches[1].ToLowerInvariant()
@@ -215,10 +216,10 @@ function Receive-ReleasePackages {
         if (Test-Path -LiteralPath $filePath) {
             $existingHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $filePath).Hash.ToLowerInvariant()
             if ($existingHash -eq $expectedHash) {
-                Write-Host "  keep  $fileName"
+                Write-Host "  keep  $fileName (already matches this release)"
                 continue
             }
-            Write-Host "  replace  $fileName (checksum does not match the release)"
+            Write-Host "  replace  $fileName (the copy here does not match this release, so it will be downloaded again)"
         }
 
         $expectedSize = 0
@@ -231,7 +232,7 @@ function Receive-ReleasePackages {
         Save-ReleaseFile -Url $fileUrl -FileName $fileName -TargetPath $filePath -ExpectedSize $expectedSize
     }
 
-    Write-Host "Downloaded packages for release $releaseLabel." -ForegroundColor Green
+    Write-Host "Downloaded packages for release $releaseLabel. Next: checksums." -ForegroundColor Green
 }
 
 $architectureName = Get-TargetArchitecture -Requested $Architecture
@@ -260,7 +261,7 @@ if ($Online -or $invokedFromRelease) {
 $checksumFile = Join-Path $packageDir 'SHA256SUMS-windows.txt'
 
 if (-not (Test-Path -LiteralPath $checksumFile)) {
-    throw 'SHA256SUMS-windows.txt was not found next to this script.'
+    throw 'SHA256SUMS-windows.txt was not found next to this script. Put the checksum file in the same folder as the packages, or run the command again with -Online. No package was installed.'
 }
 
 Write-Host 'Verifying package checksums...' -ForegroundColor Cyan
@@ -272,7 +273,7 @@ foreach ($line in Get-Content -LiteralPath $checksumFile) {
         continue
     }
     if ($trimmed -notmatch '^([0-9a-fA-F]{64})\s{2}(.+)$') {
-        throw "Invalid checksum line: $line"
+        throw "Invalid checksum line in SHA256SUMS-windows.txt: $line. Download SHA256SUMS-windows.txt from the Release page again. No package was installed."
     }
 
     $expectedHash = $Matches[1].ToLowerInvariant()
@@ -282,12 +283,12 @@ foreach ($line in Get-Content -LiteralPath $checksumFile) {
     }
     $filePath = Join-Path $packageDir $fileName
     if (-not (Test-Path -LiteralPath $filePath)) {
-        throw "Missing file listed in SHA256SUMS-windows.txt: $fileName"
+        throw "Missing file listed in SHA256SUMS-windows.txt: $fileName. Download that file into the same folder as this script, then run it again. No package was installed."
     }
 
     $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $filePath).Hash.ToLowerInvariant()
     if ($actualHash -ne $expectedHash) {
-        throw "SHA-256 mismatch for $fileName. Expected $expectedHash, got $actualHash."
+        throw "SHA-256 mismatch for $fileName. Expected $expectedHash, got $actualHash. Delete that file, download it again, and run this script again. No package was installed."
     }
 
     Write-Host "  OK  $fileName"
@@ -302,7 +303,7 @@ $bundleName = @(
         ForEach-Object { $Matches[2] }
 ) | Select-Object -First 1
 if (-not $bundleName) {
-    throw "SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle."
+    throw "SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle. Download the file whose name starts with Facebook.Muse_ and ends with .msixbundle into this folder, then run the script again. No package was installed."
 }
 $bundle = Get-Item -LiteralPath (Join-Path $packageDir $bundleName)
 if ($null -eq $bundle) {
@@ -310,7 +311,7 @@ if ($null -eq $bundle) {
 }
 
 if ($VerifyOnly) {
-    Write-Host "Verified $verifiedFiles package(s). Bundle: $($bundle.Name)" -ForegroundColor Green
+    Write-Host "Verified $verifiedFiles package(s). Bundle: $($bundle.Name). Checksums match, so nothing was installed." -ForegroundColor Green
     return
 }
 
@@ -327,7 +328,7 @@ if (-not $SkipDependencies) {
     )
 
     if ($dependencies.Count -eq 0) {
-        Write-Warning "No dependency packages for architecture $architectureName were found next to this script."
+        Write-Warning "No dependency packages for architecture $architectureName were found next to this script. Download the .appx whose name contains _${architectureName}_ into this folder. If Windows later says a component is missing, install that runtime before the Muse package."
     }
 
     foreach ($dependency in $dependencies) {
@@ -359,10 +360,11 @@ if (-not $SkipDependencies) {
                 Write-Host "WhatIf: would install dependency $($dependency.Name)." -ForegroundColor DarkYellow
             } else {
                 Write-Host "Installing dependency $($dependency.Name)..." -ForegroundColor Cyan
+                Write-Host "  Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself."
                 Add-AppxPackage -Path $dependency.FullName
             }
         } else {
-            Write-Host "$dependencyName $($installed.Version) ($architectureName) is already installed."
+            Write-Host "$dependencyName $($installed.Version) ($architectureName) is already installed. Skipping that runtime."
         }
     }
 }
@@ -376,10 +378,11 @@ if ($previewOnly) {
     if ($bundle.Name -match '^Facebook\.Muse_(\d+\.\d+\.\d+\.\d+)_') {
         $bundleVersion = [version]$Matches[1]
         if ($null -ne $installedMuse -and [version]$installedMuse.Version -gt $bundleVersion) {
-            throw "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion. To install the latest release, run this command again without -ReleaseTag."
+            throw "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion. To install the latest release, run this command again without -ReleaseTag. The installed copy was left unchanged."
         }
         if ($null -ne $installedMuse -and [version]$installedMuse.Version -eq $bundleVersion) {
             Write-Host "Muse $($installedMuse.Version) is already installed. Nothing changed." -ForegroundColor Green
+            Write-Host "Open the Start menu, search for Muse, and launch it. That is the installed copy."
             return
         }
     }
@@ -388,7 +391,8 @@ if ($previewOnly) {
     try {
         Add-AppxPackage -Path $bundle.FullName -ErrorAction Stop
     } catch {
-        throw "Muse was not installed, and the copy already on this PC was left unchanged. Windows reported: $($_.Exception.Message)"
+        throw "Muse was not installed, and the copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise install the matching runtime .appx first, then run this script again. Windows reported: $($_.Exception.Message)"
     }
     Write-Host 'Muse installed. Launch it from the Start menu.' -ForegroundColor Green
+    Write-Host 'Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.'
 }

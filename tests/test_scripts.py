@@ -214,6 +214,11 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("不要加 `-Online`", notes)
         self.assertIn("Do not add `-Online`", notes)
         self.assertIn("Muse installed. Launch it from the Start menu.", notes)
+        self.assertIn("Success: this account can now open Muse.", notes)
+        self.assertIn("Downloading release files from Happiness-J/muse-app-mirror (latest)...", notes)
+        self.assertNotIn("Downloading release metadata...", notes)
+        self.assertIn("Could not read release-manifest.json", notes)
+        self.assertNotIn("Could not read the GitHub release list", notes)
         self.assertIn("not affiliated with Meta or Microsoft", notes)
 
 
@@ -476,6 +481,12 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("Could not download $FileName after 6 attempts", self.script)
         self.assertIn("No package was installed.", self.script)
         self.assertIn("Could not read release-manifest.json", self.script)
+        self.assertIn("Downloaded packages for release $releaseLabel. Next: checksums.", self.script)
+        self.assertIn("Muse installed. Launch it from the Start menu.", self.script)
+        self.assertIn("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", self.script)
+        self.assertIn("is already installed. Nothing changed.", self.script)
+        self.assertIn("Delete that file, download it again, and run this script again. No package was installed.", self.script)
+        self.assertNotIn("Downloading release metadata...", self.script)
         self.assertIn("$packageDirExisted = Test-Path -LiteralPath $packageDir", self.script)
 
     def test_downloads_use_https_and_a_random_partial(self):

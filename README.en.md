@@ -148,12 +148,12 @@ Do this on your own Windows sign-in. Do not run it as a SYSTEM scheduled task.
 3. If Windows asks in red text whether you want to run a script from the internet, type `Y` and press Enter. That prompt is from Windows.
 4. After that the window continues on its own. You do not click anything else. It does the following, in order:
 
-   - Prints `Downloading release metadata...` and reads the file list for the latest version.
-   - Prints `download` and a file name, and saves the files in a folder named `MuseAppMirror` inside your user folder (paste `%USERPROFILE%\MuseAppMirror` into the address bar to open it). The Muse package is about 212 MB, plus one runtime of about 48 MB, so this takes a while. A file that is already there and matches is marked `keep` and is not downloaded again.
+   - Prints `Downloading release files from Happiness-J/muse-app-mirror (latest)...` and reads the file list for the latest version.
+   - Prints `download` and a file name, and saves the files in a folder named `MuseAppMirror` inside your user folder (paste `%USERPROFILE%\MuseAppMirror` into the address bar to open it). The Muse package is about 212 MB, plus one runtime of about 48 MB, so this takes a while. A file that is already there and matches is marked `keep  <file name> (already matches this release)` and is not downloaded again. This step ends with the green line `Downloaded packages for release latest. Next: checksums.`
    - Prints `Verifying package checksums...`, then `OK` once per file. If any file does not match, it stops and **does not install**.
    - Prints a yellow warning that this is an unofficial mirror.
-   - If this PC does not already have the needed Windows runtime, prints `Installing dependency ...` and installs it. If it is already there, prints `already installed` and skips it.
-   - Prints `Installing Facebook.Muse_...` and installs Muse. When it finishes, the last line is green: `Muse installed. Launch it from the Start menu.`
+   - If this PC does not already have the needed Windows runtime, prints `Installing dependency ...` and installs it. If it is already there, prints `<runtime name> <version> (x64) is already installed. Skipping that runtime.` and skips it.
+   - Prints `Installing Facebook.Muse_...` and installs Muse. When it finishes, the last line is green: `Muse installed. Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
 
 5. Open the Start menu, search for `Muse`, and launch it. The first launch stops on a welcome page and asks you to sign in with your own Meta account (the same kind of account used for Facebook or Instagram). Whether sign-in and features work is decided by Meta, not by this mirror.
 
@@ -190,7 +190,7 @@ Use this if you do not want to paste the command, or if you need to copy the fil
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1
 ```
 
-   Do **not** add `-Online`. The script only looks at this folder: it checks every file against `SHA256SUMS-windows.txt` and stops without installing if any file does not match; it installs only the runtime that matches this PC (and skips it when the same or a newer version is already installed); then it installs Muse. On success the last line is green: `Muse installed. Launch it from the Start menu.`
+   Do **not** add `-Online`. The script only looks at this folder: it checks every file against `SHA256SUMS-windows.txt` and stops without installing if any file does not match; it installs only the runtime that matches this PC (and skips it when the same or a newer version is already installed); then it installs Muse. On success the green line is `Muse installed. Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
 5. If Start search finds `Muse` and it opens, installation is done.
 
 To click through the installers yourself, the order matters:
@@ -203,8 +203,8 @@ Double-clicking only the main package, without the runtime first, makes Windows 
 
 ### How to tell it installed
 
-- After the one-line command or the script, the last line is green: `Muse installed. Launch it from the Start menu.`
-- If this PC already has that same version, the last line is `Muse <version> is already installed. Nothing changed.` That is also success.
+- After the one-line command or the script, the green line is `Muse installed. Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
+- If this PC already has that same version, the green line is `Muse <version> is already installed. Nothing changed.` The next line tells you to open it from the Start menu. That is also success.
 - Start menu search finds **Muse** and it opens a window.
 - To check the version from PowerShell:
 
@@ -228,8 +228,8 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 
 - **Red text says `SHA256SUMS-windows.txt` was not found, or `Missing file listed`.** For a manual install, a file named by the checksum list is not in the same folder as the script. Download the main package, both `.appx` files, and `SHA256SUMS-windows.txt` from the Release page, then run the command again.
 - **Red text `SHA-256 mismatch`.** A file is incomplete or was changed. Delete that file and download it again. The script does not install after a failed check.
-- **Red text `Could not download` and `No package was installed`.** The network dropped. The script already retried. Check the connection and run the same command again. Finished files are not downloaded again.
-- **Red text `Could not read the GitHub release list`.** GitHub could not be reached. Try again later, or use the manual download above.
+- **Red text `Could not download` and `No package was installed`.** The network dropped. The script already tried 6 times. Check the connection and run the same command again. A file that already matches is marked `keep` and is not downloaded again.
+- **Red text `Could not read release-manifest.json` and `No package was installed`.** The file list for this release could not be read. Run the same command again later, or use the manual download above and run `Install-Muse.ps1` in that folder without `-Online`.
 - **Red text `This PC is x64, so -Architecture arm64 cannot be installed` (or the reverse).** You named the other architecture. Run the command again without `-Architecture`. The script picks from this PC.
 - **Red text `Muse <newer version> is already installed` and says Windows will not replace it with an older one.** This PC already has a newer Muse than the one you asked for. To install the latest, do not add `-ReleaseTag`. The installed copy is left as it is.
 - **Windows says an administrator has blocked the install, or this is a work or school PC.** That is a management rule on the PC, not a bad package. An administrator has to allow an app from outside the Store. This project cannot bypass that.
