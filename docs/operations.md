@@ -106,6 +106,8 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 - 同名资产已存在时，不论它是 `uploaded` 还是失败留下的 `starter`，新文件先用 `uploading-` 临时名上传。临时名如果和还在 Release 上的资产相同，就再取一个，不上传到那个名字上。全部上传并核对之后，才删除旧名并改成最终名。上传失败时旧的完整文件还在。临时名不以 `.` 开头：2026-12-17 在草稿 Release 上实测，上传名 `.uploading-m24-probe.txt` 被存成 `default.uploading-m24-probe.txt`，随后 `PATCH` 可以改成最终名；不以 `.` 开头的名字按原样保存。
 - 上一轮留下的 `uploading-` 资产会在新上传之前删掉。其他名字、当前文件列表里没有的资产不删。
 - 不调用 `gh release delete`，也不改其他版本的标签。
+- 2026-12-18 用本地文件模拟了一次整组替换，没有调用 GitHub。同名的清单、说明和校验文件先以 `uploading-` 上传；新包文件名不同，则直接用最终名。全部步骤成功后，Release 上只剩这一版的文件，`release-notes.md` 里的版本、主包文件名和 SHA-256 与 `release-manifest.json`、`SHA256SUMS-windows.txt` 一致。上传在第一步失败时，旧包、旧说明和旧校验文件都还在，说明也不改。三份文本对不上时，替换不会开始。
+
 
 2026-12-17 另做了一次草稿 Release 上的中断上传（标签 `m23-upload-state-probe`，约 2MB，限速后立刻断开）。资产曾以 `starter` 出现，断开后 Release 上没有资产。这次草稿和它的标签已删除。当时现有 Release 是 `muse-app-6.27.0.0` 与 `muse-app-6.25.0.0`；后来又发布了 `muse-app-6.31.0.0`，三版都还在。是否保留见上面「是否删旧 Release」。
 
@@ -127,4 +129,3 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 - Pages：`pages.yml` 的并发组是 `pages`，`cancel-in-progress: true`。2026-12-18 run `50101186599` 上传 `github-pages` 成功，部署时报找不到这份 artifact，重跑失败步骤后成功。上传和部署是 `actions/upload-pages-artifact` 与 `actions/deploy-pages` 两个官方动作，仓库不能给 artifact 加锁。能做的是并发组取消后到的部署，失败时重跑。
 - Actions artifact 共 6 个，都是 Pages 的 `github-pages`，合计约 134 KiB。创建于 2026-12-16，`expires_at` 都在创建后约 24 小时。没有 Muse 安装包 artifact。
 - Actions cache 是 0 个、0 字节。
-

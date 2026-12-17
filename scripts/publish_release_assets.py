@@ -12,21 +12,24 @@ from pathlib import Path
 from mirror_windows import release_asset_actions
 
 
+def plan_release_assets(assets_path: Path, directory: Path, temporary_name=None) -> list[dict]:
+    existing_rows = json.loads(assets_path.read_text(encoding="utf-8"))
+    existing = {str(row["name"]) for row in existing_rows}
+    files = [path for path in directory.iterdir() if path.is_file()]
+    desired = [path.name for path in sorted(files, key=lambda item: item.name.lower())]
+    return release_asset_actions(
+        desired,
+        existing,
+        temporary_name or (lambda filename: f"uploading-{uuid.uuid4().hex}-{filename}"),
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", required=True, help="JSON list of {name, state} already on the release")
     parser.add_argument("--directory", required=True, help="Directory containing the files to publish")
     args = parser.parse_args(argv)
-    existing_rows = json.loads(Path(args.assets).read_text(encoding="utf-8"))
-    existing = {str(row["name"]) for row in existing_rows}
-    directory = Path(args.directory)
-    files = [path for path in directory.iterdir() if path.is_file()]
-    desired = [path.name for path in sorted(files, key=lambda item: item.name.lower())]
-    actions = release_asset_actions(
-        desired,
-        existing,
-        lambda filename: f"uploading-{uuid.uuid4().hex}-{filename}",
-    )
+    actions = plan_release_assets(Path(args.assets), Path(args.directory))
     by_name = {path.name: path for path in files}
     for action in actions:
         if action["action"] == "upload":
