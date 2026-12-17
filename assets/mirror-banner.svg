@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" role="img" aria-labelledby="bannerTitle bannerDesc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" role="img" aria-labelledby="bannerTitle bannerDesc">
   <title id="bannerTitle">Muse App Mirror</title>
   <desc id="bannerDesc">An unofficial mirror. Microsoft Store packages are checked every 6 hours, then published as a GitHub Release with SHA-256 checksums. Not affiliated with Meta or Microsoft.</desc>
   <defs>
@@ -24,7 +24,7 @@
       }
     </style>
   </defs>
-  <rect width="1200" height="250" rx="28" fill="url(#sky)"/>
+  <rect width="1200" height="280" rx="28" fill="url(#sky)"/>
   <g transform="translate(48 42)">
     <rect width="56" height="56" rx="16" fill="url(#mark)"/>
     <path d="M16 38 V18 h16 l8 8 v12" fill="none" stroke="#10233a" stroke-width="2.6" stroke-linejoin="round"/>
@@ -32,10 +32,10 @@
   </g>
   <text class="kicker" x="124" y="58">UNOFFICIAL MIRROR</text>
   <text class="title" x="124" y="102">Muse App Mirror</text>
-  <text class="sub" x="48" y="164">Microsoft Store</text>
-  <text class="step" x="292" y="164">every 6 hours</text>
-  <text class="step" x="48" y="208">GitHub Release · SHA-256</text>
-  <circle class="dot" cx="250" cy="158" r="5">
+  <text class="sub" x="48" y="162">Microsoft Store</text>
+  <text class="step" x="48" y="202">Check every 6 hours</text>
+  <text class="step" x="48" y="242">GitHub Release · SHA-256</text>
+  <circle class="dot" cx="250" cy="196" r="5">
     <animate attributeName="opacity" values="0.35;1;0.35" dur="2.4s" repeatCount="indefinite"/>
   </circle>
 </svg>
