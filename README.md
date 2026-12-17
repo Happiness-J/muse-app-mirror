@@ -111,74 +111,118 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
 
 ## 下载与安装
 
-当前开放 Windows 版本。发布后可在仓库的 **Releases** 页面下载全部文件。本仓库的下载页在 <https://happiness-j.github.io/muse-app-mirror/>；`web/` 也可部署到任意静态托管。
+只支持 Windows 10（版本 19041 或更新）和 Windows 11。需要能上网。安装只登记在**当前登录的这个 Windows 账户**里，不是给这台电脑上的每个账户一起装。
 
-### 方式一：手动安装
+推荐用下面的「一条命令」。不想复制命令的话，用后面的「手动下载」。两种都会装同一份官方安装包。
 
-1. 下载 `.msixbundle` 主包和对应架构的 `Microsoft.WindowsAppRuntime.2_*.appx` 依赖包（`x64` 或 `arm64`）。
-2. 先安装依赖包：双击 `.appx`，或运行：
+> **非官方项目**：与 Meta Platforms, Inc.、Microsoft Corporation 无任何隶属、合作或背书关系。  
+> 本项目只原样镜像官方渠道提供的安装包，**不修改、不捆绑、不破解、不绕过**账号、地区、授权或企业策略。如果 Microsoft Store 可直接使用，请优先选择 [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M)。
 
-   ```powershell
-   Add-AppxPackage .\Microsoft.WindowsAppRuntime.2_*_x64__8wekyb3d8bbwe.appx
-   ```
+全部文件也在仓库的 **Releases** 页。下载页：<https://happiness-j.github.io/muse-app-mirror/>。
 
-3. 双击 `Facebook.Muse_*.msixbundle`（会调起 Windows App Installer），按提示完成安装。
-4. 从开始菜单启动 Muse，并登录 Meta 账号。
+### 推荐：一条命令
 
-### 方式二：一条命令在线安装
+在你自己的 Windows 上做，不要用远程桌面里的 SYSTEM 任务。
 
-在 Windows PowerShell 里运行下面这一行。它会从最新的 GitHub Release 下载安装脚本，带 `-Online` 执行，再由脚本下载校验清单和全部安装包，核对 SHA-256，安装对应架构的依赖，然后安装 Muse：
+1. 点开始菜单，输入 `PowerShell`，打开 **Windows PowerShell**（蓝色图标）。不要选「命令提示符」。普通窗口即可，不必「以管理员身份运行」。
+2. 点一下这个窗口。粘贴前先确认光标停在一行 `PS C:\...>` 的后面，而不是停在一段说明文字里。把下面这一整行原样粘贴进去（右键或 `Ctrl+V`），按回车。要整行一次贴完，不要拆开，也不要多打空格：
 
 ```powershell
 & ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online
 ```
 
-`irm | iex` 会直接执行刚下载的脚本。只想先看清它会做什么，可以先把脚本存下来：
+3. 如果窗口弹出红字，问你是不是要运行从网上来的脚本，输入 `Y` 再按回车。这是 Windows 自己的确认。
+4. 然后窗口会自己往下走，你不用再点别的。它会依次做这些事：
+
+   - 写出 `Downloading release metadata...`，去取最新一版的文件清单。
+   - 写出 `download` 和文件名，把文件存到你的用户文件夹里的 `MuseAppMirror`（地址栏输入 `%USERPROFILE%\MuseAppMirror` 能打开）。主包大约 212 MB，加上一个运行库大约 48 MB，要等一会儿。已经下过、内容对得上的文件会写 `keep`，不再重下。
+   - 写出 `Verifying package checksums...`，然后每个文件一行 `OK`。对不上就停，**不会安装**。
+   - 写出黄色提醒：这是非官方镜像。
+   - 如果这台电脑还没有所需的 Windows 运行库，写出 `Installing dependency ...` 并装上；已经有了就写 `already installed`，跳过。
+   - 写出 `Installing Facebook.Muse_...`，装上 Muse。装完写出绿色的 `Muse installed. Launch it from the Start menu.`
+
+5. 打开开始菜单，搜索 `Muse`，能打开就说明装好了。第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。登录、功能能不能用，由 Meta 决定，这个镜像管不了。
+
+这一行会装**最新**一版。文件落在 `MuseAppMirror` 文件夹，不落在你当前打开的目录。
+
+想先看它准备做什么、先不装，把上面那一行改成下面三行，逐行回车。第一行只保存脚本，第二行只核对文件，第三行只打印会安装什么：
 
 ```powershell
 irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1 -OutFile .\Install-Muse.ps1
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online -VerifyOnly
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online -WhatIf
+```
+
+确认没问题后，再跑下面这一行才会真正安装：
+
+```powershell
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
 ```
 
-指定某一次发布时，在命令末尾加上 `-ReleaseTag muse-app-<version>`，例如当前仍保留的 `muse-app-6.25.0.0`。本机已经装了更新的 Muse 时，脚本会停下来并说明 Windows 不会用旧版本替换它，已安装的版本保持不变。默认按本机架构安装：`PROCESSOR_ARCHITECTURE`（或 WOW64 下的 `PROCESSOR_ARCHITEW6432`）为 `ARM64` 时选 arm64 依赖，否则选 x64。`-Architecture` 只能写成这台电脑的架构；写了另一套架构会直接报错，不会去装那个依赖包。这一行会把文件下载到 `%USERPROFILE%\MuseAppMirror`。已经存在且 SHA-256 相符的文件不会重复下载。安装包已经在脚本旁边时，不要加 `-Online`，直接运行脚本就只做本地校验和安装。
+### 手动下载（不跑那一行命令）
 
-主包是同时包含 x64 与 arm64 的 `.msixbundle`，两种架构共用这一行命令。x64 的在线安装已在 Windows 11 虚拟机上跑通；arm64 只核对了脚本的架构选择和 arm64 依赖包在 Release 里，**没有在 ARM64 实机上安装过**。
+适合不想粘贴命令、或者准备拷到另一台暂时不能上网的电脑上装。
 
-这一行在 Windows PowerShell 5.1 和 PowerShell 7 上都能跑。普通用户和已提升权限的管理员都能执行；包只注册给当前用户，不是全机安装。没有交互登录的 SYSTEM 任务会在安装依赖时失败（本次实测 HRESULT 0x80073CF9），不要用那种方式运行。
+1. 打开最新一版的 Release 页：<https://github.com/Happiness-J/muse-app-mirror/releases/latest>。
+2. 拉到页面下方的 **Assets**，下载这 4 个文件，放进**同一个新文件夹**（名字随意，例如 `Muse`）：
+   - 名字以 `Facebook.Muse_` 开头、以 `.msixbundle` 结尾的那个，大约 212 MB。这是 Muse 本体，里面同时有普通 64 位和 ARM 两种。
+   - 两个名字以 `Microsoft.WindowsAppRuntime.2_` 开头、以 `.appx` 结尾的文件。一个名字里有 `_x64_`，一个有 `_arm64_`。两个都下。普通电脑用 x64 那个；只有 ARM 电脑（例如部分 Surface）才用 arm64 那个。不确定就两个都留下，安装脚本会自己挑。
+   - `SHA256SUMS-windows.txt`。这是核对文件有没有下完整的清单。
+   - 可选：`Install-Muse.ps1`。下面第 4 步用得到。
+3. 四个文件必须在同一个文件夹。不要只下主包。
+4. 在那个文件夹的地址栏输入 `powershell` 然后回车，会打开一个已经停在这个文件夹里的窗口。粘贴下面这一行并回车：
 
-2026-12-17 在同一台 Windows 11 x64 虚拟机上实测：5.1（`5.1.26100.9444`）此前已完成在线安装；PowerShell 7.6.11 卸掉当时的 `Facebook.Muse` 6.27.0.0 后执行该行，装回 6.27.0.0（Status Ok），再跑一次输出 `Nothing changed`，`-Online -VerifyOnly` 校验 3 个包后退出、没有安装。同一天稍后，这台虚拟机已从 6.27.0.0 覆盖升级到 6.31.0.0。
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1
+```
 
-### 怎么升级到新版本
+   这里**不要**加 `-Online`。脚本只检查这个文件夹里的文件：先按 `SHA256SUMS-windows.txt` 逐个核对，有一个对不上就停、不安装；然后只装和这台电脑匹配的那个运行库（已有相同或更新的版本就跳过）；最后装 Muse。成功时最后一行是绿色的 `Muse installed. Launch it from the Start menu.`
+5. 开始菜单里能搜到 `Muse` 并打开，即安装完成。
 
-镜像不会改 Muse 自己的更新逻辑，也不会在后台替你升级。新版本发布后，重跑上面那一行即可：脚本向 GitHub 要**最新** Release，下载校验清单和安装包（哈希已相符的文件会留下），校验通过后调用 `Add-AppxPackage`。对同一个 `Facebook.Muse` 包，这一步是覆盖安装，开始菜单里的版本会变成新版本。已经是这个版本时，脚本说明无需改动并退出。下载失败时会重试有限次数，然后说明没有安装任何包。想先确认而不安装，把命令末尾的 `-Online` 换成先保存脚本再跑 `-Online -VerifyOnly`。
+不想用脚本、要自己点安装时，顺序不能反：
 
-### 怎么卸载
+1. 先双击和这台电脑匹配的那个 `.appx`（普通电脑是名字里带 `_x64_` 的）。如果 Windows 问你是否安装，点安装。已经装过相同或更新的运行库时，这一步可能提示已安装，关掉即可。
+2. 再双击 `Facebook.Muse_` 开头的那个 `.msixbundle`。Windows 会打开「应用安装程序」窗口，点安装。
+3. 装好后从开始菜单打开 Muse。
+
+只双击主包、不先装运行库，Windows 会说缺组件并拒绝安装。
+
+### 怎么确认装好了
+
+- 一条命令或脚本跑完后，最后一行是绿色的 `Muse installed. Launch it from the Start menu.`
+- 这台电脑上已经是同一版时，最后一行是 `Muse <版本号> is already installed. Nothing changed.` 这也是成功，不用再装。
+- 开始菜单能搜到 **Muse**，点开能出现窗口。
+- 想再看一眼版本，在 PowerShell 里运行：
+
+```powershell
+Get-AppxPackage Facebook.Muse | Select-Object Name, Version, Status
+```
+
+  `Status` 为 `Ok` 就是登记成功。
+
+### 换新版本、卸掉
+
+镜像不会在后台替你更新。Release 出了新版本后，把「一条命令」再跑一遍即可。已经下过且内容一致的文件会留下，然后覆盖安装，开始菜单里的版本号会变成新的。
+
+卸掉当前账户里的 Muse（不要去卸 Windows App Runtime，那是别的软件也在用的运行库）：
 
 ```powershell
 Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 ```
 
-这只移除当前用户的 Muse。Windows App Runtime 是系统共享依赖，卸载 Muse 时不要删它。这一行在准备离线安装测试时用来卸掉已安装的 Muse，随后离线安装能再次装上。
+### 常见报错
 
-### 方式三：文件已经下载到同一个目录
+- **红字说找不到 `SHA256SUMS-windows.txt`，或 `Missing file listed`。** 手动安装时，清单里点名的文件没有全部放在脚本同一个文件夹。回到 Release 页把主包、两个 `.appx` 和 `SHA256SUMS-windows.txt` 下全，再跑一次。
+- **红字 `SHA-256 mismatch`。** 有个文件下了一半或被改过。删掉这个文件重新下载。脚本不会在核对失败后继续安装。
+- **红字 `Could not download`，并写 `No package was installed`。** 网络中断。脚本已经重试过几次。检查网络后再跑同一行命令，已经下完整的文件不会重下。
+- **红字说 `Could not read the GitHub release list`。** 连不上 GitHub。稍后重试，或改用上面的手动下载。
+- **红字 `This PC is x64, so -Architecture arm64 cannot be installed`（或相反）。** 你指定了另一套架构。去掉 `-Architecture` 再跑，脚本会按这台电脑自己选。
+- **红字 `Muse <较高版本> is already installed`，并说不会用旧版本替换。** 这台电脑上的 Muse 比你要装的新。想装最新版就不要加 `-ReleaseTag`。已安装的版本不会被改掉。
+- **窗口提示需要管理员，或公司/学校设备拒绝安装。** 这是这台电脑的管理策略，不是包坏了。需要这台电脑的管理员允许安装来自商店以外的应用。本项目不能绕过这个限制。
+- **装完能打开窗口，里面却是一片白。** 在只有虚拟显卡的虚拟机里见过；换成本机或正常显卡后，同一个已安装的包能显示欢迎页。安装本身已经完成。
+- **开始菜单里没有 Muse，但脚本说已安装。** 用装的时候同一个 Windows 账户登录。这个安装只对当前账户有效。
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -VerifyOnly   # 只校验，不安装
-powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -WhatIf       # 预演安装步骤，不实际安装
-powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1              # 校验、装依赖、装 Muse
-powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Architecture arm64
-```
-
-脚本会：
-
-- 在线模式下，先从 GitHub Release 下载 `SHA256SUMS-windows.txt` 和其中列出的安装包；
-- 按 `SHA256SUMS-windows.txt` 校验同目录所有安装包，任一文件不符就停止，不安装；
-- 根据当前系统架构选择并安装 `Microsoft.WindowsAppRuntime.2`（如果系统中已有同版本或更新版本则跳过）；
-- 调用 `Add-AppxPackage` 安装 Muse 的 `.msixbundle`。
-
-脚本不会绕过企业/学校的侧载（sideloading）策略或 App Installer 限制。
+x64 的在线安装已在 Windows 11 虚拟机上跑通过。ARM 电脑只核对了脚本会去选 arm64 运行库，以及 Release 里确实有那个文件，**没有在 ARM 电脑上真正安装过**。
 
 ## 校验安装包
 
@@ -354,7 +398,7 @@ MSI 重打包会修改或重新封装官方安装包，导致原始签名失效�
 
 ### 会自动更新吗？
 
-不会。本项目只发现和归档官方新版本，不修改 Muse 的更新逻辑，也不在你的电脑上留下计划任务。要装到当前最新版，重跑[一条命令在线安装](#方式二一条命令在线安装)里的那一行；它会下载最新 Release 并覆盖安装。
+不会。本项目只发现和归档官方新版本，不修改 Muse 的更新逻辑，也不在你的电脑上留下计划任务。要装到当前最新版，重跑[一条命令](#推荐一条命令)里的那一行；它会下载最新 Release 并覆盖安装。
 
 ### 签名证书只有几天，过期后还能安装吗？
 

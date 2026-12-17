@@ -90,7 +90,41 @@
       </div>
     </section>
 
-    <section class="grid three" aria-label="安装信息">
+    <section class="card guide" aria-labelledby="steps-title">
+      <h2 id="steps-title">第一次安装，照着做</h2>
+      <div class="guide-grid">
+        <div>
+          <h3 id="guide-online-title">推荐：一条命令</h3>
+          <ol id="steps-online" class="steps">
+            <li>打开开始菜单，输入 PowerShell，打开蓝色的 Windows PowerShell。不必用管理员。</li>
+            <li>点进蓝色窗口，确认光标在一行 PS C:\...> 后面，把上面那一整行一次贴进去，按回车。如果红字问你要不要运行网上的脚本，输入 Y 再回车。</li>
+            <li>等它自己跑完。文件会下到你的用户文件夹里的 MuseAppMirror。主包大约 212 MB。</li>
+            <li>看到绿色的 Muse installed. Launch it from the Start menu. 后，到开始菜单打开 Muse。第一次会停在欢迎页，用你自己的 Meta 账号登录。</li>
+          </ol>
+        </div>
+        <div>
+          <h3 id="guide-offline-title">或者：手动下载</h3>
+          <ol id="steps-offline" class="steps">
+            <li>在本页或 Release 的 Assets 里，把 Facebook.Muse 开头的 .msixbundle、两个 Windows App Runtime（x64 和 arm64）、SHA256SUMS-windows.txt，以及 Install-Muse.ps1，下到同一个新文件夹。</li>
+            <li>在那个文件夹的地址栏输入 powershell 并回车，粘贴 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 后回车。不要加 -Online。</li>
+            <li>脚本先核对每个文件。有一个对不上就停，不会安装。核对通过后，它只装和这台电脑匹配的那个运行库，再装 Muse。</li>
+            <li>不想用脚本就先双击带 x64 的 .appx（ARM 电脑用带 arm64 的），再双击 .msixbundle。只双击主包会被 Windows 拒绝。</li>
+          </ol>
+        </div>
+      </div>
+      <h3 id="guide-done-title">怎么确认装好了</h3>
+      <p id="guide-done" class="muted small">最后一行是绿色的 Muse installed，或者写着 already installed. Nothing changed。开始菜单能搜到 Muse 并打开。在 PowerShell 里运行 Get-AppxPackage Facebook.Muse，Status 为 Ok 就是登记成功。装好只对当前这个 Windows 账户有效。</p>
+      <h3 id="guide-errors-title">常见报错</h3>
+      <ul id="guide-errors" class="steps">
+        <li>找不到 SHA256SUMS 或 Missing file：四个文件不在同一个文件夹，回到 Release 重新下全。</li>
+        <li>SHA-256 mismatch：有个文件下坏了，删掉那个文件再下一次。脚本不会继续安装。</li>
+        <li>Could not download：网络断了。同一条命令再跑一次，已经下完的文件不会重下。</li>
+        <li>提示管理员阻止，或这是公司、学校电脑：要管理员允许，本页不能绕过。</li>
+        <li>窗口打开了但里面是白的：多见于只有虚拟显卡的虚拟机。普通电脑上同一个已安装的包会显示欢迎页。</li>
+      </ul>
+    </section>
+
+    <section class="grid two" aria-label="安装信息">
       <article class="card info-card">
         <h2 id="info-title">安装包信息</h2>
         <dl class="facts">
@@ -100,15 +134,6 @@
           <div><dt id="fact-dep-label">依赖</dt><dd><code>Microsoft.WindowsAppRuntime.2</code></dd></div>
           <div><dt id="fact-src-label">来源</dt><dd id="fact-src">Microsoft Store（原样镜像）</dd></div>
         </dl>
-      </article>
-
-      <article class="card info-card">
-        <h2 id="steps-title">怎么安装</h2>
-        <ol id="steps" class="steps">
-          <li>下载对应架构的 "Windows App Runtime" 依赖包并安装。</li>
-          <li>双击 <code>.msixbundle</code> 调起 App Installer，或运行 Release 中的 <code>Install-Muse.ps1</code>。</li>
-          <li>安装完成后从开始菜单打开 Muse，并登录 Meta 账号。</li>
-        </ol>
       </article>
 
       <article class="card info-card">

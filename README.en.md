@@ -111,74 +111,118 @@ If macOS or Linux is added later, the Release will gain that platform's original
 
 ## Download and install
 
-Only Windows is available. After a release, all files are on the repository **Releases** page. The download page for this repository is <https://happiness-j.github.io/muse-app-mirror/>. The `web/` directory can also be hosted as any static site.
+Windows 10 version 19041 or newer, and Windows 11. You need a network connection. The app is registered for **the Windows account you are logged in with**, not for every account on the PC.
 
-### Option 1: manual install
+Use the one-line command below. If you would rather not paste a command, use the manual download after it. Both install the same official package.
 
-1. Download the `.msixbundle` and the `Microsoft.WindowsAppRuntime.2_*.appx` dependency for your architecture (`x64` or `arm64`).
-2. Install the dependency first. Double-click the `.appx`, or run:
+> **Unofficial project.** It is not affiliated with, partnered with, or endorsed by Meta Platforms, Inc. or Microsoft Corporation.  
+> It mirrors the official installer unchanged and **does not modify, bundle, crack, or bypass** accounts, regions, licensing, or enterprise policy. If the Microsoft Store works for you, use the [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M) instead.
 
-   ```powershell
-   Add-AppxPackage .\Microsoft.WindowsAppRuntime.2_*_x64__8wekyb3d8bbwe.appx
-   ```
+All files are also on the repository **Releases** page. Download page: <https://happiness-j.github.io/muse-app-mirror/>.
 
-3. Double-click `Facebook.Muse_*.msixbundle` (Windows App Installer opens) and finish the prompts.
-4. Start Muse from the Start menu and sign in with a Meta account.
+### Recommended: one command
 
-### Option 2: one-line online install
+Do this on your own Windows sign-in. Do not run it as a SYSTEM scheduled task.
 
-Run this in Windows PowerShell. It downloads the install script from the latest GitHub Release and runs it with `-Online`. The script then downloads the checksum list and every package, checks SHA-256, installs the dependency for this machine's architecture, and installs Muse:
+1. Open the Start menu, type `PowerShell`, and open **Windows PowerShell** (the blue icon). Do not open Command Prompt. A normal window is enough; you do not need Run as administrator.
+2. Click the window. Before pasting, check that the cursor is after a line that looks like `PS C:\...>`, not in the middle of a paragraph. Paste this whole line (right-click or `Ctrl+V`) and press Enter. Paste it once, as one line, with no extra spaces:
 
 ```powershell
 & ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online
 ```
 
-`irm | iex` runs the script as soon as it is downloaded. To read it first, save it:
+3. If Windows asks in red text whether you want to run a script from the internet, type `Y` and press Enter. That prompt is from Windows.
+4. After that the window continues on its own. You do not click anything else. It does the following, in order:
+
+   - Prints `Downloading release metadata...` and reads the file list for the latest version.
+   - Prints `download` and a file name, and saves the files in a folder named `MuseAppMirror` inside your user folder (paste `%USERPROFILE%\MuseAppMirror` into the address bar to open it). The Muse package is about 212 MB, plus one runtime of about 48 MB, so this takes a while. A file that is already there and matches is marked `keep` and is not downloaded again.
+   - Prints `Verifying package checksums...`, then `OK` once per file. If any file does not match, it stops and **does not install**.
+   - Prints a yellow warning that this is an unofficial mirror.
+   - If this PC does not already have the needed Windows runtime, prints `Installing dependency ...` and installs it. If it is already there, prints `already installed` and skips it.
+   - Prints `Installing Facebook.Muse_...` and installs Muse. When it finishes, the last line is green: `Muse installed. Launch it from the Start menu.`
+
+5. Open the Start menu, search for `Muse`, and launch it. The first launch stops on a welcome page and asks you to sign in with your own Meta account (the same kind of account used for Facebook or Instagram). Whether sign-in and features work is decided by Meta, not by this mirror.
+
+This line installs the **latest** version. Files go into the `MuseAppMirror` folder, not into whatever folder the window was opened from.
+
+To see what it would do without installing, run these three lines instead, one at a time. The first only saves the script, the second only checks the files, the third only prints what would be installed:
 
 ```powershell
 irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1 -OutFile .\Install-Muse.ps1
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online -VerifyOnly
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online -WhatIf
+```
+
+When that looks right, this line actually installs:
+
+```powershell
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
 ```
 
-To pin a release, add `-ReleaseTag muse-app-<version>` at the end, for example the still-kept `muse-app-6.25.0.0`. If a newer Muse is already installed, the script stops and says Windows will not replace it with an older version; the installed version stays. The default architecture comes from this machine: arm64 when `PROCESSOR_ARCHITECTURE` (or `PROCESSOR_ARCHITEW6432` under WOW64) is `ARM64`, otherwise x64. `-Architecture` must match this computer. Naming the other architecture fails immediately and does not install that dependency. The command stores files under `%USERPROFILE%\MuseAppMirror`. A file that is already there and matches SHA-256 is not downloaded again. If the packages are already next to the script, omit `-Online` and the script only verifies and installs local files.
+### Manual download (no one-line command)
 
-The main package is one `.msixbundle` that contains both x64 and arm64, so both architectures use the same command. Online install on x64 has been run on a Windows 11 virtual machine. arm64 has only been checked as script architecture selection plus the arm64 dependency file being present in the Release. **It has not been installed on ARM64 hardware.**
+Use this if you do not want to paste the command, or if you need to copy the files to a PC that is offline.
 
-The line runs on Windows PowerShell 5.1 and PowerShell 7. It works for a standard user and for an elevated administrator; the package is registered for the current user, not for every account. A SYSTEM scheduled task with no interactive logon fails while installing the dependency (observed HRESULT 0x80073CF9) and should not be used.
+1. Open the latest Release: <https://github.com/Happiness-J/muse-app-mirror/releases/latest>.
+2. Scroll to **Assets** and download these four files into **one new folder** (any name, for example `Muse`):
+   - The file whose name starts with `Facebook.Muse_` and ends with `.msixbundle`. It is about 212 MB. That is Muse itself, and it contains both ordinary 64-bit and ARM builds.
+   - Both files whose names start with `Microsoft.WindowsAppRuntime.2_` and end with `.appx`. One name contains `_x64_`, the other `_arm64_`. Download both. A normal PC uses the x64 one. Only an ARM PC (some Surface models) uses the arm64 one. If you are not sure, keep both; the install script picks the right one.
+   - `SHA256SUMS-windows.txt`. This is the list used to check that the downloads are complete.
+   - Optional: `Install-Muse.ps1`. Step 4 uses it.
+3. All of those files have to sit in the same folder. Do not download only the main package.
+4. Click the address bar of that folder, type `powershell`, and press Enter. A window opens already inside that folder. Paste this line and press Enter:
 
-On 2026-12-17, the same Windows 11 x64 virtual machine was used for both: 5.1 (`5.1.26100.9444`) had already completed an online install; PowerShell 7.6.11 ran the line after the then-current `Facebook.Muse` 6.27.0.0 was removed and installed 6.27.0.0 again (Status Ok). Running it again printed `Nothing changed`. `-Online -VerifyOnly` checked 3 packages and exited without installing. Later the same day, that virtual machine was upgraded in place from 6.27.0.0 to 6.31.0.0.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1
+```
 
-### Upgrading
+   Do **not** add `-Online`. The script only looks at this folder: it checks every file against `SHA256SUMS-windows.txt` and stops without installing if any file does not match; it installs only the runtime that matches this PC (and skips it when the same or a newer version is already installed); then it installs Muse. On success the last line is green: `Muse installed. Launch it from the Start menu.`
+5. If Start search finds `Muse` and it opens, installation is done.
 
-The mirror does not change Muse's own update logic and does not upgrade in the background. After a new version is published, run the same line again. The script asks GitHub for the **latest** Release, downloads the checksum list and packages (files whose hash already matches are kept), and calls `Add-AppxPackage` after the checks pass. For the same `Facebook.Muse` package this is an in-place install, and the Start menu version becomes the new one. If that version is already installed, the script says nothing needs to change and exits. A failed download is retried a limited number of times, then the script says nothing was installed. To check without installing, save the script first and run `-Online -VerifyOnly` instead of ending the one-liner with `-Online`.
+To click through the installers yourself, the order matters:
 
-### Uninstalling
+1. Double-click the `.appx` that matches this PC first (on a normal PC, the name contains `_x64_`). If Windows asks, click Install. If the same or a newer runtime is already installed, Windows may say so; close that and continue.
+2. Then double-click the `.msixbundle` whose name starts with `Facebook.Muse_`. Windows opens App Installer. Click Install.
+3. Open Muse from the Start menu.
+
+Double-clicking only the main package, without the runtime first, makes Windows refuse the install and say a component is missing.
+
+### How to tell it installed
+
+- After the one-line command or the script, the last line is green: `Muse installed. Launch it from the Start menu.`
+- If this PC already has that same version, the last line is `Muse <version> is already installed. Nothing changed.` That is also success.
+- Start menu search finds **Muse** and it opens a window.
+- To check the version from PowerShell:
+
+```powershell
+Get-AppxPackage Facebook.Muse | Select-Object Name, Version, Status
+```
+
+  `Status` of `Ok` means Windows registered it.
+
+### Newer versions, and removing it
+
+This mirror does not update Muse in the background. When a newer Release is published, run the one-line command again. Files that are already complete are kept, then Muse is replaced in place and the Start menu version changes.
+
+To remove Muse for the current account only (do not remove Windows App Runtime; other apps use it):
 
 ```powershell
 Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 ```
 
-This removes Muse for the current user only. Windows App Runtime is a shared system dependency; do not remove it when uninstalling Muse. This command was used to remove an installed Muse before an offline install test, after which the offline install succeeded again.
+### Common errors
 
-### Option 3: files already in the same directory
+- **Red text says `SHA256SUMS-windows.txt` was not found, or `Missing file listed`.** For a manual install, a file named by the checksum list is not in the same folder as the script. Download the main package, both `.appx` files, and `SHA256SUMS-windows.txt` from the Release page, then run the command again.
+- **Red text `SHA-256 mismatch`.** A file is incomplete or was changed. Delete that file and download it again. The script does not install after a failed check.
+- **Red text `Could not download` and `No package was installed`.** The network dropped. The script already retried. Check the connection and run the same command again. Finished files are not downloaded again.
+- **Red text `Could not read the GitHub release list`.** GitHub could not be reached. Try again later, or use the manual download above.
+- **Red text `This PC is x64, so -Architecture arm64 cannot be installed` (or the reverse).** You named the other architecture. Run the command again without `-Architecture`. The script picks from this PC.
+- **Red text `Muse <newer version> is already installed` and says Windows will not replace it with an older one.** This PC already has a newer Muse than the one you asked for. To install the latest, do not add `-ReleaseTag`. The installed copy is left as it is.
+- **Windows says an administrator has blocked the install, or this is a work or school PC.** That is a management rule on the PC, not a bad package. An administrator has to allow an app from outside the Store. This project cannot bypass that.
+- **The window opens but the inside stays white.** That happened on a virtual machine whose only graphics adapter was a basic virtual one. On a physical PC, or after switching the virtual machine to a normal display adapter, the same installed package showed the welcome page. The install itself had finished.
+- **Start has no Muse, but the script said it installed.** Sign in with the same Windows account you used for the install. The install applies only to that account.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -VerifyOnly   # verify only, do not install
-powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -WhatIf       # print the install steps, do not install
-powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1              # verify, install the dependency, install Muse
-powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Architecture arm64
-```
-
-The script:
-
-- in online mode, first downloads `SHA256SUMS-windows.txt` and the packages listed in it from the GitHub Release;
-- checks every package in that directory against `SHA256SUMS-windows.txt` and stops without installing if any file does not match;
-- selects `Microsoft.WindowsAppRuntime.2` for the current architecture and installs it (skipped when the same or a newer version is already present);
-- calls `Add-AppxPackage` to install the Muse `.msixbundle`.
-
-The script does not bypass enterprise or school sideloading policy or App Installer restrictions.
+Online install on x64 has been run on a Windows 11 virtual machine. On ARM, only the script's choice of the arm64 runtime and the presence of that file in the Release were checked. **It has not been installed on an ARM PC.**
 
 ## Verifying the packages
 
@@ -355,7 +399,7 @@ Download the full set from this repository's Releases. Compare SHA-256 with `SHA
 
 ### Does it auto-update?
 
-No. This project only finds and archives official new versions. It does not change Muse's update logic and it does not leave a scheduled task on your computer. To move to the current latest build, run the line in [Option 2: one-line online install](#option-2-one-line-online-install) again. It downloads the latest Release and installs over the current one.
+No. This project only finds and archives official new versions. It does not change Muse's update logic and it does not leave a scheduled task on your computer. To move to the current latest build, run the line in [one command](#recommended-one-command) again. It downloads the latest Release and installs over the current one.
 
 ### The signing certificate lasts only a few days. Can I still install after it expires?
 
