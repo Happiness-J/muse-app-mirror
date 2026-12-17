@@ -1165,8 +1165,8 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
     strings are replaced in the checksum list, manifest, and release notes.
     Those three files must name the same packages before any upload is planned,
     including when no name contains "~". Each package named by the checksum
-    list must also be the bytes sitting next to it. The manifest and notes
-    themselves must be those listed bytes too.
+    list must also be the bytes sitting next to it, and the manifest must give
+    that same size. The manifest and notes themselves must be those listed bytes too.
     Returns the published name and the local path for each file.
     """
     directory = Path(directory)
@@ -1290,6 +1290,19 @@ def release_files_match_checksums(directory: Path, manifest: dict, checksums: st
             raise RuntimeError("checksum list does not match release manifest")
         if sha256_file(package) != listed:
             raise RuntimeError(f"package bytes do not match checksum list: {filename}")
+        manifest_size = package_size_in_manifest(windows, filename)
+        if manifest_size is None or package.stat().st_size != manifest_size:
+            raise RuntimeError(f"package size does not match release manifest: {filename}")
+
+
+def package_size_in_manifest(windows: dict, filename: str):
+    """Return the manifest size for one package, or None when it is not there."""
+    if windows.get("fileName") == filename:
+        return windows.get("contentLength")
+    for item in windows.get("dependencies") or []:
+        if item.get("fileName") == filename:
+            return item.get("contentLength")
+    return None
 
 
 def release_notes_match_metadata(manifest: dict, notes: str, checksums: str) -> None:

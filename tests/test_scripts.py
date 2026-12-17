@@ -1626,3 +1626,20 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             published = incoming / "Facebook.Muse_6.32.0.0_neutral_._example.msixbundle"
             self.assertEqual(published.read_bytes(), b"package-replaced")
             self.assertFalse(original.exists())
+
+    def test_plan_stops_when_package_size_does_not_match_manifest(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            manifest_path = incoming / "release-manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["windows"]["contentLength"] = manifest["windows"]["contentLength"] + 1
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "package size does not match release manifest"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            package = incoming / "Facebook.Muse_6.32.0.0_neutral_._example.msixbundle"
+            self.assertTrue(package.is_file())
+            self.assertNotEqual(package.stat().st_size, manifest["windows"]["contentLength"])
