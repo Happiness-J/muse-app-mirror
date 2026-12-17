@@ -248,6 +248,7 @@ if (-not (Test-Path -LiteralPath $checksumFile)) {
 
 Write-Host 'Verifying package checksums...' -ForegroundColor Cyan
 $verifiedFiles = 0
+$verifiedNames = @()
 foreach ($line in Get-Content -LiteralPath $checksumFile) {
     $trimmed = $line.Trim()
     if (-not $trimmed -or $trimmed.StartsWith('#')) {
@@ -259,6 +260,9 @@ foreach ($line in Get-Content -LiteralPath $checksumFile) {
 
     $expectedHash = $Matches[1].ToLowerInvariant()
     $fileName = $Matches[2]
+    if ($fileName -match '[\\/]' -or $fileName -match '^\.') {
+        throw "Checksum entry is not a plain file name: $fileName"
+    }
     $filePath = Join-Path $packageDir $fileName
     if (-not (Test-Path -LiteralPath $filePath)) {
         throw "Missing file listed in SHA256SUMS-windows.txt: $fileName"
@@ -271,6 +275,7 @@ foreach ($line in Get-Content -LiteralPath $checksumFile) {
 
     Write-Host "  OK  $fileName"
     $verifiedFiles += 1
+    $verifiedNames += $fileName
 }
 
 $bundleName = @(
@@ -297,9 +302,11 @@ Write-Host "Detected architecture: $architectureName"
 
 if (-not $SkipDependencies) {
     $dependencies = @(
-        Get-ChildItem -LiteralPath $packageDir -Filter '*.appx' -File |
-            Where-Object { $_.Name -like "*_${architectureName}__*" } |
-            Where-Object { $_.Name -notlike 'Facebook.Muse_*' }
+        $verifiedNames |
+            Where-Object { $_ -like '*.appx' } |
+            Where-Object { $_ -like "*_${architectureName}__*" } |
+            Where-Object { $_ -notlike 'Facebook.Muse_*' } |
+            ForEach-Object { Get-Item -LiteralPath (Join-Path $packageDir $_) }
     )
 
     if ($dependencies.Count -eq 0) {
