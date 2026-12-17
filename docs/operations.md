@@ -99,6 +99,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 重跑时的幂等：
 
 - 下载写到带进程号的临时文件，成功后才换到目标名。下一次运行在新的 runner 上，不接着上次的半个文件。
+- 同一次运行里，签名或哈希没过的包会删掉，下一轮重试重新下载。不会把失败的文件当成已经校验过。
 - 版本不一致在发布前停止，不会建标签，也不会上传。
 - 发布步骤先看标签。没有 Release 就 `gh release create`，已有就 `gh release edit`。所以标签已经建好、资产还没传完时，下一轮走编辑，不重复建。
 - 新标签直接用最终文件名上传。GitHub 只在响应里的 `state` 为 `uploaded` 且字节数与本地文件一致时才继续。
@@ -125,6 +126,7 @@ GitHub 的 schedule 会延迟，改分钟不能让错过的档补跑。加密（
 
 2026-12-17 02:18Z 只读探测：FE3 主包仍是 `Facebook.Muse` `6.31.0.0`（`Facebook.Muse_6.31.0.0_neutral_~_8xx8rvfyw5nnt`）。GitHub latest 仍是 `muse-app-6.31.0.0`（published `2026-12-17T01:18:08Z`）。US 与 CN 的 DisplayCatalog 仍是 `Facebook.Muse_6.27.0.0_neutral_~_8xx8rvfyw5nnt`，包大小 222307897，`LastModifiedDate` `2026-12-17T00:11:57.6821139Z`。没有新版本，没有发布，没有开虚拟机。
 - 最旧一次失败 run `49845929190` 的日志接口仍返回 HTTP 200。没有查到仓库级日志保留天数设置。
+- Pages：`pages.yml` 的并发组是 `pages`，`cancel-in-progress: true`。2026-12-18 run `50101186599` 上传 `github-pages` 成功，部署时报找不到这份 artifact，重跑失败步骤后成功。上传和部署是 `actions/upload-pages-artifact` 与 `actions/deploy-pages` 两个官方动作，仓库不能给 artifact 加锁。能做的是并发组取消后到的部署，失败时重跑。
 - Actions artifact 共 6 个，都是 Pages 的 `github-pages`，合计约 134 KiB。创建于 2026-12-16，`expires_at` 都在创建后约 24 小时。没有 Muse 安装包 artifact。
 - Actions cache 是 0 个、0 字节。
 

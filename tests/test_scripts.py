@@ -1094,6 +1094,44 @@ class OfflinePipelineTests(unittest.TestCase):
         self.assertIsNone(manifest["storeCatalog"]["hashMatchesResolved"])
         self.assertNotIn("hash", manifest["storeCatalog"])
 
+    def test_failed_signature_is_downloaded_again(self):
+        files, resolution, catalog = self.fixtures()
+        calls = {"download": 0, "sign": 0}
+
+        def resolve(*_args, **_kwargs):
+            return json.loads(json.dumps(resolution))
+
+        def download(url, destination, label, attempts=1):
+            calls["download"] += 1
+            payload = files[url.removeprefix("fixture://")]
+            destination.write_bytes(payload)
+            return len(payload)
+
+        def sign(_path):
+            calls["sign"] += 1
+            if calls["sign"] == 1:
+                raise RuntimeError("authenticode signature is not valid")
+            return {"status": "Valid", "signerSubject": self.PUBLISHER, "signerIssuer": "CN=Microsoft Marketplace"}
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            out_dir = Path(temp_dir) / "dist"
+            summary = mirror_windows.mirror_packages(
+                product_id=self.PRODUCT_ID,
+                package_identity=self.IDENTITY,
+                out_dir=out_dir,
+                expected_version=self.VERSION,
+                attempts=2,
+                resolve=resolve,
+                download=download,
+                sign=sign,
+                catalog=lambda _product_id: dict(catalog),
+                sleep=lambda _seconds: None,
+            )
+            self.assertEqual(summary["version"], self.VERSION)
+            self.assertFalse(list(out_dir.glob("*.part")))
+        self.assertGreaterEqual(calls["download"], 2)
+        self.assertGreaterEqual(calls["sign"], 2)
+
     def test_catalog_hash_mismatch_stops(self):
         files, resolution, catalog = self.fixtures(catalog_hash=base64.b64encode(b"\x11" * 32).decode("ascii"))
         resolve, download, sign, catalog_lookup, _lookup = self.pipeline(files, resolution, catalog)
