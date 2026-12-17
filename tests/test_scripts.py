@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
 import zipfile
 from pathlib import Path
 
@@ -57,6 +58,30 @@ class ProbeReleaseTests(unittest.TestCase):
         )
         self.assertEqual(result["releaseTag"], "muse-app-custom")
         self.assertEqual(result["version"], "6.22.0.0")
+
+
+    def test_probe_stops_when_release_lookup_fails(self):
+        def resolve(*_args, **_kwargs):
+            return {
+                "main": {
+                    "version": "6.31.0.0",
+                    "packageMoniker": "Facebook.Muse_6.31.0.0_neutral_~_8xx8rvfyw5nnt",
+                    "architecture": "neutral",
+                    "bundle": True,
+                }
+            }
+
+        def lookup(*_args):
+            raise urllib.error.URLError("429 rate limit")
+
+        with self.assertRaises(urllib.error.URLError):
+            probe_release.probe_release(
+                product_id="9PPFK9B2FP5M",
+                package_identity="Facebook.Muse",
+                repo="Happiness-J/muse-app-mirror",
+                resolve=resolve,
+                release_lookup=lookup,
+            )
 
 
 class MirrorHelperTests(unittest.TestCase):
@@ -735,6 +760,42 @@ class RetryTests(unittest.TestCase):
             mirror_windows.download_once = original
         self.assertEqual(calls["n"], 2)
 
+    def test_download_once_rejects_truncated_body(self):
+        class Response:
+            headers = {"Content-Length": "4"}
+
+            def read(self, _size):
+                if not hasattr(self, "done"):
+                    self.done = True
+                    return b"ab"
+                return b""
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        original = mirror_windows.urllib.request.urlopen
+        mirror_windows.urllib.request.urlopen = lambda *_args, **_kwargs: Response()
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                destination = root / "package.bin"
+                partial = root / ".package.bin.part"
+                with self.assertRaisesRegex(RuntimeError, "size mismatch"):
+                    mirror_windows.download_once(
+                        "https://example.test/package.bin",
+                        destination,
+                        partial,
+                        "package.bin",
+                        5,
+                    )
+                self.assertFalse(destination.exists())
+                self.assertFalse(partial.exists())
+                self.assertEqual(list(root.iterdir()), [])
+        finally:
+            mirror_windows.urllib.request.urlopen = original
 
 
 class OfflinePipelineTests(unittest.TestCase):
@@ -940,6 +1001,36 @@ class OfflinePipelineTests(unittest.TestCase):
                     sleep=lambda _seconds: None,
                 )
             self.assertFalse((Path(temp_dir) / "dist" / "release-manifest.json").exists())
+
+    def test_lagging_catalog_still_publishes_without_hash_check(self):
+        older = "6.27.0.0"
+        files, resolution, catalog = self.fixtures(
+            catalog_hash=base64.b64encode(b"!" * 32).decode("ascii"),
+            catalog_moniker=self.main_moniker(older),
+        )
+        catalog["catalogVersion"] = older
+        resolve, download, sign, catalog_lookup, _lookup = self.pipeline(files, resolution, catalog)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            summary = mirror_windows.mirror_packages(
+                product_id=self.PRODUCT_ID,
+                package_identity=self.IDENTITY,
+                out_dir=root / "dist",
+                expected_version=self.VERSION,
+                attempts=1,
+                resolve=resolve,
+                download=download,
+                sign=sign,
+                catalog=catalog_lookup,
+                sleep=lambda _seconds: None,
+            )
+            manifest = json.loads((root / "dist" / "release-manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(summary["version"], self.VERSION)
+        self.assertEqual(manifest["windows"]["version"], self.VERSION)
+        self.assertEqual(manifest["storeCatalog"]["catalogVersion"], older)
+        self.assertFalse(manifest["storeCatalog"]["hashChecked"])
+        self.assertIsNone(manifest["storeCatalog"]["hashMatchesResolved"])
+        self.assertNotIn("hash", manifest["storeCatalog"])
 
     def test_catalog_hash_mismatch_stops(self):
         files, resolution, catalog = self.fixtures(catalog_hash=base64.b64encode(b"\x11" * 32).decode("ascii"))
