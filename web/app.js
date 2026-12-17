@@ -5,6 +5,7 @@
   var lang = "zh";
   var latestRelease = null;
   var latestRepo = "";
+  var loadError = null;
 
   var copy = {
     zh: {
@@ -36,7 +37,7 @@
       lead: "原样镜像 Microsoft Store 中的官方安装包，保留原始签名，提供可直接下载的 .msixbundle、依赖包、SHA-256 校验与机器可读版本清单。",
       downloadTitle: "最新版本",
       releasePage: "查看 Release 页面",
-      loading: "正在获取最新版本信息…",
+      loading: "正在读取 GitHub Release…",
       downloadWaiting: "下载 Muse 安装包",
       waitingMeta: "等待 Release 数据",
       depLabel: "安装依赖：",
@@ -541,7 +542,8 @@
     if (zh) zh.setAttribute("aria-pressed", lang === "zh" ? "true" : "false");
     if (en) en.setAttribute("aria-pressed", lang === "en" ? "true" : "false");
     var status = byId("status");
-    if (status && !latestRelease) status.textContent = strings.loading;
+    if (status && !latestRelease && !loadError) status.textContent = strings.loading;
+    if (loadError) showLoadError(loadError);
     if (latestRelease && latestRepo) renderRelease(latestRepo, latestRelease);
   }
 
@@ -630,6 +632,28 @@
     applyLanguage();
   }
 
+
+  function showLoadError(failure) {
+    var fallback = "https://github.com/" + failure.repo + "/releases";
+    var link = document.createElement("a");
+    link.href = fallback;
+    link.target = "_blank";
+    link.rel = "noreferrer";
+    var status = byId("status");
+    if (status) {
+      status.className = "status error";
+      status.textContent = "";
+      status.appendChild(document.createTextNode(t().fetchFail + failure.message + t().fetchFailMid));
+      link.textContent = t().openReleases;
+      status.appendChild(link);
+      status.appendChild(document.createTextNode(t().fetchFailEnd));
+    }
+    var mainLabel = byId("main-download-label");
+    if (mainLabel) mainLabel.textContent = t().downloadWaiting;
+    var meta = byId("release-meta");
+    if (meta) meta.textContent = t().loading;
+  }
+
   function load() {
     var repo = inferRepo();
     if (!repo) {
@@ -689,22 +713,8 @@
         renderRelease(repo, release);
       })
       .catch(function (error) {
-        var fallback = "https://github.com/" + repo + "/releases";
-        var link = document.createElement("a");
-        link.href = fallback;
-        link.target = "_blank";
-        link.rel = "noreferrer";
-        var status = byId("status");
-        if (status) {
-          status.className = "status error";
-          status.textContent = "";
-          status.appendChild(document.createTextNode(t().fetchFail + error.message + "。"));
-          link.textContent = t().openReleases;
-          status.appendChild(link);
-          status.appendChild(document.createTextNode(t().downloadFail));
-        }
-        var mainLabel = byId("main-download-label");
-        if (mainLabel) mainLabel.textContent = t().downloadWaiting;
+        loadError = { repo: repo, message: error && error.message ? error.message : String(error) };
+        showLoadError(loadError);
       });
   }
 
