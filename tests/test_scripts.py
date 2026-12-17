@@ -412,6 +412,21 @@ class InstallScriptStaticTests(unittest.TestCase):
         install_at = self.script.index("Add-AppxPackage -Path $bundle.FullName")
         self.assertLess(checksum_names, install_at)
 
+    def test_offline_names_stay_plain_and_dependencies_are_verified(self):
+        self.assertEqual(self.script.count("Checksum entry is not a plain file name"), 2)
+        verify_at = self.script.index("Verifying package checksums")
+        offline_guard = self.script.index("Checksum entry is not a plain file name", verify_at)
+        hash_at = self.script.index(
+            "(Get-FileHash -Algorithm SHA256 -LiteralPath $filePath).Hash.ToLowerInvariant()",
+            verify_at,
+        )
+        self.assertLess(offline_guard, hash_at)
+        self.assertIn("$verifiedNames += $fileName", self.script)
+        dependency_at = self.script.index("$verifiedNames |")
+        self.assertLess(hash_at, dependency_at)
+        self.assertLess(dependency_at, self.script.index("Add-AppxPackage -Path $dependency.FullName"))
+        self.assertNotIn("Get-ChildItem -LiteralPath $packageDir -Filter '*.appx'", self.script)
+
     def test_error_paths_name_the_reason(self):
         self.assertIn("This PC is $native, so -Architecture $Requested cannot be installed.", self.script)
         self.assertLess(
