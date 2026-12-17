@@ -203,6 +203,10 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Unofficial mirror of Muse for Windows 6.27.0.0", notes)
         self.assertIn("SHA-256: `" + ("b" * 64) + "`", notes)
         self.assertIn("Install-Muse.ps1))) -Online", notes)
+        self.assertIn("powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1", notes)
+        self.assertIn("不要加 `-Online`", notes)
+        self.assertIn("Do not add `-Online`", notes)
+        self.assertIn("Muse installed. Launch it from the Start menu.", notes)
         self.assertIn("not affiliated with Meta or Microsoft", notes)
 
 

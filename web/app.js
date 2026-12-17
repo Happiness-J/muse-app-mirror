@@ -23,7 +23,32 @@
       copy: "复制",
       copied: "已复制",
       copyFailed: "复制失败",
-      commandNote: "脚本会下载最新 Release 的安装包，核对 SHA-256 后再安装。已安装时重跑同一行会覆盖升级到当前最新版。这是非官方镜像，不修改官方包。",
+      commandNote: "粘贴到 Windows PowerShell 后回车。脚本下载最新一版，核对每个文件，再安装。文件放在你的用户文件夹里的 MuseAppMirror。装好后最后一行是绿色的 Muse installed。这是非官方镜像，不修改官方包。",
+      guideTitle: "第一次安装，照着做",
+      guideOnlineTitle: "推荐：一条命令",
+      guideOfflineTitle: "或者：手动下载",
+      stepsOnline: [
+        "打开开始菜单，输入 PowerShell，打开蓝色的 Windows PowerShell。不必用管理员。",
+        "点进蓝色窗口，确认光标在一行 PS C:\\...> 后面，把上面那一整行一次贴进去，按回车。如果红字问你要不要运行网上的脚本，输入 Y 再回车。",
+        "等它自己跑完。文件会下到你的用户文件夹里的 MuseAppMirror。主包大约 212 MB。",
+        "看到绿色的 Muse installed. Launch it from the Start menu. 后，到开始菜单打开 Muse。第一次会停在欢迎页，用你自己的 Meta 账号登录。"
+      ],
+      stepsOffline: [
+        "在本页或 Release 的 Assets 里，把 Facebook.Muse 开头的 .msixbundle、两个 Windows App Runtime（x64 和 arm64）、SHA256SUMS-windows.txt，以及 Install-Muse.ps1，下到同一个新文件夹。",
+        "在那个文件夹的地址栏输入 powershell 并回车，粘贴 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 后回车。不要加 -Online。",
+        "脚本先核对每个文件。有一个对不上就停，不会安装。核对通过后，它只装和这台电脑匹配的那个运行库，再装 Muse。",
+        "不想用脚本就先双击带 x64 的 .appx（ARM 电脑用带 arm64 的），再双击 .msixbundle。只双击主包会被 Windows 拒绝。"
+      ],
+      doneTitle: "怎么确认装好了",
+      done: "最后一行是绿色的 Muse installed，或者写着 already installed. Nothing changed。开始菜单能搜到 Muse 并打开。在 PowerShell 里运行 Get-AppxPackage Facebook.Muse，Status 为 Ok 就是登记成功。装好只对当前这个 Windows 账户有效。",
+      errorsTitle: "常见报错",
+      errors: [
+        "找不到 SHA256SUMS 或 Missing file：四个文件不在同一个文件夹，回到 Release 重新下全。",
+        "SHA-256 mismatch：有个文件下坏了，删掉那个文件再下一次。脚本不会继续安装。",
+        "Could not download：网络断了。同一条命令再跑一次，已经下完的文件不会重下。",
+        "提示管理员阻止，或这是公司、学校电脑：要管理员允许，本页不能绕过。",
+        "窗口打开了但里面是白的：多见于只有虚拟显卡的虚拟机。普通电脑上同一个已安装的包会显示欢迎页。"
+      ],
       infoTitle: "安装包信息",
       factId: "包标识",
       factArchLabel: "架构",
@@ -33,12 +58,7 @@
       factDep: "依赖",
       factSrcLabel: "来源",
       factSrc: "Microsoft Store（原样镜像）",
-      stepsTitle: "怎么安装",
-      steps: [
-        "下载对应架构的 Windows App Runtime 依赖包并安装。",
-        "双击 .msixbundle 调起 App Installer，或运行 Release 中的 Install-Muse.ps1。",
-        "安装完成后从开始菜单打开 Muse，并登录 Meta 账号。"
-      ],
+      stepsTitle: "第一次安装，照着做",
       verifyTitle: "如何验证",
       verifyNote: "签名状态应为 Valid。本项目不修改官方安装包，也不绕过账号、地区或组织策略限制。",
       noticeLabel: "声明：",
@@ -77,7 +97,32 @@
       copy: "Copy",
       copied: "Copied",
       copyFailed: "Copy failed",
-      commandNote: "The script downloads the latest Release, checks SHA-256, then installs. Run the same line again to upgrade in place. This is an unofficial mirror and it does not modify the official package.",
+      commandNote: "Paste into Windows PowerShell and press Enter. The script downloads the latest version, checks every file, then installs. Files go in MuseAppMirror inside your user folder. The last line is green: Muse installed. This is an unofficial mirror and it does not modify the official package.",
+      guideTitle: "First install, step by step",
+      guideOnlineTitle: "Recommended: one command",
+      guideOfflineTitle: "Or: download the files yourself",
+      stepsOnline: [
+        "Open Start, type PowerShell, and open the blue Windows PowerShell. You do not need administrator.",
+        "Click the blue window, check the cursor is after a line like PS C:\\...>, paste the whole line above once, and press Enter. If red text asks whether to run a script from the internet, type Y and press Enter.",
+        "Wait. It continues on its own. Files are saved in MuseAppMirror inside your user folder. The Muse package is about 212 MB.",
+        "When you see the green line Muse installed. Launch it from the Start menu., open Muse from Start. The first launch stops on a welcome page; sign in with your own Meta account."
+      ],
+      stepsOffline: [
+        "From this page or the Release Assets, download the .msixbundle whose name starts with Facebook.Muse, both Windows App Runtime packages (x64 and arm64), SHA256SUMS-windows.txt, and Install-Muse.ps1 into one new folder.",
+        "Click that folder's address bar, type powershell, press Enter, then paste powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 and press Enter. Do not add -Online.",
+        "The script checks every file first. If one does not match, it stops and does not install. It then installs only the runtime that matches this PC, then Muse.",
+        "To click instead of using the script, double-click the .appx whose name contains x64 first (arm64 on an ARM PC), then double-click the .msixbundle. The main package alone is refused."
+      ],
+      doneTitle: "How to tell it installed",
+      done: "The last line is green Muse installed, or it says already installed. Nothing changed. Start search finds Muse and it opens. In PowerShell, Get-AppxPackage Facebook.Muse shows Status Ok when Windows registered it. The install applies only to the Windows account you used.",
+      errorsTitle: "Common errors",
+      errors: [
+        "SHA256SUMS was not found, or Missing file: the files are not in the same folder. Download all four from the Release again.",
+        "SHA-256 mismatch: one file is incomplete. Delete that file and download it again. The script will not continue.",
+        "Could not download: the network dropped. Run the same command again. Finished files are not downloaded again.",
+        "Windows says an administrator blocked it, or this is a work or school PC: an administrator has to allow it. This page cannot bypass that.",
+        "The window opens but stays white inside: that showed up on a virtual machine with only a basic virtual display. On a normal PC the same installed package shows the welcome page."
+      ],
       infoTitle: "Package",
       factId: "Identity",
       factArchLabel: "Architecture",
@@ -87,12 +132,7 @@
       factDep: "Dependency",
       factSrcLabel: "Source",
       factSrc: "Microsoft Store (unmodified mirror)",
-      stepsTitle: "Install",
-      steps: [
-        "Download and install the Windows App Runtime dependency for your architecture.",
-        "Double-click the .msixbundle to open App Installer, or run Install-Muse.ps1 from the Release.",
-        "Open Muse from the Start menu and sign in with a Meta account."
-      ],
+      stepsTitle: "First install, step by step",
       verifyTitle: "Verify",
       verifyNote: "Signature status should be Valid. This project does not modify the official package and does not bypass account, region, or organization policy.",
       noticeLabel: "Notice:",
@@ -287,30 +327,22 @@
   }
 
 
-  function fillSteps() {
-    var list = byId("steps");
-    if (!list) return;
+  function fillList(id, sentences) {
+    var list = byId(id);
+    if (!list || !sentences) return;
     clearElement(list);
-    t().steps.forEach(function (sentence, index) {
+    sentences.forEach(function (sentence) {
       var item = document.createElement("li");
-      if (index === 1) {
-        var parts = sentence.split(".msixbundle");
-        item.appendChild(document.createTextNode(parts[0]));
-        var code = document.createElement("code");
-        code.textContent = ".msixbundle";
-        item.appendChild(code);
-        var rest = parts.slice(1).join(".msixbundle");
-        var script = rest.split("Install-Muse.ps1");
-        item.appendChild(document.createTextNode(script[0]));
-        var code2 = document.createElement("code");
-        code2.textContent = "Install-Muse.ps1";
-        item.appendChild(code2);
-        item.appendChild(document.createTextNode(script.slice(1).join("Install-Muse.ps1")));
-      } else {
-        item.textContent = sentence;
-      }
+      item.textContent = sentence;
       list.appendChild(item);
     });
+  }
+
+  function fillSteps() {
+    var strings = t();
+    fillList("steps-online", strings.stepsOnline);
+    fillList("steps-offline", strings.stepsOffline);
+    fillList("guide-errors", strings.errors);
   }
 
   function applyLanguage() {
@@ -350,7 +382,12 @@
     textOf("fact-dep-label", strings.factDep);
     textOf("fact-src-label", strings.factSrcLabel);
     textOf("fact-src", strings.factSrc);
-    textOf("steps-title", strings.stepsTitle);
+    textOf("steps-title", strings.guideTitle || strings.stepsTitle);
+    textOf("guide-online-title", strings.guideOnlineTitle);
+    textOf("guide-offline-title", strings.guideOfflineTitle);
+    textOf("guide-done-title", strings.doneTitle);
+    textOf("guide-done", strings.done);
+    textOf("guide-errors-title", strings.errorsTitle);
     fillSteps();
     textOf("verify-title", strings.verifyTitle);
     textOf("verify-note", strings.verifyNote);

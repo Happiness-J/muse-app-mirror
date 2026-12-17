@@ -151,6 +151,13 @@ h1 { margin: 0 0 14px; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; let
 
 .grid { display: grid; gap: 18px; margin: 0 0 22px; }
 .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.guide { margin: 0 0 22px; padding: 22px; }
+.guide h2 { margin: 0 0 14px; font-size: 20px; }
+.guide h3 { margin: 16px 0 8px; font-size: 16px; }
+.guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.guide-grid h3 { margin-top: 0; }
+
 .info-card { padding: 20px; }
 .info-card h2 { margin: 0 0 12px; font-size: 17px; }
 .facts { margin: 0; display: grid; gap: 10px; }
@@ -198,7 +205,7 @@ h1 { margin: 0 0 14px; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; let
 .footer-links { display: flex; gap: 16px; }
 
 @media (max-width: 860px) {
-  .grid.three { grid-template-columns: 1fr; }
+  .grid.three, .grid.two, .guide-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   .container { width: min(100% - 24px, 1080px); }
