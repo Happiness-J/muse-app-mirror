@@ -1369,7 +1369,10 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
     def release_dir(self, root, version, digest):
         root.mkdir()
         package = root / f"Facebook.Muse_{version}_neutral_~_example.msixbundle"
-        package.write_bytes(b"package-" + version.encode("ascii"))
+        payload = b"package-" + version.encode("ascii")
+        package.write_bytes(payload)
+        if set(digest) <= set("0123456789abcdef") and len(digest) == 64:
+            digest = hashlib.sha256(payload).hexdigest()
         manifest = {
             "schemaVersion": 1,
             "releaseTag": f"muse-app-{version}",
@@ -1451,7 +1454,7 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
         self.assertEqual(rolled_back, current)
         self.assertIn("6.31.0.0", rolled_back["release-notes.md"].decode("utf-8"))
         self.assertNotIn("6.32.0.0", rolled_back["release-notes.md"].decode("utf-8"))
-        self.assertTrue(rolled_back["SHA256SUMS-windows.txt"].startswith(b"a" * 64))
+        self.assertTrue(rolled_back["SHA256SUMS-windows.txt"].startswith(hashlib.sha256(b"package-6.31.0.0").hexdigest().encode("ascii")))
 
     def test_notes_stop_when_checksum_differs_from_manifest(self):
         manifest = {
@@ -1578,8 +1581,9 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             package.rename(published)
             checksums = (incoming / "SHA256SUMS-windows.txt").read_text(encoding="utf-8")
             checksums = checksums.replace(package.name, published.name)
+            listed = checksums.split("  ", 1)[0]
             (incoming / "SHA256SUMS-windows.txt").write_text(
-                checksums.replace("c" * 64, "d" * 64),
+                checksums.replace(listed, "d" * 64, 1),
                 encoding="utf-8",
             )
             assets = root / "existing-assets.json"
@@ -1588,3 +1592,20 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
                 publish_release_assets.plan_release_assets(assets, incoming)
             self.assertTrue(published.is_file())
             self.assertIn("d" * 64, (incoming / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"))
+
+    def test_plan_stops_when_package_bytes_do_not_match_checksum(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            original = incoming / "Facebook.Muse_6.32.0.0_neutral_~_example.msixbundle"
+            package = original
+            self.assertTrue(package.is_file())
+            package.write_bytes(b"package-replaced")
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "package bytes do not match checksum list"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            published = incoming / "Facebook.Muse_6.32.0.0_neutral_._example.msixbundle"
+            self.assertEqual(published.read_bytes(), b"package-replaced")
+            self.assertFalse(original.exists())

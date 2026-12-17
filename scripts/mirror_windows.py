@@ -1164,7 +1164,8 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
     A name that contains "~" is renamed to the same name with ".". The same
     strings are replaced in the checksum list, manifest, and release notes.
     Those three files must name the same packages before any upload is planned,
-    including when no name contains "~".
+    including when no name contains "~". Each package named by the checksum
+    list must also be the bytes sitting next to it.
     Returns the published name and the local path for each file.
     """
     directory = Path(directory)
@@ -1197,11 +1198,11 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
     notes_path = directory / "release-notes.md"
     checksum_path = directory / "SHA256SUMS-windows.txt"
     if manifest_path.is_file() and notes_path.is_file() and checksum_path.is_file():
-        release_notes_match_metadata(
-            json.loads(manifest_path.read_text(encoding="utf-8")),
-            notes_path.read_text(encoding="utf-8"),
-            checksum_path.read_text(encoding="utf-8"),
-        )
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        notes = notes_path.read_text(encoding="utf-8")
+        checksums = checksum_path.read_text(encoding="utf-8")
+        release_notes_match_metadata(manifest, notes, checksums)
+        release_files_match_checksums(directory, manifest, checksums)
     return [
         (path.name, str(path))
         for path in sorted(directory.iterdir(), key=lambda item: item.name.lower())
@@ -1233,6 +1234,32 @@ def unused_upload_name(filename: str, occupied: set[str], temporary_name, attemp
     raise RuntimeError(f"could not choose an unused upload name for {filename}")
 
 
+def release_files_match_checksums(directory: Path, manifest: dict, checksums: str) -> None:
+    """Stop when a package named by the checksum list is not the listed bytes.
+
+    A name that is not a file here is left for the text check. The install
+    script and release notes are not packages.
+    """
+    windows = manifest["windows"]
+    package_names = {windows["fileName"]}
+    package_names.update(item["fileName"] for item in windows.get("dependencies") or [])
+    directory = Path(directory)
+    for line in checksums.splitlines():
+        if not line.strip():
+            continue
+        digest, separator, filename = line.partition("  ")
+        if not separator or filename not in package_names:
+            continue
+        package = directory / filename
+        if not package.is_file():
+            continue
+        listed = digest.lower()
+        if len(listed) != 64 or any(character not in "0123456789abcdef" for character in listed):
+            raise RuntimeError("checksum list does not match release manifest")
+        if sha256_file(package) != listed:
+            raise RuntimeError(f"package bytes do not match checksum list: {filename}")
+
+
 def release_notes_match_metadata(manifest: dict, notes: str, checksums: str) -> None:
     """Stop when the notes, manifest, and checksum file describe different files."""
     windows = manifest["windows"]
@@ -1249,8 +1276,8 @@ def release_notes_match_metadata(manifest: dict, notes: str, checksums: str) -> 
         raise RuntimeError("checksum list does not match release manifest")
     if windows["version"] not in notes or windows["sha256"] not in notes:
         raise RuntimeError("release notes do not match release manifest")
-    for filename, _digest in expected:
-        if note_code(filename) not in notes:
+    for filename, digest in expected:
+        if note_code(filename) not in notes or digest not in notes:
             raise RuntimeError("release notes do not match release manifest")
 
 
