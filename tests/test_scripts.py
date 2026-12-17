@@ -493,6 +493,21 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertLess(size_at, package_at)
         self.assertIn("releases/download/$Tag", self.script)
         self.assertIn("$assetName.Replace('~', '.')", self.script)
+        self.assertIn("function Save-ReleaseFileUnlessCurrent", self.script)
+        sums_keep = receive.index('Save-ReleaseFileUnlessCurrent -Url "$downloadBase/SHA256SUMS-windows.txt"')
+        manifest_keep = receive.index('Save-ReleaseFileUnlessCurrent -Url "$downloadBase/release-manifest.json"')
+        package_save = receive.index("Save-ReleaseFile -Url $fileUrl")
+        self.assertLess(sums_keep, manifest_keep)
+        self.assertLess(manifest_keep, package_save)
+        self.assertNotIn(
+            'Save-ReleaseFile -Url "$downloadBase/SHA256SUMS-windows.txt"',
+            receive,
+        )
+        helper = self.script[self.script.index("function Save-ReleaseFileUnlessCurrent"):self.script.index("function Receive-ReleasePackages")]
+        self.assertLess(
+            helper.index("if ($currentHash -eq $incomingHash)"),
+            helper.index("Move-Item -LiteralPath $incoming -Destination $TargetPath"),
+        )
         self.assertLess(
             self.script.index("Test-HttpsUrl -Url $Url"),
             self.script.index("--output $partPath"),
@@ -1297,4 +1312,17 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("refused the write", self.script)
         self.assertIn("拒绝写入", self.script)
         self.assertEqual(self.script.count("-Architecture arm64"), 2)
-        self.assertIn("app.js?v=20261218-8", self.page)
+        self.assert_asset_query_matches_file("styles.css")
+        self.assert_asset_query_matches_file("app.js")
+        self.assert_asset_query_matches_file("config.js")
+
+    def assert_asset_query_matches_file(self, filename):
+        import hashlib
+        import re
+
+        digest = hashlib.sha256((ROOT / "web" / filename).read_bytes()).hexdigest()[:12]
+        pattern = "./" + re.escape(filename) + "[?]v=(" + "[0-9a-f]{12})"
+        page = self.page.replace('\r\n', "\n")
+        match = re.search(pattern, page)
+        self.assertIsNotNone(match, filename)
+        self.assertEqual(match.group(1), digest)
