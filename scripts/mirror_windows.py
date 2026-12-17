@@ -1165,7 +1165,8 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
     strings are replaced in the checksum list, manifest, and release notes.
     Those three files must name the same packages before any upload is planned,
     including when no name contains "~". Each package named by the checksum
-    list must also be the bytes sitting next to it.
+    list must also be the bytes sitting next to it. The manifest and notes
+    themselves must be those listed bytes too.
     Returns the published name and the local path for each file.
     """
     directory = Path(directory)
@@ -1201,6 +1202,7 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         notes = notes_path.read_text(encoding="utf-8")
         checksums = checksum_path.read_text(encoding="utf-8")
+        release_metadata_match_checksums(directory, checksums)
         release_notes_match_metadata(manifest, notes, checksums)
         release_files_match_checksums(directory, manifest, checksums)
     return [
@@ -1232,6 +1234,36 @@ def unused_upload_name(filename: str, occupied: set[str], temporary_name, attemp
             return candidate
         occupied.add(candidate)
     raise RuntimeError(f"could not choose an unused upload name for {filename}")
+
+
+def release_metadata_match_checksums(directory: Path, checksums: str) -> None:
+    """Stop when the manifest or notes are not the bytes named by the checksum list.
+
+    A missing line or a missing file stays with the text check. A listed file
+    whose digest is not 64 hex characters, or whose bytes differ, stops the plan.
+    """
+    directory = Path(directory)
+    for filename in ("release-manifest.json", "release-notes.md"):
+        digest = checksum_digest_for(checksums, filename)
+        if digest is None:
+            continue
+        listed = digest.lower()
+        if len(listed) != 64 or any(character not in "0123456789abcdef" for character in listed):
+            raise RuntimeError("checksum list does not match release manifest")
+        metadata = directory / filename
+        if metadata.is_file() and sha256_file(metadata) != listed:
+            raise RuntimeError(f"metadata bytes do not match checksum list: {filename}")
+
+
+def checksum_digest_for(checksums: str, filename: str) -> str | None:
+    """Return the digest listed for one plain file name, if the list names it."""
+    for line in checksums.splitlines():
+        if not line.strip():
+            continue
+        digest, separator, listed = line.partition("  ")
+        if separator and listed == filename:
+            return digest
+    return None
 
 
 def release_files_match_checksums(directory: Path, manifest: dict, checksums: str) -> None:

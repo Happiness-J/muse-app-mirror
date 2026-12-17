@@ -1593,6 +1593,23 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             self.assertTrue(published.is_file())
             self.assertIn("d" * 64, (incoming / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"))
 
+    def test_plan_stops_when_manifest_bytes_do_not_match_checksum(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            manifest_path = incoming / "release-manifest.json"
+            checksum_path = incoming / "SHA256SUMS-windows.txt"
+            checksums = checksum_path.read_text(encoding="utf-8")
+            digest = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+            checksum_path.write_text(f"{digest}  release-manifest.json\n" + checksums, encoding="utf-8")
+            manifest_path.write_bytes(manifest_path.read_bytes().replace(b"6.32.0.0", b"6.31.0.0"))
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "metadata bytes do not match checksum list"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            self.assertIn(b"6.31.0.0", manifest_path.read_bytes())
+
     def test_plan_stops_when_package_bytes_do_not_match_checksum(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
