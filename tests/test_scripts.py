@@ -701,6 +701,38 @@ class ReleaseAssetPlanTests(unittest.TestCase):
         self.assertLess(last_upload, first_real_delete)
         self.assertNotIn("old.bin", [item["name"] for item in actions if item["action"] == "delete"])
 
+    def test_replacement_retries_when_temporary_name_is_taken(self):
+        calls = {"count": 0}
+
+        def names(filename):
+            calls["count"] += 1
+            if calls["count"] == 1:
+                return "uploading-taken-Install-Muse.ps1"
+            return f"uploading-free-{calls['count']}-{filename}"
+
+        actions = mirror_windows.release_asset_actions(
+            ["Install-Muse.ps1"],
+            {"Install-Muse.ps1", "uploading-taken-Install-Muse.ps1"},
+            names,
+        )
+        uploads = [item for item in actions if item["action"] == "upload"]
+        self.assertEqual(uploads[0]["upload_name"], "uploading-free-2-Install-Muse.ps1")
+        self.assertEqual(
+            [item["from"] for item in actions if item["action"] == "rename"],
+            ["uploading-free-2-Install-Muse.ps1"],
+        )
+        deleted = [item["name"] for item in actions if item["action"] == "delete"]
+        self.assertIn("uploading-taken-Install-Muse.ps1", deleted)
+        self.assertEqual(deleted.count("Install-Muse.ps1"), 1)
+
+    def test_replacement_stops_when_every_temporary_name_is_taken(self):
+        with self.assertRaises(RuntimeError):
+            mirror_windows.release_asset_actions(
+                ["Install-Muse.ps1"],
+                {"Install-Muse.ps1"},
+                lambda filename: "Install-Muse.ps1",
+            )
+
 
 class WorkflowReportTests(unittest.TestCase):
     def gh(self, responses):

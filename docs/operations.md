@@ -103,7 +103,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 - 版本不一致在发布前停止，不会建标签，也不会上传。
 - 发布步骤先看标签。没有 Release 就 `gh release create`，已有就 `gh release edit`。所以标签已经建好、资产还没传完时，下一轮走编辑，不重复建。
 - 新标签直接用最终文件名上传。GitHub 只在响应里的 `state` 为 `uploaded` 且字节数与本地文件一致时才继续。
-- 同名资产已存在时，不论它是 `uploaded` 还是失败留下的 `starter`，新文件先用 `uploading-` 临时名上传。全部上传并核对之后，才删除旧名并改成最终名。上传失败时旧的完整文件还在。临时名不以 `.` 开头：2026-12-17 在草稿 Release 上实测，上传名 `.uploading-m24-probe.txt` 被存成 `default.uploading-m24-probe.txt`，随后 `PATCH` 可以改成最终名；不以 `.` 开头的名字按原样保存。
+- 同名资产已存在时，不论它是 `uploaded` 还是失败留下的 `starter`，新文件先用 `uploading-` 临时名上传。临时名如果和还在 Release 上的资产相同，就再取一个，不上传到那个名字上。全部上传并核对之后，才删除旧名并改成最终名。上传失败时旧的完整文件还在。临时名不以 `.` 开头：2026-12-17 在草稿 Release 上实测，上传名 `.uploading-m24-probe.txt` 被存成 `default.uploading-m24-probe.txt`，随后 `PATCH` 可以改成最终名；不以 `.` 开头的名字按原样保存。
 - 上一轮留下的 `uploading-` 资产会在新上传之前删掉。其他名字、当前文件列表里没有的资产不删。
 - 不调用 `gh release delete`，也不改其他版本的标签。
 
