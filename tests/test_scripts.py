@@ -89,6 +89,12 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertEqual(mirror_windows.version_tuple("6.22.0.0"), (6, 22, 0, 0))
         self.assertEqual(mirror_windows.version_tuple("2.7.2.0"), (2, 7, 2, 0))
         self.assertGreater(mirror_windows.version_tuple("2.7.2.0"), mirror_windows.version_tuple("2.5.1.0"))
+        self.assertGreater(mirror_windows.version_tuple("2.7.2.0"), mirror_windows.version_tuple("2.7"))
+        self.assertGreater(mirror_windows.version_tuple("6.31.0.0"), mirror_windows.version_tuple("6.27.0.0"))
+        self.assertLess(mirror_windows.version_tuple("10.0.0.0"), mirror_windows.version_tuple("10.0.0.1"))
+        for bad in ("", "2.7.2.0-preview", "v2.7", "2..7"):
+            with self.assertRaises(ValueError):
+                mirror_windows.version_tuple(bad)
 
     def test_base64_sha256_to_hex(self):
         raw = bytes(range(32))
@@ -221,6 +227,46 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertNotIn("Could not read the GitHub release list", notes)
         self.assertIn("not affiliated with Meta or Microsoft", notes)
 
+    def test_release_notes_keep_backticks_inside_code_spans(self):
+        notes = mirror_windows.render_release_notes(
+            {
+                "product": {"storeProductId": "9PPF`K9"},
+                "windows": {
+                    "version": "6.31.0.0",
+                    "packageMoniker": "Facebook.Muse_6.31`0",
+                    "architectures": ["x64"],
+                    "minWindowsVersion": "10.0.19041.0",
+                    "contentLength": 12,
+                    "sha256": "a" * 63 + "`",
+                    "fileName": "Facebook.Muse_6.31`.msixbundle",
+                    "dependencies": [
+                        {
+                            "fileName": "runtime`x64.appx",
+                            "name": "Windows`Runtime",
+                            "version": "2.7.2.0",
+                            "architecture": "x64",
+                        }
+                    ],
+                },
+            }
+        )
+        for literal in (
+            "Facebook.Muse_6.31.msixbundle",
+            "runtimex64.appx",
+            "WindowsRuntime",
+            "9PPFK9",
+            "Facebook.Muse_6.310",
+            "a" * 63,
+        ):
+            self.assertIn(literal, notes)
+        for dropped in ("Facebook.Muse_6.31`", "runtime`", "Windows`", "9PPF`", "6.31`0"):
+            self.assertNotIn(dropped, notes)
+        leaked = [
+            line for line in notes.splitlines()
+            if not line.startswith("```") and line.count("`") % 2
+        ]
+        self.assertEqual(leaked, [])
+
 
 class ManifestAndSignatureTests(unittest.TestCase):
     def bundle_bytes(self, publisher, version="6.22.0.0"):
@@ -303,6 +349,11 @@ class ManifestAndSignatureTests(unittest.TestCase):
         ]
         with self.assertRaises(RuntimeError):
             mirror_windows.verify_declared_dependencies(bundle, dependencies)
+        short = [{"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7", "architecture": "x64"}]
+        with self.assertRaises(RuntimeError):
+            mirror_windows.verify_declared_dependencies(bundle, short)
+        equal = [{"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": "x64"}]
+        mirror_windows.verify_declared_dependencies(bundle, equal)
 
     def test_release_stops_when_probe_version_differs_from_package(self):
         with self.assertRaises(RuntimeError) as caught:
@@ -568,6 +619,27 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
     def test_validate_release_manifest_rejects_bad_sha256(self):
         sample = self.valid_manifest_sample()
         sample["windows"]["sha256"] = "not-a-sha256"
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.validate_release_manifest(sample)
+        self.assertIn("schema validation", str(caught.exception))
+
+    def test_validate_release_manifest_rejects_incomplete_dependency(self):
+        sample = self.valid_manifest_sample()
+        sample["windows"]["dependencies"] = [{"packageMoniker": "runtime"}]
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.validate_release_manifest(sample)
+        self.assertIn("schema validation", str(caught.exception))
+
+    def test_validate_release_manifest_rejects_unknown_schema_version(self):
+        sample = self.valid_manifest_sample()
+        sample["schemaVersion"] = 2
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.validate_release_manifest(sample)
+        self.assertIn("schema validation", str(caught.exception))
+
+    def test_validate_release_manifest_rejects_uppercase_sha256(self):
+        sample = self.valid_manifest_sample()
+        sample["windows"]["sha256"] = "AB" * 32
         with self.assertRaises(RuntimeError) as caught:
             mirror_windows.validate_release_manifest(sample)
         self.assertIn("schema validation", str(caught.exception))
