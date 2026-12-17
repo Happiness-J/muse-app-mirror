@@ -375,8 +375,9 @@ python -m unittest discover -s tests -v
 ├── schemas/
 │   └── release-manifest.schema.json
 ├── assets/
-│   └── mirror-banner.svg       # README 与下载页共用的原创动画横幅（深色构图）
-├── web/                        # 静态下载页（index.html / styles.css / app.js / banner.svg / config.js）
+│   ├── mirror-banner.svg       # 中文 README 横幅（深色构图，落地页不再重复这张图）
+│   └── mirror-banner.en.svg    # 英文 README 横幅
+├── web/                        # 静态下载页（index.html / styles.css / app.js / config.js）
 ├── tests/
 │   └── test_scripts.py
 ├── CONTRIBUTING.md

@@ -284,6 +284,24 @@
     if (releaseLink) releaseLink.href = repoUrl + "/releases";
   }
 
+
+  function breakableName(name) {
+    var frag = document.createDocumentFragment();
+    String(name).split(/([._])/).forEach(function (part) {
+      frag.appendChild(document.createTextNode(part));
+      if (part === "." || part === "_") {
+        frag.appendChild(document.createElement("wbr"));
+      }
+    });
+    return frag;
+  }
+
+  function fillBreakable(element, name) {
+    if (!element) return;
+    element.textContent = "";
+    element.appendChild(breakableName(name));
+  }
+
   function renderRelease(repo, release) {
     var assets = Array.isArray(release.assets) ? release.assets : [];
     var mainAsset = assets.find(function (asset) {
@@ -308,8 +326,10 @@
       mainButton.setAttribute("target", "_blank");
       mainButton.setAttribute("rel", "noreferrer");
       mainLabel.textContent = t().downloadLabel + version + t().downloadSuffix;
-      mainMeta.textContent = formatBytes(mainAsset.size) + " · " + mainAsset.name;
-      textOf("hash-value", mainAsset.name);
+      mainMeta.textContent = "";
+      mainMeta.appendChild(document.createTextNode(formatBytes(mainAsset.size) + " · "));
+      mainMeta.appendChild(breakableName(mainAsset.name));
+      fillBreakable(byId("hash-value"), mainAsset.name);
     } else {
       setStatus(t().noBundle, "error");
       return;
@@ -406,12 +426,6 @@
         : "Muse for Windows 的非官方开源镜像：原样搬运 Microsoft Store 官方安装包，提供直链、SHA-256 和签名校验。与 Meta、Microsoft 无关联。");
     }
     textOf("repo-link", strings.repo);
-    var banner = document.querySelector(".banner");
-    if (banner) {
-      banner.alt = lang === "en"
-        ? "Muse App Mirror: unofficial mirror. The official Microsoft Store package is checked every 6 hours, then published to a GitHub Release. Not affiliated with Meta or Microsoft."
-        : "Muse App Mirror：非官方镜像，每 6 小时探测 Microsoft Store 官方包，核对后发布到 GitHub Release。与 Meta、Microsoft 无关联。";
-    }
     textOf("nav-install", strings.navInstall);
     textOf("nav-verify", strings.navVerify);
     textOf("nav-faq", strings.navFaq);

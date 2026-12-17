@@ -1,7 +1,7 @@
 # muse-app-mirror
 
 <p align="center">
-  <img src="./assets/mirror-banner.svg" alt="Muse App Mirror: unofficial mirror. The official Microsoft Store package is checked every 6 hours, then published to a GitHub Release. Not affiliated with Meta or Microsoft." width="100%">
+  <img src="./assets/mirror-banner.en.svg" alt="Muse App Mirror: unofficial mirror. The official Microsoft Store package is checked every 6 hours, then published to a GitHub Release. Not affiliated with Meta or Microsoft." width="100%">
 </p>
 
 [中文](README.md)
@@ -375,8 +375,9 @@ Notes:
 ├── schemas/
 │   └── release-manifest.schema.json
 ├── assets/
-│   └── mirror-banner.svg       # original animated banner shared by the README and download page
-├── web/                        # static download page (index.html / styles.css / app.js / banner.svg / config.js)
+│   ├── mirror-banner.svg       # Chinese README banner; the download page no longer repeats it
+│   └── mirror-banner.en.svg    # English README banner
+├── web/                        # static download page (index.html / styles.css / app.js / config.js)
 ├── tests/
 │   └── test_scripts.py
 ├── CONTRIBUTING.md
