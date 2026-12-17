@@ -142,13 +142,13 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online -WhatIf
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
 ```
 
-To pin a release, add `-ReleaseTag muse-app-6.25.0.0` at the end. If a newer Muse is already installed, the script stops and says Windows will not replace it with an older version; the installed version stays. The default architecture comes from this machine: arm64 when `PROCESSOR_ARCHITECTURE` (or `PROCESSOR_ARCHITEW6432` under WOW64) is `ARM64`, otherwise x64. `-Architecture` must match this computer. Naming the other architecture fails immediately and does not install that dependency. The command stores files under `%USERPROFILE%\MuseAppMirror`. A file that is already there and matches SHA-256 is not downloaded again. If the packages are already next to the script, omit `-Online` and the script only verifies and installs local files.
+To pin a release, add `-ReleaseTag muse-app-<version>` at the end, for example the still-kept `muse-app-6.25.0.0`. If a newer Muse is already installed, the script stops and says Windows will not replace it with an older version; the installed version stays. The default architecture comes from this machine: arm64 when `PROCESSOR_ARCHITECTURE` (or `PROCESSOR_ARCHITEW6432` under WOW64) is `ARM64`, otherwise x64. `-Architecture` must match this computer. Naming the other architecture fails immediately and does not install that dependency. The command stores files under `%USERPROFILE%\MuseAppMirror`. A file that is already there and matches SHA-256 is not downloaded again. If the packages are already next to the script, omit `-Online` and the script only verifies and installs local files.
 
 The main package is one `.msixbundle` that contains both x64 and arm64, so both architectures use the same command. Online install on x64 has been run on a Windows 11 virtual machine. arm64 has only been checked as script architecture selection plus the arm64 dependency file being present in the Release. **It has not been installed on ARM64 hardware.**
 
 The line runs on Windows PowerShell 5.1 and PowerShell 7. It works for a standard user and for an elevated administrator; the package is registered for the current user, not for every account. A SYSTEM scheduled task with no interactive logon fails while installing the dependency (observed HRESULT 0x80073CF9) and should not be used.
 
- On 2026-12-17, the same Windows 11 x64 virtual machine was used for both: 5.1 (`5.1.26100.9444`) had already completed an online install; PowerShell 7.6.11 ran the line after Muse was removed and installed `Facebook.Muse` 6.27.0.0 (Status Ok). Running it again printed `Nothing changed`. `-Online -VerifyOnly` checked 3 packages and exited without installing.
+On 2026-12-17, the same Windows 11 x64 virtual machine was used for both: 5.1 (`5.1.26100.9444`) had already completed an online install; PowerShell 7.6.11 ran the line after the then-current `Facebook.Muse` 6.27.0.0 was removed and installed 6.27.0.0 again (Status Ok). Running it again printed `Nothing changed`. `-Online -VerifyOnly` checked 3 packages and exited without installing. Later the same day, that virtual machine was upgraded in place from 6.27.0.0 to 6.31.0.0.
 
 ### Upgrading
 
@@ -206,7 +206,7 @@ The 2026-12-17 work was a feasibility check only. macOS is not integrated, and t
 
 What that day could confirm: `muse.ai` and the Meta Help Center both describe an official Muse app on Mac. What could not be confirmed is the installer itself: public pages had no `.dmg` or `.pkg` link, and the iTunes Search API returned no separate Mac App Store software record. Install steps are intentionally omitted.
 
-A later mirror happens only if there is an official package that can be fetched again without signing in. Apple code signing and notarization have to be checked on macOS. A structural check on Linux CI is not notarization. The version is not forced to match the Windows `6.27.0.0`.
+A later mirror happens only if there is an official package that can be fetched again without signing in. Apple code signing and notarization have to be checked on macOS. A structural check on Linux CI is not notarization. The version is not forced to match the Windows package that was current then, `6.27.0.0`.
 
 ## Linux plan
 
@@ -227,12 +227,12 @@ If Meta publishes an official Linux desktop client, it will be mirrored the same
 4. **Publish**: `.github/workflows/mirror.yml` probes every 6 hours and can also be started manually. A new version becomes a GitHub Release with the assets uploaded.
 5. **Download page**: the static `web/` page reads the latest GitHub Release and shows direct links, checksum files, and release info.
 
-> The version is whatever latest Store package FE3 resolves. DisplayCatalog can lag briefly (for example the catalog still said `6.20.0.0` while FE3 already returned `6.22.0.0`). The manifest records both.
+> The version is whatever latest Store package FE3 resolves. DisplayCatalog can lag (on 2026-12-17 the catalog still said `6.27.0.0` while FE3 already returned `6.31.0.0`). The manifest records both.
 
 ## Version and release rules
 
-- The current Windows Release tag is `muse-app-<version>`, for example `muse-app-6.22.0.0`.
-- The Release title, body, `release-manifest.json`, `SHA256SUMS-windows.txt`, and install script stay on the same version.
+- The current Windows Release tag is `muse-app-<version>`. On 2026-12-17, latest is `muse-app-6.31.0.0`; `muse-app-6.27.0.0` and `muse-app-6.25.0.0` are still kept.
+- The Release title, body, `release-manifest.json`, and `SHA256SUMS-windows.txt` match that package version. The install script chooses the package from that checksum list; its header comment does not name a package version.
 - If a probe finds that the Release already exists, it is skipped so assets are not uploaded twice. Republishing uses `force_release`.
 - Future platform versions may diverge. Record the real version per platform. Use a platform-prefixed tag when needed, or state each platform's version and status in one Release.
 

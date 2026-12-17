@@ -33,7 +33,7 @@ Windows 能做镜像，是因为 Microsoft Store 的 FE3 接口给出 `dl.delive
 
 即便以后出现官方 `.dmg` 或 `.pkg`，也不能把 Windows 流水线原样套过去：
 
-- 文件名、版本号和 Windows 的 `6.27.0.0` 不必相同。iOS 记录已经是 `20.0`，Mac 包版本还不知道。
+- 文件名、版本号和调研当天的 Windows 包 `6.27.0.0` 不必相同。iOS 记录已经是 `20.0`，Mac 包版本还不知道。
 - Apple 的签名和公证不是 Authenticode。完整检查需要在 macOS 上用 `codesign`、`spctl` 和 `stapler` 看 Gatekeeper、公证票据和开发者证书。Linux CI 没有 Apple 的信任链，不能宣称完成公证校验。
 - Linux 上最多能做与平台无关的检查：记录官方 URL 和 SHA-256，用 `hdiutil` 以外的通用工具查看文件类型。`codesign` 和 `spctl` 不能在当前 `ubuntu-latest` 上替代。没有官方包之前，这些命令也没有可验证对象。
 - 没有直链时，不从第三方转载站、论坛附件或来源不明的 `.dmg` 补一个包。

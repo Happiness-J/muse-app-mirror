@@ -46,4 +46,4 @@ DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `
 
 ## 下载页
 
-`web/` 是静态页。打开后由 `app.js` 请求 `https://api.github.com/repos/Happiness-J/muse-app-mirror/releases/latest`，把返回的 `tag_name` 和 `browser_download_url` 填进页面。版本号不是构建时写进 HTML 的。2026-12-17 打开 `https://happiness-j.github.io/muse-app-mirror/`，页面显示 `6.27.0.0`，主包、两个依赖、校验清单、manifest 和安装脚本的链接都指向 `muse-app-6.27.0.0` 的资产。这些资产的 HEAD 都是 HTTP 200。
+`web/` 是静态页。打开后由 `app.js` 请求 `https://api.github.com/repos/Happiness-J/muse-app-mirror/releases/latest`，把返回的 `tag_name` 和 `browser_download_url` 填进页面。版本号不是构建时写进 HTML 的。2026-12-17 打开 `https://happiness-j.github.io/muse-app-mirror/` 时，页面曾显示当时的 latest `6.27.0.0`。同日稍后 latest 改为 `muse-app-6.31.0.0`；页面不改 HTML，刷新后即指向这个 Release 的资产。
