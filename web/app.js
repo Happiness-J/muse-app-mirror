@@ -35,7 +35,7 @@
       ],
       stepsOffline: [
         "在本页或 Release 的 Assets 里，把 Facebook.Muse 开头的 .msixbundle、两个 Windows App Runtime（x64 和 arm64）、SHA256SUMS-windows.txt，以及 Install-Muse.ps1，下到同一个新文件夹。",
-        "在那个文件夹的地址栏输入 powershell 并回车，粘贴 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 后回车。不要加 -Online。",
+        "在那个文件夹的地址栏输入 powershell 并回车，粘贴下面这一整行后回车，不要加 -Online：powershell -ExecutionPolicy Bypass -File .\\Install-Muse.ps1",
         "脚本先核对每个文件。有一个对不上就停，不会安装。核对通过后，它只装和这台电脑匹配的那个运行库，再装 Muse。",
         "不想用脚本就先双击带 x64 的 .appx（ARM 电脑用带 arm64 的），再双击 .msixbundle。只双击主包会被 Windows 拒绝。"
       ],
@@ -109,7 +109,7 @@
       ],
       stepsOffline: [
         "From this page or the Release Assets, download the .msixbundle whose name starts with Facebook.Muse, both Windows App Runtime packages (x64 and arm64), SHA256SUMS-windows.txt, and Install-Muse.ps1 into one new folder.",
-        "Click that folder's address bar, type powershell, press Enter, then paste powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 and press Enter. Do not add -Online.",
+        "Click that folder's address bar, type powershell, press Enter, then paste this whole line and press Enter. Do not add -Online: powershell -ExecutionPolicy Bypass -File .\\Install-Muse.ps1",
         "The script checks every file first. If one does not match, it stops and does not install. It then installs only the runtime that matches this PC, then Muse.",
         "To click instead of using the script, double-click the .appx whose name contains x64 first (arm64 on an ARM PC), then double-click the .msixbundle. The main package alone is refused."
       ],
@@ -333,7 +333,17 @@
     clearElement(list);
     sentences.forEach(function (sentence) {
       var item = document.createElement("li");
-      item.textContent = sentence;
+      var marker = "powershell -ExecutionPolicy Bypass -File .\\Install-Muse.ps1";
+      var at = sentence.indexOf(marker);
+      if (at === -1) {
+        item.textContent = sentence;
+      } else {
+        item.appendChild(document.createTextNode(sentence.slice(0, at)));
+        var code = document.createElement("code");
+        code.textContent = marker;
+        item.appendChild(code);
+        item.appendChild(document.createTextNode(sentence.slice(at + marker.length)));
+      }
       list.appendChild(item);
     });
   }
