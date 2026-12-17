@@ -2,6 +2,10 @@
 
 [English](README.en.md)
 
+<p align="center">
+  <img src="./assets/mirror-banner.svg" alt="Muse App Mirror: unofficial mirror. The official Microsoft Store package is checked every 6 hours, then published to a GitHub Release. Not affiliated with Meta or Microsoft." width="100%">
+</p>
+
 [![CI](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/ci.yml?label=CI)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/ci.yml)
 [![mirror](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/mirror.yml?label=mirror)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/mirror.yml)
 [![release](https://img.shields.io/github/v/release/Happiness-J/muse-app-mirror?display_name=tag&label=release)](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
@@ -360,7 +364,9 @@ python -m unittest discover -s tests -v
 │   └── macos-feasibility.md   # 2026-12-17 macOS 调研，不是已支持
 ├── schemas/
 │   └── release-manifest.schema.json
-├── web/                        # 静态下载页（index.html / styles.css / app.js / config.js）
+├── assets/
+│   └── mirror-banner.svg       # README 与下载页共用的原创动画横幅
+├── web/                        # 静态下载页（index.html / styles.css / app.js / banner.svg / config.js）
 ├── tests/
 │   └── test_scripts.py
 ├── CONTRIBUTING.md

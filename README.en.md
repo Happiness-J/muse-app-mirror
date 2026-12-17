@@ -1,5 +1,9 @@
 # muse-app-mirror
 
+<p align="center">
+  <img src="./assets/mirror-banner.svg" alt="Muse App Mirror: unofficial mirror. The official Microsoft Store package is checked every 6 hours, then published to a GitHub Release. Not affiliated with Meta or Microsoft." width="100%">
+</p>
+
 [中文](README.md)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/ci.yml?label=CI)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/ci.yml)
@@ -360,7 +364,9 @@ Notes:
 │   └── macos-feasibility.md   # 2026-12-17 macOS check; not a supported platform
 ├── schemas/
 │   └── release-manifest.schema.json
-├── web/                        # static download page (index.html / styles.css / app.js / config.js)
+├── assets/
+│   └── mirror-banner.svg       # original animated banner shared by the README and download page
+├── web/                        # static download page (index.html / styles.css / app.js / banner.svg / config.js)
 ├── tests/
 │   └── test_scripts.py
 ├── CONTRIBUTING.md
