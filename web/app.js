@@ -268,7 +268,7 @@
       mainButton.setAttribute("target", "_blank");
       mainButton.setAttribute("rel", "noreferrer");
       mainLabel.textContent = t().downloadLabel + version + t().downloadSuffix;
-      mainMeta.textContent = mainAsset.name + " · " + formatBytes(mainAsset.size);
+      mainMeta.textContent = formatBytes(mainAsset.size) + " · " + mainAsset.name;
     } else {
       setStatus(t().noBundle, "error");
       return;
@@ -371,13 +371,21 @@
         : "Muse for Windows 的非官方开源镜像：原样搬运 Microsoft Store 官方安装包，提供直链、SHA-256 和签名校验。与 Meta、Microsoft 无关联。");
     }
     textOf("repo-link", strings.repo);
+    var banner = document.querySelector(".banner");
+    if (banner) {
+      banner.alt = lang === "en"
+        ? "Muse App Mirror: unofficial mirror. The official Microsoft Store package is checked every 6 hours, then published to a GitHub Release. Not affiliated with Meta or Microsoft."
+        : "Muse App Mirror：非官方镜像，每 6 小时探测 Microsoft Store 官方包，核对后发布到 GitHub Release。与 Meta、Microsoft 无关联。";
+    }
     textOf("badge", strings.badge);
     textOf("hero-title", strings.title);
     textOf("hero-lead", strings.lead);
     textOf("download-title", strings.downloadTitle);
     textOf("release-page-link", strings.releasePage);
-    textOf("main-download-label", strings.downloadWaiting);
-    textOf("main-download-meta", strings.waitingMeta);
+    if (!latestRelease) {
+      textOf("main-download-label", strings.downloadWaiting);
+      textOf("main-download-meta", strings.waitingMeta);
+    }
     textOf("dep-label", strings.depLabel);
     textOf("verify-label", strings.verifyLabel);
     textOf("command-label", strings.commandLabel);
