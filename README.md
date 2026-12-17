@@ -149,7 +149,7 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
 4. 然后窗口会自己往下走，你不用再点别的。它会依次做这些事：
 
    - 写出 `Downloading release files from Happiness-J/muse-app-mirror (latest)...`，去取最新一版的文件清单。
-   - 写出 `download` 和文件名，把文件存到你的用户文件夹里的 `MuseAppMirror`（地址栏输入 `%USERPROFILE%\MuseAppMirror` 能打开）。主包大约 212 MB，加上一个运行库大约 48 MB，要等一会儿。已经下过、内容对得上的文件会写 `keep  <文件名> (already matches this release)`，不再重下。下完这一步，最后一行是绿色的 `Downloaded packages for release latest. Next: checksums.`
+   - 写出 `download` 和文件名，把文件存到你的用户文件夹里的 `MuseAppMirror`（地址栏输入 `%USERPROFILE%\MuseAppMirror` 能打开）。主包大约 212 MB，加上一个运行库大约 48 MB，要等一会儿。已经下过、内容对得上的安装包、`SHA256SUMS-windows.txt` 和 `release-manifest.json` 会写 `keep  <文件名> (already matches this release)`，不再替换。下完这一步，最后一行是绿色的 `Downloaded packages for release latest. Next: checksums.`
    - 写出 `Verifying package checksums...`，然后每个文件一行 `OK`。对不上就停，**不会安装**。
    - 写出黄色提醒：这是非官方镜像。
    - 如果这台电脑还没有所需的 Windows 运行库，写出 `Installing dependency ...` 并装上；已经有了就写 `<运行库名> <版本> (x64) is already installed. Skipping that runtime.`，跳过。

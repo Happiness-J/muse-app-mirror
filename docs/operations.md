@@ -37,11 +37,11 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 
 - `web/app.js` 请求 `https://api.github.com/repos/<owner>/<repo>/releases/latest`，再用返回的 `browser_download_url` 填链接。
 - 页面上的一行命令使用 `https://github.com/<owner>/<repo>/releases/latest/download/Install-Muse.ps1`。
-- `scripts/install-windows.ps1` 在 `-Online` 时不调用 `api.github.com`。它直接下载 `releases/latest/download/SHA256SUMS-windows.txt`、`release-manifest.json`，再按校验清单里的文件名下载同目录包。指定 `-ReleaseTag` 时改用 `releases/download/<tag>/` 下的同名文件。
+- `scripts/install-windows.ps1` 在 `-Online` 时不调用 `api.github.com`。它直接下载 `releases/latest/download/SHA256SUMS-windows.txt`、`release-manifest.json`，再按校验清单里的文件名下载同目录包。指定 `-ReleaseTag` 时改用 `releases/download/<tag>/` 下的同名文件。清单和 `release-manifest.json` 先下到临时文件：和文件夹里现有副本的 SHA-256 相同就保留原文件，不同才替换。因此中途断开不会先毁掉已经对上的清单。
 
 2026-12-17 再核时有三个非草稿、非预发布 Release：`muse-app-6.31.0.0`（Latest，published `2026-12-17T01:18:08Z`）、`muse-app-6.27.0.0`（published `2026-12-16T19:02:00Z`）和 `muse-app-6.25.0.0`（published `2026-12-16T16:31:28Z`）。`/releases/latest` 指向 6.31.0.0。6.27 与 6.25 仍在。
 
-`mirror.yml` 只对本次 `RELEASE_TAG` 调用 `gh release view`、`gh release create` 或 `gh release edit`。上传前只删除这个标签里与新文件同名的资产，不删除其他标签，也没有 `gh release delete`。新商店版本会新建 `muse-app-<version>`。因此版本增加不会清掉旧 Release。
+`mirror.yml` 只对本次 `RELEASE_TAG` 调用 `gh release view`、`gh release create` 或 `gh release edit`。同名资产先用 `uploading-` 临时名上传，核对字节数之后才删旧名并改成最终名。不删除其他标签，也没有 `gh release delete`。新商店版本会新建 `muse-app-<version>`。因此版本增加不会清掉旧 Release。
 
 `force_release` 仍会替换它选中的那一个标签里的同名资产。不填 `release_tag` 时，这个标签是当前商店版本，不是旧版本。填了旧标签则会在版本一致性检查处停止，不会把旧 Release 重写成新包。
 
