@@ -777,138 +777,197 @@ def write_checksums(out_dir: Path, entries: list[tuple[str, str]]) -> None:
     (out_dir / "SHA256SUMS-windows.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def format_byte_size(content_length) -> str:
+    """Show a package size people can read, and keep the exact byte count."""
+    try:
+        size = int(content_length)
+    except (TypeError, ValueError):
+        return str(content_length)
+    if size < 0:
+        return str(content_length)
+    mebibyte = 1024 * 1024
+    if size >= mebibyte:
+        amount = f"{size / mebibyte:.1f}"
+        return f"约 {amount} MB（{size} bytes）"
+    if size >= 1024:
+        amount = f"{size / 1024:.1f}"
+        return f"约 {amount} KB（{size} bytes）"
+    return f"{size} bytes"
+
+
 def render_release_notes(manifest: dict) -> str:
     windows = manifest["windows"]
     product = manifest["product"]
+    version = windows["version"]
+    filename = windows["fileName"]
+    sha256 = windows["sha256"]
+    size_label = format_byte_size(windows["contentLength"])
+    dependencies = windows.get("dependencies") or []
+    file_lines = [f"- `{filename}`（Muse 主安装包）"]
+    for dependency in dependencies:
+        file_lines.append(
+            f"- `{dependency['fileName']}`（{dependency['name']} {dependency['version']} / {dependency['architecture']}）"
+        )
+    file_lines.extend(
+        [
+            "- `SHA256SUMS-windows.txt`（全部安装包校验和）",
+            "- `release-manifest.json`（机器可读元数据、签名与版本信息）",
+            f"- `{INSTALL_SCRIPT_NAME}`（可选的校验与安装脚本）",
+        ]
+    )
     lines = [
-        f"# Muse for Windows {windows['version']}（非官方镜像）",
+        f"# Muse for Windows {version}（非官方镜像）",
+        "",
+        "先下载，再安装。主包在本页 **Assets** 最上方，文件名以 `Facebook.Muse_` 开头、以 `.msixbundle` 结尾。",
+        "不要只下主包：同一列表里还有两个运行库（`.appx`）、`SHA256SUMS-windows.txt` 和 `Install-Muse.ps1`。",
+        "",
+        f"主包 `{filename}`，{size_label}。",
+        "",
+        "装好之后用下面两行核对。第一行应打出和这里相同的 SHA-256；第二行的 `Status` 应为 `Valid`。",
+        "",
+        "```powershell",
+        f"Get-FileHash -Algorithm SHA256 .\\{filename}",
+        "Get-AuthenticodeSignature .\\Facebook.Muse_*.msixbundle | Format-List Status, StatusMessage, SignerCertificate",
+        "```",
+        "",
+        f"主包 SHA-256：`{sha256}`",
+        "",
+        "安装包来自 Microsoft Store，字节未改，签名仍是 Microsoft Store 的。本项目与 Meta、Microsoft 无关联，不绕过账号、地区、授权或组织策略。能用 Store 时优先用 Store。",
+        "",
+        "## 这一版",
         "",
         f"- 来源：Microsoft Store（`{product['storeProductId']}`），原样镜像，未修改安装包",
         f"- 包标识：`{windows['packageMoniker']}`",
         f"- 架构：{', '.join(windows['architectures'])}",
         f"- 最低 Windows：{windows['minWindowsVersion']}",
-        f"- 主安装包大小：{windows['contentLength']} bytes",
-        f"- SHA-256：`{windows['sha256']}`",
+        f"- 主安装包大小：{size_label}",
+        f"- SHA-256：`{sha256}`",
         "",
         "## 文件",
         "",
-        f"- `{windows['fileName']}`（Muse 主安装包）",
+        *file_lines,
+        "",
+        "## 安装",
+        "",
+        "只支持 Windows 10（19041 或更新）和 Windows 11。安装只登记在当前登录的 Windows 账户里。",
+        "",
+        "### 推荐：一条命令",
+        "",
+        "1. 打开开始菜单，输入 `PowerShell`，打开蓝色的 **Windows PowerShell**。不必用管理员。",
+        "2. 把下面这一整行粘贴进去，按回车。红字问是否运行网上的脚本时，输入 `Y` 再回车。",
+        "",
+        "```powershell",
+        "& ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online",
+        "```",
+        "",
+        "3. 窗口会自己继续。你会看到 `Downloading release metadata...`，然后 `download` 和文件名。文件下到你的用户文件夹里的 `MuseAppMirror`（主包大约 212 MB）。接着 `Verifying package checksums...`，每个文件一行 `OK`。对不上就停，不安装。",
+        "4. 然后是黄色提醒（这是非官方镜像）。没有所需运行库时写出 `Installing dependency ...`；已经有了就写 `already installed`。",
+        "5. 最后写出 `Installing Facebook.Muse_...`。成功时最后一行是绿色的 `Muse installed. Launch it from the Start menu.` 到开始菜单打开 Muse。已经是同一版时会写 `Nothing changed`，这也是成功。",
+        "",
+        "这行命令安装的是**最新**一版，不一定是你正在看的这一版。",
+        "",
+        "### 手动下载这一版",
+        "",
+        "1. 在本页 Assets 里下载这四个文件，放进同一个新文件夹：`Facebook.Muse_` 开头的 `.msixbundle`、两个 `Microsoft.WindowsAppRuntime.2_` 开头的 `.appx`（一个 `_x64_`，一个 `_arm64_`）、`SHA256SUMS-windows.txt`，再加上 `Install-Muse.ps1`。",
+        "2. 在那个文件夹的地址栏输入 `powershell` 并回车，粘贴下面这一行。不要加 `-Online`。",
+        "",
+        "```powershell",
+        f"powershell -ExecutionPolicy Bypass -File .\\{INSTALL_SCRIPT_NAME}",
+        "```",
+        "",
+        "3. 脚本先按 `SHA256SUMS-windows.txt` 核对。有一个文件对不上就停，不安装。通过后只装和这台电脑匹配的那个运行库，再装 Muse。成功时最后一行同样是 `Muse installed. Launch it from the Start menu.`",
+        "4. 不想用脚本：先双击带 `_x64_` 的 `.appx`（ARM 电脑用带 `_arm64_` 的），再双击 `.msixbundle`。只双击主包，Windows 会因缺少运行库拒绝安装。",
+        "",
+        "### 常见报错",
+        "",
+        "- 找不到 `SHA256SUMS-windows.txt` 或 `Missing file`：文件不在同一个文件夹，重新下全。",
+        "- `SHA-256 mismatch`：删掉对不上的那个文件再下一次。脚本不会继续安装。",
+        "- `Could not download`：网络中断。同一条命令再跑一次，已经下完的文件不会重下。",
+        "- `This PC is x64, so -Architecture arm64 cannot be installed`（或相反）：去掉 `-Architecture` 再跑。",
+        "- 提示管理员阻止，或这是公司、学校电脑：要管理员允许，本镜像不能绕过。",
+        "",
+        "## 校验",
+        "",
+        "在放着主包的文件夹里打开 PowerShell，整段复制：",
+        "",
+        "```powershell",
+        f"Get-FileHash -Algorithm SHA256 .\\{filename}",
+        "Get-AuthenticodeSignature .\\Facebook.Muse_*.msixbundle | Format-List Status, StatusMessage, SignerCertificate",
+        "```",
+        "",
+        f"第一行的 `Hash` 应等于 `{sha256}`。签名状态应为 `Valid`。安装包由 Microsoft Store 签名，本仓库不修改原始二进制文件。",
+        "",
+        "## 声明",
+        "",
+        "本项目与 Meta、Microsoft 无关联。Muse 的账号、服务地区与功能可用性由 Meta 官方决定；"
+        "本镜像不绕过账号、地区、授权或组织策略限制。若官方渠道可用，请优先使用 Microsoft Store。",
+        "",
+        "## English",
+        "",
+        f"Download first. On this page, open **Assets** and get the file whose name starts with `Facebook.Muse_` and ends with `.msixbundle` ({filename}, {size_label}).",
+        "Do not stop there: the same list also has two runtime packages (`.appx`), `SHA256SUMS-windows.txt`, and `Install-Muse.ps1`.",
+        "",
+        "After it is on disk, paste these two lines. The first hash must match the SHA-256 below. The second line should show `Status : Valid`.",
+        "",
+        "```powershell",
+        f"Get-FileHash -Algorithm SHA256 .\\{filename}",
+        "Get-AuthenticodeSignature .\\Facebook.Muse_*.msixbundle | Format-List Status, StatusMessage, SignerCertificate",
+        "```",
+        "",
+        f"SHA-256: `{sha256}`",
+        "",
+        f"Unofficial mirror of Muse for Windows {version}. "
+        "The package bytes are copied from the Microsoft Store and are not modified. "
+        "This project is not affiliated with Meta or Microsoft. "
+        "It does not bypass account, region, license, or organization policy. "
+        "If the Microsoft Store is available, use that instead.",
+        "",
+        f"- Version: `{version}`",
+        f"- Package: `{windows['packageMoniker']}`",
+        f"- SHA-256: `{sha256}`",
+        "",
+        "Windows 10 version 19041 or newer, and Windows 11. The install applies only to the Windows account you are using.",
+        "",
+        "### Recommended: one command",
+        "",
+        "1. Open Start, type `PowerShell`, and open the blue **Windows PowerShell**. Administrator is not required.",
+        "2. Paste the whole line below and press Enter. If red text asks whether to run a script from the internet, type `Y` and press Enter.",
+        "",
+        "```powershell",
+        "& ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online",
+        "```",
+        "",
+        "3. The window continues on its own. It prints `Downloading release metadata...`, then `download` and a file name. Files are saved in `MuseAppMirror` inside your user folder (the Muse package is about 212 MB). Then `Verifying package checksums...` and one `OK` per file. If a file does not match, it stops and does not install.",
+        "4. A yellow warning says this is an unofficial mirror. It prints `Installing dependency ...` when the runtime is missing, or `already installed` when it is already there.",
+        "5. It then prints `Installing Facebook.Muse_...`. On success the last line is green: `Muse installed. Launch it from the Start menu.` Open Muse from Start. If this version is already installed, it prints `Nothing changed`, which is also success.",
+        "",
+        "That command installs the **latest** version, which may be newer than the Release you are reading.",
+        "",
+        "### Download this version yourself",
+        "",
+        "1. From Assets on this page, download these four files into one new folder: the `.msixbundle` whose name starts with `Facebook.Muse_`, both `.appx` files whose names start with `Microsoft.WindowsAppRuntime.2_` (one `_x64_`, one `_arm64_`), `SHA256SUMS-windows.txt`, and `Install-Muse.ps1`.",
+        "2. Click that folder's address bar, type `powershell`, press Enter, and paste the line below. Do not add `-Online`.",
+        "",
+        "```powershell",
+        f"powershell -ExecutionPolicy Bypass -File .\\{INSTALL_SCRIPT_NAME}",
+        "```",
+        "",
+        "3. The script checks every file against `SHA256SUMS-windows.txt` and stops without installing if one does not match. It then installs only the runtime that matches this PC, then Muse. Success ends with the same green `Muse installed. Launch it from the Start menu.`",
+        "4. Without the script: double-click the `.appx` whose name contains `_x64_` first (the `_arm64_` one on an ARM PC), then double-click the `.msixbundle`. The main package alone is refused because the runtime is missing.",
+        "",
+        "### Common errors",
+        "",
+        "- `SHA256SUMS-windows.txt` was not found, or `Missing file`: the files are not in the same folder. Download them all again.",
+        "- `SHA-256 mismatch`: delete the file that failed and download it again. The script does not continue.",
+        "- `Could not download`: the network dropped. Run the same command again. Finished files are not downloaded again.",
+        "- `This PC is x64, so -Architecture arm64 cannot be installed` (or the reverse): run the command again without `-Architecture`.",
+        "- An administrator blocked the install, or this is a work or school PC: an administrator has to allow it. This mirror cannot bypass that.",
+        "",
+        "This project is not affiliated with Meta or Microsoft. "
+        "It does not bypass account, region, license, or organization policy. "
+        "If the Microsoft Store is available, use that instead.",
+        "",
     ]
-    for dependency in windows.get("dependencies") or []:
-        lines.append(
-            f"- `{dependency['fileName']}`（{dependency['name']} {dependency['version']} / {dependency['architecture']}）"
-        )
-    lines.extend(
-        [
-            "- `SHA256SUMS-windows.txt`（全部安装包校验和）",
-            "- `release-manifest.json`（机器可读元数据、签名与版本信息）",
-            f"- `{INSTALL_SCRIPT_NAME}`（可选的校验与安装脚本）",
-            "",
-            "## 安装",
-            "",
-            "只支持 Windows 10（19041 或更新）和 Windows 11。安装只登记在当前登录的 Windows 账户里。",
-            "",
-            "### 推荐：一条命令",
-            "",
-            "1. 打开开始菜单，输入 `PowerShell`，打开蓝色的 **Windows PowerShell**。不必用管理员。",
-            "2. 把下面这一整行粘贴进去，按回车。红字问是否运行网上的脚本时，输入 `Y` 再回车。",
-            "",
-            "```powershell",
-            "& ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online",
-            "```",
-            "",
-            "3. 窗口会自己继续。你会看到 `Downloading release metadata...`，然后 `download` 和文件名。文件下到你的用户文件夹里的 `MuseAppMirror`（主包大约 212 MB）。接着 `Verifying package checksums...`，每个文件一行 `OK`。对不上就停，不安装。",
-            "4. 然后是黄色提醒（这是非官方镜像）。没有所需运行库时写出 `Installing dependency ...`；已经有了就写 `already installed`。",
-            "5. 最后写出 `Installing Facebook.Muse_...`。成功时最后一行是绿色的 `Muse installed. Launch it from the Start menu.` 到开始菜单打开 Muse。已经是同一版时会写 `Nothing changed`，这也是成功。",
-            "",
-            "这行命令安装的是**最新**一版，不一定是你正在看的这一版。",
-            "",
-            "### 手动下载这一版",
-            "",
-            "1. 在本页 Assets 里下载这四个文件，放进同一个新文件夹：`Facebook.Muse_` 开头的 `.msixbundle`、两个 `Microsoft.WindowsAppRuntime.2_` 开头的 `.appx`（一个 `_x64_`，一个 `_arm64_`）、`SHA256SUMS-windows.txt`，再加上 `Install-Muse.ps1`。",
-            "2. 在那个文件夹的地址栏输入 `powershell` 并回车，粘贴下面这一行。不要加 `-Online`。",
-            "",
-            "```powershell",
-            f"powershell -ExecutionPolicy Bypass -File .\\{INSTALL_SCRIPT_NAME}",
-            "```",
-            "",
-            "3. 脚本先按 `SHA256SUMS-windows.txt` 核对。有一个文件对不上就停，不安装。通过后只装和这台电脑匹配的那个运行库，再装 Muse。成功时最后一行同样是 `Muse installed. Launch it from the Start menu.`",
-            "4. 不想用脚本：先双击带 `_x64_` 的 `.appx`（ARM 电脑用带 `_arm64_` 的），再双击 `.msixbundle`。只双击主包，Windows 会因缺少运行库拒绝安装。",
-            "",
-            "### 常见报错",
-            "",
-            "- 找不到 `SHA256SUMS-windows.txt` 或 `Missing file`：文件不在同一个文件夹，重新下全。",
-            "- `SHA-256 mismatch`：删掉对不上的那个文件再下一次。脚本不会继续安装。",
-            "- `Could not download`：网络中断。同一条命令再跑一次，已经下完的文件不会重下。",
-            "- `This PC is x64, so -Architecture arm64 cannot be installed`（或相反）：去掉 `-Architecture` 再跑。",
-            "- 提示管理员阻止，或这是公司、学校电脑：要管理员允许，本镜像不能绕过。",
-            "",
-            "## 校验",
-            "",
-            "```powershell",
-            f"Get-FileHash -Algorithm SHA256 .\\{windows['fileName']}",
-            "Get-AuthenticodeSignature .\\Facebook.Muse_*.msixbundle | Format-List Status, StatusMessage, SignerCertificate",
-            "```",
-            "",
-            "签名状态应为 `Valid`。安装包由 Microsoft Store 签名，本仓库不修改原始二进制文件。",
-            "",
-            "## 声明",
-            "",
-            "本项目与 Meta、Microsoft 无关联。Muse 的账号、服务地区与功能可用性由 Meta 官方决定；"
-            "本镜像不绕过账号、地区、授权或组织策略限制。若官方渠道可用，请优先使用 Microsoft Store。",
-            "",
-            "## English",
-            "",
-            f"Unofficial mirror of Muse for Windows {windows['version']}. "
-            "The package bytes are copied from the Microsoft Store and are not modified.",
-            "",
-            f"- Version: `{windows['version']}`",
-            f"- Package: `{windows['packageMoniker']}`",
-            f"- SHA-256: `{windows['sha256']}`",
-            "",
-            "Windows 10 version 19041 or newer, and Windows 11. The install applies only to the Windows account you are using.",
-            "",
-            "### Recommended: one command",
-            "",
-            "1. Open Start, type `PowerShell`, and open the blue **Windows PowerShell**. Administrator is not required.",
-            "2. Paste the whole line below and press Enter. If red text asks whether to run a script from the internet, type `Y` and press Enter.",
-            "",
-            "```powershell",
-            "& ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online",
-            "```",
-            "",
-            "3. The window continues on its own. It prints `Downloading release metadata...`, then `download` and a file name. Files are saved in `MuseAppMirror` inside your user folder (the Muse package is about 212 MB). Then `Verifying package checksums...` and one `OK` per file. If a file does not match, it stops and does not install.",
-            "4. A yellow warning says this is an unofficial mirror. It prints `Installing dependency ...` when the runtime is missing, or `already installed` when it is already there.",
-            "5. It then prints `Installing Facebook.Muse_...`. On success the last line is green: `Muse installed. Launch it from the Start menu.` Open Muse from Start. If this version is already installed, it prints `Nothing changed`, which is also success.",
-            "",
-            "That command installs the **latest** version, which may be newer than the Release you are reading.",
-            "",
-            "### Download this version yourself",
-            "",
-            "1. From Assets on this page, download these four files into one new folder: the `.msixbundle` whose name starts with `Facebook.Muse_`, both `.appx` files whose names start with `Microsoft.WindowsAppRuntime.2_` (one `_x64_`, one `_arm64_`), `SHA256SUMS-windows.txt`, and `Install-Muse.ps1`.",
-            "2. Click that folder's address bar, type `powershell`, press Enter, and paste the line below. Do not add `-Online`.",
-            "",
-            "```powershell",
-            f"powershell -ExecutionPolicy Bypass -File .\\{INSTALL_SCRIPT_NAME}",
-            "```",
-            "",
-            "3. The script checks every file against `SHA256SUMS-windows.txt` and stops without installing if one does not match. It then installs only the runtime that matches this PC, then Muse. Success ends with the same green `Muse installed. Launch it from the Start menu.`",
-            "4. Without the script: double-click the `.appx` whose name contains `_x64_` first (the `_arm64_` one on an ARM PC), then double-click the `.msixbundle`. The main package alone is refused because the runtime is missing.",
-            "",
-            "### Common errors",
-            "",
-            "- `SHA256SUMS-windows.txt` was not found, or `Missing file`: the files are not in the same folder. Download them all again.",
-            "- `SHA-256 mismatch`: delete the file that failed and download it again. The script does not continue.",
-            "- `Could not download`: the network dropped. Run the same command again. Finished files are not downloaded again.",
-            "- `This PC is x64, so -Architecture arm64 cannot be installed` (or the reverse): run the command again without `-Architecture`.",
-            "- An administrator blocked the install, or this is a work or school PC: an administrator has to allow it. This mirror cannot bypass that.",
-            "",
-            "This project is not affiliated with Meta or Microsoft. "
-            "It does not bypass account, region, license, or organization policy. "
-            "If the Microsoft Store is available, use that instead.",
-            "",
-        ]
-    )
     return "\n".join(lines)
 
 

@@ -199,9 +199,16 @@ class MirrorHelperTests(unittest.TestCase):
             }
         )
         self.assertIn("非官方镜像", notes)
+        self.assertTrue(notes.startswith("# Muse for Windows 6.27.0.0（非官方镜像）\n\n先下载"))
+        self.assertLess(notes.index("先下载，再安装"), notes.index("## 这一版"))
+        self.assertLess(notes.index("```powershell\nGet-FileHash"), notes.index("## 这一版"))
+        self.assertIn("约 212.0 MB（222307897 bytes）", notes)
         self.assertIn("## English", notes)
+        english = notes.split("## English", 1)[1]
+        self.assertTrue(english.lstrip().startswith("Download first."))
         self.assertIn("Unofficial mirror of Muse for Windows 6.27.0.0", notes)
         self.assertIn("SHA-256: `" + ("b" * 64) + "`", notes)
+        self.assertEqual(notes.count("Get-FileHash -Algorithm SHA256"), 3)
         self.assertIn("Install-Muse.ps1))) -Online", notes)
         self.assertIn("powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1", notes)
         self.assertIn("不要加 `-Online`", notes)
