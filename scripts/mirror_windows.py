@@ -1000,9 +1000,17 @@ def download_resolved_packages(
         filename = package_filename(role, package)
         destination = out_dir / filename
         print(f"[mirror] downloading {filename}", flush=True)
-        content_length = download(package["url"], destination, filename, attempts=1)
-        sha256 = sha256_file(destination)
-        signature = sign(destination)
+        try:
+            content_length = download(package["url"], destination, filename, attempts=1)
+            sha256 = sha256_file(destination)
+            signature = sign(destination)
+        except Exception:
+            # A failed hash or signature must not leave a file that the next
+            # attempt treats as already verified.
+            verified.pop(moniker, None)
+            if destination.exists():
+                destination.unlink()
+            raise
         verified[moniker] = {
             "fileName": filename,
             "contentLength": content_length,
