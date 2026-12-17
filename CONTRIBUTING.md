@@ -16,8 +16,8 @@
 
 1. 从最新 `main` 建分支。
 2. 改动保持在问题范围内。首个提交之后，改动经 Pull Request 进入 `main`。
-3. PR 说明改了什么、怎么验证。涉及工作流时写明是否需要 `workflow` 权限的 SSH key 推送。
-4. 等待 CI 的 `test` 与 `test-linux` 通过后再合并。
+3. PR 说明改了什么、怎么验证。改 `.github/workflows/` 时，当前 `gh` token 只有 `gist`、`read:org`、`repo`，没有 `workflow`，HTTPS 推送会被拒绝。不要为了推工作流去刷新授权或新建设备登录。把分支留在本地，等维护者补上 `workflow` 范围后再推。
+4. 等待 CI 的 `test` 与 `test-linux` 通过后再合并。只改文档、脚本或测试、不动工作流文件的分支可以正常推送。
 
 ## 本地测试
 
@@ -42,6 +42,14 @@ dotnet build scripts/store-link/StoreLink.csproj -c Release
 ```
 
 不要为了跑测试去下载 Muse 安装包。探测脚本会访问微软的公开接口，那一步不是单元测试的必需项。
+
+## 安全说明
+
+本仓库只原样镜像官方安装包。不要提交会改写、重打包或绕过签名、账号、地区、授权和组织策略的改动。
+
+报告安全问题时，用 GitHub Issue 写影响范围和公开复现信息，不要附利用步骤、凭据或私人数据。流水线失败仍由 **Mirror workflow failed** 处理，不要另开同名 issue。
+
+工作流文件目前推不上去：维护者的 `gh` token 没有 `workflow` 范围。这不是让贡献者改用别的账号或绕过 GitHub 检查。不含 `.github/workflows/` 的改动不受这个限制。
 
 ## 隐私
 

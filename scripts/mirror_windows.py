@@ -62,10 +62,14 @@ $cert = $sig.SignerCertificate
 
 
 def version_tuple(value: str) -> tuple[int, ...]:
+    """Compare dotted numeric versions. Missing segments are zero, so 2.7 is older than 2.7.2.0."""
+    text = str(value).strip()
+    if not text:
+        raise ValueError("version is empty")
     parts: list[int] = []
-    for part in str(value).split("."):
+    for part in text.split("."):
         if not part.isdigit():
-            break
+            raise ValueError(f"version {value!r} is not dotted decimal")
         parts.append(int(part))
     return tuple(parts)
 
@@ -795,6 +799,10 @@ def format_byte_size(content_length) -> str:
     return f"{size} bytes"
 
 
+def note_code(value: object) -> str:
+    return str(value).replace("`", "")
+
+
 def render_release_notes(manifest: dict) -> str:
     windows = manifest["windows"]
     product = manifest["product"]
@@ -803,10 +811,15 @@ def render_release_notes(manifest: dict) -> str:
     sha256 = windows["sha256"]
     size_label = format_byte_size(windows["contentLength"])
     dependencies = windows.get("dependencies") or []
-    file_lines = [f"- `{filename}`（Muse 主安装包）"]
+    file_lines = [f"- `{note_code(filename)}`（Muse 主安装包）"]
     for dependency in dependencies:
         file_lines.append(
-            f"- `{dependency['fileName']}`（{dependency['name']} {dependency['version']} / {dependency['architecture']}）"
+            "- `{file_name}`（{name} {version} / {architecture}）".format(
+                file_name=note_code(dependency["fileName"]),
+                name=note_code(dependency["name"]),
+                version=note_code(dependency["version"]),
+                architecture=note_code(dependency["architecture"]),
+            )
         )
     file_lines.extend(
         [
@@ -821,27 +834,27 @@ def render_release_notes(manifest: dict) -> str:
         "先下载，再安装。主包在本页 **Assets** 最上方，文件名以 `Facebook.Muse_` 开头、以 `.msixbundle` 结尾。",
         "不要只下主包：同一列表里还有两个运行库（`.appx`）、`SHA256SUMS-windows.txt` 和 `Install-Muse.ps1`。",
         "",
-        f"主包 `{filename}`，{size_label}。",
+        f"主包 `{note_code(filename)}`，{size_label}。",
         "",
         "装好之后用下面两行核对。第一行应打出和这里相同的 SHA-256；第二行的 `Status` 应为 `Valid`。",
         "",
         "```powershell",
-        f"Get-FileHash -Algorithm SHA256 .\\{filename}",
+        f"Get-FileHash -Algorithm SHA256 .\\{note_code(filename)}",
         "Get-AuthenticodeSignature .\\Facebook.Muse_*.msixbundle | Format-List Status, StatusMessage, SignerCertificate",
         "```",
         "",
-        f"主包 SHA-256：`{sha256}`",
+        f"主包 SHA-256：`{note_code(sha256)}`",
         "",
         "安装包来自 Microsoft Store，字节未改，签名仍是 Microsoft Store 的。本项目与 Meta、Microsoft 无关联，不绕过账号、地区、授权或组织策略。能用 Store 时优先用 Store。",
         "",
         "## 这一版",
         "",
-        f"- 来源：Microsoft Store（`{product['storeProductId']}`），原样镜像，未修改安装包",
-        f"- 包标识：`{windows['packageMoniker']}`",
+        f"- 来源：Microsoft Store（`{note_code(product['storeProductId'])}`），原样镜像，未修改安装包",
+        f"- 包标识：`{note_code(windows['packageMoniker'])}`",
         f"- 架构：{', '.join(windows['architectures'])}",
         f"- 最低 Windows：{windows['minWindowsVersion']}",
         f"- 主安装包大小：{size_label}",
-        f"- SHA-256：`{sha256}`",
+        f"- SHA-256：`{note_code(sha256)}`",
         "",
         "## 文件",
         "",
@@ -892,11 +905,11 @@ def render_release_notes(manifest: dict) -> str:
         "在放着主包的文件夹里打开 PowerShell，整段复制：",
         "",
         "```powershell",
-        f"Get-FileHash -Algorithm SHA256 .\\{filename}",
+        f"Get-FileHash -Algorithm SHA256 .\\{note_code(filename)}",
         "Get-AuthenticodeSignature .\\Facebook.Muse_*.msixbundle | Format-List Status, StatusMessage, SignerCertificate",
         "```",
         "",
-        f"第一行的 `Hash` 应等于 `{sha256}`。签名状态应为 `Valid`。安装包由 Microsoft Store 签名，本仓库不修改原始二进制文件。",
+        f"第一行的 `Hash` 应等于 `{note_code(sha256)}`。签名状态应为 `Valid`。安装包由 Microsoft Store 签名，本仓库不修改原始二进制文件。",
         "",
         "## 声明",
         "",
@@ -905,17 +918,17 @@ def render_release_notes(manifest: dict) -> str:
         "",
         "## English",
         "",
-        f"Download first. On this page, open **Assets** and get the file whose name starts with `Facebook.Muse_` and ends with `.msixbundle` ({filename}, {size_label}).",
+        f"Download first. On this page, open **Assets** and get the file whose name starts with `Facebook.Muse_` and ends with `.msixbundle` ({note_code(filename)}, {size_label}).",
         "Do not stop there: the same list also has two runtime packages (`.appx`), `SHA256SUMS-windows.txt`, and `Install-Muse.ps1`.",
         "",
         "After it is on disk, paste these two lines. The first hash must match the SHA-256 below. The second line should show `Status : Valid`.",
         "",
         "```powershell",
-        f"Get-FileHash -Algorithm SHA256 .\\{filename}",
+        f"Get-FileHash -Algorithm SHA256 .\\{note_code(filename)}",
         "Get-AuthenticodeSignature .\\Facebook.Muse_*.msixbundle | Format-List Status, StatusMessage, SignerCertificate",
         "```",
         "",
-        f"SHA-256: `{sha256}`",
+        f"SHA-256: `{note_code(sha256)}`",
         "",
         f"Unofficial mirror of Muse for Windows {version}. "
         "The package bytes are copied from the Microsoft Store and are not modified. "
@@ -923,9 +936,9 @@ def render_release_notes(manifest: dict) -> str:
         "It does not bypass account, region, license, or organization policy. "
         "If the Microsoft Store is available, use that instead.",
         "",
-        f"- Version: `{version}`",
-        f"- Package: `{windows['packageMoniker']}`",
-        f"- SHA-256: `{sha256}`",
+        f"- Version: `{note_code(version)}`",
+        f"- Package: `{note_code(windows['packageMoniker'])}`",
+        f"- SHA-256: `{note_code(sha256)}`",
         "",
         "Windows 10 version 19041 or newer, and Windows 11. The install applies only to the Windows account you are using.",
         "",
