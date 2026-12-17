@@ -1567,3 +1567,24 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             self.assertTrue(published.is_file())
             self.assertFalse((incoming / "Facebook.Muse_6.32.0.0_neutral_~_example.msixbundle").exists())
             self.assertIn("~", (incoming / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"))
+
+    def test_plan_stops_when_checksum_and_manifest_disagree_without_rename(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            package = incoming / "Facebook.Muse_6.32.0.0_neutral_~_example.msixbundle"
+            published = incoming / "Facebook.Muse_6.32.0.0_neutral_._example.msixbundle"
+            package.rename(published)
+            checksums = (incoming / "SHA256SUMS-windows.txt").read_text(encoding="utf-8")
+            checksums = checksums.replace(package.name, published.name)
+            (incoming / "SHA256SUMS-windows.txt").write_text(
+                checksums.replace("c" * 64, "d" * 64),
+                encoding="utf-8",
+            )
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaises(RuntimeError):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            self.assertTrue(published.is_file())
+            self.assertIn("d" * 64, (incoming / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"))
