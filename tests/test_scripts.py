@@ -224,6 +224,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Downloading release files from Happiness-J/muse-app-mirror (latest)...", notes)
         self.assertNotIn("Downloading release metadata...", notes)
         self.assertIn("Could not read release-manifest.json", notes)
+        self.assertIn("Not enough free disk space", notes)
+        self.assertIn("Could not create the download folder", notes)
         self.assertNotIn("Could not read the GitHub release list", notes)
         self.assertIn("not affiliated with Meta or Microsoft", notes)
 
@@ -530,6 +532,14 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.rindex("Add-AppxPackage -Path $bundle.FullName"),
         )
         self.assertIn("Could not download $FileName after 6 attempts", self.script)
+        self.assertIn("Not enough free disk space to download Muse and its runtimes", self.script)
+        self.assertIn("Free at least 700 MB", self.script)
+        self.assertIn("this folder refused the write", self.script)
+        self.assertIn("this account cannot write there", self.script)
+        self.assertLess(
+            self.script.index("Get-PSDrive -Name $driveName"),
+            self.script.index('"$downloadBase/SHA256SUMS-windows.txt"'),
+        )
         self.assertIn("No package was installed.", self.script)
         self.assertIn("Could not read release-manifest.json", self.script)
         self.assertIn("Downloaded packages for release $releaseLabel. Next: checksums.", self.script)
@@ -1265,3 +1275,26 @@ class OfflinePipelineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LandingPageStaticTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        cls.script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+
+    def test_faq_is_readable_without_javascript(self):
+        faq = self.page.split('id="guide-errors"', 1)[1].split("</div>", 1)[0]
+        self.assertGreaterEqual(faq.count("<details"), 8)
+        self.assertIn("Not enough free disk space", faq)
+        self.assertIn("拒绝写入", faq)
+        self.assertIn("-Architecture arm64", faq)
+        self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
+        self.assertLess(self.page.index('id="guide-errors"'), self.page.index("app.js?"))
+
+    def test_scripted_faq_names_disk_permission_and_architecture(self):
+        self.assertEqual(self.script.count("Not enough free disk space"), 2)
+        self.assertIn("refused the write", self.script)
+        self.assertIn("拒绝写入", self.script)
+        self.assertEqual(self.script.count("-Architecture arm64"), 2)
+        self.assertIn("app.js?v=20261218-8", self.page)
