@@ -1,27 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="banner-svg" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="bannerTitle bannerDesc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" preserveAspectRatio="xMidYMin meet" role="img" aria-labelledby="bannerTitle bannerDesc">
   <title id="bannerTitle">Muse App Mirror</title>
   <desc id="bannerDesc">Unofficial mirror of the official Muse Windows installer. Direct download. SHA-256 you can check. New versions are probed every 6 hours. Not affiliated with Meta or Microsoft.</desc>
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#070b18"/>
-      <stop offset="42%" stop-color="#141433"/>
+      <stop offset="48%" stop-color="#151636"/>
       <stop offset="100%" stop-color="#241447"/>
     </linearGradient>
-    <radialGradient id="glowL" cx="16%" cy="18%" r="55%">
-      <stop offset="0%" stop-color="#7c6bff" stop-opacity="0.55"/>
+    <radialGradient id="glowL" cx="12%" cy="0%" r="58%">
+      <stop offset="0%" stop-color="#7c6bff" stop-opacity="0.5"/>
       <stop offset="100%" stop-color="#7c6bff" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="glowR" cx="92%" cy="120%" r="62%">
-      <stop offset="0%" stop-color="#3ec6e0" stop-opacity="0.38"/>
+    <radialGradient id="glowR" cx="96%" cy="110%" r="62%">
+      <stop offset="0%" stop-color="#3ec6e0" stop-opacity="0.34"/>
       <stop offset="100%" stop-color="#3ec6e0" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="48%" stop-color="#ffffff" stop-opacity="0.14"/>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#b7c0ff"/>
+      <stop offset="0%" stop-color="#c5ccff"/>
       <stop offset="100%" stop-color="#5b6cff"/>
     </linearGradient>
     <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
@@ -29,56 +29,51 @@
       <stop offset="100%" stop-color="#4fd2c4"/>
     </linearGradient>
     <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
-      <path d="M48 0 H0 V48" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+      <path d="M48 0 H0 V48" fill="none" stroke="#ffffff" stroke-opacity="0.045" stroke-width="1"/>
     </pattern>
     <style>
-      .kicker { fill: #c5cbff; font: 700 18px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; letter-spacing: 0.16em; }
+      .kicker { fill: #c9d0ff; font: 700 18px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; letter-spacing: 0.16em; }
       .title { fill: #f7f8ff; font: 760 64px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
-      .sub { fill: #d9e0f8; font: 500 26px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
-      .chip { fill: #f2f4ff; font: 650 20px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+      .sub { fill: #dce3f8; font: 500 26px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+      .chip { fill: #f4f6ff; font: 650 20px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
       .win { fill: #f4f6ff; }
-      @keyframes breathe { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+      @keyframes breathe { 0%, 100% { opacity: 0.62; } 50% { opacity: 1; } }
       .glow { animation: breathe 6.5s ease-in-out infinite; }
-      @keyframes sweep { 0% { transform: translateX(-480px); } 100% { transform: translateX(1600px); } }
-      .sheen { animation: sweep 8s ease-in-out infinite; }
-      @keyframes flow { 0% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -280; } }
-      .flow { animation: flow 4s linear infinite; }
+      @keyframes sweep { 0% { transform: translateX(-520px); } 100% { transform: translateX(1680px); } }
+      .sheen { animation: sweep 9s ease-in-out infinite; }
       @media (prefers-reduced-motion: reduce) {
-        .glow, .sheen, .flow { animation: none; }
       }
     </style>
   </defs>
-  <rect width="1200" height="300" fill="url(#sky)"/>
-  <rect width="1200" height="300" fill="url(#grid)"/>
-  <rect class="glow" width="1200" height="300" fill="url(#glowL)"/>
-  <rect class="glow" width="1200" height="300" fill="url(#glowR)" style="animation-delay:-3s"/>
+  <rect width="1200" height="380" rx="20" fill="url(#sky)"/>
+  <rect width="1200" height="380" fill="url(#grid)"/>
+  <rect class="glow" width="1200" height="380" fill="url(#glowL)"/>
+  <rect class="glow" width="1200" height="380" fill="url(#glowR)" style="animation-delay:-3s"/>
   <g fill="#ffffff">
-    <circle cx="210" cy="42" r="1.6" opacity="0.55"/>
-    <circle cx="470" cy="70" r="1.2" opacity="0.35"/>
-    <circle cx="820" cy="38" r="1.7" opacity="0.5"/>
-    <circle cx="1040" cy="86" r="1.3" opacity="0.4"/>
-    <circle cx="1124" cy="44" r="1.5" opacity="0.5"/>
-    <circle cx="690" cy="248" r="1.2" opacity="0.3"/>
+    <circle cx="240" cy="36" r="1.5" opacity="0.5"/>
+    <circle cx="520" cy="58" r="1.2" opacity="0.32"/>
+    <circle cx="860" cy="32" r="1.6" opacity="0.48"/>
+    <circle cx="1068" cy="74" r="1.3" opacity="0.36"/>
+    <circle cx="1140" cy="40" r="1.4" opacity="0.45"/>
   </g>
-  <g class="sheen"><rect x="0" y="0" width="260" height="300" fill="url(#sheen)" transform="skewX(-16)"/></g>
-  <g transform="translate(56 48)">
-    <rect width="72" height="72" rx="18" fill="url(#mark)"/>
-    <g class="win" transform="translate(17 17)">
-      <rect x="0" y="0" width="16" height="16" rx="1.6"/>
-      <rect x="20" y="0" width="16" height="16" rx="1.6"/>
-      <rect x="0" y="20" width="16" height="16" rx="1.6"/>
-      <rect x="20" y="20" width="16" height="16" rx="1.6"/>
+  <g class="sheen"><rect x="-40" y="0" width="220" height="380" fill="url(#sheen)" transform="skewX(-16)"/></g>
+  <g transform="translate(64 58)">
+    <rect width="64" height="64" rx="16" fill="url(#mark)"/>
+    <g class="win" transform="translate(15 15)">
+      <rect x="0" y="0" width="14" height="14" rx="1.5"/>
+      <rect x="18" y="0" width="14" height="14" rx="1.5"/>
+      <rect x="0" y="18" width="14" height="14" rx="1.5"/>
+      <rect x="18" y="18" width="14" height="14" rx="1.5"/>
     </g>
   </g>
-  <text class="kicker" x="148" y="78">UNOFFICIAL MIRROR</text>
-  <text class="title" x="56" y="172">Muse App Mirror</text>
-  <text class="sub" x="56" y="214">Official package · direct download · SHA-256</text>
-  <g transform="translate(56 232)">
-    <rect width="292" height="40" rx="20" fill="#ffffff" fill-opacity="0.09" stroke="#d5dcff" stroke-opacity="0.35"/>
+  <text class="kicker" x="148" y="84">UNOFFICIAL MIRROR</text>
+  <text class="title" x="64" y="188">Muse App Mirror</text>
+  <text class="sub" x="64" y="234">Official package · direct download · SHA-256</text>
+  <g transform="translate(64 258)">
+    <rect width="300" height="40" rx="20" fill="#ffffff" fill-opacity="0.09" stroke="#d5dcff" stroke-opacity="0.38"/>
     <circle cx="22" cy="20" r="5" fill="#4fd2c4">
-      <animate attributeName="opacity" values="0.35;1;0.35" dur="2.8s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.4;1;0.4" dur="2.8s" repeatCount="indefinite"/>
     </circle>
-    <text class="chip" x="38" y="26">Probed every 6 hours</text>
+    <text class="chip" x="38" y="27">Probed every 6 hours</text>
   </g>
-  <line class="flow" x1="56" y1="292" x2="1144" y2="292" stroke="url(#bar)" stroke-width="3" stroke-linecap="round" stroke-dasharray="90 180"/>
 </svg>

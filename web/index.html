@@ -4,27 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Muse App Mirror — Windows 直链下载</title>
-  <meta name="description" content="Muse for Windows 的非官方开源镜像：原样搬运 Microsoft Store 官方安装包，提供直链、SHA-256 和签名校验。Unofficial mirror of the official Microsoft Store package, unchanged.">
+  <meta name="description" content="给 Windows 用户的 Muse 直链下载页。安装包来自 Microsoft Store，字节不改，带 SHA-256。这是非官方镜像，与 Meta、Microsoft 无关。">
   <link rel="canonical" href="https://happiness-j.github.io/muse-app-mirror/">
-  <link rel="icon" href="./favicon.ico" sizes="32x32">
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="./favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <meta name="theme-color" content="#12162a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f5fb" media="(prefers-color-scheme: light)">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Muse App Mirror">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:locale:alternate" content="en_US">
   <meta property="og:url" content="https://happiness-j.github.io/muse-app-mirror/">
-  <meta property="og:title" content="Muse App Mirror — Windows 直链下载 / Windows direct download">
-  <meta property="og:description" content="非官方开源镜像，原样提供 Microsoft Store 官方安装包、SHA-256 与签名校验。Unofficial mirror of the official package, unchanged. Not affiliated with Meta or Microsoft.">
+  <meta property="og:title" content="Muse for Windows，直链下载">
+  <meta property="og:description" content="非官方镜像。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。">
   <meta property="og:image" content="https://happiness-j.github.io/muse-app-mirror/og.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Muse App Mirror — Windows 直链下载 / Windows direct download">
-  <meta name="twitter:description" content="非官方开源镜像，原样提供 Microsoft Store 官方安装包。Unofficial mirror of the official package, unchanged. Not affiliated with Meta or Microsoft.">
+  <meta name="twitter:title" content="Muse for Windows，直链下载">
+  <meta name="twitter:description" content="非官方镜像。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。">
   <meta name="twitter:image" content="https://happiness-j.github.io/muse-app-mirror/og.png">
   <meta name="twitter:image:alt" content="Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。">
-  <link rel="stylesheet" href="./styles.css?v=20261218-2">
+  <link rel="stylesheet" href="./styles.css?v=20261218-3">
 </head>
 <body>
   <header class="site-header">
@@ -33,17 +38,17 @@
         <span class="brand-mark" aria-hidden="true"></span>
         <span>Muse App Mirror</span>
       </a>
-      <nav class="nav" aria-label="主导航">
+      <nav class="nav" id="site-nav" aria-label="页内导航">
         <a id="nav-install" href="#install">安装</a>
         <a id="nav-verify" href="#verify">校验</a>
         <a id="nav-faq" href="#faq">常见问题</a>
         <a id="repo-link" href="https://github.com/" target="_blank" rel="noreferrer">GitHub 仓库</a>
         <a id="nav-store" href="https://apps.microsoft.com/detail/9PPFK9B2FP5M" target="_blank" rel="noreferrer">Microsoft Store</a>
-        <span class="lang-switch" role="group" aria-label="Language">
-          <button id="lang-zh" type="button" aria-pressed="true">中文</button>
-          <button id="lang-en" type="button" aria-pressed="false">English</button>
+        <span class="lang-switch" role="group" aria-label="语言">
+          <button id="lang-zh" type="button" aria-pressed="true" aria-label="中文">中文</button>
+          <button id="lang-en" type="button" aria-pressed="false" aria-label="English">English</button>
         </span>
-        <button id="theme-toggle" type="button" aria-pressed="false">深色</button>
+        <button id="theme-toggle" type="button" aria-pressed="false" aria-label="切换深色">深色</button>
       </nav>
     </div>
   </header>
@@ -66,7 +71,7 @@
       </div>
       <aside class="hero-panel card">
         <p id="release-meta" class="version-line">正在读取 GitHub Release…</p>
-        <a id="main-download" class="button primary disabled" href="#" aria-disabled="true">
+        <a id="main-download" class="button primary disabled" href="#" aria-disabled="true" aria-describedby="main-download-meta">
           <span id="main-download-label">下载 Muse 安装包</span>
         </a>
         <p id="main-download-meta" class="file-meta">等待 Release 数据</p>
@@ -102,7 +107,7 @@
       <div class="command-block">
         <div class="command-head">
           <span id="command-label">一行安装（Windows PowerShell）</span>
-          <button id="copy-command" type="button">复制</button>
+          <button id="copy-command" type="button" aria-label="复制安装命令">复制</button>
         </div>
         <pre><code id="install-command">&amp; ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online</code></pre>
         <p id="command-note" class="muted small">粘贴到 Windows PowerShell 后回车。脚本下载最新一版，核对每个文件，再安装。文件放在你的用户文件夹里的 MuseAppMirror。装好后最后一行是绿色的 Muse installed。这是非官方镜像，不修改官方包。</p>
@@ -138,13 +143,7 @@
         </article>
         <article class="card step-card" id="faq">
           <h3 id="guide-errors-title">常见报错</h3>
-          <ul id="guide-errors" class="steps">
-            <li>找不到 SHA256SUMS 或 Missing file：四个文件不在同一个文件夹，回到 Release 重新下全。</li>
-            <li>SHA-256 mismatch：有个文件下坏了，删掉那个文件再下一次。脚本不会继续安装。</li>
-            <li>Could not download：网络断了。同一条命令再跑一次，已经下完的文件不会重下。</li>
-            <li>提示管理员阻止，或这是公司、学校电脑：要管理员允许，本页不能绕过。</li>
-            <li>窗口打开了但里面是白的：多见于只有虚拟显卡的虚拟机。普通电脑上同一个已安装的包会显示欢迎页。</li>
-          </ul>
+          <div id="guide-errors" class="faq-list"></div>
         </article>
       </div>
     </section>
@@ -170,7 +169,7 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
         <div class="hash-box">
           <div class="command-head">
             <span id="hash-label">主包文件名</span>
-            <button id="copy-hash" type="button">复制</button>
+            <button id="copy-hash" type="button" aria-label="复制主包文件名">复制</button>
           </div>
           <p id="hash-value" class="filename">读取 Release 后显示主包文件名。SHA-256 在下方校验文件里，一行一个。</p>
         </div>
@@ -195,6 +194,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js"></script>
-  <script src="./app.js?v=20261218-2" defer></script>
+  <script src="./app.js?v=20261218-3" defer></script>
 </body>
 </html>

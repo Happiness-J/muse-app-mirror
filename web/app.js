@@ -16,6 +16,8 @@
       badge: "非官方开源镜像",
       theme: "深色",
       themeOn: "浅色",
+      themeLabel: "切换为深色",
+      themeLabelOn: "切换为浅色",
       feat1: "官方原样",
       feat2: "SHA-256 校验",
       feat3: "每 6 小时跟新版",
@@ -41,33 +43,37 @@
       verifyLabel: "校验与脚本：",
       commandLabel: "一行安装（Windows PowerShell）",
       copy: "复制",
+      copyCommandLabel: "复制安装命令",
+      copyNameLabel: "复制主包文件名",
       copied: "已复制",
-      copyFailed: "复制失败",
-      commandNote: "粘贴到 Windows PowerShell 后回车。脚本下载最新一版，核对每个文件，再安装。文件放在你的用户文件夹里的 MuseAppMirror。装好后最后一行是绿色的 Muse installed。这是非官方镜像，不修改官方包。",
+      copyFailed: "没复制上，请手动选中复制",
+      downloadBusy: "正在打开下载…",
+      downloadFail: "，到 Assets 里下载名字以 Facebook.Muse 开头、以 .msixbundle 结尾的文件。本页按钮还没有链接。",
+      commandNote: "复制上面这一整行，贴到蓝色的 Windows PowerShell 里，按回车。它会下载最新版、核对每个文件，再安装。文件在你的用户文件夹里的 MuseAppMirror。最后一行是绿色的 Muse installed 就是装好了。这是非官方镜像，不修改官方包。",
       guideTitle: "第一次安装，照着做",
       guideOnlineTitle: "推荐：一条命令",
       guideOfflineTitle: "或者：手动下载",
       stepsOnline: [
-        "打开开始菜单，输入 PowerShell，打开蓝色的 Windows PowerShell。不必用管理员。",
-        "点进蓝色窗口，确认光标在一行 PS C:\\...> 后面，把上面那一整行一次贴进去，按回车。如果红字问你要不要运行网上的脚本，输入 Y 再回车。",
-        "等它自己跑完。文件会下到你的用户文件夹里的 MuseAppMirror。主包大约 212 MB。",
-        "看到绿色的 Muse installed. Launch it from the Start menu. 后，到开始菜单打开 Muse。第一次会停在欢迎页，用你自己的 Meta 账号登录。"
+        "按键盘上的 Windows 键，输入 PowerShell。点开名字是 Windows PowerShell 的蓝色图标。不要选 ISE，也不用右键以管理员身份运行。",
+        "点一下蓝色窗口，看到一行以 PS 开头、末尾是 > 的提示符。点本页上面的「复制」，在窗口里按 Ctrl+V，再按回车。如果红字问你是否运行网上的脚本，输入字母 Y，再按回车。",
+        "不要关窗口。主包大约 212 MB，下到你的用户文件夹里的 MuseAppMirror。中途红字停住，就看下面「常见报错」。",
+        "窗口最后一行是绿色的 Muse installed. Launch it from the Start menu. 后，再按 Windows 键，输入 Muse，回车打开。第一次停在欢迎页，用你自己的 Meta 账号登录。"
       ],
       stepsOffline: [
-        "在本页或 Release 的 Assets 里，把 Facebook.Muse 开头的 .msixbundle、两个 Windows App Runtime（x64 和 arm64）、SHA256SUMS-windows.txt，以及 Install-Muse.ps1，下到同一个新文件夹。",
-        "在那个文件夹的地址栏输入 powershell 并回车。把下面这一整行贴进去再回车，不要加 -Online。",
-        "脚本先核对每个文件。有一个对不上就停，不会安装。核对通过后，它只装和这台电脑匹配的那个运行库，再装 Muse。",
-        "不想用脚本就先双击带 x64 的 .appx（ARM 电脑用带 arm64 的），再双击 .msixbundle。只双击主包会被 Windows 拒绝。"
+        "点本页「查看 Release 页面」，在 Assets 里下载这四样到同一个新建文件夹：名字以 Facebook.Muse 开头、以 .msixbundle 结尾的主包；两个 Windows App Runtime（文件名里分别有 x64 和 arm64）；SHA256SUMS-windows.txt。再下载 Install-Muse.ps1。不要只下主包。",
+        "打开这个新文件夹，点窗口顶部的地址栏，输入 powershell，按回车。出现蓝色窗口后，把下面这一整行贴进去再回车。行尾不要自己加上 -Online。",
+        "脚本会先核对每个文件。有一个对不上就停，屏幕上会写文件名，这时不会安装。核对通过后，它只安装和这台电脑匹配的那个运行库，再安装 Muse。",
+        "不想用脚本：普通电脑先双击文件名里有 x64 的 .appx，装完再双击 .msixbundle。ARM 电脑改用文件名里有 arm64 的 .appx。只双击主包，Windows 会拒绝。"
       ],
       doneTitle: "怎么确认装好了",
-      done: "最后一行是绿色的 Muse installed，或者写着 already installed. Nothing changed。开始菜单能搜到 Muse 并打开。在 PowerShell 里运行 Get-AppxPackage Facebook.Muse，Status 为 Ok 就是登记成功。装好只对当前这个 Windows 账户有效。",
+      done: "三条都满足才算装好：PowerShell 最后一行是绿色的 Muse installed，或写着 already installed. Nothing changed；按 Windows 键能搜到 Muse 并打开；在同一个窗口输入 Get-AppxPackage Facebook.Muse 后回车，Status 是 Ok。装好只对你刚才使用的这个 Windows 账户有效。",
       errorsTitle: "常见报错",
       errors: [
-        "找不到 SHA256SUMS 或 Missing file：四个文件不在同一个文件夹，回到 Release 重新下全。",
-        "SHA-256 mismatch：有个文件下坏了，删掉那个文件再下一次。脚本不会继续安装。",
-        "Could not download：网络断了。同一条命令再跑一次，已经下完的文件不会重下。",
-        "提示管理员阻止，或这是公司、学校电脑：要管理员允许，本页不能绕过。",
-        "窗口打开了但里面是白的：多见于只有虚拟显卡的虚拟机。普通电脑上同一个已安装的包会显示欢迎页。"
+        { q: "提示找不到 SHA256SUMS，或 Missing file", a: "四个文件没有放在同一个文件夹。回到 Release，把主包、两个运行库和校验文件重新下到同一个新文件夹，再运行脚本。" },
+        { q: "提示 SHA-256 mismatch", a: "有一个文件没下完整。删掉提示里的那个文件，重新下载一次。脚本核对不过就不会安装。" },
+        { q: "提示 Could not download", a: "下载中途网络断了。同一条命令再跑一次。已经下完并且对得上的文件不会重下。" },
+        { q: "提示管理员阻止，或这是公司、学校电脑", a: "需要这台电脑的管理员允许。本页不能绕过公司或学校的限制。" },
+        { q: "窗口打开了，里面却是白的", a: "这种情况多见于只有虚拟显卡的虚拟机。同一份已经装好的包，在普通电脑上会显示欢迎页。" }
       ],
       infoTitle: "安装包信息",
       factId: "包标识",
@@ -110,6 +116,8 @@
       badge: "Unofficial open-source mirror",
       theme: "Dark",
       themeOn: "Light",
+      themeLabel: "Switch to dark",
+      themeLabelOn: "Switch to light",
       feat1: "Unchanged official package",
       feat2: "SHA-256 checksums",
       feat3: "Checked every 6 hours",
@@ -135,33 +143,37 @@
       verifyLabel: "Checksums and script:",
       commandLabel: "One-line install (Windows PowerShell)",
       copy: "Copy",
+      copyCommandLabel: "Copy the install command",
+      copyNameLabel: "Copy the package file name",
       copied: "Copied",
-      copyFailed: "Copy failed",
-      commandNote: "Paste into Windows PowerShell and press Enter. The script downloads the latest version, checks every file, then installs. Files go in MuseAppMirror inside your user folder. The last line is green: Muse installed. This is an unofficial mirror and it does not modify the official package.",
+      copyFailed: "Not copied. Select the text and copy it yourself.",
+      downloadBusy: "Opening the download…",
+      downloadFail: ", then in Assets download the file whose name starts with Facebook.Muse and ends in .msixbundle. The button on this page has no link yet.",
+      commandNote: "Copy the whole line above, paste it into the blue Windows PowerShell window, and press Enter. It downloads the latest version, checks every file, then installs. Files go in MuseAppMirror inside your user folder. A green last line, Muse installed, means it finished. This is an unofficial mirror and it does not modify the official package.",
       guideTitle: "First install, step by step",
       guideOnlineTitle: "Recommended: one command",
       guideOfflineTitle: "Or: download the files yourself",
       stepsOnline: [
-        "Open Start, type PowerShell, and open the blue Windows PowerShell. You do not need administrator.",
-        "Click the blue window, check the cursor is after a line like PS C:\\...>, paste the whole line above once, and press Enter. If red text asks whether to run a script from the internet, type Y and press Enter.",
-        "Wait. It continues on its own. Files are saved in MuseAppMirror inside your user folder. The Muse package is about 212 MB.",
-        "When you see the green line Muse installed. Launch it from the Start menu., open Muse from Start. The first launch stops on a welcome page; sign in with your own Meta account."
+        "Press the Windows key, type PowerShell, and open the blue icon named Windows PowerShell. Do not open ISE, and do not choose Run as administrator.",
+        "Click the blue window so you see a prompt that starts with PS and ends with >. Click Copy above, press Ctrl+V in the window, then press Enter. If red text asks whether to run a script from the internet, type Y and press Enter.",
+        "Leave the window open. The Muse package is about 212 MB and is saved in MuseAppMirror inside your user folder. If red text stops the script, use Common errors below.",
+        "When the last line is the green text Muse installed. Launch it from the Start menu., press the Windows key, type Muse, and press Enter. The first launch stops on a welcome page. Sign in with your own Meta account."
       ],
       stepsOffline: [
-        "From this page or the Release Assets, download the .msixbundle whose name starts with Facebook.Muse, both Windows App Runtime packages (x64 and arm64), SHA256SUMS-windows.txt, and Install-Muse.ps1 into one new folder.",
-        "Click that folder's address bar, type powershell, and press Enter. Paste the line below and press Enter. Do not add -Online.",
-        "The script checks every file first. If one does not match, it stops and does not install. It then installs only the runtime that matches this PC, then Muse.",
-        "To click instead of using the script, double-click the .appx whose name contains x64 first (arm64 on an ARM PC), then double-click the .msixbundle. The main package alone is refused."
+        "Open View the Release on this page. In Assets, download these four things into one new folder: the main package whose name starts with Facebook.Muse and ends in .msixbundle; both Windows App Runtime files (one name contains x64, the other arm64); SHA256SUMS-windows.txt. Also download Install-Muse.ps1. Do not download only the main package.",
+        "Open that new folder, click the address bar at the top, type powershell, and press Enter. In the blue window, paste the whole line below and press Enter. Do not add -Online at the end.",
+        "The script checks every file first. If one does not match, it stops, prints that file name, and does not install. After the check, it installs only the runtime that matches this PC, then Muse.",
+        "To click instead of using the script, double-click the .appx whose name contains x64 (arm64 on an ARM PC), then double-click the .msixbundle. Windows refuses the main package if you double-click only that."
       ],
       doneTitle: "How to tell it installed",
-      done: "The last line is green Muse installed, or it says already installed. Nothing changed. Start search finds Muse and it opens. In PowerShell, Get-AppxPackage Facebook.Muse shows Status Ok when Windows registered it. The install applies only to the Windows account you used.",
+      done: "All three mean it installed: the last PowerShell line is green Muse installed, or it says already installed. Nothing changed; the Windows key finds Muse and it opens; in the same window, Get-AppxPackage Facebook.Muse shows Status Ok. The install applies only to the Windows account you just used.",
       errorsTitle: "Common errors",
       errors: [
-        "SHA256SUMS was not found, or Missing file: the files are not in the same folder. Download all four from the Release again.",
-        "SHA-256 mismatch: one file is incomplete. Delete that file and download it again. The script will not continue.",
-        "Could not download: the network dropped. Run the same command again. Finished files are not downloaded again.",
-        "Windows says an administrator blocked it, or this is a work or school PC: an administrator has to allow it. This page cannot bypass that.",
-        "The window opens but stays white inside: that showed up on a virtual machine with only a basic virtual display. On a normal PC the same installed package shows the welcome page."
+        { q: "SHA256SUMS was not found, or it says Missing file", a: "The files are not in one folder. From the Release, download the main package, both runtimes, and the checksum file into one new folder, then run the script again." },
+        { q: "It says SHA-256 mismatch", a: "One file did not finish downloading. Delete the file named in the message and download it again. The script stops and does not install." },
+        { q: "It says Could not download", a: "The network dropped during the download. Run the same command again. Files that already match are not downloaded again." },
+        { q: "Windows says an administrator blocked it", a: "A work or school PC needs an administrator to allow the install. This page cannot bypass that." },
+        { q: "The window opens, but the inside stays white", a: "That showed up on a virtual machine with only a basic virtual display. On a normal PC the same installed package shows the welcome page." }
       ],
       infoTitle: "Package",
       factId: "Identity",
@@ -321,7 +333,7 @@
     var mainMeta = byId("main-download-meta");
     if (mainAsset && mainButton && mainLabel && mainMeta) {
       mainButton.href = mainAsset.browser_download_url;
-      mainButton.classList.remove("disabled");
+      mainButton.classList.remove("disabled", "is-busy");
       mainButton.removeAttribute("aria-disabled");
       mainButton.setAttribute("target", "_blank");
       mainButton.setAttribute("rel", "noreferrer");
@@ -406,29 +418,49 @@
     });
   }
 
+  function fillFaq(items) {
+    var list = byId("guide-errors");
+    if (!list || !items) return;
+    clearElement(list);
+    items.forEach(function (item) {
+      var details = document.createElement("details");
+      var summary = document.createElement("summary");
+      summary.textContent = item.q;
+      var body = document.createElement("p");
+      body.textContent = item.a;
+      details.appendChild(summary);
+      details.appendChild(body);
+      list.appendChild(details);
+    });
+  }
+
   function fillSteps() {
     var strings = t();
     fillList("steps-online", strings.stepsOnline);
     fillList("steps-offline", strings.stepsOffline);
-    fillList("guide-errors", strings.errors);
+    fillFaq(strings.errors);
   }
 
   function applyLanguage() {
     var strings = t();
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
     document.title = lang === "en"
-      ? "Muse App Mirror — Windows direct download"
-      : "Muse App Mirror — Windows 直链下载";
+      ? "Muse for Windows, direct download"
+      : "Muse for Windows，直链下载";
     var description = document.querySelector('meta[name="description"]');
     if (description) {
       description.setAttribute("content", lang === "en"
-        ? "Unofficial open-source mirror of Muse for Windows: the official Microsoft Store package, unchanged, with direct links, SHA-256, and signature checks. Not affiliated with Meta or Microsoft."
-        : "Muse for Windows 的非官方开源镜像：原样搬运 Microsoft Store 官方安装包，提供直链、SHA-256 和签名校验。与 Meta、Microsoft 无关联。");
+        ? "A direct download page for Muse on Windows. The package comes from the Microsoft Store and is not modified. SHA-256 is published. Unofficial, and not affiliated with Meta or Microsoft."
+        : "给 Windows 用户的 Muse 直链下载页。安装包来自 Microsoft Store，字节不改，带 SHA-256。这是非官方镜像，与 Meta、Microsoft 无关。");
     }
     textOf("repo-link", strings.repo);
     textOf("nav-install", strings.navInstall);
     textOf("nav-verify", strings.navVerify);
     textOf("nav-faq", strings.navFaq);
+    var nav = byId("site-nav");
+    if (nav) nav.setAttribute("aria-label", lang === "en" ? "On this page" : "页内导航");
+    var langGroup = document.querySelector(".lang-switch");
+    if (langGroup) langGroup.setAttribute("aria-label", lang === "en" ? "Language" : "语言");
     textOf("nav-store", strings.navStore);
     textOf("badge", strings.badge);
     textOf("feat-1", strings.feat1);
@@ -473,8 +505,14 @@
     textOf("verify-label", strings.verifyLabel);
     textOf("command-label", strings.commandLabel);
     var copyButton = byId("copy-command");
-    if (copyButton && copyButton.textContent !== strings.copied && copyButton.textContent !== strings.copyFailed) {
+    if (copyButton && !copyButton.classList.contains("is-copied") && copyButton.textContent !== strings.copyFailed) {
       copyButton.textContent = strings.copy;
+      copyButton.setAttribute("aria-label", strings.copyCommandLabel);
+    }
+    var copyName = byId("copy-hash");
+    if (copyName && !copyName.classList.contains("is-copied") && copyName.textContent !== strings.copyFailed) {
+      copyName.textContent = strings.copy;
+      copyName.setAttribute("aria-label", strings.copyNameLabel);
     }
     textOf("command-note", strings.commandNote);
     textOf("info-title", strings.infoTitle);
@@ -519,6 +557,7 @@
         || (!root.hasAttribute("data-theme") && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
       button.textContent = darkNow ? t().themeOn : t().theme;
       button.setAttribute("aria-pressed", darkNow ? "true" : "false");
+      button.setAttribute("aria-label", darkNow ? t().themeLabelOn : t().themeLabel);
     }
     syncLabel();
     if (button && !button.dataset.bound) {
@@ -534,22 +573,43 @@
     }
   }
 
+
+  function copyText(text, button) {
+    var flash = function (message, ok) {
+      button.textContent = message;
+      button.classList.toggle("is-copied", !!ok);
+      window.setTimeout(function () {
+        button.textContent = t().copy;
+        button.classList.remove("is-copied");
+      }, 1600);
+    };
+    var fallback = function () {
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.left = "-999px";
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (error) { ok = false; }
+      document.body.removeChild(area);
+      flash(ok ? t().copied : t().copyFailed, ok);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { flash(t().copied, true); }).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
   function bindHashCopy() {
     var button = byId("copy-hash");
     var target = byId("hash-value");
     if (!button || !target || button.dataset.bound) return;
     button.dataset.bound = "1";
     button.addEventListener("click", function () {
-      var text = target.textContent || "";
-      var done = function () {
-        button.textContent = t().copied;
-        window.setTimeout(function () { button.textContent = t().copy; }, 1600);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done).catch(function () {
-          button.textContent = t().copyFailed;
-        });
-      }
+      copyText(target.textContent || "", button);
     });
   }
 
@@ -578,6 +638,27 @@
     }
 
     setRepoLinks(repo);
+
+    var mainButton = byId("main-download");
+    if (mainButton && !mainButton.dataset.bound) {
+      mainButton.dataset.bound = "1";
+      mainButton.addEventListener("click", function (event) {
+        if (mainButton.classList.contains("disabled") || mainButton.getAttribute("aria-disabled") === "true" || mainButton.getAttribute("href") === "#") {
+          event.preventDefault();
+          setStatus(t().downloadFail, "error");
+          return;
+        }
+        mainButton.classList.add("is-busy");
+        var label = byId("main-download-label");
+        var previous = label ? label.textContent : "";
+        if (label) label.textContent = t().downloadBusy;
+        window.setTimeout(function () {
+          mainButton.classList.remove("is-busy");
+          if (label) label.textContent = previous;
+        }, 1600);
+      });
+    }
+
     var command = byId("install-command");
     if (command) {
       command.textContent =
@@ -589,18 +670,7 @@
     if (copyButton && command && !copyButton.dataset.bound) {
       copyButton.dataset.bound = "1";
       copyButton.addEventListener("click", function () {
-        var text = command.textContent || "";
-        var done = function () {
-          copyButton.textContent = t().copied;
-          window.setTimeout(function () {
-            copyButton.textContent = t().copy;
-          }, 1600);
-        };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done).catch(function () {
-            copyButton.textContent = t().copyFailed;
-          });
-        }
+        copyText(command.textContent || "", copyButton);
       });
     }
 
@@ -627,11 +697,14 @@
         var status = byId("status");
         if (status) {
           status.className = "status error";
-          status.textContent = t().fetchFail + error.message + t().fetchFailMid;
+          status.textContent = "";
+          status.appendChild(document.createTextNode(t().fetchFail + error.message + "。"));
           link.textContent = t().openReleases;
           status.appendChild(link);
-          status.appendChild(document.createTextNode(t().fetchFailEnd));
+          status.appendChild(document.createTextNode(t().downloadFail));
         }
+        var mainLabel = byId("main-download-label");
+        if (mainLabel) mainLabel.textContent = t().downloadWaiting;
       });
   }
 
