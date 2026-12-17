@@ -9,12 +9,12 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/ci.yml?label=CI)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/ci.yml)
 [![mirror](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/mirror.yml?label=mirror)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/mirror.yml)
 [![release](https://img.shields.io/github/v/release/Happiness-J/muse-app-mirror?display_name=tag&label=release)](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
+[![download](https://img.shields.io/badge/download-GitHub%20Pages-5b6cff)](https://happiness-j.github.io/muse-app-mirror/)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20planned%20%7C%20Linux%20tracking-2ea44f)
+![License](https://img.shields.io/badge/license-MIT-blue)
 
 > Mirror the official **Muse desktop installer** from Meta onto GitHub Releases, unchanged, verifiable, and traceable.  
 > Windows first. macOS is planned. Linux follows if Meta publishes an official desktop client.
-
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20planned%20%7C%20Linux%20tracking-2ea44f)
-![License](https://img.shields.io/badge/license-MIT-blue)
 
 This is for people who prefer a direct download over the Microsoft Store, who cannot use the Store in their region, or who need a direct link, an offline install, a pinned version, and a hash they can check. Each Windows release includes the official package, runtime dependencies, checksums, a release manifest, and an install script.
 

@@ -9,8 +9,28 @@
   var copy = {
     zh: {
       repo: "GitHub 仓库",
+      navInstall: "安装",
+      navVerify: "校验",
+      navFaq: "常见问题",
+      navStore: "Microsoft Store",
       badge: "非官方开源镜像",
-      title: "Muse for Windows 直链下载",
+      theme: "深色",
+      themeOn: "浅色",
+      feat1: "官方原样",
+      feat2: "SHA-256 校验",
+      feat3: "每 6 小时跟新版",
+      feat4: "一条命令安装",
+      card1t: "官方原样",
+      card1b: "安装包从 Microsoft Store 原样下载，字节不改，数字签名还在。",
+      card2t: "SHA-256 可校验",
+      card2b: "每个文件都有公开的 SHA-256。对不上就不要安装。",
+      card3t: "自动跟新版",
+      card3b: "每 6 小时探测一次官方新版本。有新包才发布，旧版本仍保留。",
+      card4t: "一条命令安装",
+      card4b: "PowerShell 里贴一行：先核对，再装运行库，最后装 Muse。",
+      hashLabel: "主包文件名",
+      hashWaiting: "读取 Release 后显示主包文件名。SHA-256 在下方校验文件里，一行一个。",
+      title: "Muse for Windows\n直链下载",
       lead: "原样镜像 Microsoft Store 中的官方安装包，保留原始签名，提供可直接下载的 .msixbundle、依赖包、SHA-256 校验与机器可读版本清单。",
       downloadTitle: "最新版本",
       releasePage: "查看 Release 页面",
@@ -35,7 +55,7 @@
       ],
       stepsOffline: [
         "在本页或 Release 的 Assets 里，把 Facebook.Muse 开头的 .msixbundle、两个 Windows App Runtime（x64 和 arm64）、SHA256SUMS-windows.txt，以及 Install-Muse.ps1，下到同一个新文件夹。",
-        "在那个文件夹的地址栏输入 powershell 并回车，粘贴下面这一整行后回车，不要加 -Online：powershell -ExecutionPolicy Bypass -File .\\Install-Muse.ps1",
+        "在那个文件夹的地址栏输入 powershell 并回车。把下面这一整行贴进去再回车，不要加 -Online。",
         "脚本先核对每个文件。有一个对不上就停，不会安装。核对通过后，它只装和这台电脑匹配的那个运行库，再装 Muse。",
         "不想用脚本就先双击带 x64 的 .appx（ARM 电脑用带 arm64 的），再双击 .msixbundle。只双击主包会被 Windows 拒绝。"
       ],
@@ -83,8 +103,28 @@
     },
     en: {
       repo: "GitHub repo",
+      navInstall: "Install",
+      navVerify: "Verify",
+      navFaq: "FAQ",
+      navStore: "Microsoft Store",
       badge: "Unofficial open-source mirror",
-      title: "Direct download for Muse on Windows",
+      theme: "Dark",
+      themeOn: "Light",
+      feat1: "Unchanged official package",
+      feat2: "SHA-256 checksums",
+      feat3: "Checked every 6 hours",
+      feat4: "One-command install",
+      card1t: "Unchanged bytes",
+      card1b: "The installer is the Microsoft Store package as published. The signature stays intact.",
+      card2t: "SHA-256 you can check",
+      card2b: "Every file has a published SHA-256. If it does not match, do not install.",
+      card3t: "Follows new versions",
+      card3b: "The official catalog is probed every 6 hours. A release is published only when the package is new.",
+      card4t: "One command",
+      card4b: "Paste one line in PowerShell. It checks the files, installs the runtime, then installs Muse.",
+      hashLabel: "Package file name",
+      hashWaiting: "The package file name appears after the Release loads. SHA-256 is in the checksum file below, one line per file.",
+      title: "Muse for Windows\ndirect download",
       lead: "Mirrors the official Microsoft Store package unchanged, keeps the original signature, and offers a direct .msixbundle, dependency packages, SHA-256 checksums, and a machine-readable manifest.",
       downloadTitle: "Latest version",
       releasePage: "View the Release",
@@ -109,7 +149,7 @@
       ],
       stepsOffline: [
         "From this page or the Release Assets, download the .msixbundle whose name starts with Facebook.Muse, both Windows App Runtime packages (x64 and arm64), SHA256SUMS-windows.txt, and Install-Muse.ps1 into one new folder.",
-        "Click that folder's address bar, type powershell, press Enter, then paste this whole line and press Enter. Do not add -Online: powershell -ExecutionPolicy Bypass -File .\\Install-Muse.ps1",
+        "Click that folder's address bar, type powershell, and press Enter. Paste the line below and press Enter. Do not add -Online.",
         "The script checks every file first. If one does not match, it stops and does not install. It then installs only the runtime that matches this PC, then Muse.",
         "To click instead of using the script, double-click the .appx whose name contains x64 first (arm64 on an ARM PC), then double-click the .msixbundle. The main package alone is refused."
       ],
@@ -269,6 +309,7 @@
       mainButton.setAttribute("rel", "noreferrer");
       mainLabel.textContent = t().downloadLabel + version + t().downloadSuffix;
       mainMeta.textContent = formatBytes(mainAsset.size) + " · " + mainAsset.name;
+      textOf("hash-value", mainAsset.name);
     } else {
       setStatus(t().noBundle, "error");
       return;
@@ -333,19 +374,13 @@
     clearElement(list);
     sentences.forEach(function (sentence) {
       var item = document.createElement("li");
-      var marker = "powershell -ExecutionPolicy Bypass -File .";
-      var at = sentence.indexOf(marker);
-      if (at === -1) {
-        item.textContent = sentence;
-      } else {
-        item.appendChild(document.createTextNode(sentence.slice(0, at)));
+      item.textContent = sentence;
+      if (sentence.indexOf("不要加 -Online") !== -1 || sentence.indexOf("Do not add -Online") !== -1) {
         var code = document.createElement("code");
         code.id = "offline-command";
+        code.className = "command-inline";
         code.textContent = "powershell -ExecutionPolicy Bypass -File .\\Install-Muse.ps1";
         item.appendChild(code);
-        var rest = sentence.slice(at + marker.length);
-        if (rest.charAt(0) === "\\") rest = rest.slice(1);
-        item.appendChild(document.createTextNode(rest));
       }
       list.appendChild(item);
     });
@@ -377,8 +412,42 @@
         ? "Muse App Mirror: unofficial mirror. The official Microsoft Store package is checked every 6 hours, then published to a GitHub Release. Not affiliated with Meta or Microsoft."
         : "Muse App Mirror：非官方镜像，每 6 小时探测 Microsoft Store 官方包，核对后发布到 GitHub Release。与 Meta、Microsoft 无关联。";
     }
+    textOf("nav-install", strings.navInstall);
+    textOf("nav-verify", strings.navVerify);
+    textOf("nav-faq", strings.navFaq);
+    textOf("nav-store", strings.navStore);
     textOf("badge", strings.badge);
-    textOf("hero-title", strings.title);
+    textOf("feat-1", strings.feat1);
+    textOf("feat-2", strings.feat2);
+    textOf("feat-3", strings.feat3);
+    textOf("feat-4", strings.feat4);
+    textOf("card-1-title", strings.card1t);
+    textOf("card-1-body", strings.card1b);
+    textOf("card-2-title", strings.card2t);
+    textOf("card-2-body", strings.card2b);
+    textOf("card-3-title", strings.card3t);
+    textOf("card-3-body", strings.card3b);
+    textOf("card-4-title", strings.card4t);
+    textOf("card-4-body", strings.card4b);
+    textOf("hash-label", strings.hashLabel);
+    if (!latestRelease) textOf("hash-value", strings.hashWaiting);
+    var themeButton = byId("theme-toggle");
+    if (themeButton && themeButton.dataset.mode !== "busy") {
+      var darkNow = document.documentElement.getAttribute("data-theme") === "dark"
+        || (!document.documentElement.hasAttribute("data-theme") && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      themeButton.textContent = darkNow ? strings.themeOn : strings.theme;
+    }
+    var heroTitle = byId("hero-title");
+    if (heroTitle) {
+      heroTitle.textContent = "";
+      var parts = String(strings.title).split("\n");
+      parts.forEach(function (part, index) {
+        if (index) heroTitle.appendChild(document.createElement("br"));
+        var span = document.createElement("span");
+        span.textContent = part;
+        heroTitle.appendChild(span);
+      });
+    }
     textOf("hero-lead", strings.lead);
     textOf("download-title", strings.downloadTitle);
     textOf("release-page-link", strings.releasePage);
@@ -422,6 +491,52 @@
     var status = byId("status");
     if (status && !latestRelease) status.textContent = strings.loading;
     if (latestRelease && latestRepo) renderRelease(latestRepo, latestRelease);
+  }
+
+  function bindTheme() {
+    var root = document.documentElement;
+    var button = byId("theme-toggle");
+    var stored = "";
+    try { stored = window.localStorage.getItem("muse-mirror-theme") || ""; } catch (error) { stored = ""; }
+    if (stored === "dark" || stored === "light") root.setAttribute("data-theme", stored);
+    function syncLabel() {
+      if (!button) return;
+      var darkNow = root.getAttribute("data-theme") === "dark"
+        || (!root.hasAttribute("data-theme") && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      button.textContent = darkNow ? t().themeOn : t().theme;
+      button.setAttribute("aria-pressed", darkNow ? "true" : "false");
+    }
+    syncLabel();
+    if (button && !button.dataset.bound) {
+      button.dataset.bound = "1";
+      button.addEventListener("click", function () {
+        var darkNow = root.getAttribute("data-theme") === "dark"
+          || (!root.hasAttribute("data-theme") && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var next = darkNow ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        try { window.localStorage.setItem("muse-mirror-theme", next); } catch (error) {}
+        syncLabel();
+      });
+    }
+  }
+
+  function bindHashCopy() {
+    var button = byId("copy-hash");
+    var target = byId("hash-value");
+    if (!button || !target || button.dataset.bound) return;
+    button.dataset.bound = "1";
+    button.addEventListener("click", function () {
+      var text = target.textContent || "";
+      var done = function () {
+        button.textContent = t().copied;
+        window.setTimeout(function () { button.textContent = t().copy; }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(function () {
+          button.textContent = t().copyFailed;
+        });
+      }
+    });
   }
 
   function bindLanguage() {
@@ -506,6 +621,8 @@
       });
   }
 
+  bindTheme();
+  bindHashCopy();
   bindLanguage();
   load();
 })();

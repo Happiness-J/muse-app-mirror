@@ -9,16 +9,16 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/ci.yml?label=CI)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/ci.yml)
 [![mirror](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/mirror.yml?label=mirror)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/mirror.yml)
 [![release](https://img.shields.io/github/v/release/Happiness-J/muse-app-mirror?display_name=tag&label=release)](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
+[![download](https://img.shields.io/badge/download-GitHub%20Pages-5b6cff)](https://happiness-j.github.io/muse-app-mirror/)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20planned%20%7C%20Linux%20tracking-2ea44f)
+![License](https://img.shields.io/badge/license-MIT-blue)
 
 > 把 Meta 的 **Muse 桌面端官方安装包**原样、可校验、可追溯地镜像到 GitHub Release。  
 > Windows 先行，macOS 规划接入，Linux 随官方客户端发布同步支持。
 
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20planned%20%7C%20Linux%20tracking-2ea44f)
-![License](https://img.shields.io/badge/license-MIT-blue)
-
 面向不习惯使用 Microsoft Store、商店地区受限，或需要直链下载、离线安装、固定版本归档与哈希校验的用户，提供官方安装包、运行时依赖、校验文件、发布清单和安装脚本。
 
-**下载：** [下载页](https://happiness-j.github.io/muse-app-mirror/) · [最新 Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
+**下载：** [打开下载页](https://happiness-j.github.io/muse-app-mirror/) · [最新 Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
 
 一条命令（Windows PowerShell，安装最新版）：
 
@@ -375,7 +375,7 @@ python -m unittest discover -s tests -v
 ├── schemas/
 │   └── release-manifest.schema.json
 ├── assets/
-│   └── mirror-banner.svg       # README 与下载页共用的原创动画横幅
+│   └── mirror-banner.svg       # README 与下载页共用的原创动画横幅（深色构图）
 ├── web/                        # 静态下载页（index.html / styles.css / app.js / banner.svg / config.js）
 ├── tests/
 │   └── test_scripts.py

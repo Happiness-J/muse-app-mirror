@@ -24,51 +24,80 @@
   <meta name="twitter:description" content="非官方开源镜像，原样提供 Microsoft Store 官方安装包。Unofficial mirror of the official package, unchanged. Not affiliated with Meta or Microsoft.">
   <meta name="twitter:image" content="https://happiness-j.github.io/muse-app-mirror/og.png">
   <meta name="twitter:image:alt" content="Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。">
-  <link rel="stylesheet" href="./styles.css?v=20261217-4">
+  <link rel="stylesheet" href="./styles.css?v=20261218-1">
 </head>
 <body>
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="./">
-        <span class="brand-mark" aria-hidden="true">M</span>
+        <span class="brand-mark" aria-hidden="true"></span>
         <span>Muse App Mirror</span>
       </a>
       <nav class="nav" aria-label="主导航">
+        <a id="nav-install" href="#install">安装</a>
+        <a id="nav-verify" href="#verify">校验</a>
+        <a id="nav-faq" href="#faq">常见问题</a>
         <a id="repo-link" href="https://github.com/" target="_blank" rel="noreferrer">GitHub 仓库</a>
-        <a href="https://apps.microsoft.com/detail/9PPFK9B2FP5M" target="_blank" rel="noreferrer">Microsoft Store</a>
+        <a id="nav-store" href="https://apps.microsoft.com/detail/9PPFK9B2FP5M" target="_blank" rel="noreferrer">Microsoft Store</a>
         <span class="lang-switch" role="group" aria-label="Language">
           <button id="lang-zh" type="button" aria-pressed="true">中文</button>
           <button id="lang-en" type="button" aria-pressed="false">English</button>
         </span>
+        <button id="theme-toggle" type="button" aria-pressed="false">深色</button>
       </nav>
     </div>
   </header>
 
   <main class="container">
-    <img class="banner" src="./banner.svg" width="1200" height="280" alt="Muse App Mirror：非官方镜像，每 6 小时探测 Microsoft Store 官方包，核对后发布到 GitHub Release。与 Meta、Microsoft 无关联。">
+    <img class="banner banner-wide" src="./banner.svg" width="1200" height="300" alt="Muse App Mirror：非官方镜像，每 6 小时探测 Microsoft Store 官方包，核对后发布到 GitHub Release。与 Meta、Microsoft 无关联。">
+    <img class="banner banner-narrow" src="./banner-narrow.svg" width="720" height="420" alt="">
 
-    <section class="hero card">
+    <section class="hero">
       <div class="hero-copy">
         <span id="badge" class="badge">非官方开源镜像</span>
-        <h1 id="hero-title">Muse for Windows 直链下载</h1>
+        <h1 id="hero-title">Muse for Windows<br><span id="hero-title-rest">直链下载</span></h1>
         <p id="hero-lead" class="lead">
           原样镜像 Microsoft Store 中的官方安装包，保留原始签名，提供可直接下载的
           <code>.msixbundle</code>、依赖包、SHA-256 校验与机器可读版本清单。
         </p>
+        <ul class="feature-row" aria-label="特性">
+          <li id="feat-1">官方原样</li>
+          <li id="feat-2">SHA-256 校验</li>
+          <li id="feat-3">每 6 小时跟新版</li>
+          <li id="feat-4">一条命令安装</li>
+        </ul>
       </div>
-      <div class="hero-actions">
+      <aside class="hero-panel card">
         <p id="release-meta" class="version-line">正在读取 GitHub Release…</p>
         <a id="main-download" class="button primary disabled" href="#" aria-disabled="true">
           <span id="main-download-label">下载 Muse 安装包</span>
         </a>
         <p id="main-download-meta" class="file-meta">等待 Release 数据</p>
+        <div id="status" class="status" role="status" aria-live="polite">正在获取最新版本信息…</div>
         <a id="release-page-link" class="text-link" href="https://github.com/" target="_blank" rel="noreferrer">查看 Release 页面</a>
-      </div>
+      </aside>
     </section>
 
-    <div id="status" class="status" role="status" aria-live="polite">正在获取最新版本信息…</div>
+    <section class="grid four" aria-label="特性说明">
+      <article class="card feature">
+        <h2 id="card-1-title">官方原样</h2>
+        <p id="card-1-body" class="muted">安装包从 Microsoft Store 原样下载，字节不改，数字签名还在。</p>
+      </article>
+      <article class="card feature">
+        <h2 id="card-2-title">SHA-256 可校验</h2>
+        <p id="card-2-body" class="muted">每个文件都有公开的 SHA-256。对不上就不要安装。</p>
+      </article>
+      <article class="card feature">
+        <h2 id="card-3-title">自动跟新版</h2>
+        <p id="card-3-body" class="muted">每 6 小时探测一次官方新版本。有新包才发布，旧版本仍保留。</p>
+      </article>
+      <article class="card feature">
+        <h2 id="card-4-title">一条命令安装</h2>
+        <p id="card-4-body" class="muted">PowerShell 里贴一行：先核对，再装运行库，最后装 Muse。</p>
+      </article>
+    </section>
 
-    <section class="card download-card" aria-labelledby="command-label">
+    <section class="card download-card" id="install" aria-labelledby="command-label">
       <div class="command-block">
         <div class="command-head">
           <span id="command-label">一行安装（Windows PowerShell）</span>
@@ -76,16 +105,6 @@
         </div>
         <pre><code id="install-command">&amp; ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online</code></pre>
         <p id="command-note" class="muted small">粘贴到 Windows PowerShell 后回车。脚本下载最新一版，核对每个文件，再安装。文件放在你的用户文件夹里的 MuseAppMirror。装好后最后一行是绿色的 Muse installed。这是非官方镜像，不修改官方包。</p>
-      </div>
-
-      <div class="assist-row">
-        <span id="dep-label">安装依赖：</span>
-        <div id="dependencies" class="asset-list"><span class="muted">—</span></div>
-      </div>
-
-      <div class="assist-row">
-        <span id="verify-label">校验与脚本：</span>
-        <div id="verification-links" class="asset-list"><span class="muted">—</span></div>
       </div>
     </section>
 
@@ -116,14 +135,14 @@
           <h3 id="guide-done-title">怎么确认装好了</h3>
           <p id="guide-done" class="muted small">最后一行是绿色的 Muse installed，或者写着 already installed. Nothing changed。开始菜单能搜到 Muse 并打开。在 PowerShell 里运行 Get-AppxPackage Facebook.Muse，Status 为 Ok 就是登记成功。装好只对当前这个 Windows 账户有效。</p>
         </article>
-        <article class="card step-card">
+        <article class="card step-card" id="faq">
           <h3 id="guide-errors-title">常见报错</h3>
           <ul id="guide-errors" class="steps">
-        <li>找不到 SHA256SUMS 或 Missing file：四个文件不在同一个文件夹，回到 Release 重新下全。</li>
-        <li>SHA-256 mismatch：有个文件下坏了，删掉那个文件再下一次。脚本不会继续安装。</li>
-        <li>Could not download：网络断了。同一条命令再跑一次，已经下完的文件不会重下。</li>
-        <li>提示管理员阻止，或这是公司、学校电脑：要管理员允许，本页不能绕过。</li>
-        <li>窗口打开了但里面是白的：多见于只有虚拟显卡的虚拟机。普通电脑上同一个已安装的包会显示欢迎页。</li>
+            <li>找不到 SHA256SUMS 或 Missing file：四个文件不在同一个文件夹，回到 Release 重新下全。</li>
+            <li>SHA-256 mismatch：有个文件下坏了，删掉那个文件再下一次。脚本不会继续安装。</li>
+            <li>Could not download：网络断了。同一条命令再跑一次，已经下完的文件不会重下。</li>
+            <li>提示管理员阻止，或这是公司、学校电脑：要管理员允许，本页不能绕过。</li>
+            <li>窗口打开了但里面是白的：多见于只有虚拟显卡的虚拟机。普通电脑上同一个已安装的包会显示欢迎页。</li>
           </ul>
         </article>
       </div>
@@ -139,13 +158,22 @@
           <div><dt id="fact-dep-label">依赖</dt><dd><code>Microsoft.WindowsAppRuntime.2</code></dd></div>
           <div><dt id="fact-src-label">来源</dt><dd id="fact-src">Microsoft Store（原样镜像）</dd></div>
         </dl>
+        <div class="assist-row"><span id="dep-label">安装依赖：</span><span id="dependencies" class="asset-list"></span></div>
       </article>
 
-      <article class="card info-card">
+      <article class="card info-card" id="verify">
         <h2 id="verify-title">如何验证</h2>
         <pre><code>Get-FileHash -Algorithm SHA256 .\Facebook.Muse_*.msixbundle
 Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
         <p id="verify-note" class="muted small">签名状态应为 <code>Valid</code>。本项目不修改官方安装包，也不绕过账号、地区或组织策略限制。</p>
+        <div class="hash-box">
+          <div class="command-head">
+            <span id="hash-label">主包文件名</span>
+            <button id="copy-hash" type="button">复制</button>
+          </div>
+          <pre><code id="hash-value">读取 Release 后显示主包文件名。SHA-256 在下方校验文件里，一行一个。</code></pre>
+        </div>
+        <div class="assist-row"><span id="verify-label">校验与脚本：</span><span id="verification-links" class="asset-list"></span></div>
       </article>
     </section>
 
@@ -166,6 +194,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js"></script>
-  <script src="./app.js?v=20261217-4" defer></script>
+  <script src="./app.js?v=20261218-1" defer></script>
 </body>
 </html>
