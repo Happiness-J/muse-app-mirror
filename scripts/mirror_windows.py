@@ -1153,6 +1153,45 @@ def mirror_packages(
     return summary
 
 
+def github_asset_filename(filename: str) -> str:
+    """GitHub stores "~" in an uploaded name as "."; use the stored name."""
+    return filename.replace("~", ".")
+
+
+def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
+    """Rename local files the way the publish step does before planning uploads.
+
+    A name that contains "~" is renamed to the same name with ".". The same
+    strings are replaced in the checksum list, manifest, and release notes.
+    Returns the published name and the local path for each file.
+    """
+    directory = Path(directory)
+    renamed: list[tuple[str, str]] = []
+    for path in sorted(directory.iterdir(), key=lambda item: item.name.lower()):
+        if not path.is_file() or "~" not in path.name:
+            continue
+        published = github_asset_filename(path.name)
+        target = directory / published
+        if target.exists():
+            raise RuntimeError(f"GitHub asset name {published} already exists")
+        path.rename(target)
+        renamed.append((path.name, published))
+    if renamed:
+        for metadata_name in ("SHA256SUMS-windows.txt", "release-manifest.json", "release-notes.md"):
+            metadata_path = directory / metadata_name
+            if not metadata_path.is_file():
+                continue
+            metadata = metadata_path.read_text(encoding="utf-8")
+            for original, published in renamed:
+                metadata = metadata.replace(original, published)
+            metadata_path.write_text(metadata, encoding="utf-8", newline="\n")
+    return [
+        (path.name, str(path))
+        for path in sorted(directory.iterdir(), key=lambda item: item.name.lower())
+        if path.is_file()
+    ]
+
+
 def unused_upload_name(filename: str, occupied: set[str], temporary_name, attempts: int = 8) -> str:
     """Pick a temporary name that is not already an asset or another upload."""
     for _ in range(attempts):

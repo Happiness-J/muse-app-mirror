@@ -1368,7 +1368,7 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
 
     def release_dir(self, root, version, digest):
         root.mkdir()
-        package = root / f"Facebook.Muse_{version}_neutral_._example.msixbundle"
+        package = root / f"Facebook.Muse_{version}_neutral_~_example.msixbundle"
         package.write_bytes(b"package-" + version.encode("ascii"))
         manifest = {
             "schemaVersion": 1,
@@ -1430,6 +1430,8 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
         self.assertEqual(metadata[0]["upload_name"], "uploading-00000001-release-notes.md")
         package_upload = next(item for item in plan if item["name"] == manifest["windows"]["fileName"])
         self.assertEqual(package_upload["upload_name"], manifest["windows"]["fileName"])
+        self.assertNotIn("~", package_upload["name"])
+        self.assertEqual(Path(package_upload["path"]).name, package_upload["name"])
 
     def test_failed_upload_leaves_previous_package_notes_and_checksums(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -1504,3 +1506,45 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             for item in uploads:
                 self.assertEqual(Path(item["path"]).name, item["name"])
                 self.assertTrue(Path(item["path"]).is_file())
+
+    def test_dry_run_renames_tilde_before_the_plan_is_complete(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            dependency = incoming / "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__example.appx"
+            dependency.write_bytes(b"runtime")
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            stdout = io.StringIO()
+            with mock.patch("sys.stdout", stdout):
+                code = publish_release_assets.main(
+                    ["--assets", str(assets), "--directory", str(incoming)]
+                )
+            self.assertEqual(code, 0)
+            actions = json.loads(stdout.getvalue())
+            uploads = [item for item in actions if item["action"] == "upload"]
+            names = [item["name"] for item in uploads]
+            self.assertIn("Facebook.Muse_6.32.0.0_neutral_._example.msixbundle", names)
+            self.assertNotIn("Facebook.Muse_6.32.0.0_neutral_~_example.msixbundle", names)
+            self.assertEqual([item["action"] for item in actions], ["upload"] * len(actions))
+            payloads = {}
+            for item in uploads:
+                self.assertEqual(item["upload_name"], item["name"])
+                self.assertEqual(Path(item["path"]).name, item["name"])
+                self.assertTrue(Path(item["path"]).is_file())
+                self.assertNotIn("~", Path(item["path"]).name)
+                payloads[item["name"]] = Path(item["path"]).read_bytes()
+            manifest = json.loads(payloads["release-manifest.json"])
+            notes = payloads["release-notes.md"].decode("utf-8")
+            checksums = payloads["SHA256SUMS-windows.txt"].decode("utf-8")
+            published = "Facebook.Muse_6.32.0.0_neutral_._example.msixbundle"
+            original = "Facebook.Muse_6.32.0.0_neutral_~_example.msixbundle"
+            self.assertEqual(manifest["windows"]["fileName"], published)
+            self.assertNotIn(original, checksums)
+            self.assertNotIn(original, notes)
+            self.assertIn(published, notes)
+            self.assertIn("~", manifest["windows"]["packageMoniker"])
+            mirror_windows.release_notes_match_metadata(manifest, notes, checksums)
+            replaced = mirror_windows.apply_release_replacement(actions, {}, payloads)
+            self.assertEqual(set(replaced), set(names))
