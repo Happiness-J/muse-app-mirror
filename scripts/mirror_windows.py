@@ -1163,7 +1163,8 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
 
     A name that contains "~" is renamed to the same name with ".". The same
     strings are replaced in the checksum list, manifest, and release notes.
-    After that replacement, those three files must still name the same packages.
+    Those three files must name the same packages before any upload is planned,
+    including when no name contains "~".
     Returns the published name and the local path for each file.
     """
     directory = Path(directory)
@@ -1192,14 +1193,15 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
             for original, published in renamed:
                 checksums = replace_checksum_filename(checksums, original, published)
             checksum_path.write_text(checksums, encoding="utf-8", newline="\n")
-        manifest_path = directory / "release-manifest.json"
-        notes_path = directory / "release-notes.md"
-        if manifest_path.is_file() and notes_path.is_file() and checksum_path.is_file():
-            release_notes_match_metadata(
-                json.loads(manifest_path.read_text(encoding="utf-8")),
-                notes_path.read_text(encoding="utf-8"),
-                checksum_path.read_text(encoding="utf-8"),
-            )
+    manifest_path = directory / "release-manifest.json"
+    notes_path = directory / "release-notes.md"
+    checksum_path = directory / "SHA256SUMS-windows.txt"
+    if manifest_path.is_file() and notes_path.is_file() and checksum_path.is_file():
+        release_notes_match_metadata(
+            json.loads(manifest_path.read_text(encoding="utf-8")),
+            notes_path.read_text(encoding="utf-8"),
+            checksum_path.read_text(encoding="utf-8"),
+        )
     return [
         (path.name, str(path))
         for path in sorted(directory.iterdir(), key=lambda item: item.name.lower())
