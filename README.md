@@ -78,8 +78,8 @@ Microsoft Store 是官方渠道，但并非对所有用户都方便：
 Muse 是跨平台产品，不同系统的官方分发方式也不一样：
 
 - **Windows**：官方通过 Microsoft Store 分发 `.msixbundle`，采用 `.exe` 习惯的用户缺少直接下载入口；
-- **macOS**：2026-12-17 的公开页面能确认有 Mac 上的官方 Muse 应用，但没有找到官网 `.dmg` / `.pkg` 直链，也没有独立的 Mac App Store 记录。详情和未实测项见 [docs/macos-feasibility.md](docs/macos-feasibility.md)。在找到可校验的官方原包之前，不把它写成已支持；
-- **Linux**：截至 2026-12-16，Meta 尚未发布官方 Linux 桌面客户端。本项目不会制作或分发非官方重打包版本；一旦官方发布，将按同样的原样镜像与校验标准接入。
+- **macOS**：2026-12-18 复核后仍是这样：公开页面能确认有 Mac 上的官方 Muse 应用，但没有找到官网 `.dmg` / `.pkg` 直链，也没有独立的 Mac App Store 记录。iOS 记录已从 `20.0` 变为 `20.1`，设备列表仍不含 Mac。详情见 [docs/macos-feasibility.md](docs/macos-feasibility.md)。在找到可校验的官方原包之前，不把它写成已支持；
+- **Linux**：截至 2026-12-18，Meta 尚未发布官方 Linux 桌面客户端。当天 Snapcraft 与 Ubuntu 软件包索引都没有对应包。`muse.ai` 提到的 Linux 电脑是官方托管的虚拟机，不是可下载客户端。本项目不会制作或分发非官方重打包版本；一旦官方发布，将按同样的原样镜像与校验标准接入。
 
 最终目标是让这个仓库成为 **Meta Muse 桌面端安装包的跨平台归档入口**：不管用户使用 Windows、macOS 还是 Linux，都能找到官方原包、清楚知道文件来源，并能验证文件没有被修改。
 
@@ -262,15 +262,15 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle |
 
 ## macOS
 
-2026-12-17 只做了可行性调研，没有接入，也没有承诺接入时间。[docs/macos-feasibility.md](docs/macos-feasibility.md) 记录了来源和未实测项。
+2026-12-17 做了可行性调研，2026-12-18 复核了同一批公开页面。没有接入，也没有承诺接入时间。[docs/macos-feasibility.md](docs/macos-feasibility.md) 记录了来源和未实测项。
 
 当天能确认的是：`muse.ai` 和 Meta 帮助中心都描述 Mac 上的官方 Muse 应用。不能确认的是安装包本身：公开页面没有 `.dmg` 或 `.pkg` 直链，iTunes Search API 也没有返回独立的 Mac App Store 软件记录。因此这里不写安装步骤。
 
-以后只有拿到无需登录、可重复获取的官方原包，才按 Windows 的标准原样保存并校验。Apple 签名和公证要在 macOS 上检查；Linux CI 不能把结构检查说成公证通过。版本号不与当时的 Windows 包 `6.27.0.0` 强行对齐。
+以后只有拿到无需登录、可重复获取的官方原包，才按 Windows 的标准原样保存并校验。Apple 签名和公证要在 macOS 上检查；Linux CI 不能把结构检查说成公证通过。版本号不与 Windows 包 `6.31.0.0` 或 iOS 包 `20.1` 强行对齐。
 
 ## Linux 接入计划
 
-截至 2026-12-16，Muse 尚无官方 Linux 桌面客户端，因此本项目不提供、也不推荐任何非官方的 Linux 重打包版本。
+截至 2026-12-18，Muse 尚无官方 Linux 桌面客户端。2026-12-18 查过 Snapcraft 与 Ubuntu 软件包索引，都没有 Meta Muse 的包。因此本项目不提供、也不推荐任何非官方的 Linux 重打包版本。
 
 一旦 Meta 发布官方 Linux 桌面客户端，本项目会按同样的原样镜像原则接入：
 
@@ -373,7 +373,7 @@ python -m unittest discover -s tests -v
 ├── docs/
 │   ├── architecture.md
 │   ├── operations.md          # 发布、失败处理和旧版本保留
-│   └── macos-feasibility.md   # 2026-12-17 macOS 调研，不是已支持
+│   └── macos-feasibility.md   # 2026-12-18 复核的 macOS 调研，不是已支持
 ├── schemas/
 │   └── release-manifest.schema.json
 ├── assets/
