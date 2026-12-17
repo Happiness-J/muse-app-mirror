@@ -18,6 +18,16 @@
 
 This is for people who prefer a direct download over the Microsoft Store, who cannot use the Store in their region, or who need a direct link, an offline install, a pinned version, and a hash they can check. Each Windows release includes the official package, runtime dependencies, checksums, a release manifest, and an install script.
 
+**Download:** [download page](https://happiness-j.github.io/muse-app-mirror/) · [latest Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
+
+One command (Windows PowerShell, installs the latest version):
+
+```powershell
+& ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online
+```
+
+Step by step: [Download and install](#download-and-install).
+
 > [!IMPORTANT]
 > **Unofficial project.** It is not affiliated with, partnered with, or endorsed by Meta Platforms, Inc. or Microsoft Corporation.  
 > It mirrors installer bytes from official channels **without modifying, bundling, cracking, or bypassing** accounts, regions, licensing, or enterprise policy. If the Microsoft Store works for you, use the [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M) instead.
