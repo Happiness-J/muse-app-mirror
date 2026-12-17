@@ -1164,6 +1164,54 @@ def unused_upload_name(filename: str, occupied: set[str], temporary_name, attemp
     raise RuntimeError(f"could not choose an unused upload name for {filename}")
 
 
+def release_notes_match_metadata(manifest: dict, notes: str, checksums: str) -> None:
+    """Stop when the notes, manifest, and checksum file describe different files."""
+    windows = manifest["windows"]
+    expected = [(windows["fileName"], windows["sha256"])]
+    expected.extend((item["fileName"], item["sha256"]) for item in windows.get("dependencies") or [])
+    lines = [line for line in checksums.splitlines() if line.strip()]
+    parsed = []
+    for line in lines:
+        digest, separator, filename = line.partition("  ")
+        if not separator or len(digest) != 64:
+            raise RuntimeError("checksum list does not match release manifest")
+        parsed.append((filename, digest))
+    if parsed != sorted(expected, key=lambda item: item[0].lower()):
+        raise RuntimeError("checksum list does not match release manifest")
+    if windows["version"] not in notes or windows["sha256"] not in notes:
+        raise RuntimeError("release notes do not match release manifest")
+    for filename, _digest in expected:
+        if note_code(filename) not in notes:
+            raise RuntimeError("release notes do not match release manifest")
+
+
+def apply_release_replacement(plan: list[dict], current: dict[str, bytes], incoming: dict[str, bytes], fail_at: int | None = None) -> dict[str, bytes]:
+    """Apply one planned replacement to copies of the release assets.
+
+    ``current`` is the previous release. Uploads land under their temporary
+    names first. Old final names are removed only after every upload exists,
+    and the new notes replace the previous notes only after the matching rename.
+    ``fail_at`` is the zero-based action that raises; earlier actions stay.
+    """
+    state = dict(current)
+    for index, action in enumerate(plan):
+        if fail_at is not None and index == fail_at:
+            break
+        kind = action["action"]
+        if kind == "upload":
+            state[action["upload_name"]] = incoming[action["name"]]
+        elif kind == "delete":
+            state.pop(action["name"], None)
+        elif kind == "rename":
+            state[action["name"]] = state.pop(action["from"])
+        else:
+            raise ValueError(f"unknown replacement action {kind}")
+    if fail_at is None:
+        desired = {action["name"] for action in plan if action["action"] == "upload"}
+        state = {name: content for name, content in state.items() if name in desired}
+    return state
+
+
 def release_asset_actions(desired_names: list[str], existing_names: set[str], temporary_name) -> list[dict]:
     """Plan the uploads, then the replacements.
 

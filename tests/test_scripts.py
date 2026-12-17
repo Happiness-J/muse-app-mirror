@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import mirror_windows  # noqa: E402
 import probe_release  # noqa: E402
+import publish_release_assets  # noqa: E402
 import report_workflow  # noqa: E402
 
 
@@ -1358,3 +1359,121 @@ class LandingPageStaticTests(unittest.TestCase):
         match = re.search(pattern, page)
         self.assertIsNotNone(match, filename)
         self.assertEqual(match.group(1), digest)
+
+
+class ReleaseReplacementSimulationTests(unittest.TestCase):
+    def files_for(self, root):
+        return {path.name: path.read_bytes() for path in root.iterdir() if path.is_file() and path.name != "existing-assets.json"}
+
+    def release_dir(self, root, version, digest):
+        root.mkdir()
+        package = root / f"Facebook.Muse_{version}_neutral_._example.msixbundle"
+        package.write_bytes(b"package-" + version.encode("ascii"))
+        manifest = {
+            "schemaVersion": 1,
+            "releaseTag": f"muse-app-{version}",
+            "product": {"storeProductId": "9PPFK9B2FP5M"},
+            "windows": {
+                "version": version,
+                "fileName": package.name,
+                "sha256": digest,
+                "contentLength": package.stat().st_size,
+                "packageMoniker": f"Facebook.Muse_{version}_neutral_~_example",
+                "architectures": ["x64"],
+                "minWindowsVersion": "10.0.19041.0",
+                "dependencies": [],
+            },
+        }
+        notes = mirror_windows.render_release_notes(
+            {"product": manifest["product"], "windows": manifest["windows"]}
+        )
+        checksums = f"{digest}  {package.name}\n"
+        mirror_windows.release_notes_match_metadata(manifest, notes, checksums)
+        (root / "release-manifest.json").write_bytes(json.dumps(manifest).encode("utf-8"))
+        (root / "release-notes.md").write_text(notes, encoding="utf-8")
+        (root / "SHA256SUMS-windows.txt").write_text(checksums, encoding="utf-8")
+
+    def plan_for(self, root, existing_names):
+        assets = root.parent / "existing-assets.json"
+        assets.write_text(
+            json.dumps([{"name": name, "state": "uploaded"} for name in sorted(existing_names)]),
+            encoding="utf-8",
+        )
+        return publish_release_assets.plan_release_assets(
+            assets,
+            root,
+            lambda filename: f"uploading-00000001-{filename}",
+        )
+
+    def test_full_replacement_then_notes_match_manifest_and_checksums(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            previous = Path(temp_dir) / "previous"
+            incoming = Path(temp_dir) / "incoming"
+            self.release_dir(previous, "6.31.0.0", "a" * 64)
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            plan = self.plan_for(incoming, self.files_for(previous))
+            incoming_files = self.files_for(incoming)
+            replaced = mirror_windows.apply_release_replacement(
+                plan,
+                self.files_for(previous),
+                incoming_files,
+            )
+        self.assertEqual(set(replaced), set(incoming_files))
+        manifest = json.loads(replaced["release-manifest.json"])
+        notes = replaced["release-notes.md"].decode("utf-8")
+        checksums = replaced["SHA256SUMS-windows.txt"].decode("utf-8")
+        mirror_windows.release_notes_match_metadata(manifest, notes, checksums)
+        self.assertEqual(manifest["windows"]["version"], "6.32.0.0")
+        self.assertNotIn(b"package-6.31.0.0", replaced[manifest["windows"]["fileName"]])
+        metadata = [item for item in plan if item["action"] == "upload" and item["name"] == "release-notes.md"]
+        self.assertEqual(metadata[0]["upload_name"], "uploading-00000001-release-notes.md")
+        package_upload = next(item for item in plan if item["name"] == manifest["windows"]["fileName"])
+        self.assertEqual(package_upload["upload_name"], manifest["windows"]["fileName"])
+
+    def test_failed_upload_leaves_previous_package_notes_and_checksums(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            previous = Path(temp_dir) / "previous"
+            incoming = Path(temp_dir) / "incoming"
+            self.release_dir(previous, "6.31.0.0", "a" * 64)
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            current = self.files_for(previous)
+            plan = self.plan_for(incoming, current)
+            failed_upload = next(index for index, item in enumerate(plan) if item["action"] == "upload")
+            rolled_back = mirror_windows.apply_release_replacement(
+                plan,
+                current,
+                self.files_for(incoming),
+                fail_at=failed_upload,
+            )
+        self.assertEqual(rolled_back, current)
+        self.assertIn("6.31.0.0", rolled_back["release-notes.md"].decode("utf-8"))
+        self.assertNotIn("6.32.0.0", rolled_back["release-notes.md"].decode("utf-8"))
+        self.assertTrue(rolled_back["SHA256SUMS-windows.txt"].startswith(b"a" * 64))
+
+    def test_notes_stop_when_checksum_differs_from_manifest(self):
+        manifest = {
+            "windows": {
+                "version": "6.32.0.0",
+                "fileName": "package.msixbundle",
+                "sha256": "d" * 64,
+                "dependencies": [],
+            }
+        }
+        notes = mirror_windows.render_release_notes(
+            {
+                "product": {"storeProductId": "9PPFK9B2FP5M"},
+                "windows": {
+                    **manifest["windows"],
+                    "packageMoniker": "Facebook.Muse_6.32.0.0",
+                    "architectures": ["x64"],
+                    "minWindowsVersion": "10.0.19041.0",
+                    "contentLength": 1,
+                },
+            }
+        )
+        with self.assertRaises(RuntimeError):
+            mirror_windows.release_notes_match_metadata(
+                manifest,
+                notes,
+                f"{'e' * 64}  package.msixbundle\n",
+            )
