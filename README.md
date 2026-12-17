@@ -142,13 +142,13 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online -WhatIf
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
 ```
 
-指定某一次发布时，在命令末尾加上 `-ReleaseTag muse-app-6.25.0.0`。本机已经装了更新的 Muse 时，脚本会停下来并说明 Windows 不会用旧版本替换它，已安装的版本保持不变。默认按本机架构安装：`PROCESSOR_ARCHITECTURE`（或 WOW64 下的 `PROCESSOR_ARCHITEW6432`）为 `ARM64` 时选 arm64 依赖，否则选 x64。`-Architecture` 只能写成这台电脑的架构；写了另一套架构会直接报错，不会去装那个依赖包。这一行会把文件下载到 `%USERPROFILE%\MuseAppMirror`。已经存在且 SHA-256 相符的文件不会重复下载。安装包已经在脚本旁边时，不要加 `-Online`，直接运行脚本就只做本地校验和安装。
+指定某一次发布时，在命令末尾加上 `-ReleaseTag muse-app-<version>`，例如当前仍保留的 `muse-app-6.25.0.0`。本机已经装了更新的 Muse 时，脚本会停下来并说明 Windows 不会用旧版本替换它，已安装的版本保持不变。默认按本机架构安装：`PROCESSOR_ARCHITECTURE`（或 WOW64 下的 `PROCESSOR_ARCHITEW6432`）为 `ARM64` 时选 arm64 依赖，否则选 x64。`-Architecture` 只能写成这台电脑的架构；写了另一套架构会直接报错，不会去装那个依赖包。这一行会把文件下载到 `%USERPROFILE%\MuseAppMirror`。已经存在且 SHA-256 相符的文件不会重复下载。安装包已经在脚本旁边时，不要加 `-Online`，直接运行脚本就只做本地校验和安装。
 
 主包是同时包含 x64 与 arm64 的 `.msixbundle`，两种架构共用这一行命令。x64 的在线安装已在 Windows 11 虚拟机上跑通；arm64 只核对了脚本的架构选择和 arm64 依赖包在 Release 里，**没有在 ARM64 实机上安装过**。
 
 这一行在 Windows PowerShell 5.1 和 PowerShell 7 上都能跑。普通用户和已提升权限的管理员都能执行；包只注册给当前用户，不是全机安装。没有交互登录的 SYSTEM 任务会在安装依赖时失败（本次实测 HRESULT 0x80073CF9），不要用那种方式运行。
 
-2026-12-17 在同一台 Windows 11 x64 虚拟机上实测：5.1（`5.1.26100.9444`）此前已完成在线安装；PowerShell 7.6.11 卸掉 Muse 后执行该行，装回 `Facebook.Muse` 6.27.0.0（Status Ok），再跑一次输出 `Nothing changed`，`-Online -VerifyOnly` 校验 3 个包后退出、没有安装。
+2026-12-17 在同一台 Windows 11 x64 虚拟机上实测：5.1（`5.1.26100.9444`）此前已完成在线安装；PowerShell 7.6.11 卸掉当时的 `Facebook.Muse` 6.27.0.0 后执行该行，装回 6.27.0.0（Status Ok），再跑一次输出 `Nothing changed`，`-Online -VerifyOnly` 校验 3 个包后退出、没有安装。同一天稍后，这台虚拟机已从 6.27.0.0 覆盖升级到 6.31.0.0。
 
 ### 怎么升级到新版本
 
@@ -206,7 +206,7 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle |
 
 当天能确认的是：`muse.ai` 和 Meta 帮助中心都描述 Mac 上的官方 Muse 应用。不能确认的是安装包本身：公开页面没有 `.dmg` 或 `.pkg` 直链，iTunes Search API 也没有返回独立的 Mac App Store 软件记录。因此这里不写安装步骤。
 
-以后只有拿到无需登录、可重复获取的官方原包，才按 Windows 的标准原样保存并校验。Apple 签名和公证要在 macOS 上检查；Linux CI 不能把结构检查说成公证通过。版本号不与 Windows 的 `6.27.0.0` 强行对齐。
+以后只有拿到无需登录、可重复获取的官方原包，才按 Windows 的标准原样保存并校验。Apple 签名和公证要在 macOS 上检查；Linux CI 不能把结构检查说成公证通过。版本号不与当时的 Windows 包 `6.27.0.0` 强行对齐。
 
 ## Linux 接入计划
 
@@ -227,12 +227,12 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle |
 4. **自动发布**：`.github/workflows/mirror.yml` 每 6 小时定时探测，也支持手动触发；发现新版本后发布 GitHub Release 并上传资产。
 5. **下载页**：`web/` 静态页面读取最新 GitHub Release，展示直链、校验文件与发布信息。
 
-> 版本号以 FE3 解析到的最新商店包为准。DisplayCatalog 可能短暂滞后（例如目录仍是 `6.20.0.0` 时 FE3 已返回 `6.22.0.0`）；manifest 会记录两者状态。
+> 版本号以 FE3 解析到的最新商店包为准。DisplayCatalog 可能短暂滞后（2026-12-17 目录仍是 `6.27.0.0`，FE3 已是 `6.31.0.0`）；manifest 会记录两者状态。
 
 ## 版本与发布规则
 
-- 当前 Windows Release 使用 `muse-app-<version>` 作为 tag，例如 `muse-app-6.22.0.0`。
-- Release 标题、body、`release-manifest.json`、`SHA256SUMS-windows.txt` 和安装脚本保持版本一致。
+- 当前 Windows Release 使用 `muse-app-<version>` 作为 tag。2026-12-17 的 latest 是 `muse-app-6.31.0.0`，`muse-app-6.27.0.0` 与 `muse-app-6.25.0.0` 仍保留。
+- Release 标题、body、`release-manifest.json` 和 `SHA256SUMS-windows.txt` 与该次包版本一致。安装脚本按这份校验清单决定装哪个包，脚本头注释不写包版本。
 - 如果某次探测发现 Release 已经存在，默认跳过，避免重复上传；需要重发时可使用 `force_release`。
 - 未来多平台版本号可能不同步：优先按平台记录真实版本，必要时采用平台前缀 tag，或在同一 Release 中标注各平台的实际版本与状态。
 
