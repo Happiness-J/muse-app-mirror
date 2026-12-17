@@ -37,7 +37,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 
 - `web/app.js` 请求 `https://api.github.com/repos/<owner>/<repo>/releases/latest`，再用返回的 `browser_download_url` 填链接。
 - 页面上的一行命令使用 `https://github.com/<owner>/<repo>/releases/latest/download/Install-Muse.ps1`。
-- `scripts/install-windows.ps1` 在 `-Online` 时请求同一个 `/releases/latest` API。
+- `scripts/install-windows.ps1` 在 `-Online` 时不调用 `api.github.com`。它直接下载 `releases/latest/download/SHA256SUMS-windows.txt`、`release-manifest.json`，再按校验清单里的文件名下载同目录包。指定 `-ReleaseTag` 时改用 `releases/download/<tag>/` 下的同名文件。
 
 2026-12-17 再核时有三个非草稿、非预发布 Release：`muse-app-6.31.0.0`（Latest，published `2026-12-17T01:18:08Z`）、`muse-app-6.27.0.0`（published `2026-12-16T19:02:00Z`）和 `muse-app-6.25.0.0`（published `2026-12-16T16:31:28Z`）。`/releases/latest` 指向 6.31.0.0。6.27 与 6.25 仍在。
 

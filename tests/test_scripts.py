@@ -400,7 +400,7 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("[switch]$Online", self.script)
         self.assertIn("$PSCommandPath -match", self.script)
         self.assertIn("MuseAppMirror", self.script)
-        self.assertIn("releases/latest", self.script)
+        self.assertIn("releases/latest/download", self.script)
         self.assertIn("SHA256SUMS-windows.txt", self.script)
         download_at = self.script.index("Receive-ReleasePackages")
         checksum_at = self.script.index("Get-FileHash -Algorithm SHA256 -LiteralPath $filePath")
@@ -408,6 +408,30 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertNotIn("Invoke-Expression", self.script)
         self.assertIn("curl.exe", self.script)
         self.assertNotIn("DownloadString", self.script)
+
+    def test_online_mode_uses_fixed_download_names(self):
+        receive = self.script[self.script.index("function Receive-ReleasePackages"):]
+        next_function = receive.find("\nfunction ", 1)
+        if next_function != -1:
+            receive = receive[:next_function]
+        self.assertNotIn("api.github.com", self.script)
+        self.assertNotIn("Invoke-RestMethod", self.script)
+        self.assertIn("function Get-ReleaseDownloadBase", self.script)
+        self.assertIn('"$downloadBase/SHA256SUMS-windows.txt"', self.script)
+        self.assertIn('"$downloadBase/release-manifest.json"', self.script)
+        sums_at = receive.index('"$downloadBase/SHA256SUMS-windows.txt"')
+        manifest_at = receive.index('"$downloadBase/release-manifest.json"')
+        package_at = receive.index("EscapeDataString($fileName)")
+        size_at = receive.index("$sizeByName[$fileName]")
+        self.assertLess(sums_at, manifest_at)
+        self.assertLess(manifest_at, size_at)
+        self.assertLess(size_at, package_at)
+        self.assertIn("releases/download/$Tag", self.script)
+        self.assertIn("$assetName.Replace('~', '.')", self.script)
+        self.assertLess(
+            self.script.index("Test-HttpsUrl -Url $Url"),
+            self.script.index("--output $partPath"),
+        )
 
     def test_installs_bundle_named_by_checksums(self):
         self.assertNotIn("Filter 'Facebook.Muse_*.msixbundle'", self.script)
@@ -442,9 +466,9 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.index("Windows will not replace it with older version"),
             self.script.rindex("Add-AppxPackage -Path $bundle.FullName"),
         )
-        self.assertIn("Could not download $($Asset.name) after 6 attempts", self.script)
+        self.assertIn("Could not download $FileName after 6 attempts", self.script)
         self.assertIn("No package was installed.", self.script)
-        self.assertIn("Could not read the GitHub release list", self.script)
+        self.assertIn("Could not read release-manifest.json", self.script)
         self.assertIn("$packageDirExisted = Test-Path -LiteralPath $packageDir", self.script)
 
     def test_downloads_use_https_and_a_random_partial(self):
@@ -453,9 +477,10 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("GetTempPath", self.script)
         self.assertNotIn(".partial", self.script)
         self.assertNotIn("--continue-at", self.script)
-        https_at = self.script.index("Test-HttpsUrl -Url ([string]$Asset.browser_download_url)")
+        https_at = self.script.index("Test-HttpsUrl -Url $Url")
         download_at = self.script.index("--output $partPath")
         self.assertLess(https_at, download_at)
+        self.assertNotIn("browser_download_url", self.script)
 
 
 class ReleaseManifestSchemaTests(unittest.TestCase):

@@ -86,23 +86,19 @@ function Get-TargetArchitecture {
     return $Requested
 }
 
-function Get-ReleaseApiObject {
+function Get-ReleaseDownloadBase {
     param(
         [string]$Repo,
         [string]$Tag
     )
 
+    # Fixed asset names are served by github.com without the unauthenticated
+    # releases API quota. "latest" and a tag both redirect to that tag.
     if ($Tag) {
-        $apiUri = "https://api.github.com/repos/$Repo/releases/tags/$Tag"
-    } else {
-        $apiUri = "https://api.github.com/repos/$Repo/releases/latest"
+        return "https://github.com/$Repo/releases/download/$Tag"
     }
 
-    try {
-        return Invoke-RestMethod -Uri $apiUri -Headers @{ 'User-Agent' = 'muse-app-mirror-installer'; Accept = 'application/vnd.github+json' }
-    } catch {
-        throw "Could not read the GitHub release list for $Repo. Check the network connection and run the command again. Windows reported: $($_.Exception.Message)"
-    }
+    return "https://github.com/$Repo/releases/latest/download"
 }
 
 function Test-HttpsUrl {
@@ -114,13 +110,15 @@ function Test-HttpsUrl {
     }
 }
 
-function Save-ReleaseAsset {
+function Save-ReleaseFile {
     param(
-        $Asset,
-        [string]$TargetPath
+        [string]$Url,
+        [string]$FileName,
+        [string]$TargetPath,
+        [long]$ExpectedSize = 0
     )
 
-    Test-HttpsUrl -Url ([string]$Asset.browser_download_url)
+    Test-HttpsUrl -Url $Url
 
     # A predictable sibling such as "<name>.download" can be planted as a directory,
     # junction, or symlink before this script runs. Download into a new random file
@@ -131,20 +129,20 @@ function Save-ReleaseAsset {
         if ($curl) {
             # Invoke-WebRequest on this Windows build stopped a 212 MB asset at 20 MB.
             # curl retries a fresh random file; it does not resume a planted file.
-            & $curl.Source --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --output $partPath $Asset.browser_download_url
+            & $curl.Source --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --output $partPath $Url
             if ($LASTEXITCODE -ne 0) {
-                throw "Could not download $($Asset.name) after 6 attempts (curl.exe exit $LASTEXITCODE). Check the network connection and run the command again. No package was installed."
+                throw "Could not download $FileName after 6 attempts (curl.exe exit $LASTEXITCODE). Check the network connection and run the command again. No package was installed."
             }
         } else {
-            Invoke-WebRequest -Uri $Asset.browser_download_url -OutFile $partPath -UseBasicParsing
+            Invoke-WebRequest -Uri $Url -OutFile $partPath -UseBasicParsing
         }
 
         $downloaded = Get-Item -LiteralPath $partPath
-        if (-not $downloaded.PSIsContainer -and $Asset.size -gt 0 -and $downloaded.Length -ne [int64]$Asset.size) {
-            throw "Downloaded $($Asset.name) is $($downloaded.Length) bytes; the release lists $($Asset.size)."
+        if (-not $downloaded.PSIsContainer -and $ExpectedSize -gt 0 -and $downloaded.Length -ne $ExpectedSize) {
+            throw "Downloaded $FileName is $($downloaded.Length) bytes; the release lists $ExpectedSize."
         }
         if ($downloaded.PSIsContainer) {
-            throw "Download for $($Asset.name) did not produce a file."
+            throw "Download for $FileName did not produce a file."
         }
 
         Move-Item -LiteralPath $partPath -Destination $TargetPath -Force
@@ -167,18 +165,36 @@ function Receive-ReleasePackages {
     }
 
     New-Item -ItemType Directory -Force -Path $TargetDirectory | Out-Null
-    Write-Host "Downloading release metadata from $Repo..." -ForegroundColor Cyan
-    $release = Get-ReleaseApiObject -Repo $Repo -Tag $Tag
-    foreach ($asset in @($release.assets)) {
-        Test-HttpsUrl -Url ([string]$asset.browser_download_url)
-    }
-    $checksumAsset = @($release.assets | Where-Object { $_.name -eq 'SHA256SUMS-windows.txt' }) | Select-Object -First 1
-    if ($null -eq $checksumAsset) {
-        throw "Release $($release.tag_name) does not contain SHA256SUMS-windows.txt."
-    }
+    $downloadBase = Get-ReleaseDownloadBase -Repo $Repo -Tag $Tag
+    Test-HttpsUrl -Url "$downloadBase/SHA256SUMS-windows.txt"
+    $releaseLabel = if ($Tag) { $Tag } else { 'latest' }
+    Write-Host "Downloading release files from $Repo ($releaseLabel)..." -ForegroundColor Cyan
 
     $checksumPath = Join-Path $TargetDirectory 'SHA256SUMS-windows.txt'
-    Save-ReleaseAsset -Asset $checksumAsset -TargetPath $checksumPath
+    Save-ReleaseFile -Url "$downloadBase/SHA256SUMS-windows.txt" -FileName 'SHA256SUMS-windows.txt' -TargetPath $checksumPath
+
+    $manifestPath = Join-Path $TargetDirectory 'release-manifest.json'
+    Write-Host "  download  release-manifest.json" -ForegroundColor Cyan
+    Save-ReleaseFile -Url "$downloadBase/release-manifest.json" -FileName 'release-manifest.json' -TargetPath $manifestPath
+    $sizeByName = @{}
+    try {
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+        $candidates = @($manifest.windows)
+        if ($manifest.windows.dependencies) {
+            $candidates += @($manifest.windows.dependencies)
+        }
+        foreach ($candidate in $candidates) {
+            if ($candidate.fileName -and $candidate.contentLength) {
+                # Manifest fileName may still use the package moniker's "~".
+                # Release asset names replace that character with ".".
+                $assetName = [string]$candidate.fileName
+                $sizeByName[$assetName] = [int64]$candidate.contentLength
+                $sizeByName[$assetName.Replace('~', '.')] = [int64]$candidate.contentLength
+            }
+        }
+    } catch {
+        throw "Could not read release-manifest.json from $Repo. No package was installed. Windows reported: $($_.Exception.Message)"
+    }
 
     foreach ($line in Get-Content -LiteralPath $checksumPath) {
         $trimmed = $line.Trim()
@@ -205,16 +221,17 @@ function Receive-ReleasePackages {
             Write-Host "  replace  $fileName (checksum does not match the release)"
         }
 
-        $asset = @($release.assets | Where-Object { $_.name -eq $fileName }) | Select-Object -First 1
-        if ($null -eq $asset) {
-            throw "Release $($release.tag_name) does not contain $fileName."
+        $expectedSize = 0
+        if ($sizeByName.ContainsKey($fileName)) {
+            $expectedSize = $sizeByName[$fileName]
         }
-
+        $fileUrl = "$downloadBase/$([uri]::EscapeDataString($fileName))"
+        Test-HttpsUrl -Url $fileUrl
         Write-Host "  download  $fileName" -ForegroundColor Cyan
-        Save-ReleaseAsset -Asset $asset -TargetPath $filePath
+        Save-ReleaseFile -Url $fileUrl -FileName $fileName -TargetPath $filePath -ExpectedSize $expectedSize
     }
 
-    Write-Host "Downloaded packages for release $($release.tag_name)." -ForegroundColor Green
+    Write-Host "Downloaded packages for release $releaseLabel." -ForegroundColor Green
 }
 
 $architectureName = Get-TargetArchitecture -Requested $Architecture
