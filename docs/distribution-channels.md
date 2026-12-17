@@ -1,8 +1,8 @@
 # Windows 分发渠道调研
 
-调研日期：2026-12-17。只核实公开来源，没有向 winget-pkgs、Scoop 或 Chocolatey 提交 Issue 或 Pull Request，也没有新建包。这不是接入承诺。
+调研日期：2026-12-17，2026-12-18 只改了下面过期的包版本。只核实公开来源，没有向 winget-pkgs、Scoop 或 Chocolatey 提交 Issue 或 Pull Request，也没有新建包。这不是接入承诺。
 
-对象是本仓库镜像的 Windows 官方原包：Release `muse-app-6.27.0.0` 里的 `Facebook.Muse_6.27.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`（222,307,897 字节，SHA-256 `b31d43d9f9c8e096c0092ce47765fa519f7c189fc017c689da6bea572ca8ea85`），以及同一次发布里的 Windows App Runtime 2.7.2.0 x64 / arm64 `.appx`。包清单声明的运行时最低版本是 `Microsoft.WindowsAppRuntime.2` `2.5.1.0`，最低系统版本是 `10.0.19041.0`。来源：2026-12-17 读取本仓库该 Release 的 `release-manifest.json` 与 `SHA256SUMS-windows.txt`。
+对象是本仓库镜像的 Windows 官方原包。2026-12-18 的 latest 是 Release `muse-app-6.31.0.0` 里的 `Facebook.Muse_6.31.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`（222,340,482 字节），以及同一次发布里的 Windows App Runtime 2.7.2.0 x64 / arm64 `.appx`。包清单声明的运行时最低版本是 `Microsoft.WindowsAppRuntime.2` `2.5.1.0`，最低系统版本是 `10.0.19041.0`。上一版 `muse-app-6.27.0.0` 的主包是 222,307,897 字节，SHA-256 `b31d43d9f9c8e096c0092ce47765fa519f7c189fc017c689da6bea572ca8ea85`；渠道结论不随这个版本号变化。
 
 ## 结论
 
@@ -30,7 +30,7 @@ schema `1.12.0` 的 installer 文档要求 `InstallerUrl` 和 `InstallerSha256`�
 
 MSIX 示例把 `InstallModes` 写成 `silent`，并填写 `PackageFamilyName`。`InstallModes` 文档写：社区仓库要求安装器支持 silent 和 silent with progress；客户端本身不根据这个字段改变行为。MSIX 没有单独的静默命令行参数。Policies 对安装行为的要求是：默认模式是 silent with progress，可以显示界面，但不能要求用户操作。依赖如果弹出交互，包不能进入社区仓库。
 
-`PackageDependencies` 只能引用同一源里的包标识。2026-12-17 的源索引已有 `Microsoft.WindowsAppRuntime.2`，显示名 Windows App Runtime 2.0，最新版本 `2.7.0`。本包声明的最低版本是 `2.5.1.0`，镜像里附带的依赖是 `2.7.2.0`。索引版本 `2.7.0` 与附带包 `2.7.2.0` 的差异没有在本次继续追查；不能把索引版本写成已经满足 `2.7.2.0`。Learn 的仓库文档把校验失败标签 `Validation-MSIX-Dependency` 解释为 MSIX 依赖无法解析，处理方式是补齐组件或在 manifest 里声明依赖后重提。
+`PackageDependencies` 只能引用同一源里的包标识。2026-12-17 的源索引已有 `Microsoft.WindowsAppRuntime.2`，显示名 Windows App Runtime 2.0，最新版本 `2.7.0`。本包声明的最低版本是 `2.5.1.0`，镜像里附带的依赖是 `2.7.2.0`。2026-12-18 再看 `manifests/m/Microsoft/WindowsAppRuntime/2`，目录仍只有到 `2.7.0`，没有 `2.7.2`。索引落后于已发布的运行时，不能把索引版本写成已经满足镜像附带的 `2.7.2.0`。Learn 的仓库文档把校验失败标签 `Validation-MSIX-Dependency` 解释为 MSIX 依赖无法解析，处理方式是补齐组件或在 manifest 里声明依赖后重提。
 
 `Markets` 和 `ExcludedMarkets` 在 schema 里标为 Restricted Field。本次没有核实普通贡献者能否用它们表达商店地区限制。
 
@@ -44,7 +44,7 @@ MSIX 示例把 `InstallModes` 写成 `silent`，并填写 `PackageFamilyName`。
 - 同一文档第 7 步下载安装器，比对 `InstallerSha256`，做静态扫描和 PUA 检查。哈希不一致会失败；被标成 PUA 的包不能接收，不论应用本身是否正当。
 - 仓库 README 还写明：如果第三方禁止链接其材料，或者链接侵犯第三方权利，就不能提交。
 
-`github.com/Happiness-J/muse-app-mirror` 是非官方镜像，不是 Meta 的发布位置。把 Release 资产写成 `InstallerUrl`，正好落在上述镜像和第三方链接规则里。本次没有把商店 FE3 返回的 `tlu.dl.delivery.mp.microsoft.com` 地址写成可用替代：本仓库记录该地址会变化，而且 `6.27.0.0` 的签名叶子证书 `NotAfter` 是 `2026-12-19T17:18:58Z`。该包有时间戳副署，证书过期后本机安装仍可验证（见 `docs/operations.md`），但这不改变直链会变、不能当长期唯一 URL 的结论。商店直链是否会被域名校验接受，本次没有提交验证。
+`github.com/Happiness-J/muse-app-mirror` 是非官方镜像，不是 Meta 的发布位置。把 Release 资产写成 `InstallerUrl`，正好落在上述镜像和第三方链接规则里。本次没有把商店 FE3 返回的 `tlu.dl.delivery.mp.microsoft.com` 地址写成可用替代：本仓库记录该地址会变化。`6.27.0.0` 主包的签名叶子证书 `NotAfter` 是 `2026-12-19T17:18:58Z`，该包有时间戳副署（见 `docs/operations.md`）。证书过期之后再装一次，要到这个时点之后，本次没有做。这不改变直链会变、不能当长期唯一 URL 的结论。商店直链是否会被域名校验接受，本次没有提交验证。
 
 ### 审核和后续维护
 

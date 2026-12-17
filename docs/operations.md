@@ -6,7 +6,7 @@
 
 GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**。
 
-- 不勾选 `force_release`、不填 `release_tag`：探测当前商店包。标签 `muse-app-<探测到的版本>` 已存在就跳过下载和发布。2026-12-17 对已存在的 `6.27.0.0` 就是这样跳过的，已有资产没有被替换。
+- 不勾选 `force_release`、不填 `release_tag`：探测当前商店包。标签 `muse-app-<探测到的版本>` 已存在就跳过下载和发布。2026-12-18 对已存在的 `6.31.0.0` 就是这样跳过的（schedule run `50062452378`），已有资产没有被替换。
 - `force_release` 会重新下载并上传这个标签的资产。只在要替换同一次发布里的脚本或元数据时使用。
 
 ## force 时版本必须一致
@@ -25,9 +25,9 @@ GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**�
 
 安装验证用本机已有的 Windows 11 虚拟机 `muse-mirror-win`，不要再下载 ESD。镜像文件是本机的 Windows 11 Pro China Only ISO（build 26300.9457，zh-CN）。虚拟机使用 4 vCPU、8 GB 内存、64 GB 磁盘、UEFI、TPM，以及名为 `muse-nat` 的 NAT 网络。
 
-开机后用 `virsh net-dhcp-leases muse-nat` 看当前地址，再用 WinRM 执行安装脚本。一行在线安装、`-VerifyOnly`、`-WhatIf`，以及从 `6.25.0.0` 覆盖升级到 `6.27.0.0`，都在这台 x64 虚拟机上跑过。装完用 `Get-AppxPackage Facebook.Muse` 看版本和 `Status`。交互桌面启动过 `Muse.Root`，窗口能画出登录界面；这台虚拟机的显卡是基本虚拟 GPU，窗口也可能只剩白屏，这不等于安装失败。
+开机后用 `virsh net-dhcp-leases muse-nat` 看当前地址，再用 WinRM 执行安装脚本。一行在线安装、`-VerifyOnly`、`-WhatIf`，以及从 `6.25.0.0` 覆盖升级到 `6.27.0.0`、再覆盖到 `6.31.0.0`，都在这台 x64 虚拟机上跑过。2026-12-18 对已安装的 `6.31.0.0` 再跑仓库里的脚本：`-Online` 退出码 0，已装版本不变；缺主包且不带 `-Online` 退出码 1，已装版本不变。装完用 `Get-AppxPackage Facebook.Muse` 看版本和 `Status`。交互桌面启动过 `Muse.Root`，窗口能画出登录界面；这台虚拟机的显卡是基本虚拟 GPU，窗口也可能只剩白屏，这不等于安装失败。
 
-arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。没有在 ARM64 实机上安装过。
+arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。没有在 ARM64 实机上安装过。依赖缺失时脚本会停、不安装，这条路径也还没有在拆掉运行库的机器上重测。
 
 测完关掉 Muse 进程，再 `virsh shutdown muse-mirror-win`。账户和 WinRM 信息留在本机运维记录里，不进仓库。
 
@@ -77,7 +77,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 
 发布该 manifest 的流水线是 run `49900797902`（2026-12-16T20:45:54Z）。日志只打印版本、文件名和 SHA-256，不打印 `timeStamperSubject`；该字段写在同一次生成、随后上传的 `release-manifest.json` 里，主体与上表一致。
 
-结论：叶子证书过期后，这几个已发布的包仍能通过 Authenticode 验证。没有在主包叶子证书过期之后再执行一次 `Add-AppxPackage`；6.27.0.0 是在其叶子证书过期之前装上的。依赖叶子证书在 2026-12-11 过期，而 2026-12-16 的安装脚本在这台虚拟机上仍把主包装上（依赖当时已存在，脚本跳过了依赖的 `Add-AppxPackage`）。不要把 `signerNotAfter` 当成安装截止日期。新商店版本仍由定时镜像另外发布；这一节不要求为此重发当前包。
+结论：叶子证书过期后，这几个已发布的包仍能通过 Authenticode 验证。没有在主包叶子证书过期之后再执行一次 `Add-AppxPackage`。`6.27.0.0` 主包叶子证书 `NotAfter` 是 `2026-12-19T17:18:58Z`，过期后再装要到这个时点之后，2026-12-18 还没到。依赖叶子证书在 2026-12-11 过期，而 2026-12-16 的安装脚本在这台虚拟机上仍把主包装上（依赖当时已存在，脚本跳过了依赖的 `Add-AppxPackage`）。不要把 `signerNotAfter` 当成安装截止日期。新商店版本仍由定时镜像另外发布；这一节不要求为此重发当前包。
 
 ## 虚拟机磁盘
 
@@ -120,11 +120,9 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 
 `mirror.yml` 的 cron 仍是 `23 */6 * * *`（UTC 每 6 小时的第 23 分）。23 分已经避开整点。
 
-2026-12-17 02:18Z 再查：workflow `456781084` 仍是 `active`。`event=schedule` 仍然只有 run `49939724729`（created `2026-12-17T00:16:29Z`，updated `2026-12-17T00:17:22Z`，success）。按 cron，它前面的档是 `2026-12-16T18:23:00Z`，实际开跑晚了 6 小时 53 分 29 秒。`06:23Z`、`12:23Z`、`18:23Z` 三档都没有 schedule run。下一次档是 `2026-12-17T06:23:00Z`，查询时还没到，本轮没有手动触发。
+2026-12-17 当天，第一档 `49939724729`（created `2026-12-17T00:16:29Z`）比 `2026-12-16T18:23:00Z` 晚了约 7 小时。后面的档补上了：`49988449263`（`06:01:48Z`）和 `50062452378`（`13:20:22Z`，对应 `12:23Z` 这一档，晚了约 57 分钟）都是 success，probe 都是 `6.31.0.0`，`shouldRelease=false`。workflow `456781084` 仍是 `active`。GitHub 的 schedule 会延迟，改分钟不能让错过的档补跑，加密也只是把只探测的次数从每天 4 次往上加。已知的 6.27 和 6.31 都落在 6 小时窗口里。因此 cron 不改，也不改分钟。
 
-GitHub 的 schedule 会延迟，改分钟不能让错过的档补跑。加密（例如每小时）只会把只探测的次数从每天 4 次往上加；上面那次只探测是 53 秒，加密修不了已经迟到近 7 小时的那一档。已知的 6.27 和 6.31 都落在 6 小时窗口里。因此 cron 不改，也不改分钟。
-
-2026-12-17 02:18Z 只读探测：FE3 主包仍是 `Facebook.Muse` `6.31.0.0`（`Facebook.Muse_6.31.0.0_neutral_~_8xx8rvfyw5nnt`）。GitHub latest 仍是 `muse-app-6.31.0.0`（published `2026-12-17T01:18:08Z`）。US 与 CN 的 DisplayCatalog 仍是 `Facebook.Muse_6.27.0.0_neutral_~_8xx8rvfyw5nnt`，包大小 222307897，`LastModifiedDate` `2026-12-17T00:11:57.6821139Z`。没有新版本，没有发布，没有开虚拟机。
+`muse-app-6.31.0.0` 的 `release-notes.md` 和 `Install-Muse.ps1` 仍是 2026-12-17 发布时的文本。仓库里后来改过的说明和脚本，要等下一次有新版本、或对当前标签 `force_release`，才会写进 Release。
 - 最旧一次失败 run `49845929190` 的日志接口仍返回 HTTP 200。没有查到仓库级日志保留天数设置。
 - Pages：`pages.yml` 的并发组是 `pages`，`cancel-in-progress: true`。2026-12-18 run `50101186599` 上传 `github-pages` 成功，部署时报找不到这份 artifact，重跑失败步骤后成功。上传和部署是 `actions/upload-pages-artifact` 与 `actions/deploy-pages` 两个官方动作，仓库不能给 artifact 加锁。能做的是并发组取消后到的部署，失败时重跑。
 - Actions artifact 共 6 个，都是 Pages 的 `github-pages`，合计约 134 KiB。创建于 2026-12-16，`expires_at` 都在创建后约 24 小时。没有 Muse 安装包 artifact。
