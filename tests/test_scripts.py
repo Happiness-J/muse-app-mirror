@@ -1322,6 +1322,7 @@ class LandingPageStaticTests(unittest.TestCase):
 
         digest = hashlib.sha256((ROOT / "web" / filename).read_bytes()).hexdigest()[:12]
         pattern = "./" + re.escape(filename) + "[?]v=(" + "[0-9a-f]{12})"
-        match = re.search(pattern, self.page)
+        page = self.page.replace('\r\n', "\n")
+        match = re.search(pattern, page)
         self.assertIsNotNone(match, filename)
         self.assertEqual(match.group(1), digest)
