@@ -1,6 +1,6 @@
 # 流水线原理
 
-只记录到 2026-12-17 已经跑通的 Windows 镜像路径。macOS 和 Linux 还没有接入。
+只记录到 2026-12-18 已经跑通的 Windows 镜像路径。macOS 和 Linux 还没有接入。
 
 ## 探测
 
@@ -42,8 +42,10 @@ DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `
 
 任一步失败时，`scripts/report_workflow.py failure` 开一个标题固定为 `Mirror workflow failed` 的 Issue，正文含 run 链接、workflow、event、ref、sha 和失败步骤名。已有同名 open issue 就评论，不新建。整次运行成功时 `success` 评论并关闭该 issue；没有这个 issue 时打印 `none` 并退出 0。
 
-2026-12-17 不带 force 的手动运行在 probe 后跳过下载和发布，关闭步骤输出 `none`。当时最新 Release 是 `muse-app-6.27.0.0`。
+不带 force 的运行在 probe 后跳过下载和发布，关闭步骤输出 `none`。2026-12-18 最新 Release 仍是 `muse-app-6.31.0.0`（published `2026-12-17T01:18:08Z`）。这一版的 `release-notes.md` 和 `Install-Muse.ps1` 是发布当时从仓库复制的；仓库里后来改过的说明和脚本，要等下一次发版才写进 Release。
 
 ## 下载页
 
-`web/` 是静态页。打开后由 `app.js` 请求 `https://api.github.com/repos/Happiness-J/muse-app-mirror/releases/latest`，把返回的 `tag_name` 和 `browser_download_url` 填进页面。版本号不是构建时写进 HTML 的。2026-12-17 打开 `https://happiness-j.github.io/muse-app-mirror/` 时，页面曾显示当时的 latest `6.27.0.0`。同日稍后 latest 改为 `muse-app-6.31.0.0`；页面不改 HTML，刷新后即指向这个 Release 的资产。
+`web/` 是静态页。打开后由 `app.js` 请求 `https://api.github.com/repos/Happiness-J/muse-app-mirror/releases/latest`，把返回的 `tag_name` 和 `browser_download_url` 填进页面。版本号不是构建时写进 HTML 的。2026-12-18 打开 `https://happiness-j.github.io/muse-app-mirror/`，页面显示 latest `6.31.0.0`，下载链接指向该 Release 的资产。
+
+`pages.yml` 的并发组是 `pages`，`cancel-in-progress: true`。2026-12-18 run `50101186599` 上传 `github-pages` 成功，部署时报找不到这份 artifact，重跑失败步骤后成功。上传和部署是两个官方动作，仓库不能给那份 artifact 加锁。失败时重跑。
