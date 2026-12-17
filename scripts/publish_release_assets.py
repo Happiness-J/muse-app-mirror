@@ -29,8 +29,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--assets", required=True, help="JSON list of {name, state} already on the release")
     parser.add_argument("--directory", required=True, help="Directory containing the files to publish")
     args = parser.parse_args(argv)
-    actions = plan_release_assets(Path(args.assets), Path(args.directory))
-    by_name = {path.name: path for path in files}
+    directory = Path(args.directory)
+    actions = plan_release_assets(Path(args.assets), directory)
+    by_name = {path.name: path for path in directory.iterdir() if path.is_file()}
     for action in actions:
         if action["action"] == "upload":
             action["path"] = str(by_name[action["name"]])

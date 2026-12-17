@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import urllib.error
 import zipfile
 from pathlib import Path
@@ -1477,3 +1478,29 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
                 notes,
                 f"{'e' * 64}  package.msixbundle\n",
             )
+
+
+    def test_cli_adds_local_paths_for_each_upload(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            assets = root / "existing-assets.json"
+            assets.write_text(
+                json.dumps(
+                    [{"name": name, "state": "uploaded"} for name in self.files_for(incoming)]
+                ),
+                encoding="utf-8",
+            )
+            stdout = io.StringIO()
+            with mock.patch("sys.stdout", stdout):
+                code = publish_release_assets.main(
+                    ["--assets", str(assets), "--directory", str(incoming)]
+                )
+            self.assertEqual(code, 0)
+            actions = json.loads(stdout.getvalue())
+            uploads = [item for item in actions if item["action"] == "upload"]
+            self.assertGreaterEqual(len(uploads), 1)
+            for item in uploads:
+                self.assertEqual(Path(item["path"]).name, item["name"])
+                self.assertTrue(Path(item["path"]).is_file())

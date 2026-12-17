@@ -34,7 +34,7 @@ DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `
 
 ## 发布
 
-`.github/workflows/mirror.yml` 创建或编辑 `muse-app-<version>`。GitHub 资产名不能保留 `~`，上传前把文件名里的 `~` 换成 `.`，并同步改校验清单、manifest 和发布说明里的同一字符串。同名资产先用 `uploading-` 临时名上传；临时名若和现有资产相同就再取一个。核对之后才删旧名并改成最终名；上传失败时旧文件还在。上传用 `curl` 把原始字节 POST 到 Release 的 upload URL，不走会把 multipart 正文存成资产的方式。本地模拟会在全部上传、删除和改名完成后再留下新的 `release-notes.md`；中途失败则上一组文件和说明都还在。说明、manifest 和校验清单必须写出同一组文件名与 SHA-256。
+`.github/workflows/mirror.yml` 创建或编辑 `muse-app-<version>`。GitHub 资产名不能保留 `~`，上传前把文件名里的 `~` 换成 `.`，并同步改校验清单、manifest 和发布说明里的同一字符串。同名资产先用 `uploading-` 临时名上传；临时名若和现有资产相同就再取一个。核对之后才删旧名并改成最终名；上传失败时旧文件还在。上传用 `curl` 把原始字节 POST 到 Release 的 upload URL，不走会把 multipart 正文存成资产的方式。本地模拟会在全部上传、删除和改名完成后再留下新的 `release-notes.md`；中途失败则上一组文件和说明都还在。说明、manifest 和校验清单必须写出同一组文件名与 SHA-256。`publish_release_assets.py` 给每个上传动作附上本地文件路径。
 
 ## 定时与失败
 
