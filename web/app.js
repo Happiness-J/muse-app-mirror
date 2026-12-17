@@ -333,16 +333,19 @@
     clearElement(list);
     sentences.forEach(function (sentence) {
       var item = document.createElement("li");
-      var marker = "powershell -ExecutionPolicy Bypass -File .\\Install-Muse.ps1";
+      var marker = "powershell -ExecutionPolicy Bypass -File .";
       var at = sentence.indexOf(marker);
       if (at === -1) {
         item.textContent = sentence;
       } else {
         item.appendChild(document.createTextNode(sentence.slice(0, at)));
         var code = document.createElement("code");
-        code.textContent = marker;
+        code.id = "offline-command";
+        code.textContent = "powershell -ExecutionPolicy Bypass -File .\\Install-Muse.ps1";
         item.appendChild(code);
-        item.appendChild(document.createTextNode(sentence.slice(at + marker.length)));
+        var rest = sentence.slice(at + marker.length);
+        if (rest.charAt(0) === "\\") rest = rest.slice(1);
+        item.appendChild(document.createTextNode(rest));
       }
       list.appendChild(item);
     });
