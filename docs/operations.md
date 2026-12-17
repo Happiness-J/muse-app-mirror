@@ -39,11 +39,21 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 - 页面上的一行命令使用 `https://github.com/<owner>/<repo>/releases/latest/download/Install-Muse.ps1`。
 - `scripts/install-windows.ps1` 在 `-Online` 时请求同一个 `/releases/latest` API。
 
-2026-12-17 复核时，仓库有两个非草稿、非预发布 Release：`muse-app-6.27.0.0`（Latest，发布于 2026-12-16T19:02:00Z）和 `muse-app-6.25.0.0`（发布于 2026-12-16T16:31:28Z）。`/releases/latest/download/Install-Muse.ps1` 返回 HTTP 302，`Location` 指向 `muse-app-6.27.0.0`。6.25 的 Release 仍在。
+2026-12-17 再核时有三个非草稿、非预发布 Release：`muse-app-6.31.0.0`（Latest，published `2026-12-17T01:18:08Z`）、`muse-app-6.27.0.0`（published `2026-12-16T19:02:00Z`）和 `muse-app-6.25.0.0`（published `2026-12-16T16:31:28Z`）。`/releases/latest` 指向 6.31.0.0。6.27 与 6.25 仍在。
 
 `mirror.yml` 只对本次 `RELEASE_TAG` 调用 `gh release view`、`gh release create` 或 `gh release edit`。上传前只删除这个标签里与新文件同名的资产，不删除其他标签，也没有 `gh release delete`。新商店版本会新建 `muse-app-<version>`。因此版本增加不会清掉旧 Release。
 
 `force_release` 仍会替换它选中的那一个标签里的同名资产。不填 `release_tag` 时，这个标签是当前商店版本，不是旧版本。填了旧标签则会在版本一致性检查处停止，不会把旧 Release 重写成新包。
+
+## 是否删旧 Release
+
+2026-12-17 核对后：三个 Release 都留着，不设保留个数，也不删旧标签。
+
+磁盘：三个 Release 的资产分别是 322431734、322615229、322647814 字节，合计 967694777 字节（约 923 MiB）。其中 x64 与 arm64 的 `Microsoft.WindowsAppRuntime.2` 2.7.2.0 在三版里大小相同（50489205 与 49794469），主包各不相同（6.25.0.0 为 222129201，6.27.0.0 为 222307897，6.31.0.0 为 222340482）。Git 仓库本身 API 报的 `size` 是 477（KB 量级），安装包不在 git 里。GitHub Release 资产不占这台机器的磁盘；本机虚拟机两份 qcow2 合计约 42 GiB，见下文「虚拟机磁盘」，和 Release 个数无关。
+
+回滚：下载页和一行命令只读 latest，用户不会自动装到旧版。但每个旧标签的 7 个资产都还在，直接打开该标签可以下载旧主包。6.25.0.0 和 6.27.0.0 都在 `muse-mirror-win` 上装过并且 Status Ok。6.31.0.0 是从 6.27.0.0 覆盖升级来的，虚拟机里已经没有旧版，旧 Release 是现在唯一还能取回旧主包的地方。
+
+因此现在不删。以后如果版本变多，也只考虑删掉更旧的，最近两个旧版先留着。删之前要确认没有文档或脚本写死那个标签的 URL。
 
 ## 签名证书过期
 
@@ -96,13 +106,24 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 - 上一轮留下的 `uploading-` 资产会在新上传之前删掉。其他名字、当前文件列表里没有的资产不删。
 - 不调用 `gh release delete`，也不改其他版本的标签。
 
-2026-12-17 另做了一次草稿 Release 上的中断上传（标签 `m23-upload-state-probe`，约 2MB，限速后立刻断开）。资产曾以 `starter` 出现，断开后 Release 上没有资产。这次草稿和它的标签已删除，现有 Release 只剩 `muse-app-6.27.0.0` 与 `muse-app-6.25.0.0`。
+2026-12-17 另做了一次草稿 Release 上的中断上传（标签 `m23-upload-state-probe`，约 2MB，限速后立刻断开）。资产曾以 `starter` 出现，断开后 Release 上没有资产。这次草稿和它的标签已删除。当时现有 Release 是 `muse-app-6.27.0.0` 与 `muse-app-6.25.0.0`；后来又发布了 `muse-app-6.31.0.0`，三版都还在。是否保留见上面「是否删旧 Release」。
 
 ## Actions 用量和保留
 
 2026-12-17 读取的是仓库 API，不是账单接口。个人账号的 Actions 账单接口返回 HTTP 404。
 
-- 仓库共 145 次 workflow run，时间从 2026-12-16T16:26:12Z 到 2026-12-16T23:18:51Z。其中 CI 111 次（1 次 failure）、Deploy Download Page 7 次（1 次 failure）、Mirror 25 次（7 次 failure）、Dependabot 2 次成功。`event=schedule` 的 run 数是 0。
+- 2026-12-17 01:18Z 前：仓库共 145 次 workflow run，时间从 2026-12-16T16:26:12Z 到 2026-12-16T23:18:51Z。其中 CI 111 次（1 次 failure）、Deploy Download Page 7 次（1 次 failure）、Mirror 25 次（7 次 failure）、Dependabot 2 次成功。当时 `event=schedule` 的 run 数是 0。
+- 2026-12-17 02:08Z 再数：150 次。CI 114 次（113 success、1 failure），Deploy Download Page 7 次（6 success、1 failure），Mirror 27 次（20 success、7 failure，其中 `schedule` 1 次、`workflow_dispatch` 26 次），Dependabot 2 次成功。个人账号 Actions 账单接口仍是 HTTP 404（`gh` 也没有 `user` scope）。这 27 次 Mirror 的 `run_duration_ms` 合计 46.73 分钟，接口里的 `billable.WINDOWS.total_ms` 都是 0。一次只探测、不下载的 schedule 运行是 53 秒（run `49939724729`）；一次完整发布是 123 秒（run `49949130483`）。
+
+## 定时档是否改
+
+`mirror.yml` 的 cron 仍是 `23 */6 * * *`（UTC 每 6 小时的第 23 分）。23 分已经避开整点。
+
+2026-12-17 02:18Z 再查：workflow `456781084` 仍是 `active`。`event=schedule` 仍然只有 run `49939724729`（created `2026-12-17T00:16:29Z`，updated `2026-12-17T00:17:22Z`，success）。按 cron，它前面的档是 `2026-12-16T18:23:00Z`，实际开跑晚了 6 小时 53 分 29 秒。`06:23Z`、`12:23Z`、`18:23Z` 三档都没有 schedule run。下一次档是 `2026-12-17T06:23:00Z`，查询时还没到，本轮没有手动触发。
+
+GitHub 的 schedule 会延迟，改分钟不能让错过的档补跑。加密（例如每小时）只会把只探测的次数从每天 4 次往上加；上面那次只探测是 53 秒，加密修不了已经迟到近 7 小时的那一档。已知的 6.27 和 6.31 都落在 6 小时窗口里。因此 cron 不改，也不改分钟。
+
+2026-12-17 02:18Z 只读探测：FE3 主包仍是 `Facebook.Muse` `6.31.0.0`（`Facebook.Muse_6.31.0.0_neutral_~_8xx8rvfyw5nnt`）。GitHub latest 仍是 `muse-app-6.31.0.0`（published `2026-12-17T01:18:08Z`）。US 与 CN 的 DisplayCatalog 仍是 `Facebook.Muse_6.27.0.0_neutral_~_8xx8rvfyw5nnt`，包大小 222307897，`LastModifiedDate` `2026-12-17T00:11:57.6821139Z`。没有新版本，没有发布，没有开虚拟机。
 - 最旧一次失败 run `49845929190` 的日志接口仍返回 HTTP 200。没有查到仓库级日志保留天数设置。
 - Actions artifact 共 6 个，都是 Pages 的 `github-pages`，合计约 134 KiB。创建于 2026-12-16，`expires_at` 都在创建后约 24 小时。没有 Muse 安装包 artifact。
 - Actions cache 是 0 个、0 字节。
