@@ -130,7 +130,7 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
 
 ## 下载与安装
 
-只支持 64 位的 Windows 10（版本 19041 或更新）和 Windows 11，普通电脑是 x64，ARM 电脑是 arm64。32 位 Windows 装不了。需要能上网。安装只登记在**当前登录的这个 Windows 账户**里，不是给这台电脑上的每个账户一起装。普通窗口就够，不必用管理员。Windows 的 S 模式会不会拦住商店以外的安装，本页没有验证过。
+只支持 64 位的 Windows 10（版本 19041 或更新）和 Windows 11，普通电脑是 x64，ARM 电脑是 arm64。32 位 Windows 装不了。需要能上网。安装只登记在**当前登录的这个 Windows 账户**里，不是给这台电脑上的每个账户一起装。换一个 Windows 账户要用，就用那个账户自己的窗口再跑一次同一条命令。普通窗口就够，不必用管理员。右键「以管理员身份运行」也只登记开着这个窗口的那个账户，不是给所有账户安装。Windows 的 S 模式会不会拦住商店以外的安装，本页没有验证过。
 
 推荐用下面的「一条命令」。不想复制命令的话，用后面的「手动下载」。两种都会装同一份官方安装包。
 
@@ -233,7 +233,7 @@ Get-AppxPackage Facebook.Muse | Select-Object Name, Version, Status
 Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 ```
 
-卸掉的是这个账户里的应用。用户文件夹里的 `MuseAppMirror` 安装包还在。
+卸掉的是这个账户里的应用，别的 Windows 账户不受影响。用户文件夹里的 `MuseAppMirror` 安装包还在。
 
 ### 常见报错
 
