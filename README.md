@@ -207,7 +207,7 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1
 ### 怎么确认装好了
 
 - 一条命令或脚本跑完后，绿色的一行是 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` 版本号就是刚才登记的那一版。
-- 这台电脑上已经是同一版时，绿色的一行是 `Muse <版本号> is already installed. Nothing changed.` 下一行让你从开始菜单打开它。这也是成功，不用再装。
+- 这台电脑上已经是同一版时，绿色的一行是 `Muse <版本号> is already installed. Nothing changed.` 下一行同样是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` 这也是成功，不用再装。
 - 开始菜单能搜到 **Muse**，点开能出现窗口。
 - 想再看一眼版本，在 PowerShell 里运行：
 
