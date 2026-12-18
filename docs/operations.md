@@ -29,6 +29,9 @@ GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**�
 
 arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。没有在 ARM64 实机上安装过。
 
+2026-12-18 又核了能不能补上 ARM64 安装。本机是 Intel x86_64，只有 VT-x，已装的 QEMU 只有 `qemu-system-x86`，没有 `qemu-system-aarch64`，现有虚拟机 `muse-mirror-win` 也是 x64。公开仓库的 GitHub Actions 有标准标签 `windows-11-arm`（公开文档写 4 vCPU、16 GB、arm64，和 x64 的 `windows-latest` 一样对公开仓库免费）。现有 `ci.yml` 固定 `windows-latest`，也没有 `workflow_dispatch`，所以没有改工作流去借这个标签跑一次。即使跑了，也只能看到脚本读到 `ARM64` 并挑中 arm64 依赖；`Add-AppxPackage` 仍要在 ARM64 Windows 上执行，这台机器做不到。QEMU 全系统仿真 Windows 11 ARM 还缺 ARM 镜像和 `qemu-system-aarch64`，不把仿真当成已经安装过。因此 ARM64 仍只覆盖架构选择和依赖文件名匹配，不覆盖安装。
+
+
 2026-12-18 在这台 x64 虚拟机上补测依赖确实缺失的分支，测前做了外部磁盘快照，测完回到快照并删除该快照。开始时 `Facebook.Muse` 是 `6.31.0.0`，`Microsoft.WindowsAppRuntime.2` 的 x64 是 `2.7.2.0`。Muse 可以卸掉。x64 运行时先被 9 个应用依赖拦住（`0x80073D19`）。这些应用卸掉之后，包依赖变为 0，但删除仍失败：部署日志是 `0x80073D02` / `DynamicDependenciesInUse`，没有给出进程名。重启应用部署服务后再删，结果相同。因此没有进入“运行时确实不在，再由脚本调用 `Add-AppxPackage` 安装依赖 `.appx`”这一步，不能把它记成通过。
 
 同一时刻对仓库脚本做了 `-WhatIf`：校验通过后打印 `Microsoft.WindowsAppRuntime.2 2.7.2.0 (x64) is already installed. Skipping that runtime.`，主包只打印 `WhatIf`，没有安装。快照恢复后 Muse 仍是 `6.31.0.0`、Status Ok，x64 运行时仍是 `2.7.2.0`，先前卸掉的系统应用也在。虚拟机随后关机保留。
@@ -150,3 +153,11 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 同一次只读探测（`2026-12-18T01:14:33Z`）：商店包仍是 `Facebook.Muse_6.31.0.0_neutral_~_8xx8rvfyw5nnt`，标签 `muse-app-6.31.0.0` 已存在，`shouldRelease=false`。没有新版本，虚拟机没有升级。
 
 `muse-app-6.31.0.0` 的说明正文已用 `gh release edit --notes-file` 换成和 README、下载页一致的分步版：一条命令、手动下载、怎么确认装好了、常见报错、校验、非官方声明。标签、标题和 7 个资产的字节数都没变。`release-notes.md` 资产仍是发布时的 7852 字节；只改说明、不动资产，所以没有替换它。仓库里的 `render_release_notes` 已同步，下次发版会生成同一套说明。
+
+## M70（2026-12-18）
+
+定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T01:23:26Z` 仍没有 run。最近一次定时运行仍是 `50170181139`（`2026-12-17T22:12:14Z`，约对应 `18:23Z`，晚了约 3 小时 49 分），success，probe `6.31.0.0`，`shouldRelease=false`，下载和发布都跳过。workflow `456781084` 仍是 `active`。
+
+同一次只读探测（`2026-12-18T01:20:59Z`）：商店包仍是 `Facebook.Muse_6.31.0.0_neutral_~_8xx8rvfyw5nnt`，标签 `muse-app-6.31.0.0` 已存在，`shouldRelease=false`。没有新版本，虚拟机没有升级。
+
+ARM64 安装仍未覆盖。本机是 Intel x86_64，不能启动 ARM64 Windows；公开仓库可用的 `windows-11-arm` 也只是脚本宿主，不是这次安装验证。单测补了架构选择和 x64 / arm64 依赖文件名互斥。没有把这一项记成实机通过。
