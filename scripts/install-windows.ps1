@@ -407,6 +407,7 @@ if ($null -eq $bundle) {
 
 if ($VerifyOnly) {
     Write-Host "Verified $verifiedFiles package(s). Bundle: $($bundle.Name). Checksums match, so nothing was installed." -ForegroundColor Green
+    Write-Host 'Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.'
     return
 }
 

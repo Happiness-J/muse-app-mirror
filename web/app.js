@@ -67,7 +67,7 @@
         "不想用脚本：普通电脑先双击文件名里有 x64 的 .appx，装完再双击 .msixbundle。ARM 电脑改用文件名里有 arm64 的 .appx。只双击主包，Windows 会拒绝。"
       ],
       doneTitle: "怎么确认装好了",
-      done: "三条都满足才算装好：绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头；已经是同一版时则是 Muse <版本号> is already installed. Nothing changed.，下一行同样以 Success: 开头；按 Windows 键能搜到 Muse 并打开；在同一个窗口输入 Get-AppxPackage Facebook.Muse 后回车，Status 是 Ok。装好只对你刚才使用的这个 Windows 账户有效。",
+      done: "三条都满足才算装好：绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头；已经是同一版时则是 Muse <版本号> is already installed. Nothing changed.，下一行同样以 Success: 开头；按 Windows 键能搜到 Muse 并打开；在同一个窗口输入 Get-AppxPackage Facebook.Muse 后回车，Status 是 Ok。只跑了 -VerifyOnly 时，下一行是 Success: the files in this folder match this release. Nothing was installed. 这只说明文件对得上，还没装。装好只对你刚才使用的这个 Windows 账户有效。",
       errorsTitle: "常见报错",
       errors: [
         { q: "提示磁盘空间不够，或 Not enough free disk space", a: "Muse 主包大约 212 MB，还要加上运行库。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下。没有任何包被安装。" },
@@ -173,7 +173,7 @@
         "To click instead of using the script, double-click the .appx whose name contains x64 (arm64 on an ARM PC), then double-click the .msixbundle. Windows refuses the main package if you double-click only that."
       ],
       doneTitle: "How to tell it installed",
-      done: "All three mean it installed: the green line is Muse <version> is installed for this account (Status Ok). Launch it from the Start menu., and the next line starts with Success:; if this same version is already installed, the green line is Muse <version> is already installed. Nothing changed., and the next line also starts with Success:; the Windows key finds Muse and it opens; in the same window, Get-AppxPackage Facebook.Muse shows Status Ok. The install applies only to the Windows account you just used.",
+      done: "All three mean it installed: the green line is Muse <version> is installed for this account (Status Ok). Launch it from the Start menu., and the next line starts with Success:; if this same version is already installed, the green line is Muse <version> is already installed. Nothing changed., and the next line also starts with Success:; the Windows key finds Muse and it opens; in the same window, Get-AppxPackage Facebook.Muse shows Status Ok. If you only ran -VerifyOnly, the next line is Success: the files in this folder match this release. Nothing was installed. That means the files match, and Muse is not installed yet. The install applies only to the Windows account you just used.",
       errorsTitle: "Common errors",
       errors: [
         { q: "It says Not enough free disk space", a: "The Muse package is about 212 MB, plus the runtime packages. Free at least 700 MB, then run the same command again. Files that already matched stay. Nothing was installed." },
