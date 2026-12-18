@@ -231,6 +231,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 ### 常见报错
 
 - **红字说找不到 `SHA256SUMS-windows.txt`，或 `Missing file listed`。** 手动安装时，清单里点名的文件没有全部放在脚本同一个文件夹。回到 Release 页把主包、两个 `.appx` 和 `SHA256SUMS-windows.txt` 下全，再跑一次。
+- **红字 `Invalid checksum line`。** 校验清单里有一行不是「64 位哈希、两个空格、一个文件名」，这份清单不能用。在线安装会停在下载安装包之前，离线核对也会停，都不会安装。把同一条命令再跑一次。还是这一行，就从 Release 页重新下载 `SHA256SUMS-windows.txt`，放进同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字 `SHA-256 mismatch`。** 有个文件下了一半或被改过。删掉这个文件重新下载。脚本不会在核对失败后继续安装。
 - **红字 `Could not download`，并写 `No package was installed`。** 安装包下载中断。脚本已经重试过 6 次。检查网络后再跑同一行命令，已经对得上的文件会写 `keep`，不会重下。
 - **还没有出现 `Downloading release files`，红字停在 `irm`。** 安装脚本这一步就没下下来，后面的安装还没开始。检查网络后，把同一整行再贴一次。仍然停在这里，就改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。

@@ -282,8 +282,8 @@ function Receive-ReleasePackages {
         if (-not $trimmed -or $trimmed.StartsWith('#')) {
             continue
         }
-        if ($trimmed -notmatch '^([0-9a-fA-F]{64})\s{2}(.+)$') {
-            throw "Invalid checksum line in SHA256SUMS-windows.txt: $line. Download SHA256SUMS-windows.txt from the Release page again. No package was installed."
+        if ($trimmed -notmatch '^([0-9a-fA-F]{64})\s{2}(\S+)$') {
+            throw "Invalid checksum line in SHA256SUMS-windows.txt: $line. That line is not a 64-character hash, two spaces, and one file name, so this checksum list cannot be used. Nothing else is downloaded and nothing is installed. Run the same command again. If the same red line comes back, download the packages from the Release page and run Install-Muse.ps1 in that folder without -Online."
         }
 
         $expectedHash = $Matches[1].ToLowerInvariant()
@@ -360,8 +360,8 @@ foreach ($line in Get-Content -LiteralPath $checksumFile) {
     if (-not $trimmed -or $trimmed.StartsWith('#')) {
         continue
     }
-    if ($trimmed -notmatch '^([0-9a-fA-F]{64})\s{2}(.+)$') {
-        throw "Invalid checksum line in SHA256SUMS-windows.txt: $line. Download SHA256SUMS-windows.txt from the Release page again. No package was installed."
+    if ($trimmed -notmatch '^([0-9a-fA-F]{64})\s{2}(\S+)$') {
+        throw "Invalid checksum line in SHA256SUMS-windows.txt: $line. That line is not a 64-character hash, two spaces, and one file name, so this checksum list cannot be used. Nothing is installed. Download SHA256SUMS-windows.txt from the Release page again into this same folder. Do not add -Online unless you meant to download a new copy."
     }
 
     $expectedHash = $Matches[1].ToLowerInvariant()

@@ -682,6 +682,22 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertLess(same_version, self.script.index("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", same_version))
         self.assertLess(same_version, self.script.index("return", same_version))
         self.assertIn("Delete that file, download it again, and run this script again. No package was installed.", self.script)
+        self.assertEqual(self.script.count("Invalid checksum line in SHA256SUMS-windows.txt"), 2)
+        receive = self.script[self.script.index("function Receive-ReleasePackages"):self.script.index("Verifying package checksums")]
+        verify = self.script[self.script.index("Verifying package checksums"):self.script.index("if ($VerifyOnly)")]
+        checksum_pattern = "^([0-9a-fA-F]{64})" + r"\s{2}(\S+)$"
+        loose_pattern = "^([0-9a-fA-F]{64})" + r"\s{2}(.+)$"
+        self.assertIn(checksum_pattern, receive)
+        self.assertIn(checksum_pattern, verify)
+        self.assertLess(
+            receive.index("Invalid checksum line in SHA256SUMS-windows.txt"),
+            receive.index("so that runtime is not downloaded"),
+        )
+        self.assertIn("so this checksum list cannot be used", receive)
+        self.assertIn("Nothing else is downloaded and nothing is installed", receive)
+        self.assertIn("so this checksum list cannot be used", verify)
+        self.assertIn("Do not add -Online unless you meant to download a new copy.", verify)
+        self.assertNotIn(loose_pattern, self.script)
         self.assertNotIn("Downloading release metadata...", self.script)
         self.assertIn("$packageDirExisted = Test-Path -LiteralPath $packageDir", self.script)
 
@@ -1473,6 +1489,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("红字 Muse 较高版本 is already installed，并说不会用旧版本替换", self.page)
         self.assertIn("红字 is registered for this account, not，并说不是这一份登记上的", self.page)
         self.assertIn("还没有 Downloading release files，红字停在 irm", self.page)
+        self.assertIn("红字 Invalid checksum line", self.page)
+        self.assertEqual(self.script.count("红字 Invalid checksum line"), 1)
+        self.assertEqual(self.script.count("Red text Invalid checksum line"), 1)
         self.assertIn("refused the write", self.script)
         self.assertIn("拒绝写入", self.script)
         self.assertEqual(self.script.count("-Architecture arm64"), 2)
@@ -1527,6 +1546,8 @@ class ReleaseNotesDependencyDigestTests(unittest.TestCase):
         self.assertEqual(notes.count(dependency_digest), 2)
         self.assertIn("SHA-256：`" + dependency_digest + "`", notes)
         self.assertIn("SHA-256: `" + dependency_digest + "`", notes)
+        self.assertIn("`Invalid checksum line`", notes)
+        self.assertEqual(notes.count("Invalid checksum line"), 2)
 
 class ReleaseReplacementSimulationTests(unittest.TestCase):
     def files_for(self, root):

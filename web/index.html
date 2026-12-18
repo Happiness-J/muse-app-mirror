@@ -165,6 +165,10 @@
               <p>文件不在同一个文件夹。从 Release 把主包、两个运行库和校验文件下全，再跑一次。</p>
             </details>
             <details>
+              <summary>红字 Invalid checksum line</summary>
+              <p>校验清单里有一行不是 64 位哈希、两个空格、一个文件名，这份清单不能用。在线安装会停在下载安装包之前，离线核对也会停，都不会安装。把同一条命令再跑一次。还是这一行，就重新下载 SHA256SUMS-windows.txt，放进同一个文件夹，不要加 -Online。</p>
+            </details>
+            <details>
               <summary>SHA-256 mismatch</summary>
               <p>有个文件没下完。删掉红字点名的那个文件再下一次。脚本会停，不会安装。</p>
             </details>
@@ -255,6 +259,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js?v=8489f3695d3b"></script>
-  <script src="./app.js?v=c1a7d8434280" defer></script>
+  <script src="./app.js?v=6d4f6fc3ae96" defer></script>
 </body>
 </html>
