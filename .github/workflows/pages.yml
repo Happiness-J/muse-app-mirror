@@ -8,11 +8,6 @@ on:
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
 # One deployment at a time. Do not cancel a run that already uploaded
 # github-pages: a cancelled upload can leave a second artifact with the
 # same name, and deploy-pages then refuses the run.
@@ -23,8 +18,12 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Configure Pages
         uses: actions/configure-pages@v6
@@ -36,6 +35,9 @@ jobs:
 
   deploy:
     needs: build
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -1098,6 +1098,22 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
 
 
+class PagesPermissionTests(unittest.TestCase):
+    def test_pages_build_cannot_deploy(self):
+        workflow = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+        before_jobs, jobs = workflow.split("jobs:", 1)
+        self.assertNotIn("permissions:", before_jobs)
+        build, deploy = jobs.split("\n  deploy:", 1)
+        self.assertIn("contents: read", build)
+        self.assertNotIn("pages: write", build)
+        self.assertNotIn("id-token: write", build)
+        self.assertIn("persist-credentials: false", build)
+        self.assertIn("pages: write", deploy)
+        self.assertIn("id-token: write", deploy)
+        self.assertNotIn("contents: write", deploy)
+        self.assertNotIn("enablement:", workflow)
+
+
 class RecoveryDocTests(unittest.TestCase):
     def test_operations_says_how_to_judge_and_retry(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
