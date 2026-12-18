@@ -233,7 +233,7 @@ To remove Muse for the current account only (do not remove Windows App Runtime; 
 Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 ```
 
-This removes the app for this account. Other Windows accounts are left as they are. The `MuseAppMirror` packages in your user folder stay.
+This removes the app for this account. Other Windows accounts are left as they are. The `MuseAppMirror` packages in your user folder stay. This release leaves about 260 MB there (the 212 MB package plus this PC's runtime, about 48 MB). After Muse is installed, you can delete the whole `MuseAppMirror` folder. Muse in the Start menu stays. The next online install downloads the files again. A stopped download leaves its partial file in the Windows temp folder, not in `MuseAppMirror`. The script deletes that partial file when it fails, and it does not resume it.
 
 ### Common errors
 
