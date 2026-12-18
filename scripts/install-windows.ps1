@@ -471,6 +471,7 @@ if (-not $SkipDependencies) {
 
 if ($previewOnly) {
     Write-Host "WhatIf: would install $($bundle.Name)." -ForegroundColor DarkYellow
+    Write-Host 'Nothing was installed. Run the same command again without -WhatIf.'
 } else {
     $installedMuse = Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue |
         Sort-Object Version -Descending |

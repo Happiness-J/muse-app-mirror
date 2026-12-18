@@ -161,6 +161,10 @@
               <p>你指定了另一套架构。去掉 -Architecture 再跑，脚本会按这台电脑自己选。普通电脑用名字里带 x64 的运行库，ARM 电脑用带 arm64 的。</p>
             </details>
             <details>
+              <summary>最后一行 Nothing was installed. Run the same command again without -WhatIf.</summary>
+              <p>这是 -WhatIf 的预览，只打印会安装什么，没有安装。要装就去掉 -WhatIf 再跑。</p>
+            </details>
+            <details>
               <summary>找不到 SHA256SUMS，或 Missing file</summary>
               <p>文件不在同一个文件夹。从 Release 把主包、两个运行库和校验文件下全，再跑一次。</p>
             </details>
@@ -259,6 +263,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js?v=8489f3695d3b"></script>
-  <script src="./app.js?v=6d4f6fc3ae96" defer></script>
+  <script src="./app.js?v=0da1bf45595d" defer></script>
 </body>
 </html>
