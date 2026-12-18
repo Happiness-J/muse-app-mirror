@@ -131,7 +131,10 @@ function Save-ReleaseFile {
             # curl retries a fresh random file; it does not resume a planted file.
             # --location follows GitHub's release redirect, but only to https.
             # A redirect to file, http, or another scheme is refused.
-            & $curl.Source --fail --location --proto-redir =https --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --output $partPath $Url
+            Write-Host "  Still working on $FileName. A slow connection can sit here for several minutes. This is not stuck, and nothing is installed yet."
+            # --progress-bar is the only output while a large file is moving.
+            # --silent would leave a slow 212 MB download looking frozen.
+            & $curl.Source --fail --location --proto-redir =https --progress-bar --show-error --retry 5 --retry-all-errors --retry-delay 2 --output $partPath $Url
             if ($LASTEXITCODE -ne 0) {
                 throw "Could not download $FileName after 6 attempts (curl.exe exit $LASTEXITCODE). Check the network connection and run the same command again. Files that already match are kept. No package was installed."
             }

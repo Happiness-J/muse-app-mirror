@@ -565,7 +565,13 @@ class InstallScriptStaticTests(unittest.TestCase):
         curl_line = self.script[self.script.index("& $curl.Source"):self.script.index("--output $partPath")]
         self.assertIn("--location", curl_line)
         self.assertIn("--proto-redir =https", curl_line)
+        self.assertIn("--progress-bar", curl_line)
+        self.assertNotIn("--silent", curl_line)
         self.assertLess(curl_line.index("--location"), curl_line.index("--proto-redir =https"))
+        self.assertLess(
+            self.script.index("Still working on $FileName. A slow connection can sit here for several minutes."),
+            self.script.index("& $curl.Source"),
+        )
 
     def test_online_mode_skips_the_other_runtime_architecture(self):
         receive = self.script[self.script.index("function Receive-ReleasePackages"):self.script.index("$architectureName = Get-TargetArchitecture")]
@@ -1601,6 +1607,24 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertLess(online.index(replace_line), online.index("Next: checksums."))
         self.assertEqual(self.script.count(checksum_first), 2)
         self.assertEqual(self.page.count(checksum_first), 1)
+        slow_line = "Still working on"
+        self.assertEqual(self.page.count(slow_line), 1)
+        self.assertEqual(self.script.count(slow_line), 2)
+        self.assertLess(online.index("download"), online.index(slow_line))
+        self.assertIn("不会接着半截文件续传", self.page)
+        self.assertEqual(self.script.count("不会接着半截文件续传"), 1)
+        self.assertEqual(self.script.count("It does not resume a partial file."), 1)
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        self.assertEqual(readme_zh.count("Still working on <文件名>"), 1)
+        self.assertEqual(readme_en.count("Still working on <file name>"), 1)
+        self.assertEqual(notes.count("Still working on <文件名>"), 1)
+        self.assertEqual(notes.count("Still working on <file name>"), 1)
+        self.assertEqual(readme_zh.count("不会接着半截文件续传"), 1)
+        self.assertEqual(readme_en.count("It does not resume a partial file."), 1)
+        self.assertEqual(notes.count("不会接着半截文件续传"), 1)
+        self.assertEqual(notes.count("It does not resume a partial file."), 1)
         self.assertEqual(self.script.count(replace_line), 1)
         self.assertEqual(self.script.count(replace_line_en), 1)
         self.assertEqual(self.page.count(replace_line), 1)

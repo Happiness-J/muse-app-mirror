@@ -153,7 +153,7 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
 
    - 写出 `Downloading release files from Happiness-J/muse-app-mirror (latest)...`，去取最新一版的文件清单。
    - 下一行是 This step saves the checksum list, then each package. A finished file that already matches is kept.，意思是先存校验清单，再存每个安装包，已经对得上的文件会留下。
-   - 写出 `download` 和文件名，把文件存到你的用户文件夹里的 `MuseAppMirror`（地址栏输入 `%USERPROFILE%\MuseAppMirror` 能打开）。主包大约 212 MB，加上一个运行库大约 48 MB，要等一会儿。另一套架构的运行库还没在文件夹里时，会先写 `skip  <文件名> (this PC is x64 或 arm64, so that runtime is not downloaded)`，这不是失败，那一份不下载。已经下过、内容对得上的安装包、`SHA256SUMS-windows.txt` 和 `release-manifest.json` 会写 `keep  <文件名> (already matches this release)`，不再替换。文件夹里已有、但对不上的文件会写 `replace  <文件名> (the copy here does not match this release, so it will be downloaded again)`，然后重新下载。下完这一步，最后一行是绿色的 `Downloaded packages for release latest. Next: checksums.`
+   - 写出 `download` 和文件名，下一行是 `Still working on <文件名>. A slow connection can sit here for several minutes. This is not stuck, and nothing is installed yet.`，意思是正在下这一份，慢网会停在这一行好几分钟，没有卡住，也还没安装。底下会有一条进度，百分比往前走就是还在下。把文件存到你的用户文件夹里的 `MuseAppMirror`（地址栏输入 `%USERPROFILE%\MuseAppMirror` 能打开）。主包大约 212 MB，加上一个运行库大约 48 MB，要等一会儿。另一套架构的运行库还没在文件夹里时，会先写 `skip  <文件名> (this PC is x64 或 arm64, so that runtime is not downloaded)`，这不是失败，那一份不下载。已经下过、内容对得上的安装包、`SHA256SUMS-windows.txt` 和 `release-manifest.json` 会写 `keep  <文件名> (already matches this release)`，不再替换。文件夹里已有、但对不上的文件会写 `replace  <文件名> (the copy here does not match this release, so it will be downloaded again)`，然后重新下载。下完这一步，最后一行是绿色的 `Downloaded packages for release latest. Next: checksums.`
    - 写出 `Verifying package checksums...`。下下来的每个文件一行 `OK`。另一套架构的运行库会写 `skip`，这不是失败。对不上就停，**不会安装**。
    - 写出黄色提醒：这是非官方镜像。
    - 如果这台电脑还没有所需的 Windows 运行库，写出 `Installing dependency ...`，下一行是 `Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.`，这是在装运行库，不是 Muse 本身，窗口弹出确认时要点允许；已经有了就写 `<运行库名> <版本> (x64 或 arm64，跟这台电脑一致) is already installed. Skipping that runtime.`，跳过。
@@ -238,7 +238,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **红字 `Checksum entry is not a plain file name`。** 校验清单里的文件名带了路径，不是这个文件夹里的一个文件名，这份清单不能用。在线安装会停在下载安装包之前，离线核对也会停，都不会下载、也不会安装。从 Release 页重新下载 `SHA256SUMS-windows.txt`，放进同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字 `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`。** 校验清单里没有点名以 `Facebook.Muse_` 开头、以 `.msixbundle` 结尾的主包，这份清单不能用来安装。核对会停，不会安装。从 Release 页把 `SHA256SUMS-windows.txt` 和那个主包下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字 `SHA-256 mismatch`。** 有个文件下了一半或被改过。删掉这个文件重新下载。脚本不会在核对失败后继续安装。
-- **红字 `Could not download`，并写 `No package was installed`。** 安装包下载中断。脚本已经重试过 6 次。检查网络后再跑同一行命令，已经对得上的文件会写 `keep`，不会重下。
+- **红字 `Could not download`，并写 `No package was installed`。** 安装包下载中断。脚本已经重试过 6 次，每次都从头下，不会接着半截文件续传。检查网络后再跑同一行命令，已经对得上的文件会写 `keep`，不会重下。
 - **红字 `Downloaded`，并点出文件名，说字节数和 `the release lists` 不一样。** 这一份下短了或下多了，没有安装。同一条命令再跑一次。已经对得上的文件会留下。
 - **红字 `Download for`，并点出文件名，说 `did not produce a file`。** 这一份没有落成文件，没有安装。同一条命令再跑一次。已经对得上的文件会留下。
 - **还没有出现 `Downloading release files`，红字停在 `irm`。** 安装脚本这一步就没下下来，后面的安装还没开始。检查网络后，把同一整行再贴一次。仍然停在这里，就改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
