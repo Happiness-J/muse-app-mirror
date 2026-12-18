@@ -107,11 +107,11 @@ jobs:
           [IO.File]::WriteAllLines((Join-Path $root 'SHA256SUMS-windows.txt'), $sums)
           $log = Join-Path $env:RUNNER_TEMP 'arm64-whatif.txt'
           & .\scripts\install-windows.ps1 -Destination $root -WhatIf > $log 2>&1
-          $exit = $LASTEXITCODE
-          Get-Content -LiteralPath $log | ForEach-Object { Write-Host $_ }
-          if ($exit -ne 0) {
-            throw "Install preview exited $exit."
+          if (-not $?) {
+            Get-Content -LiteralPath $log | ForEach-Object { Write-Host $_ }
+            throw 'Install preview failed.'
           }
+          Get-Content -LiteralPath $log | ForEach-Object { Write-Host $_ }
           $text = Get-Content -LiteralPath $log -Raw
           if ($text -notlike '*Detected architecture: arm64*') {
             throw 'The script did not report arm64 on this runner.'
