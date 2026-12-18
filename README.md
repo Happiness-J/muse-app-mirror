@@ -235,6 +235,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **红字 `Could not download`，并写 `No package was installed`。** 安装包下载中断。脚本已经重试过 6 次。检查网络后再跑同一行命令，已经对得上的文件会写 `keep`，不会重下。
 - **还没有出现 `Downloading release files`，红字停在 `irm`。** 安装脚本这一步就没下下来，后面的安装还没开始。检查网络后，把同一整行再贴一次。仍然停在这里，就改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字说 `Could not read release-manifest.json`，并写 `No package was installed`。** 连不上这一版的文件清单。稍后把同一行命令再跑一次，或改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
+- **红字停在 `Installing dependency`，并说运行库没有装上。** Muse 还没开始装，电脑上原来的应用也不改。管理员拦住时要管理员允许，本镜像不能绕过。否则同一条命令再跑一次。
 - **红字 `Not enough free disk space`，或说磁盘满了、`Could not save` 并提到 space。** Muse 主包大约 212 MB，还要加上运行库。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下。没有任何包被安装。
 - **红字 `Could not save` 或 `Could not create the download folder`，并说这个文件夹拒绝写入。** 当前账户写不了那个目录。换一个你能写入的文件夹再跑，或在命令末尾加上 `-Destination` 并写上那个文件夹。本项目不能绕过文件夹权限。
 - **红字 `This PC is x64, so -Architecture arm64 cannot be installed`（或相反）。** 你指定了另一套架构。去掉 `-Architecture` 再跑，脚本会按这台电脑自己选。
