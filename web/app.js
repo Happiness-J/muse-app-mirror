@@ -37,8 +37,8 @@
       lead: "原样镜像 Microsoft Store 中的官方安装包，保留原始签名，提供可直接下载的 .msixbundle、依赖包、SHA-256 校验与机器可读版本清单。",
       downloadTitle: "最新版本",
       releasePage: "查看 Release 页面",
-      loading: "正在读取 GitHub Release…",
-      loadingFailed: "这一版的文件清单没读到。上面的按钮仍打开最新 Release，安装命令也还在这一页。",
+      loading: "还没有读到版本号。正在读取 GitHub Release，读到之前这不是某一版。",
+      loadingFailed: "版本号没读到，下面还不是某一版的文件清单。上面的按钮仍打开最新 Release，安装命令也还在这一页。",
       downloadWaiting: "下载 Muse 安装包",
       waitingMeta: "没有脚本时，这一钮打开最新 Release。有脚本时会换成这一版主包的直链。",
       depLabel: "安装依赖：",
@@ -72,7 +72,7 @@
       done: "三条都满足才算装好：绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头；已经是同一版时则是 Muse <版本号> is already installed. Nothing changed.，下一行同样以 Success: 开头；按 Windows 键能搜到 Muse 并打开；在同一个窗口输入 Get-AppxPackage Facebook.Muse 后回车，Status 是 Ok。只跑了 -VerifyOnly 时，下一行是 Success: the files in this folder match this release. Nothing was installed. 这只说明文件对得上，还没装。装好只对你刚才使用的这个 Windows 账户有效。换一个 Windows 账户要用，就用那个账户自己的窗口再跑一次同一条命令。右键「以管理员身份运行」也只登记开着这个窗口的那个账户，不是给所有账户安装。",
       upgradeTitle: "已经装过，要换新版或卸掉",
       upgrade: [
-        "本页不会在后台替你更新，也不会在电脑上留下计划任务。这一版的版本号比开始菜单里的新，才是有新版。",
+        "本页不会在后台替你更新，也不会在电脑上留下计划任务。页面上方读出数字版本（例如 6.33.100.0）后，那一行才是最新版。正在读取，或写着没读到，都还不是版本号。主按钮下的文件名以 Facebook.Muse_ 加同一串数字开头，才是这一版的包。这个数字比开始菜单里的新，才是有新版。",
         "要换成最新一版，把上面那一整行再贴一次，不要加 -ReleaseTag。已经对得上的文件会留下，然后装上最新一版。开始菜单里的版本号会变成新的。旧 Release 仍留在仓库里。要装旧版，先卸掉当前账户里的 Muse，再在同一行末尾加上 -ReleaseTag 和那个旧标签（例如 -ReleaseTag muse-app-6.31.0.0）。电脑上已有更新的版本时，脚本会停，并说不会用旧版本替换，已安装的版本不会被改掉。",
         "再跑一次、版本没变时，绿色的一行是 Muse <版本号> is already installed. Nothing changed.，下一行同样以 Success: 开头。这是成功，不用再装。",
         "只卸当前这个 Windows 账户里的 Muse 时，在同一个窗口粘贴 Get-AppxPackage Facebook.Muse | Remove-AppxPackage 再回车。不要去卸 Windows App Runtime，别的软件也在用它。卸掉的是这个账户里的应用，别的 Windows 账户不受影响。用户文件夹里的 MuseAppMirror 安装包还在。这一版在线安装大约留下 260 MB（主包 212 MB，加上这一台电脑的运行库大约 48 MB）。装好后可以删掉整个 MuseAppMirror 文件夹，开始菜单里的 Muse 还在。删掉后，下次在线安装会重新下载。下载中断时，半截文件在 Windows 临时文件夹，不在 MuseAppMirror 里；脚本失败后会删掉它，不会接着续传。"
@@ -168,8 +168,8 @@
       lead: "Mirrors the official Microsoft Store package unchanged, keeps the original signature, and offers a direct .msixbundle, dependency packages, SHA-256 checksums, and a machine-readable manifest.",
       downloadTitle: "Latest version",
       releasePage: "View the Release",
-      loading: "Reading the GitHub Release…",
-      loadingFailed: "This version's file list did not load. The button above still opens the latest Release, and the install command is still on this page.",
+      loading: "The version is not loaded yet. Reading the GitHub Release. Until it loads, this is not a version.",
+      loadingFailed: "The version did not load, so this is not that version's file list yet. The button above still opens the latest Release, and the install command is still on this page.",
       downloadWaiting: "Download the Muse package",
       waitingMeta: "Without a script, this button opens the latest Release. With a script, it becomes the direct link for this version's main package.",
       depLabel: "Dependencies:",
@@ -203,7 +203,7 @@
       done: "All three mean it installed: the green line is Muse <version> is installed for this account (Status Ok). Launch it from the Start menu., and the next line starts with Success:; if this same version is already installed, the green line is Muse <version> is already installed. Nothing changed., and the next line also starts with Success:; the Windows key finds Muse and it opens; in the same window, Get-AppxPackage Facebook.Muse shows Status Ok. If you only ran -VerifyOnly, the next line is Success: the files in this folder match this release. Nothing was installed. That means the files match, and Muse is not installed yet. The install applies only to the Windows account you just used. To use it from another Windows account, run the same command again in a window signed in as that account. Run as administrator still registers Muse only for the account that opened that window, not for every account.",
       upgradeTitle: "Already installed: a newer version, or removing it",
       upgrade: [
-        "This page does not update Muse in the background, and it does not leave a scheduled task on your PC. There is a newer version only when the version shown above is higher than the one in the Start menu.",
+        "This page does not update Muse in the background, and it does not leave a scheduled task on your PC. The line above is the latest version only after it shows a numeric version (for example 6.33.100.0). Still reading, or a line that says it did not load, is not a version yet. The file name under the main button starts with Facebook.Muse_ and that same number only for this version's package. There is a newer version only when that number is higher than the one in the Start menu.",
         "To switch to the latest version, paste the same whole line again and do not add -ReleaseTag. Files that already match stay, then the latest version is installed. The Start menu version changes. Older Releases stay in this repository. To install an older one, remove Muse for this account first, then add -ReleaseTag and that older tag at the end of the same line (for example -ReleaseTag muse-app-6.31.0.0). If this PC already has a newer Muse, the script stops and says it will not replace it with an older version. The installed copy is left as it is.",
         "Run it again on the same version and the green line is Muse <version> is already installed. Nothing changed. The next line also starts with Success:. That is success. Do not install again.",
         "To remove Muse for this Windows account only, paste Get-AppxPackage Facebook.Muse | Remove-AppxPackage in the same window and press Enter. Do not remove Windows App Runtime. Other apps use it. This removes the app for this account. Other Windows accounts are left as they are. The MuseAppMirror packages in your user folder stay. This release leaves about 260 MB there (the 212 MB package plus this PC's runtime, about 48 MB). After Muse is installed, you can delete the whole MuseAppMirror folder. Muse in the Start menu stays. The next online install downloads the files again. A stopped download leaves its partial file in the Windows temp folder, not in MuseAppMirror. The script deletes that partial file when it fails, and it does not resume it."
@@ -739,6 +739,8 @@
       setStatus(t().noRepo, "error");
       return;
     }
+    var pending = byId("release-meta");
+    if (pending && !latestRelease) pending.textContent = t().loading;
 
     setRepoLinks(repo);
 
@@ -778,6 +780,7 @@
     }
 
     fetch("https://api.github.com/repos/" + repo + "/releases/latest", {
+      cache: "no-store",
       headers: { Accept: "application/vnd.github+json" }
     })
       .then(function (response) {

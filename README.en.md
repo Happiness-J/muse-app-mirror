@@ -223,7 +223,7 @@ Get-AppxPackage Facebook.Muse | Select-Object Name, Version, Status
 
 ### Newer versions, and removing it
 
-This mirror does not update Muse in the background. When a newer Release is published, run the one-line command again and do not add `-ReleaseTag`. Files that are already complete are kept, then Muse is replaced in place and the Start menu version changes.
+This mirror does not update Muse in the background. The download page shows the latest version only after that line is a numeric version (for example `6.33.100.0`). Still reading, or a line that says it did not load, is not a version yet. The file name on the download button, or in the Release Assets, starts with `Facebook.Muse_` and that same number only for this version's package. There is a newer version only when that number is higher than the one in the Start menu. When a newer Release is published, run the one-line command again and do not add `-ReleaseTag`. Files that are already complete are kept, then Muse is replaced in place and the Start menu version changes.
 
 Older Releases stay in this repository. To install an older one, remove Muse for this account first, then add `-ReleaseTag` and that older tag at the end of the same line, for example `-ReleaseTag muse-app-6.31.0.0`. If this PC already has a newer Muse, the script stops and says it will not replace it with an older version. The installed copy is left as it is.
 
