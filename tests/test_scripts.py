@@ -232,6 +232,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Downloading release files from Happiness-J/muse-app-mirror (latest)...", notes)
         self.assertNotIn("Downloading release metadata...", notes)
         self.assertIn("Could not read release-manifest.json", notes)
+        self.assertIn("红字停在 `irm`", notes)
+        self.assertIn("stops on `irm` before `Downloading release files`", notes)
         self.assertIn("Not enough free disk space", notes)
         self.assertIn("Could not create the download folder", notes)
         self.assertNotIn("Could not read the GitHub release list", notes)
@@ -1447,6 +1449,9 @@ class LandingPageStaticTests(unittest.TestCase):
 
     def test_scripted_faq_names_disk_permission_and_architecture(self):
         self.assertEqual(self.script.count("Not enough free disk space"), 2)
+        self.assertEqual(self.script.count("红字停在 irm"), 1)
+        self.assertEqual(self.script.count("stops on irm before Downloading release files"), 1)
+        self.assertIn("还没有 Downloading release files，红字停在 irm", self.page)
         self.assertIn("refused the write", self.script)
         self.assertIn("拒绝写入", self.script)
         self.assertEqual(self.script.count("-Architecture arm64"), 2)
