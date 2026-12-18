@@ -155,7 +155,7 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
    - 写出 `download` 和文件名，把文件存到你的用户文件夹里的 `MuseAppMirror`（地址栏输入 `%USERPROFILE%\MuseAppMirror` 能打开）。主包大约 212 MB，加上一个运行库大约 48 MB，要等一会儿。已经下过、内容对得上的安装包、`SHA256SUMS-windows.txt` 和 `release-manifest.json` 会写 `keep  <文件名> (already matches this release)`，不再替换。下完这一步，最后一行是绿色的 `Downloaded packages for release latest. Next: checksums.`
    - 写出 `Verifying package checksums...`。下下来的每个文件一行 `OK`。另一套架构的运行库会写 `skip`，这不是失败。对不上就停，**不会安装**。
    - 写出黄色提醒：这是非官方镜像。
-   - 如果这台电脑还没有所需的 Windows 运行库，写出 `Installing dependency ...` 并装上；已经有了就写 `<运行库名> <版本> (x64 或 arm64，跟这台电脑一致) is already installed. Skipping that runtime.`，跳过。
+   - 如果这台电脑还没有所需的 Windows 运行库，写出 `Installing dependency ...`，下一行是 `Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.`，这是在装运行库，不是 Muse 本身，窗口弹出确认时要点允许；已经有了就写 `<运行库名> <版本> (x64 或 arm64，跟这台电脑一致) is already installed. Skipping that runtime.`，跳过。
    - 写出 `Installing Facebook.Muse_...`，装上 Muse。装完再读一次这个账户登记的版本，写出绿色的 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
 
 5. 打开开始菜单，搜索 `Muse`，能打开就说明装好了。第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。登录、功能能不能用，由 Meta 决定，这个镜像管不了。
