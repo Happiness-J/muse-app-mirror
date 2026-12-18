@@ -536,6 +536,40 @@ class InstallScriptStaticTests(unittest.TestCase):
         install_at = self.script.index("Add-AppxPackage -Path $bundle.FullName")
         self.assertLess(checksum_names, install_at)
 
+    def test_architecture_selection_matches_only_that_dependency(self):
+        native = self.script[self.script.index("function Get-NativeArchitecture"):self.script.index("function Get-TargetArchitecture")]
+        target = self.script[self.script.index("function Get-TargetArchitecture"):self.script.index("function Get-ReleaseDownloadBase")]
+        self.assertIn("$processorArchitecture -eq 'ARM64'", native)
+        self.assertIn("$processorArchitectureWow -eq 'ARM64'", native)
+        self.assertLess(native.index("return 'arm64'"), native.index("return 'x64'"))
+        self.assertIn("if ($Requested -ne $native)", target)
+        self.assertLess(
+            self.script.index("$architectureName = Get-TargetArchitecture -Requested $Architecture"),
+            self.script.index("Verifying package checksums"),
+        )
+        dependency = self.script[self.script.index("$verifiedNames |"):self.script.index("if ($dependencies.Count -eq 0)")]
+        self.assertIn("$_ -like '*.appx'", dependency)
+        self.assertIn('$_ -like "*_${architectureName}__*"', dependency)
+        self.assertIn("$_ -notlike 'Facebook.Muse_*'", dependency)
+        names = [
+            "Facebook.Muse_6.31.0.0_neutral_._8xx8rvfyw5nnt.msixbundle",
+            "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx",
+            "Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe.appx",
+            "SHA256SUMS-windows.txt",
+        ]
+        for architecture, expected in (
+            ("x64", names[1]),
+            ("arm64", names[2]),
+        ):
+            matched = [
+                name
+                for name in names
+                if name.endswith(".appx")
+                and f"_{architecture}__" in name
+                and not name.startswith("Facebook.Muse_")
+            ]
+            self.assertEqual(matched, [expected])
+
     def test_offline_names_stay_plain_and_dependencies_are_verified(self):
         self.assertEqual(self.script.count("Checksum entry is not a plain file name"), 2)
         verify_at = self.script.index("Verifying package checksums")
