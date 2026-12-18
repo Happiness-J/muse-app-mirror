@@ -221,3 +221,13 @@ CI 增加了 `windows-11-arm` job。合并后的 `main`（`9ee19bf`）run `50203
 同一版已经装好时，脚本写出绿色的 `Nothing changed.` 后直接返回，文档说的下一行 `Success:` 不会出现。PR #86（`6c95b15`，合并 `986f679`）在返回前补上 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` README、发布说明模板和下载页改成同一句。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了桌面浅色中文，以及 390 宽的浅色中文和深色英文，确认说明在卡片内换行。Pages run `50213163248` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 02:56:04 GMT`，含 `app.js?v=1ff480cdb244` 和「下一行同样以 Success: 开头」。已发布的 `6.33.100.0` 资产仍是旧脚本，没有为这一改动重发。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
+
+## M77（2026-12-18）
+
+定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T03:00:30Z` 仍没有 run，算迟到未触发，不是跳过。`2026-12-18T06:23:00Z` 这一档还没到。最近一次定时运行仍是 `50170181139`（`2026-12-17T22:12:14Z`）。workflow `456781084` 仍是 `active`。M72 已发布 `muse-app-6.33.100.0`，所以迟到的这一档即使现在才跑，也应 `shouldRelease=false`，不再下载、不再发布。
+
+同一次只读探测（`2026-12-18T03:01:11Z`）：商店包仍是 `Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.33.100.0 already exists`。`gh release view` 确认该标签不是草稿，发布于 `2026-12-18T01:50:11Z`，仍是 latest。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+`-VerifyOnly` 核对通过后只写绿色的 checksum 行就返回，文档里下一行的 `Success:` 不会出现。只核对文件的人分不清这一步是走完了还是没装。PR #88（`8fd7b16`，合并 `5b33967`）在返回前补上 `Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.` README、发布说明模板和下载页用同一句，并写明这不是装好了。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了桌面浅色中文和深色英文，以及 390 宽的浅色英文和深色中文，说明在卡片内换行。Pages run `50215746383` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 03:15:57 GMT`，含 `app.js?v=627fd85eee07` 和「只跑了 -VerifyOnly」。已发布的 `6.33.100.0` 资产仍是旧脚本，没有为这一改动重发。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
