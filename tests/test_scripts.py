@@ -1532,6 +1532,19 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(readme_zh.count(replace_sentence), 1)
         self.assertEqual(readme_en.count(replace_sentence), 1)
         self.assertEqual(notes.count(replace_sentence), 2)
+        download_skip = "so that runtime is not downloaded"
+        self.assertEqual(readme_zh.count(download_skip), 1)
+        self.assertEqual(readme_en.count(download_skip), 1)
+        self.assertEqual(notes.count(download_skip), 2)
+        self.assertLess(readme_zh.index(download_skip), readme_zh.index(replace_sentence))
+        self.assertLess(readme_en.index(download_skip), readme_en.index(replace_sentence))
+        download_skip_page = "会先写 skip 和 this PC is，这不是失败，那一份不下载。"
+        download_skip_page_en = "When the other architecture's runtime is not already in that folder, it first prints skip and this PC is."
+        self.assertEqual(self.script.count(download_skip_page), 1)
+        self.assertEqual(self.script.count(download_skip_page_en), 1)
+        self.assertEqual(self.page.count(download_skip_page), 1)
+        self.assertLess(online.index(download_skip_page), online.index(replace_line))
+        self.assertLess(online.index(replace_line), online.index("Next: checksums."))
         self.assertLess(online.index("Next: checksums."), online.index("Verifying package checksums..."))
         self.assertLess(online.index("Verifying package checksums..."), online.index("Status Ok"))
         self.assertLess(online.index("Verifying package checksums..."), online.index("Installing dependency"))
