@@ -261,3 +261,13 @@ CI 增加了 `windows-11-arm` job。合并后的 `main`（`9ee19bf`）run `50203
 `-WhatIf` 预览在打印 `WhatIf: would install` 之后没有结束句。已经装过同一版时，绿色的 `Nothing changed` 和 `Success:` 又只出现在真正安装的分支里，预览看起来像还没走完，也像已经装好。PR #97（`9700815`，合并 `c5d65d9`）在预览分支补上一行：`Nothing was installed. Run the same command again without -WhatIf.` README、发布说明模板、下载页中文、英文和没有 JavaScript 的常见报错用同一句。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了桌面 1440 浅色中文，以及 390 宽浅色中文和深色英文，新条目在卡片内换行。Pages run `50223732363` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 04:19:31 GMT`，含 `app.js?v=0da1bf45595d` 和「Nothing was installed. Run the same command again without -WhatIf.」。已发布的 `6.33.100.0` 资产没有为这一改动重发。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
+
+## M84（2026-12-18）
+
+定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T04:29:47Z` 仍没有 run，算迟到未触发，不是跳过。`2026-12-18T06:23:00Z` 这一档还没到。最近一次定时运行仍是 `50170181139`（`2026-12-17T22:12:14Z`，success）。workflow `456781084` 仍是 `active`。没有手动触发 mirror。M72 已发布 `muse-app-6.33.100.0`，所以迟到的 `00:23Z` 这一档即使现在才跑，也应 `shouldRelease=false`，不再下载、不再发布。
+
+同一次只读探测（`2026-12-18T04:25:01Z`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt`，`packageType=UAP`，`bundle=true`，`revisionNumber=1`，`updateId=a8c9c61c-f62b-4a9d-9400-872499b79c15`。依赖仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0` 的 arm64（`e6ef5dbb-859a-49b6-920f-14fdab582851`）与 x64（`fb1366fb-0834-4f36-b64f-c33b54faae37`）。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.33.100.0 already exists`。`gh release view` 确认该标签不是草稿，发布于 `2026-12-18T01:50:11Z`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+校验清单里的文件名如果带了路径，在线和离线都会在下载、核对和安装之前停下。旧红字只报 `Checksum entry is not a plain file name` 和那个名字，看不出这份清单不能用，也看不出没有安装。PR #99（`216a269`，合并 `bb391ad`）把这句补成：文件名必须是这个文件夹里的一个文件，不是路径，这份清单不能用；不会下载，也不会安装。重新下载 `SHA256SUMS-windows.txt`，放进同一个文件夹，不要加 `-Online`。README、发布说明模板、下载页中文、英文和没有 JavaScript 的常见报错用同一句。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了桌面 1440 浅色中文，以及 390 宽浅色中文和深色英文，新条目在卡片内换行，没有横向溢出。Pages run `50224780895` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 04:28:02 GMT`，含 `app.js?v=cccb32e7f5a0` 和「红字 Checksum entry is not a plain file name」。已发布的 `6.33.100.0` 资产没有为这一改动重发。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
