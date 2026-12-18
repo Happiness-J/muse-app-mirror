@@ -156,7 +156,7 @@ Do this on your own Windows sign-in. Do not run it as a SYSTEM scheduled task.
    - Prints `Verifying package checksums...`, then `OK` once per file. If any file does not match, it stops and **does not install**.
    - Prints a yellow warning that this is an unofficial mirror.
    - If this PC does not already have the needed Windows runtime, prints `Installing dependency ...` and installs it. If it is already there, prints `<runtime name> <version> (x64) is already installed. Skipping that runtime.` and skips it.
-   - Prints `Installing Facebook.Muse_...` and installs Muse. When it finishes, the last line is green: `Muse installed. Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
+   - Prints `Installing Facebook.Muse_...` and installs Muse. When it finishes, it reads the registered package again. The green line is `Muse <version> is installed for this account (Status Ok). Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
 
 5. Open the Start menu, search for `Muse`, and launch it. The first launch stops on a welcome page and asks you to sign in with your own Meta account (the same kind of account used for Facebook or Instagram). Whether sign-in and features work is decided by Meta, not by this mirror.
 
@@ -193,7 +193,7 @@ Use this if you do not want to paste the command, or if you need to copy the fil
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1
 ```
 
-   Do **not** add `-Online`. The script only looks at this folder: it checks every file against `SHA256SUMS-windows.txt` and stops without installing if any file does not match; it installs only the runtime that matches this PC (and skips it when the same or a newer version is already installed); then it installs Muse. On success the green line is `Muse installed. Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
+   Do **not** add `-Online`. The script only looks at this folder: it checks every file against `SHA256SUMS-windows.txt` and stops without installing if any file does not match; it installs only the runtime that matches this PC (and skips it when the same or a newer version is already installed); then it installs Muse. On success the green line is `Muse <version> is installed for this account (Status Ok). Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
 5. If Start search finds `Muse` and it opens, installation is done.
 
 To click through the installers yourself, the order matters:
@@ -206,7 +206,7 @@ Double-clicking only the main package, without the runtime first, makes Windows 
 
 ### How to tell it installed
 
-- After the one-line command or the script, the green line is `Muse installed. Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
+- After the one-line command or the script, the green line is `Muse <version> is installed for this account (Status Ok). Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` The version is the one Windows just registered.
 - If this PC already has that same version, the green line is `Muse <version> is already installed. Nothing changed.` The next line tells you to open it from the Start menu. That is also success.
 - Start menu search finds **Muse** and it opens a window.
 - To check the version from PowerShell:
@@ -237,6 +237,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **Red text `Could not save` or `Could not create the download folder` because the folder refused the write.** This account cannot write there. Use a folder you can write, or add `-Destination` and name that folder. This project cannot bypass folder permissions.
 - **Red text `This PC is x64, so -Architecture arm64 cannot be installed` (or the reverse).** You named the other architecture. Run the command again without `-Architecture`. The script picks from this PC.
 - **Red text `Muse <newer version> is already installed` and says Windows will not replace it with an older one.** This PC already has a newer Muse than the one you asked for. To install the latest, do not add `-ReleaseTag`. The installed copy is left as it is.
+- **Red text `Muse was not registered for this account`.** The install step did not register Muse for the account you are using. Run the command again from that same Windows account. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. This project cannot bypass that.
 - **Windows says an administrator has blocked the install, or this is a work or school PC.** That is a management rule on the PC, not a bad package. An administrator has to allow an app from outside the Store. This project cannot bypass that.
 - **The window opens but the inside stays white.** That happened on a virtual machine whose only graphics adapter was a basic virtual one. On a physical PC, or after switching the virtual machine to a normal display adapter, the same installed package showed the welcome page. The install itself had finished.
 - **Start has no Muse, but the script said it installed.** Sign in with the same Windows account you used for the install. The install applies only to that account.
