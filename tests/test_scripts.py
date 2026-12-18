@@ -321,9 +321,15 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("不会在后台替你更新", chinese_upgrade)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", chinese_upgrade)
         self.assertIn("用户文件夹里的 `MuseAppMirror` 安装包还在", chinese_upgrade)
+        self.assertIn("旧 Release 仍留在仓库里", chinese_upgrade)
+        self.assertIn("`-ReleaseTag muse-app-6.31.0.0`", chinese_upgrade)
+        self.assertIn("不会用旧版本替换", chinese_upgrade)
         self.assertIn("These notes do not update Muse in the background", english_upgrade)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", english_upgrade)
         self.assertIn("The `MuseAppMirror` packages in your user folder stay.", english_upgrade)
+        self.assertIn("Older Releases stay in this repository", english_upgrade)
+        self.assertIn("`-ReleaseTag muse-app-6.31.0.0`", english_upgrade)
+        self.assertIn("will not replace it with an older version", english_upgrade)
         self.assertIn("开始菜单里没有它、但脚本说已安装时，用装的时候同一个 Windows 账户登录。", chinese_check)
         self.assertIn("If Start has no Muse but the script said it installed, sign in with the same Windows account you used for the install.", english_check)
         self.assertIn("%USERPROFILE%\\MuseAppMirror", notes)
@@ -783,6 +789,11 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.index("Add-AppxPackage"),
         )
         self.assertIn("Windows will not replace it with older version", self.script)
+        self.assertIn("from -ReleaseTag $ReleaseTag", self.script)
+        self.assertLess(
+            self.script.index("if ($ReleaseTag)"),
+            self.script.index("from -ReleaseTag $ReleaseTag"),
+        )
         self.assertLess(
             self.script.index("Windows will not replace it with older version"),
             self.script.rindex("Add-AppxPackage -Path $bundle.FullName"),
@@ -1841,10 +1852,6 @@ class OfflinePipelineTests(unittest.TestCase):
                 )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class LandingPageStaticTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -2095,6 +2102,10 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn('id="guide-upgrade"', self.page)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", self.page)
         self.assertIn("不会在后台替你更新", self.page)
+        self.assertIn("旧 Release 仍留在仓库里", self.page)
+        self.assertIn("-ReleaseTag muse-app-6.31.0.0", self.page)
+        self.assertEqual(self.script.count("旧 Release 仍留在仓库里"), 1)
+        self.assertEqual(self.script.count("Older Releases stay in this repository"), 1)
         self.assertEqual(self.script.count('upgradeTitle: "已经装过，要换新版或卸掉"'), 1)
         self.assertEqual(self.script.count('upgradeTitle: "Already installed: a newer version, or removing it"'), 1)
         self.assertEqual(self.script.count("Get-AppxPackage Facebook.Muse | Remove-AppxPackage"), 2)
@@ -2105,6 +2116,10 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("On 2026-12-18, latest is `muse-app-6.33.100.0`", readme_en)
         self.assertIn("用户文件夹里的 `MuseAppMirror` 安装包还在。", readme_zh)
         self.assertIn("The `MuseAppMirror` packages in your user folder stay.", readme_en)
+        self.assertEqual(readme_zh.count("旧 Release 仍留在仓库里"), 1)
+        self.assertEqual(readme_en.count("Older Releases stay in this repository"), 1)
+        self.assertIn("`-ReleaseTag muse-app-6.31.0.0`", readme_zh)
+        self.assertIn("`-ReleaseTag muse-app-6.31.0.0`", readme_en)
         self.assertEqual(self.script.count("最后一行 Nothing was installed. Run the same command again without -WhatIf."), 1)
         self.assertEqual(self.script.count("The last line is Nothing was installed. Run the same command again without -WhatIf."), 1)
         self.assertIn("refused the write", self.script)
@@ -2609,3 +2624,6 @@ class DocumentLinkTests(unittest.TestCase):
             counts[base] = seen + 1
             headings.add(base if seen == 0 else f"{base}-{seen}")
         return headings
+
+if __name__ == "__main__":
+    unittest.main()
