@@ -1269,6 +1269,52 @@ class RetryTests(unittest.TestCase):
         finally:
             mirror_windows.urllib.request.urlopen = original
 
+    def test_download_progress_survives_a_legacy_console_encoding(self):
+        class Charmap:
+            encoding = "cp1252"
+
+            def write(self, text):
+                text.encode("cp1252")
+                return len(text)
+
+            def flush(self):
+                return None
+
+        class Response:
+            headers = {"Content-Length": "3"}
+
+            def read(self, _size):
+                if getattr(self, "sent", False):
+                    return b""
+                self.sent = True
+                return b"abc"
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        original = mirror_windows.urllib.request.urlopen
+        mirror_windows.urllib.request.urlopen = lambda *_args, **_kwargs: Response()
+        stdout, stderr = sys.stdout, sys.stderr
+        sys.stdout = Charmap()
+        sys.stderr = Charmap()
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                destination = Path(directory) / "下载 目录" / "包 名.bin"
+                total = mirror_windows.download_to_file(
+                    "https://example.test/file",
+                    destination,
+                    "包",
+                    attempts=1,
+                )
+                self.assertEqual(total, 3)
+                self.assertEqual(destination.read_bytes(), b"abc")
+        finally:
+            sys.stdout, sys.stderr = stdout, stderr
+            mirror_windows.urllib.request.urlopen = original
+
     def test_download_once_stops_when_the_body_exceeds_content_length(self):
         class Response:
             headers = {"Content-Length": "3"}

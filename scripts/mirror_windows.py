@@ -93,6 +93,17 @@ DOWNLOAD_TIMEOUT_SECONDS = 120
 DOWNLOAD_ATTEMPTS = 3
 
 
+def report_download(message: str, stream=None) -> None:
+    """Progress must not fail a finished download on a legacy console encoding."""
+    target = stream or sys.stdout
+    try:
+        print(message, file=target, flush=True)
+    except UnicodeEncodeError:
+        encoding = getattr(target, "encoding", None) or "ascii"
+        safe = message.encode(encoding, errors="replace").decode(encoding, errors="replace")
+        print(safe, file=target, flush=True)
+
+
 def require_package_download_url(url: str) -> None:
     """Allow only Microsoft Store package hosts.
 
@@ -131,10 +142,9 @@ def download_to_file(
             last_error = error
             if partial.exists():
                 partial.unlink()
-            print(
-                f"[download] {label}: attempt {attempt}/{attempts} failed: {error}",
-                file=sys.stderr,
-                flush=True,
+            report_download(
+                f"[download] {destination.name}: attempt {attempt}/{attempts} failed: {error}",
+                sys.stderr,
             )
             if attempt < attempts:
                 sleep(5 * attempt)
@@ -166,14 +176,16 @@ def download_once(url: str, destination: Path, partial: Path, label: str, timeou
                 if expected_length:
                     percent = min(100, int(total * 100 / expected_length))
                     if percent >= last_reported + 25:
-                        print(f"[download] {label}: {percent}% ({total}/{expected_length} bytes)", flush=True)
+                        report_download(
+                        f"[download] {destination.name}: {percent}% ({total}/{expected_length} bytes)"
+                    )
                         last_reported = percent
         if expected_length and total != expected_length:
             raise RuntimeError(f"size mismatch for {label}: expected {expected_length}, got {total}")
         if total == 0:
             raise RuntimeError(f"downloaded an empty file for {label}")
         partial.replace(destination)
-        print(f"[download] {label}: saved {destination.name} ({total} bytes)", flush=True)
+        report_download(f"[download] saved {destination.name} ({total} bytes)")
         return total
     except Exception:
         if partial.exists():
