@@ -232,6 +232,18 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Could not create the download folder", notes)
         self.assertNotIn("Could not read the GitHub release list", notes)
         self.assertIn("not affiliated with Meta or Microsoft", notes)
+        self.assertIn("### 怎么确认装好了", notes)
+        self.assertIn("### How to tell it installed", notes)
+        self.assertIn("Get-AppxPackage Facebook.Muse", notes)
+        self.assertIn("Muse <版本号> is already installed. Nothing changed.", notes)
+        self.assertIn("Muse <version> is already installed. Nothing changed.", notes)
+        self.assertIn("Muse <较高版本> is already installed", notes)
+        self.assertIn("Muse <newer version> is already installed", notes)
+        self.assertIn("窗口能开，里面却是一片白", notes)
+        self.assertIn("inside stays white", notes)
+        self.assertIn("同一个 Windows 账户", notes)
+        self.assertIn("same Windows account", notes)
+        self.assertIn("%USERPROFILE%\\MuseAppMirror", notes)
 
     def test_release_notes_keep_backticks_inside_code_spans(self):
         notes = mirror_windows.render_release_notes(
