@@ -48,4 +48,4 @@ DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `
 
 `web/` 是静态页。打开后由 `app.js` 请求 `https://api.github.com/repos/Happiness-J/muse-app-mirror/releases/latest`，把返回的 `tag_name` 和 `browser_download_url` 填进页面。版本号不是构建时写进 HTML 的。2026-12-18 打开 `https://happiness-j.github.io/muse-app-mirror/`，页面显示 latest `6.31.0.0`，下载链接指向该 Release 的资产。`styles.css`、`config.js` 和 `app.js` 的 `?v=` 是该文件 SHA-256 的前 12 位。改了文件却不改这一段，浏览器会继续用旧副本；单测会比对这两边。
 
-`pages.yml` 的并发组是 `pages`，`cancel-in-progress: true`。2026-12-18 run `50101186599` 上传 `github-pages` 成功，部署时报找不到这份 artifact，重跑失败步骤后成功。上传和部署是两个官方动作，仓库不能给那份 artifact 加锁。失败时重跑。
+`pages.yml` 分成 `build` 和 `deploy` 两个 job。`build` 用 `actions/upload-pages-artifact` 上传 `web/`，`deploy` 等它结束后再用 `actions/deploy-pages`。并发组仍是 `pages`，`cancel-in-progress: false`：正在部署的运行不取消，后来的运行排队。2026-12-18 两次失败都出在同一个 job 里先上传再立刻部署：run `50101186599` 上传成功后部署查到 0 份 `github-pages`；重跑失败步骤又上传一份，run `50120400502` 查到 2 份后拒绝部署。`deploy-pages` 只按固定名字查找，不接受 artifact id。分开 job 是为了让上传先结束再查找，不是给 artifact 加锁。
