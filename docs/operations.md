@@ -241,3 +241,13 @@ CI 增加了 `windows-11-arm` job。合并后的 `main`（`9ee19bf`）run `50203
 这台电脑上的 Muse 比文件夹里的包新时，脚本会停，并说不会用旧版本替换。README 和发布说明模板写了下一步，下载页没有。PR #93（`7e88a07`，合并 `9b448d8`）在中文、英文和没有 JavaScript 的常见报错里补上同一句：想装最新版就不要加 `-ReleaseTag`，已安装的版本不会被改掉。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了桌面 1440 浅色中文，以及 390 宽浅色中文，新条目在卡片内换行，没有横向溢出。Pages run `50221028687` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 03:57:59 GMT`，含 `app.js?v=c1a7d8434280` 和「不会用旧版本替换」。已发布的 `6.33.100.0` 资产没有为这一改动重发。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
+
+## M82（2026-12-18）
+
+定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T04:02:17Z` 仍没有 run，算迟到未触发，不是跳过。`2026-12-18T06:23:00Z` 这一档还没到。最近一次定时运行仍是 `50170181139`（`2026-12-17T22:12:14Z`，success）。workflow `456781084` 仍是 `active`。没有手动触发 mirror。M72 已发布 `muse-app-6.33.100.0`，所以迟到的 `00:23Z` 这一档即使现在才跑，也应 `shouldRelease=false`，不再下载、不再发布。
+
+同一次只读探测（`2026-12-18T04:02:51Z`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt`，`packageType=UAP`，`bundle=true`，`revisionNumber=1`，`updateId=a8c9c61c-f62b-4a9d-9400-872499b79c15`。依赖仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0` 的 arm64（`e6ef5dbb-859a-49b6-920f-14fdab582851`）与 x64（`fb1366fb-0834-4f36-b64f-c33b54faae37`）。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.33.100.0 already exists`。`gh release view` 确认该标签不是草稿，发布于 `2026-12-18T01:50:11Z`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+在线安装读 `SHA256SUMS-windows.txt` 时，坏行（不是「64 位哈希、两个空格、一个文件名」）会停在跳过另一套架构、下载安装包之前。旧报错只说清单没读到，听起来像缺文件。PR #95（`5fb12d0`，合并 `89a329d`）改成说明这份清单不能用，在线和离线都不会安装。README、发布说明模板、下载页中文、英文和没有 JavaScript 的常见报错用同一句：再跑一次；还是这一行，就重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online`。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了桌面 1440 浅色中文，以及 390 宽浅色中文和深色英文，新条目在卡片内换行。Pages run `50222464489` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 04:09:25 GMT`，含 `app.js?v=6d4f6fc3ae96` 和「红字 Invalid checksum line」。已发布的 `6.33.100.0` 资产没有为这一改动重发。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
