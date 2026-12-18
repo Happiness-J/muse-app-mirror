@@ -58,7 +58,7 @@
         "按键盘上的 Windows 键，输入 PowerShell。点开名字是 Windows PowerShell 的蓝色图标。不要选 ISE，也不用右键以管理员身份运行。",
         "点一下蓝色窗口，看到一行以 PS 开头、末尾是 > 的提示符。点本页上面的「复制」，在窗口里按 Ctrl+V，再按回车。如果红字问你是否运行网上的脚本，输入字母 Y，再按回车。",
         "不要关窗口。主包大约 212 MB，下到你的用户文件夹里的 MuseAppMirror。你会先看到 Downloading release files from Happiness-J/muse-app-mirror (latest)...，这一步最后一行是绿色的 Downloaded packages for release latest. Next: checksums. 中途红字停住，就看下面「常见报错」。",
-        "下一行是 Verifying package checksums...。下下来的每个文件一行 OK。另一套架构的运行库会写 skip，这不是失败。有一行不是 OK，就停在这里，不会安装。看下面「常见报错」。",
+        "下一行是 Verifying package checksums...。下下来的每个文件一行 OK。另一套架构的运行库会写 skip，这不是失败。有一行不是 OK，就停在这里，不会安装。看下面「常见报错」。接着是黄色提醒（这是非官方镜像）。没有所需运行库时会写 Installing dependency ...，已经有了就写 <运行库名> <版本> (x64) is already installed. Skipping that runtime.。然后才写 Installing Facebook.Muse_... 开始装 Muse。",
         "绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头。再按 Windows 键，输入 Muse，回车打开。第一次停在欢迎页，用你自己的 Meta 账号登录。"
       ],
       stepsOffline: [
@@ -172,7 +172,7 @@
         "Press the Windows key, type PowerShell, and open the blue icon named Windows PowerShell. Do not open ISE, and do not choose Run as administrator.",
         "Click the blue window so you see a prompt that starts with PS and ends with >. Click Copy above, press Ctrl+V in the window, then press Enter. If red text asks whether to run a script from the internet, type Y and press Enter.",
         "Leave the window open. The Muse package is about 212 MB and is saved in MuseAppMirror inside your user folder. You first see Downloading release files from Happiness-J/muse-app-mirror (latest).... That step ends with the green line Downloaded packages for release latest. Next: checksums. If red text stops the script, use Common errors below.",
-        "The next line is Verifying package checksums.... Each downloaded file gets one OK. The other architecture's runtime prints skip, and that is not a failure. If a line is not OK, it stops there and does not install. Use Common errors below.",
+        "The next line is Verifying package checksums.... Each downloaded file gets one OK. The other architecture's runtime prints skip, and that is not a failure. If a line is not OK, it stops there and does not install. Use Common errors below. Then a yellow warning says this is an unofficial mirror. It prints Installing dependency ... when the runtime is missing, or <runtime name> <version> (x64) is already installed. Skipping that runtime. when it is already there. Only then does it print Installing Facebook.Muse_... and start installing Muse.",
         "The green line is Muse <version> is installed for this account (Status Ok). Launch it from the Start menu., and the next line starts with Success:. Then press the Windows key, type Muse, and press Enter. The first launch stops on a welcome page. Sign in with your own Meta account."
       ],
       stepsOffline: [
