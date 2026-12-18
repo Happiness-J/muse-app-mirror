@@ -145,7 +145,7 @@
             <li>点进蓝色窗口，确认光标在一行 PS C:\...> 后面，把上面那一整行一次贴进去，按回车。如果红字问你要不要运行网上的脚本，输入 Y 再回车。</li>
             <li>等它自己跑完。文件会下到你的用户文件夹里的 MuseAppMirror。主包大约 212 MB。下一行是 This step saves the checksum list, then each package. A finished file that already matches is kept.，意思是先存校验清单，再存每个安装包，已经对得上的文件会留下。写出 download 和文件名后，下一行是 Still working on 和文件名，说慢网会停在这里好几分钟，没有卡住，也还没安装。底下的进度往前走就是还在下。另一套架构的运行库还没在文件夹里时，会先写 skip 和 this PC is，这不是失败，那一份不下载。文件夹里已有、但对不上的文件会写 replace 和文件名，再重新下载。这一步最后一行是绿色的 Downloaded packages for release latest. Next: checksums.</li>
             <li>下一行是 Verifying package checksums...。下下来的每个文件一行 OK。另一套架构的运行库会写 skip，这不是失败。有一行不是 OK，就停在这里，不会安装。看下面「常见报错」。接着是黄色提醒（这是非官方镜像）。没有所需运行库，或已装的比这一版低时，会写 Installing dependency ...，下一行是 Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.，这是在装运行库，不是 Muse 本身，窗口弹出确认时要点允许。已经有同一版或更新的，才写 &lt;运行库名&gt; &lt;版本&gt; (x64 或 arm64，跟这台电脑一致) is already installed. Skipping that runtime.。然后才写 Installing Facebook.Muse_... 开始装 Muse。</li>
-            <li>看到绿色的 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头。再到开始菜单打开 Muse。第一次会停在欢迎页，用你自己的 Meta 账号登录。</li>
+            <li>看到绿色的 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头。再到开始菜单打开 Muse。第一次会停在欢迎页，用你自己的 Meta 账号登录。登录失败、地区限制、窗口一片白，或开始菜单找不到，都是官方应用或这台 Windows 的行为，这个镜像改不了，也不能绕过。</li>
           </ol>
         </article>
         <article class="card step-card">
@@ -323,6 +323,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js?v=8489f3695d3b"></script>
-  <script src="./app.js?v=46362effda6c" defer></script>
+  <script src="./app.js?v=ac73aa328f22" defer></script>
 </body>
 </html>
