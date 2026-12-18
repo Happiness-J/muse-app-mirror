@@ -1521,6 +1521,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("红字 Download for，并点出文件名，说 did not produce a file", self.page)
         self.assertEqual(self.script.count("红字 Download for，并点出文件名，说 did not produce a file"), 1)
         self.assertEqual(self.script.count("Red text says Download for and a file name, then says did not produce a file"), 1)
+        self.assertIn("黄色提醒 No dependency packages for architecture", self.page)
+        self.assertEqual(self.script.count("黄色提醒 No dependency packages for architecture"), 1)
+        self.assertEqual(self.script.count("A yellow warning says No dependency packages for architecture"), 1)
 
         size_line = "the release lists"
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -1534,6 +1537,10 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(readme_en.count("Red text says `Download for` and a file name, then says `did not produce a file`"), 1)
         self.assertEqual(notes.count("`Download for` 并点出文件名，说 `did not produce a file`"), 1)
         self.assertEqual(notes.count("Red text says `Download for` and a file name, then says `did not produce a file`"), 1)
+        self.assertEqual(readme_zh.count("黄色提醒 `No dependency packages for architecture`"), 1)
+        self.assertEqual(readme_en.count("A yellow warning says `No dependency packages for architecture`"), 1)
+        self.assertEqual(notes.count("黄色提醒 `No dependency packages for architecture`"), 1)
+        self.assertEqual(notes.count("A yellow warning says `No dependency packages for architecture`"), 1)
         self.assertEqual(readme_zh.count("红字 `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`"), 1)
         self.assertEqual(readme_en.count("Red text `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`"), 1)
         self.assertEqual(notes.count("`SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`"), 2)

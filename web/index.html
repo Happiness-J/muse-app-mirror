@@ -206,6 +206,10 @@
               <p>这一版的文件清单没读到，没有安装。同一条命令再跑一次，或改用上面的手动下载，不要加 -Online。</p>
             </details>
             <details>
+              <summary>黄色提醒 No dependency packages for architecture</summary>
+              <p>核对已经通过，但这个文件夹里没有和这台电脑匹配的运行库（名字里要有 _x64_ 或 _arm64_）。这条黄字不是失败，脚本没有停，接着会装主包。只留下主包时，Windows 随后会说缺少组件。从 Release 页把对应的 .appx 下到同一个文件夹，再跑一次，不要加 -Online。</p>
+            </details>
+            <details>
               <summary>红字停在 Installing dependency，并说运行库没有装上</summary>
               <p>Muse 还没开始装，电脑上原来的应用也不改。管理员拦住时要管理员允许。否则同一条命令再跑一次。</p>
             </details>
@@ -280,6 +284,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js?v=8489f3695d3b"></script>
-  <script src="./app.js?v=88bbc393de08" defer></script>
+  <script src="./app.js?v=9164b33412e2" defer></script>
 </body>
 </html>
