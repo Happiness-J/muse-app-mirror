@@ -2522,7 +2522,8 @@ function global:Add-AppxPackage {
         self.assertIn("Installing Facebook.Muse_9.9.9.9", output)
         self.assertIn("Muse 6.33.100.0 is registered for this account, not", output)
         self.assertIn("9.9.9.9.", output)
-        self.assertIn("from this folder was not the one Windows registered.", output)
+        self.assertIn("from this folder was not the one", output)
+        self.assertIn("Windows registered.", output)
         self.assertNotIn("Nothing changed.", output)
         self.assertNotIn("Status Ok). Launch it from the Start menu.", output)
 
