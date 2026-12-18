@@ -516,6 +516,9 @@ if ($previewOnly) {
             $installedMuseVersion = ConvertTo-DottedVersion -Text ([string]$installedMuse.Version)
         }
         if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -gt $bundleVersion) {
+            if ($ReleaseTag) {
+                throw "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion from -ReleaseTag $ReleaseTag. To install the latest release, run this command again without -ReleaseTag. To install this older release, remove Muse for this account first, then run the same command again with -ReleaseTag $ReleaseTag. The installed copy was left unchanged."
+            }
             throw "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion. To install the latest release, run this command again without -ReleaseTag. The installed copy was left unchanged."
         }
         if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -eq $bundleVersion) {

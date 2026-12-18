@@ -223,7 +223,9 @@ Get-AppxPackage Facebook.Muse | Select-Object Name, Version, Status
 
 ### 换新版本、卸掉
 
-镜像不会在后台替你更新。Release 出了新版本后，把「一条命令」再跑一遍即可。已经下过且内容一致的文件会留下，然后覆盖安装，开始菜单里的版本号会变成新的。
+镜像不会在后台替你更新。Release 出了新版本后，把「一条命令」再跑一遍即可，不要加 `-ReleaseTag`。已经下过且内容一致的文件会留下，然后覆盖安装，开始菜单里的版本号会变成新的。
+
+旧 Release 仍留在仓库里。要装旧版，先卸掉当前账户里的 Muse，再在同一行末尾加上 `-ReleaseTag` 和那个旧标签，例如 `-ReleaseTag muse-app-6.31.0.0`。电脑上已有更新的版本时，脚本会停，并说不会用旧版本替换。已安装的版本不会被改掉。
 
 卸掉当前账户里的 Muse（不要去卸 Windows App Runtime，那是别的软件也在用的运行库）：
 
