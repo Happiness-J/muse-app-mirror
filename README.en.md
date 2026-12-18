@@ -150,7 +150,7 @@ Do this on your own Windows sign-in. Do not run it as a SYSTEM scheduled task.
 & ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online
 ```
 
-3. If Windows asks in red text whether you want to run a script from the internet, type `Y` and press Enter. That prompt is from Windows.
+3. If Windows shows red text with `[R] Run once` and `[V] Never run`, press `R` and then Enter. That prompt is from Windows. Do not change the execution policy, and do not turn security software off.
 4. After that the window continues on its own. You do not click anything else. It does the following, in order:
 
    - Prints `Downloading release files from Happiness-J/muse-app-mirror (latest)...` and reads the file list for the latest version.
@@ -245,6 +245,8 @@ This removes the app for this account. Other Windows accounts are left as they a
 - **Red text `Could not download` and `No package was installed`.** A package download stopped. The script already tried 6 times, and each try starts over. It does not resume a partial file. Check the connection and run the same command again. A file that already matches is marked `keep` and is not downloaded again.
 - **Red text says `Downloaded` and a file name, then says the byte count is not what `the release lists`.** That file is shorter or longer than this release, and nothing was installed. Run the same command again. Files that already match stay.
 - **Red text says `Download for` and a file name, then says `did not produce a file`.** That download did not land as a file, and nothing was installed. Run the same command again. Files that already match stay.
+- **Red text shows `[R] Run once` and `[V] Never run`.** Windows is asking whether to run this internet script once. Press `R` and then Enter. That allows this one time. Do not change the execution policy, and do not turn security software off. Pressing `V` remembers the choice and skips the question later. This page cannot turn that prompt off for you.
+- **The browser marks `.msixbundle` or `.ps1` as blocked, or Windows says `Windows protected your PC`.** The browser or Windows security stopped this file from the web. Stop there. Do not install it, and do not turn security software off. Use the one-line command above instead. That command downloads from this repository's GitHub Release, and the package is still signed by the Microsoft Store.
 - **Red text stops on `irm` before `Downloading release files`.** The install script itself was not downloaded, so the install has not started. Check the network and paste the same whole line again. If it still stops there, use the manual download above and run `Install-Muse.ps1` in that folder without `-Online`.
 - **Red text `Could not read release-manifest.json` and `No package was installed`.** The file list for this release could not be read. Run the same command again later, or use the manual download above and run `Install-Muse.ps1` in that folder without `-Online`.
 - **A yellow warning says `No dependency packages for architecture`.** The check already passed, but this folder has no runtime whose name matches this PC (`_x64_` or `_arm64_`). That yellow line is not a failure, and the script does not stop: it continues and installs the main package. If only the main package is left, Windows later says a component is missing. Download that `.appx` from the Release into the same folder, then run the command again and do not add `-Online`.

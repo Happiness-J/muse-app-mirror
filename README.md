@@ -150,7 +150,7 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
 & ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online
 ```
 
-3. 如果窗口弹出红字，问你是不是要运行从网上来的脚本，输入 `Y` 再按回车。这是 Windows 自己的确认。
+3. 如果窗口弹出红字，出现 `[R] Run once` 和 `[V] Never run`，按 `R` 再按回车。这是 Windows 自己的确认。不要去改执行策略，也不要关掉安全软件。
 4. 然后窗口会自己往下走，你不用再点别的。它会依次做这些事：
 
    - 写出 `Downloading release files from Happiness-J/muse-app-mirror (latest)...`，去取最新一版的文件清单。
@@ -245,6 +245,8 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **红字 `Could not download`，并写 `No package was installed`。** 安装包下载中断。脚本已经重试过 6 次，每次都从头下，不会接着半截文件续传。检查网络后再跑同一行命令，已经对得上的文件会写 `keep`，不会重下。
 - **红字 `Downloaded`，并点出文件名，说字节数和 `the release lists` 不一样。** 这一份下短了或下多了，没有安装。同一条命令再跑一次。已经对得上的文件会留下。
 - **红字 `Download for`，并点出文件名，说 `did not produce a file`。** 这一份没有落成文件，没有安装。同一条命令再跑一次。已经对得上的文件会留下。
+- **红字出现 `[R] Run once` 和 `[V] Never run`。** 这是 Windows 在问要不要运行这一次网上的脚本。按 `R` 再回车，只放行这一次。不要去改执行策略，也不要关掉安全软件。按 `V` 会记住，下次不再问。本页不能替你关掉这道确认。
+- **浏览器把 `.msixbundle` 或 `.ps1` 标成已阻止，或 Windows 弹出 `Windows protected your PC`。** 这是浏览器或 Windows 安全提示拦下了这份从网页来的文件。停在这里，不要安装，也不要去关安全软件。改用上面那一行命令。命令从本仓库的 GitHub Release 下载，安装包仍由 Microsoft Store 签名。
 - **还没有出现 `Downloading release files`，红字停在 `irm`。** 安装脚本这一步就没下下来，后面的安装还没开始。检查网络后，把同一整行再贴一次。仍然停在这里，就改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字说 `Could not read release-manifest.json`，并写 `No package was installed`。** 连不上这一版的文件清单。稍后把同一行命令再跑一次，或改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **黄色提醒 `No dependency packages for architecture`。** 核对已经通过，但这个文件夹里没有和这台电脑匹配的运行库（名字里要有 `_x64_` 或 `_arm64_`）。这条黄字不是失败，脚本没有停，接着会装主包。只留下主包时，Windows 随后会说缺少组件。从 Release 页把对应的 `.appx` 下到同一个文件夹，再跑一次，不要加 `-Online`。
