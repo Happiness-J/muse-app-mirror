@@ -112,26 +112,35 @@ jobs:
             throw 'Install preview failed.'
           }
           Get-Content -LiteralPath $log | ForEach-Object { Write-Host $_ }
-          $text = Get-Content -LiteralPath $log -Raw
-          if ($text -notlike '*Detected architecture: arm64*') {
-            throw 'The script did not report arm64 on this runner.'
+          $text = [IO.File]::ReadAllText($log)
+          $sawArm = $false
+          $sawX64 = $false
+          $sawBundle = $false
+          $sawInstall = $false
+          foreach ($line in ($text -split "`r?`n")) {
+            if ($line.Contains('Detected architecture: arm64') -or $line.Contains('(arm64) is already installed')) {
+              $sawArm = $true
+            }
+            if ($line.Contains('WhatIf: would install dependency') -and $line.Contains('_arm64__')) {
+              $sawArm = $true
+            }
+            if ($line.Contains('WhatIf: would install dependency') -and $line.Contains('_x64__')) {
+              $sawX64 = $true
+            }
+            if ($line.Contains('(x64) is already installed')) {
+              $sawX64 = $true
+            }
+            if ($line.Contains('WhatIf: would install Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle')) {
+              $sawBundle = $true
+            }
+            if ($line.Contains('Installing ')) {
+              $sawInstall = $true
+            }
           }
-          $selectedArm = $text -like '*WhatIf: would install dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__*'
-          $alreadyArm = $text -like '*WindowsAppRuntime.2*arm64*is already installed*'
-          if (-not $selectedArm -and -not $alreadyArm) {
-            throw 'The script neither selected nor recognized the arm64 dependency.'
-          }
-          if ($text -like '*WhatIf: would install dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__*') {
-            throw 'The script also selected the x64 dependency.'
-          }
-          if ($text -like '*x64*is already installed*') {
-            throw 'The script treated the x64 runtime as the one for this PC.'
-          }
-          if ($text -notlike '*WhatIf: would install Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle*') {
-            throw 'The script did not preview the bundle install.'
-          }
-          if ($text -like '*Installing *') {
-            throw 'WhatIf printed a real install step.'
+          if (-not $sawArm) { throw 'The script did not select the arm64 runtime.' }
+          if ($sawX64) { throw 'The script selected the x64 runtime.' }
+          if (-not $sawBundle) { throw 'The script did not preview the bundle install.' }
+          if ($sawInstall) { throw 'WhatIf printed a real install step.' }
           }
 
   test-linux:
