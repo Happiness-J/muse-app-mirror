@@ -42,10 +42,10 @@ DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `
 
 任一步失败时，`scripts/report_workflow.py failure` 开一个标题固定为 `Mirror workflow failed` 的 Issue，正文含 run 链接、workflow、event、ref、sha 和失败步骤名。已有同名 open issue 就评论，不新建。整次运行成功时 `success` 评论并关闭该 issue；没有这个 issue 时打印 `none` 并退出 0。
 
-不带 force 的运行在 probe 后跳过下载和发布，关闭步骤输出 `none`。2026-12-18 最新 Release 仍是 `muse-app-6.31.0.0`（published `2026-12-17T01:18:08Z`）。这一版的 `release-notes.md` 和 `Install-Muse.ps1` 是发布当时从仓库复制的；仓库里后来改过的说明和脚本，要等下一次发版才写进 Release。
+不带 force 的运行在 probe 后跳过下载和发布，关闭步骤输出 `none`。2026-12-18 的 latest 已是 `muse-app-6.33.100.0`（published `2026-12-18T01:50:11Z`）。`muse-app-6.31.0.0`（published `2026-12-17T01:18:08Z`）仍保留，但已不是 latest。某一版的 `release-notes.md` 和 `Install-Muse.ps1` 是发布当时从仓库复制的；仓库里后来改过的说明和脚本，要等下一次发版才写进 Release。
 
 ## 下载页
 
-`web/` 是静态页。打开后由 `app.js` 请求 `https://api.github.com/repos/Happiness-J/muse-app-mirror/releases/latest`，把返回的 `tag_name` 和 `browser_download_url` 填进页面。版本号不是构建时写进 HTML 的。2026-12-18 打开 `https://happiness-j.github.io/muse-app-mirror/`，页面显示 latest `6.31.0.0`，下载链接指向该 Release 的资产。`styles.css`、`config.js` 和 `app.js` 的 `?v=` 是该文件 SHA-256 的前 12 位。改了文件却不改这一段，浏览器会继续用旧副本；单测会比对这两边。
+`web/` 是静态页。打开后由 `app.js` 请求 `https://api.github.com/repos/Happiness-J/muse-app-mirror/releases/latest`，把返回的 `tag_name` 和 `browser_download_url` 填进页面。版本号不是构建时写进 HTML 的。2026-12-18 再打开 `https://happiness-j.github.io/muse-app-mirror/`，页面只出现 latest `6.33.100.0`。主按钮指向 `releases/download/muse-app-6.33.100.0/Facebook.Muse_6.33.100.0_neutral_._8xx8rvfyw5nnt.msixbundle`，不再指向旧的 latest。`styles.css`、`config.js` 和 `app.js` 的 `?v=` 是该文件 SHA-256 的前 12 位。改了文件却不改这一段，浏览器会继续用旧副本；单测会比对这两边。
 
 `pages.yml` 分成 `build` 和 `deploy` 两个 job。`build` 用 `actions/upload-pages-artifact` 上传 `web/`，`deploy` 等它结束后再用 `actions/deploy-pages`。并发组仍是 `pages`，`cancel-in-progress: false`：正在部署的运行不取消，后来的运行排队。2026-12-18 两次失败都出在同一个 job 里先上传再立刻部署：run `50101186599` 上传成功后部署查到 0 份 `github-pages`；重跑失败步骤又上传一份，run `50120400502` 查到 2 份后拒绝部署。`deploy-pages` 只按固定名字查找，不接受 artifact id。分开 job 是为了让上传先结束再查找，不是给 artifact 加锁。
