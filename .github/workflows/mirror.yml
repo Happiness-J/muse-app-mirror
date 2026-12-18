@@ -162,7 +162,11 @@ jobs:
               --data-binary "@$($action.path)" `
               ($uploadRoot + "?name=" + $encodedName)
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $createdAsset = $created | ConvertFrom-Json
+            $createdFile = Join-Path $env:RUNNER_TEMP ("muse-created-" + $encodedName + ".json")
+            [System.IO.File]::WriteAllText($createdFile, $created)
+            & $python -c "import json,sys; from pathlib import Path; sys.path.insert(0,'scripts'); import publish_release_assets as publisher; publisher.uploaded_asset_matches(Path(sys.argv[1]), json.loads(Path(sys.argv[2]).read_text(encoding='utf-8')))" $action.path $createdFile
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $createdAsset = Get-Content -LiteralPath $createdFile -Raw | ConvertFrom-Json
             $localSize = (Get-Item -LiteralPath $action.path).Length
             if ($createdAsset.state -ne 'uploaded' -or [int64]$createdAsset.size -ne $localSize) {
               throw "Uploaded asset $($action.name) is $($createdAsset.state), not a complete uploaded file."
