@@ -952,6 +952,8 @@ def render_release_notes(manifest: dict) -> str:
         "- 窗口能开，里面却是一片白：在只有虚拟显卡的虚拟机里见过。换到普通电脑后，同一个已安装的包能显示欢迎页。",
         "- 开始菜单里没有 Muse，但脚本说已安装：用装的时候同一个 Windows 账户登录。这个安装只对当前账户有效。",
         "",
+        "上面这些对不上、窗口停住，或红字不在上面时：打开 <https://github.com/Happiness-J/muse-app-mirror/issues/new/choose>，选 **Bug report**。写上这一版的版本号（例如 `muse-app-6.33.100.0`）、红字原句，以及这台电脑是 x64 还是 arm64。不要贴账号、密码、聊天记录，也不要贴用户文件夹的完整路径。登录、账号和订阅问题不在这里处理。",
+        "",
         "## 校验",
         "",
         "在放着主包的文件夹里打开 PowerShell，整段复制：",
@@ -1074,6 +1076,8 @@ def render_release_notes(manifest: dict) -> str:
         "- Red text says `is registered for this account, not` and says that package was not the one Windows registered: the Muse version registered for this account is not the package in this folder. Apps already on this PC stay as they are. Run the command again without `-ReleaseTag` to install the latest release.",
         "- The window opens but the inside stays white: that happened on a virtual machine whose only graphics adapter was a basic virtual one. On a normal PC, the same installed package showed the welcome page.",
         "- Start has no Muse, but the script said it installed: sign in with the same Windows account you used for the install. The install applies only to that account.",
+        "",
+        "If none of the notes above match, the window stays still, or the red text is not listed: open <https://github.com/Happiness-J/muse-app-mirror/issues/new/choose> and choose **Bug report**. Include this release version (for example `muse-app-6.33.100.0`), the red text as printed, and whether this PC is x64 or arm64. Do not include an account, a password, chat history, or the full path of your user folder. Sign-in, account, and subscription questions are not handled here.",
         "",
         "This project is not affiliated with Meta or Microsoft. "
         "It does not bypass account, region, license, or organization policy. "

@@ -101,6 +101,7 @@
         { q: "红字 is registered for this account, not，并说不是这一份登记上的", a: "这个账户上登记的 Muse 版本，和这个文件夹里的安装包不是同一个。电脑上原来的应用不改。去掉 -ReleaseTag，再跑一次，装最新一版。" },
         { q: "窗口打开了，里面却是白的", a: "这种情况多见于只有虚拟显卡的虚拟机。同一份已经装好的包，在普通电脑上会显示欢迎页。" }
       ],
+      helpStuck: "上面这些对不上、窗口停住，或红字不在上面时：打开本页页脚的 GitHub 仓库，点 Issues，选 Bug report。写上这一版的版本号（例如 muse-app-6.33.100.0）、红字原句，以及这台电脑是 x64 还是 arm64。不要贴账号、密码、聊天记录，也不要贴用户文件夹的完整路径。",
       infoTitle: "安装包信息",
       factId: "包标识",
       factArchLabel: "架构",
@@ -227,6 +228,7 @@
         { q: "It says is registered for this account, not the package in this folder", a: "The Muse version registered for this account is not the package in this folder. Apps already on this PC stay as they are. Run the command again without -ReleaseTag to install the latest release." },
         { q: "The window opens, but the inside stays white", a: "That showed up on a virtual machine with only a basic virtual display. On a normal PC the same installed package shows the welcome page." }
       ],
+      helpStuck: "If none of the notes above match, the window stays still, or the red text is not listed: open the GitHub repository in the footer, choose Issues, then Bug report. Include this release version (for example muse-app-6.33.100.0), the red text as printed, and whether this PC is x64 or arm64. Do not include an account, a password, chat history, or the full path of your user folder.",
       infoTitle: "Package",
       factId: "Identity",
       factArchLabel: "Architecture",
@@ -585,6 +587,7 @@
     textOf("guide-upgrade-title", strings.upgradeTitle);
     fillList("guide-upgrade", strings.upgrade);
     textOf("guide-errors-title", strings.errorsTitle);
+    textOf("help-stuck", strings.helpStuck);
     fillSteps();
     textOf("verify-title", strings.verifyTitle);
     textOf("verify-note", strings.verifyNote);
