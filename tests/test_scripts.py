@@ -662,6 +662,11 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.rindex("Add-AppxPackage -Path $bundle.FullName"),
         )
         self.assertIn("Could not download $FileName after 6 attempts", self.script)
+        self.assertIn("the release lists $ExpectedSize", self.script)
+        self.assertLess(
+            self.script.index("the release lists $ExpectedSize"),
+            self.script.index("No package was installed.", self.script.index("the release lists $ExpectedSize")),
+        )
         self.assertIn("Not enough free disk space to download Muse and its runtimes", self.script)
         self.assertIn("Free at least 700 MB", self.script)
         self.assertIn("this folder refused the write", self.script)
@@ -1507,6 +1512,18 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count("红字 Invalid checksum line"), 1)
         self.assertEqual(self.script.count("Red text Invalid checksum line"), 1)
         self.assertIn("红字 Checksum entry is not a plain file name", self.page)
+        self.assertIn("红字 Downloaded，并点出文件名，说字节数和 the release lists 不一样", self.page)
+        self.assertEqual(self.script.count("红字 Downloaded，并点出文件名，说字节数和 the release lists 不一样"), 1)
+        self.assertEqual(self.script.count("Red text says Downloaded and a file name, then says the byte count is not what the release lists"), 1)
+
+        size_line = "the release lists"
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        self.assertEqual(readme_zh.count("字节数和 `the release lists` 不一样"), 1)
+        self.assertEqual(readme_en.count("the byte count is not what `the release lists`"), 1)
+        self.assertEqual(notes.count("字节数和 `the release lists` 不一样"), 1)
+        self.assertEqual(notes.count("the byte count is not what `the release lists`"), 1)
         self.assertEqual(self.script.count("红字 Checksum entry is not a plain file name"), 1)
         self.assertEqual(self.script.count("Red text Checksum entry is not a plain file name"), 1)
         online = self.page.split('id="steps-online"', 1)[1].split("</ol>", 1)[0]
