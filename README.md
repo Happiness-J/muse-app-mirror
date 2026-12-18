@@ -162,7 +162,7 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
 
 这一行会装**最新**一版。文件落在 `MuseAppMirror` 文件夹，不落在你当前打开的目录。
 
-想先看它准备做什么、先不装，把上面那一行改成下面三行，逐行回车。第一行只保存脚本，第二行只核对文件，第三行只打印会安装什么。第二行核对通过时，绿色一行仍是核对通过，下一行是 `Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.` 这表示文件对得上，不是已经装好：
+想先看它准备做什么、先不装，把上面那一行改成下面三行，逐行回车。第一行只保存脚本，第二行只核对文件，第三行只打印会安装什么，最后一行是 `Nothing was installed. Run the same command again without -WhatIf.` 这行不是装好了。第二行核对通过时，绿色一行仍是核对通过，下一行是 `Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.` 这表示文件对得上，不是已经装好：
 
 ```powershell
 irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1 -OutFile .\Install-Muse.ps1
@@ -240,6 +240,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **红字 `Not enough free disk space`，或说磁盘满了、`Could not save` 并提到 space。** Muse 主包大约 212 MB，还要加上运行库。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下。没有任何包被安装。
 - **红字 `Could not save` 或 `Could not create the download folder`，并说这个文件夹拒绝写入。** 当前账户写不了那个目录。换一个你能写入的文件夹再跑，或在命令末尾加上 `-Destination` 并写上那个文件夹。本项目不能绕过文件夹权限。
 - **红字 `This PC is x64, so -Architecture arm64 cannot be installed`（或相反）。** 你指定了另一套架构。去掉 `-Architecture` 再跑，脚本会按这台电脑自己选。
+- **最后一行是 `Nothing was installed. Run the same command again without -WhatIf.`** 这是 `-WhatIf` 的预览，只打印会安装什么，没有安装。要装就去掉 `-WhatIf` 再跑。
 - **红字 `Muse <较高版本> is already installed`，并说不会用旧版本替换。** 这台电脑上的 Muse 比你要装的新。想装最新版就不要加 `-ReleaseTag`。已安装的版本不会被改掉。
 - **红字 `Muse was not registered for this account`。** 安装步骤没有在当前账户里登记成功。用同一个 Windows 账户再跑一次。如果 Windows 说被管理员拦住，需要管理员允许来自商店以外的应用。本项目不能绕过这个限制。
 - **红字 `is registered for this account, not`，并说不是这一份登记上的。** 这个账户上登记的 Muse 版本，和这个文件夹里的安装包不是同一个。电脑上原来的应用不改。去掉 `-ReleaseTag` 再跑一次，装最新一版。
