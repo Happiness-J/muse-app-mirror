@@ -2,7 +2,9 @@ import base64
 import hashlib
 import io
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -885,6 +887,8 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("$installedVersion -ge $dependencyVersion", compare)
         self.assertNotIn("[version]$installed.Version -ge $dependencyVersion", compare)
         self.assertNotIn("[version]$parts[1]", self.script)
+        self.assertIn("[string]$_.Status -eq 'Ok'", compare)
+        self.assertLess(compare.index("[string]$_.Status -eq 'Ok'"), compare.index("Sort-Object Version -Descending"))
 
     def test_downloads_use_https_and_a_random_partial(self):
         self.assertIn("function Test-HttpsUrl", self.script)
@@ -1969,7 +1973,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("不要去改执行策略，也不要关掉安全软件", self.page)
         self.assertEqual(self.script.count("stops on irm before Downloading release files"), 1)
         self.assertEqual(self.script.count("红字停在 Installing dependency，并说运行库没有装上"), 1)
+        self.assertEqual(self.script.count("状态不是 Ok，都会重新安装这一份"), 1)
         self.assertEqual(self.script.count("stops on Installing dependency and says the runtime was not installed"), 1)
+        self.assertEqual(self.script.count("or a Status other than Ok, installs this copy again"), 1)
         self.assertEqual(self.script.count("红字停在 Installing Facebook.Muse，并说 Muse was not installed"), 1)
         self.assertEqual(self.script.count("Red text stops on Installing Facebook.Muse and says Muse was not installed"), 1)
         self.assertEqual(self.script.count("红字 Muse 较高版本 is already installed，并说不会用旧版本替换"), 1)
@@ -1977,6 +1983,20 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count("红字 is registered for this account, not，并说不是这一份登记上的"), 1)
         self.assertEqual(self.script.count("is registered for this account, not the package in this folder"), 1)
         self.assertIn("红字停在 Installing dependency，并说运行库没有装上", self.page)
+
+        self.assertIn("状态不是 Ok，都会重新安装这一份", self.page)
+        self.assertIn("or a Status other than Ok, installs this copy again", self.script)
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        self.assertEqual(readme_zh.count("状态不是 Ok 的，会重新安装。"), 1)
+        self.assertEqual(readme_zh.count("状态不是 Ok，都会重新安装这一份。"), 1)
+        self.assertEqual(readme_en.count("A copy whose Status is not Ok is installed again."), 1)
+        self.assertEqual(readme_en.count("or a Status other than Ok, installs this copy again."), 1)
+        self.assertEqual(notes.count("状态不是 Ok 的，会重新安装。"), 1)
+        self.assertEqual(notes.count("状态不是 Ok，都会重新安装这一份。"), 1)
+        self.assertEqual(notes.count("A copy whose Status is not Ok is installed again."), 1)
+        self.assertEqual(notes.count("or a Status other than Ok, installs this copy again."), 1)
         self.assertIn("红字停在 Installing Facebook.Muse，并说 Muse was not installed", self.page)
         self.assertIn("红字 Muse 较高版本 is already installed，并说不会用旧版本替换", self.page)
         self.assertIn("红字 is registered for this account, not，并说不是这一份登记上的", self.page)
@@ -2087,8 +2107,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertLess(online.index("Verifying package checksums..."), online.index("Installing dependency"))
         self.assertLess(online.index("Installing dependency"), online.index("Installing Facebook.Muse_"))
         self.assertLess(online.index("Installing Facebook.Muse_"), online.index("Status Ok"))
-        self.assertEqual(self.script.count("下一行是 Verifying package checksums...。下下来的每个文件一行 OK。另一套架构的运行库会写 skip，这不是失败。有一行不是 OK，就停在这里，不会安装。看下面「常见报错」。接着是黄色提醒（这是非官方镜像）。没有所需运行库，或已装的比这一版低时，会写 Installing dependency ...，下一行是 Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.，这是在装运行库，不是 Muse 本身，窗口弹出确认时要点允许。已经有同一版或更新的，才写 <运行库名> <版本> (x64 或 arm64，跟这台电脑一致) is already installed. Skipping that runtime.。然后才写 Installing Facebook.Muse_... 开始装 Muse。"), 1)
-        self.assertEqual(self.script.count("The next line is Verifying package checksums.... Each downloaded file gets one OK. The other architecture's runtime prints skip, and that is not a failure. If a line is not OK, it stops there and does not install. Use Common errors below. Then a yellow warning says this is an unofficial mirror. It prints Installing dependency ... when the runtime is missing or the installed copy is older, then Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself. That line is the runtime, not Muse. Allow the prompt if Windows shows one. Only the same version, or a newer one, prints <runtime name> <version> (x64 or arm64, matching this PC) is already installed. Skipping that runtime. Only then does it print Installing Facebook.Muse_... and start installing Muse."), 1)
+        self.assertEqual(self.script.count("下一行是 Verifying package checksums...。下下来的每个文件一行 OK。另一套架构的运行库会写 skip，这不是失败。有一行不是 OK，就停在这里，不会安装。看下面「常见报错」。接着是黄色提醒（这是非官方镜像）。这台电脑还没有登记状态为 Ok 的同架构运行库，或已装的比这一版低时，会写 Installing dependency ...，下一行是 Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.，这是在装运行库，不是 Muse 本身，窗口弹出确认时要点允许。只有同架构、状态为 Ok、并且是同一版或更新的，才写 <运行库名> <版本> (x64 或 arm64，跟这台电脑一致) is already installed. Skipping that runtime.。另一套架构即使更新，也不算这台电脑已经有了。状态不是 Ok 的，会重新安装。然后才写 Installing Facebook.Muse_... 开始装 Muse。"), 1)
+        self.assertEqual(self.script.count("The next line is Verifying package checksums.... Each downloaded file gets one OK. The other architecture's runtime prints skip, and that is not a failure. If a line is not OK, it stops there and does not install. Use Common errors below. Then a yellow warning says this is an unofficial mirror. It prints Installing dependency ... when this PC has no same-architecture runtime with Status Ok, or the installed copy is older, then Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself. That line is the runtime, not Muse. Allow the prompt if Windows shows one. Only the same architecture, with Status Ok, and the same version or a newer one, prints <runtime name> <version> (x64 or arm64, matching this PC) is already installed. Skipping that runtime. A newer runtime of the other architecture does not count. A copy whose Status is not Ok is installed again. Only then does it print Installing Facebook.Muse_... and start installing Muse."), 1)
         self.assertIn("另一套架构的运行库会写 skip，这不是失败", online)
         self.assertIn("x64 或 arm64，跟这台电脑一致", online)
         self.assertNotIn("(x64) is already installed", online)
@@ -2301,7 +2321,164 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(match.group(1), digest)
 
 
-class ReleaseNotesDependencyDigestTests(unittest.TestCase):
+
+class RuntimeRegistrationFixtureTests(unittest.TestCase):
+    """Offline packages plus stand-in Get-AppxPackage results. Nothing is installed."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.names = [
+            "Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle",
+            "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx",
+            "Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe.appx",
+        ]
+        lines = []
+        for name in self.names:
+            path = self.root / name
+            path.write_text("fixture-not-a-package " + name, encoding="utf-8")
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            lines.append(f"{digest}  {name}")
+        (self.root / "SHA256SUMS-windows.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def run_case(self, packages):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        encoded = base64.b64encode(json.dumps(packages).encode("utf-8")).decode("ascii")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+$native = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { 'arm64' } else { 'x64' }
+$payload = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:M129_PACKAGES))
+$packages = ConvertFrom-Json -InputObject $payload
+function global:Get-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Name)
+    foreach ($package in @($packages)) {
+        if ($package.name -eq $Name) {
+            [pscustomobject]@{
+                Name = $package.name
+                Version = [version]$package.version
+                Architecture = $package.architecture
+                Status = $package.status
+            }
+        }
+    }
+}
+function global:Add-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Path)
+    throw "fixture refused $Path"
+}
+& $env:M129_SCRIPT -Destination $env:M129_ROOT -Architecture $native
+"""
+        env = os.environ.copy()
+        env["M129_PACKAGES"] = encoded
+        env["M129_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M129_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertIn("fixture refused", output)
+        refused = output.split("fixture refused", 1)[1]
+        self.assertTrue(
+            any(name in refused for name in self.names),
+            refused,
+        )
+        return completed.returncode, output
+
+    def target_label(self):
+        machine = (os.environ.get("PROCESSOR_ARCHITECTURE") or "").upper()
+        wow = (os.environ.get("PROCESSOR_ARCHITEW6432") or "").upper()
+        if machine == "ARM64" or wow == "ARM64":
+            return "arm64"
+        return "x64"
+
+    def package_architecture(self, label):
+        return "Arm64" if label == "arm64" else "X64"
+
+    def muse(self):
+        label = self.target_label()
+        return {"name": "Facebook.Muse", "version": "6.33.100.0", "architecture": self.package_architecture(label), "status": "Ok"}
+
+    def runtime(self, version, architecture=None, status="Ok"):
+        if architecture is None:
+            architecture = self.package_architecture(self.target_label())
+        return {
+            "name": "Microsoft.WindowsAppRuntime.2",
+            "version": version,
+            "architecture": architecture,
+            "status": status,
+        }
+
+    def expect_arch(self, output, phrase):
+        label = self.target_label()
+        self.assertIn(phrase.format(label=label), output)
+        other = "arm64" if label == "x64" else "x64"
+        self.assertNotIn(f"({other}) is already installed", output)
+
+    def test_higher_same_architecture_skips_the_runtime(self):
+        code, output = self.run_case([self.runtime("2.8.0.0"), self.muse()])
+        self.assertNotEqual(code, 0)
+        self.expect_arch(output, "Microsoft.WindowsAppRuntime.2 2.8.0.0 ({label}) is already installed. Skipping that runtime.")
+        self.assertNotIn("Installing dependency", output)
+        self.assertIn("Facebook.Muse_9.9.9.9", output)
+
+    def test_same_version_skips_the_runtime(self):
+        code, output = self.run_case([self.runtime("2.7.2.0"), self.muse()])
+        self.assertNotEqual(code, 0)
+        self.expect_arch(output, "2.7.2.0 ({label}) is already installed. Skipping that runtime.")
+        self.assertNotIn("Installing dependency", output)
+
+    def test_lower_version_installs_the_runtime_again(self):
+        code, output = self.run_case([self.runtime("2.6.0.0"), self.muse()])
+        self.assertNotEqual(code, 0)
+        self.expect_arch(output, "Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_{label}__")
+        self.assertNotIn("Skipping that runtime.", output)
+        self.assertIn("The runtime was not installed, so Muse was not installed either.", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
+
+    def test_other_architecture_does_not_count(self):
+        label = self.target_label()
+        other = "x64" if label == "arm64" else "arm64"
+        code, output = self.run_case([
+            self.runtime("2.9.0.0", architecture=self.package_architecture(other)),
+            self.muse(),
+        ])
+        self.assertNotEqual(code, 0)
+        self.expect_arch(output, "Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_{label}__")
+        self.assertNotIn(f"({other}) is already installed", output)
+        self.assertNotIn("Skipping that runtime.", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
+
+    def test_status_other_than_ok_installs_again(self):
+        code, output = self.run_case([self.runtime("2.8.0.0", status="Modified"), self.muse()])
+        self.assertNotEqual(code, 0)
+        self.expect_arch(output, "Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_{label}__")
+        self.assertNotIn("Skipping that runtime.", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
+
+    def test_other_architecture_plus_bad_status_installs_again(self):
+        label = self.target_label()
+        other = "x64" if label == "arm64" else "arm64"
+        code, output = self.run_case([
+            self.runtime("2.9.0.0", architecture=self.package_architecture(other)),
+            self.runtime("2.8.0.0", status="Modified"),
+            self.muse(),
+        ])
+        self.assertNotEqual(code, 0)
+        self.expect_arch(output, "Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_{label}__")
+        self.assertNotIn("Skipping that runtime.", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
+
     def test_notes_include_each_dependency_sha256(self):
         dependency_digest = "c" * 64
         manifest = {
