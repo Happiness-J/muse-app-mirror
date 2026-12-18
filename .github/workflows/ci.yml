@@ -10,6 +10,7 @@ permissions:
 jobs:
   test:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -48,6 +49,7 @@ jobs:
 
   test-arm64:
     runs-on: windows-11-arm
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
@@ -146,6 +148,7 @@ jobs:
 
   test-linux:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 

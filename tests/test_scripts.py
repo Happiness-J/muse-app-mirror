@@ -536,6 +536,29 @@ class ManifestAndSignatureTests(unittest.TestCase):
             certificate = mirror_windows.verify_extracted_pkcs7(signature)
         self.assertTrue(mirror_windows.issuer_is_microsoft_marketplace(certificate["issuer"]))
 
+    def test_signature_tool_timeout_stops(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            signature = Path(temp_dir) / "signature.p7x"
+            signature.write_bytes(b"not-read")
+
+            def hang(*_args, **kwargs):
+                self.assertEqual(kwargs["timeout"], 60)
+                raise subprocess.TimeoutExpired(_args[0], kwargs["timeout"])
+
+            with mock.patch.object(mirror_windows.subprocess, "run", hang):
+                with self.assertRaisesRegex(RuntimeError, "timed out after 60s"):
+                    mirror_windows.verify_extracted_pkcs7(signature)
+
+    def test_ci_jobs_stop_if_they_hang(self):
+        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertEqual(workflow.count("timeout-minutes:"), 3)
+        windows = "runs-on: windows-latest\n    timeout-minutes: 20"
+        arm = "runs-on: windows-11-arm\n    timeout-minutes: 25"
+        linux = "runs-on: ubuntu-latest\n    timeout-minutes: 15"
+        self.assertIn(windows, workflow)
+        self.assertIn(arm, workflow)
+        self.assertIn(linux, workflow)
+
     def test_verify_extracted_pkcs7_rejects_garbage(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             signature = Path(temp_dir) / "bad.p7x"

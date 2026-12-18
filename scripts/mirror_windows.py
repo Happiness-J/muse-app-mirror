@@ -91,6 +91,7 @@ def base64_sha256_to_hex(value: str) -> str:
 
 DOWNLOAD_TIMEOUT_SECONDS = 120
 DOWNLOAD_ATTEMPTS = 3
+SIGNATURE_TIMEOUT_SECONDS = 60
 
 
 def report_download(message: str, stream=None) -> None:
@@ -244,6 +245,13 @@ def signature_record(
         "trust": trust,
     }
 
+def run_bounded(command: list[str], *, timeout_seconds: int, label: str, **kwargs):
+    """Stop a signature tool that never exits instead of holding the job open."""
+    try:
+        return subprocess.run(command, timeout=timeout_seconds, **kwargs)
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(f"{label} timed out after {timeout_seconds}s") from error
+
 
 def get_authenticode_signature(path: Path) -> dict:
     powershell = find_powershell()
@@ -261,7 +269,7 @@ def get_authenticode_signature(path: Path) -> dict:
 def get_authenticode_signature_windows(path: Path, powershell: str) -> dict:
     environment = os.environ.copy()
     environment["MUSE_SIGNATURE_PATH"] = str(path)
-    completed = subprocess.run(
+    completed = run_bounded(
         [
             powershell,
             "-NoProfile",
@@ -271,6 +279,8 @@ def get_authenticode_signature_windows(path: Path, powershell: str) -> dict:
             "-Command",
             SIGNATURE_SCRIPT,
         ],
+        timeout_seconds=SIGNATURE_TIMEOUT_SECONDS,
+        label=f"Get-AuthenticodeSignature for {path.name}",
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -329,7 +339,7 @@ def verify_extracted_pkcs7(signature_path: Path) -> dict[str, str]:
     openssl = openssl_executable()
     with tempfile.TemporaryDirectory(prefix="muse-pkcs7-") as temp_dir:
         verified_payload = Path(temp_dir) / "verified.bin"
-        completed = subprocess.run(
+        completed = run_bounded(
             [
                 openssl,
                 "cms",
@@ -342,6 +352,8 @@ def verify_extracted_pkcs7(signature_path: Path) -> dict[str, str]:
                 "-out",
                 str(verified_payload),
             ],
+            timeout_seconds=SIGNATURE_TIMEOUT_SECONDS,
+            label="openssl cms verify",
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -351,7 +363,7 @@ def verify_extracted_pkcs7(signature_path: Path) -> dict[str, str]:
         if completed.returncode != 0:
             raise RuntimeError(f"PKCS#7 structure check failed: {detail}")
 
-    printed = subprocess.run(
+    printed = run_bounded(
         [
             openssl,
             "pkcs7",
@@ -362,6 +374,8 @@ def verify_extracted_pkcs7(signature_path: Path) -> dict[str, str]:
             "-print_certs",
             "-noout",
         ],
+        timeout_seconds=SIGNATURE_TIMEOUT_SECONDS,
+        label="openssl pkcs7",
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -375,8 +389,10 @@ def verify_extracted_pkcs7(signature_path: Path) -> dict[str, str]:
 def get_authenticode_signature_osslsigncode(path: Path, osslsigncode: str) -> dict:
     with tempfile.TemporaryDirectory(prefix="muse-signature-") as temp_dir:
         signature_path = Path(temp_dir) / "signature.p7x"
-        completed = subprocess.run(
+        completed = run_bounded(
             [osslsigncode, "extract-signature", "-in", str(path), "-out", str(signature_path)],
+            timeout_seconds=SIGNATURE_TIMEOUT_SECONDS,
+            label=f"osslsigncode extract-signature for {path.name}",
             capture_output=True,
             text=True,
             encoding="utf-8",
