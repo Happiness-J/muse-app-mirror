@@ -27,7 +27,11 @@ GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**�
 
 开机后用 `virsh net-dhcp-leases muse-nat` 看当前地址，再用 WinRM 执行安装脚本。一行在线安装、`-VerifyOnly`、`-WhatIf`，以及从 `6.25.0.0` 覆盖升级到 `6.27.0.0`、再覆盖到 `6.31.0.0`，都在这台 x64 虚拟机上跑过。2026-12-18 对已安装的 `6.31.0.0` 再跑仓库里的脚本：`-Online` 退出码 0，已装版本不变；缺主包且不带 `-Online` 退出码 1，已装版本不变。装完用 `Get-AppxPackage Facebook.Muse` 看版本和 `Status`。交互桌面启动过 `Muse.Root`，窗口能画出登录界面；这台虚拟机的显卡是基本虚拟 GPU，窗口也可能只剩白屏，这不等于安装失败。
 
-arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。没有在 ARM64 实机上安装过。依赖缺失时脚本会停、不安装，这条路径也还没有在拆掉运行库的机器上重测。
+arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。没有在 ARM64 实机上安装过。
+
+2026-12-18 在这台 x64 虚拟机上补测依赖确实缺失的分支，测前做了外部磁盘快照，测完回到快照并删除该快照。开始时 `Facebook.Muse` 是 `6.31.0.0`，`Microsoft.WindowsAppRuntime.2` 的 x64 是 `2.7.2.0`。Muse 可以卸掉。x64 运行时先被 9 个应用依赖拦住（`0x80073D19`）。这些应用卸掉之后，包依赖变为 0，但删除仍失败：部署日志是 `0x80073D02` / `DynamicDependenciesInUse`，没有给出进程名。重启应用部署服务后再删，结果相同。因此没有进入“运行时确实不在，再由脚本调用 `Add-AppxPackage` 安装依赖 `.appx`”这一步，不能把它记成通过。
+
+同一时刻对仓库脚本做了 `-WhatIf`：校验通过后打印 `Microsoft.WindowsAppRuntime.2 2.7.2.0 (x64) is already installed. Skipping that runtime.`，主包只打印 `WhatIf`，没有安装。快照恢复后 Muse 仍是 `6.31.0.0`、Status Ok，x64 运行时仍是 `2.7.2.0`，先前卸掉的系统应用也在。虚拟机随后关机保留。
 
 测完关掉 Muse 进程，再 `virsh shutdown muse-mirror-win`。账户和 WinRM 信息留在本机运维记录里，不进仓库。
 
