@@ -75,7 +75,7 @@
         "本页不会在后台替你更新，也不会在电脑上留下计划任务。这一版的版本号比开始菜单里的新，才是有新版。",
         "要换成最新一版，把上面那一整行再贴一次，不要加 -ReleaseTag。已经对得上的文件会留下，然后装上最新一版。开始菜单里的版本号会变成新的。旧 Release 仍留在仓库里。要装旧版，先卸掉当前账户里的 Muse，再在同一行末尾加上 -ReleaseTag 和那个旧标签（例如 -ReleaseTag muse-app-6.31.0.0）。电脑上已有更新的版本时，脚本会停，并说不会用旧版本替换，已安装的版本不会被改掉。",
         "再跑一次、版本没变时，绿色的一行是 Muse <版本号> is already installed. Nothing changed.，下一行同样以 Success: 开头。这是成功，不用再装。",
-        "只卸当前这个 Windows 账户里的 Muse 时，在同一个窗口粘贴 Get-AppxPackage Facebook.Muse | Remove-AppxPackage 再回车。不要去卸 Windows App Runtime，别的软件也在用它。卸掉的是这个账户里的应用，别的 Windows 账户不受影响。用户文件夹里的 MuseAppMirror 安装包还在。"
+        "只卸当前这个 Windows 账户里的 Muse 时，在同一个窗口粘贴 Get-AppxPackage Facebook.Muse | Remove-AppxPackage 再回车。不要去卸 Windows App Runtime，别的软件也在用它。卸掉的是这个账户里的应用，别的 Windows 账户不受影响。用户文件夹里的 MuseAppMirror 安装包还在。这一版在线安装大约留下 260 MB（主包 212 MB，加上这一台电脑的运行库大约 48 MB）。装好后可以删掉整个 MuseAppMirror 文件夹，开始菜单里的 Muse 还在。删掉后，下次在线安装会重新下载。下载中断时，半截文件在 Windows 临时文件夹，不在 MuseAppMirror 里；脚本失败后会删掉它，不会接着续传。"
       ],
       errorsTitle: "常见报错",
       errors: [
@@ -206,7 +206,7 @@
         "This page does not update Muse in the background, and it does not leave a scheduled task on your PC. There is a newer version only when the version shown above is higher than the one in the Start menu.",
         "To switch to the latest version, paste the same whole line again and do not add -ReleaseTag. Files that already match stay, then the latest version is installed. The Start menu version changes. Older Releases stay in this repository. To install an older one, remove Muse for this account first, then add -ReleaseTag and that older tag at the end of the same line (for example -ReleaseTag muse-app-6.31.0.0). If this PC already has a newer Muse, the script stops and says it will not replace it with an older version. The installed copy is left as it is.",
         "Run it again on the same version and the green line is Muse <version> is already installed. Nothing changed. The next line also starts with Success:. That is success. Do not install again.",
-        "To remove Muse for this Windows account only, paste Get-AppxPackage Facebook.Muse | Remove-AppxPackage in the same window and press Enter. Do not remove Windows App Runtime. Other apps use it. This removes the app for this account. Other Windows accounts are left as they are. The MuseAppMirror packages in your user folder stay."
+        "To remove Muse for this Windows account only, paste Get-AppxPackage Facebook.Muse | Remove-AppxPackage in the same window and press Enter. Do not remove Windows App Runtime. Other apps use it. This removes the app for this account. Other Windows accounts are left as they are. The MuseAppMirror packages in your user folder stay. This release leaves about 260 MB there (the 212 MB package plus this PC's runtime, about 48 MB). After Muse is installed, you can delete the whole MuseAppMirror folder. Muse in the Start menu stays. The next online install downloads the files again. A stopped download leaves its partial file in the Windows temp folder, not in MuseAppMirror. The script deletes that partial file when it fails, and it does not resume it."
       ],
       errorsTitle: "Common errors",
       errors: [

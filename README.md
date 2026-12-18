@@ -233,7 +233,7 @@ Get-AppxPackage Facebook.Muse | Select-Object Name, Version, Status
 Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 ```
 
-卸掉的是这个账户里的应用，别的 Windows 账户不受影响。用户文件夹里的 `MuseAppMirror` 安装包还在。
+卸掉的是这个账户里的应用，别的 Windows 账户不受影响。用户文件夹里的 `MuseAppMirror` 安装包还在。这一版在线安装大约留下 260 MB（主包 212 MB，加上这一台电脑的运行库大约 48 MB）。装好后可以删掉整个 `MuseAppMirror` 文件夹，开始菜单里的 Muse 还在。删掉后，下次在线安装会重新下载。下载中断时，半截文件在 Windows 临时文件夹，不在 `MuseAppMirror` 里；脚本失败后会删掉它，不会接着续传。
 
 ### 常见报错
 
