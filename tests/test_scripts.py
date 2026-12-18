@@ -1937,9 +1937,10 @@ class LandingPageStaticTests(unittest.TestCase):
         )
         command = self.page.split('id="install-command"', 1)[1].split("</code>", 1)[0]
         self.assertIn(
-            "https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1",
+            "https://github.com/<wbr>Happiness-J/<wbr>muse-app-mirror/<wbr>releases/<wbr>latest/<wbr>download/<wbr>Install-Muse.ps1",
             command,
         )
+        self.assertNotIn("<br", command)
         self.assertIn("-Online", command)
         self.assertIn("没有脚本时，这一钮打开最新 Release。", self.page)
         self.assertIn("Without a script, this button opens the latest Release.", self.script)
@@ -2249,6 +2250,37 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assert_asset_query_matches_file("styles.css")
         self.assert_asset_query_matches_file("app.js")
         self.assert_asset_query_matches_file("config.js")
+
+    def test_print_keeps_the_install_command_and_hides_screen_controls(self):
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        self.assertEqual(css.count("@media print"), 1)
+        printed = css.split("@media print", 1)[1]
+        self.assertIn("pre-wrap", printed)
+        self.assertIn("overflow: visible", printed)
+        self.assertIn("white-space: nowrap", printed)
+        command_print = printed.split(".command-block pre", 1)[1].split("}", 1)[0]
+        self.assertIn("overflow-wrap: normal", command_print)
+        self.assertIn("word-break: keep-all", command_print)
+        self.assertIn("word-break: keep-all", css.split(".command-block pre {", 1)[1].split("}", 1)[0])
+        self.assertIn("#copy-command", printed)
+        self.assertIn("#copy-hash", printed)
+        self.assertIn("display: none", printed)
+        self.assertIn('content: " (" attr(href) ")"', printed)
+        self.assertIn("color-scheme: light", printed)
+        self.assertIn("details:not([open])", printed)
+        command = self.page.split('id="install-command"', 1)[1].split("</code>", 1)[0]
+        self.assertIn("releases/<wbr>latest/<wbr>download/<wbr>Install-Muse.ps1", command)
+        self.assertTrue(command.endswith("-Online"))
+        self.assertNotIn("\n", command)
+        self.assertIn("function fillWrapped(", self.script)
+        wrapped = self.script.split("function fillWrapped", 1)[1].split("function copyText", 1)[0]
+        self.assertIn('document.createElement("wbr")', wrapped)
+        self.assertIn("fillWrapped(", self.script.split("var command = byId", 1)[1].split("var copyButton", 1)[0])
+        copy_fn = self.script.split("function copyText", 1)[1].split("function bindHashCopy", 1)[0]
+        self.assertIn('area.style.left = "0"', copy_fn)
+        self.assertNotIn('area.style.left = "-999px"', copy_fn)
+        self.assertIn('area.focus()', copy_fn)
+        self.assertIn("execCommand", copy_fn)
 
     def assert_asset_query_matches_file(self, filename):
         import hashlib

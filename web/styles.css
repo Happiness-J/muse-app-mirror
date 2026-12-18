@@ -358,7 +358,8 @@ h2 { letter-spacing: -0.2px; }
   cursor: pointer;
 }
 .command-head button:hover, #theme-toggle:hover { filter: brightness(1.05); }
-.command-block pre, .hash-box pre { margin: 0; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; }
+.command-block pre { margin: 0; white-space: pre-wrap; overflow-wrap: normal; word-break: keep-all; }
+.hash-box pre { margin: 0; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; }
 .hash-box .filename { white-space: normal; }
 .hash-box { margin-top: 8px; }
 .hash-box pre { margin: 0; }
@@ -415,4 +416,68 @@ h2 { letter-spacing: -0.2px; }
   html { scroll-behavior: auto; }
   .feature, .button.primary, .faq-list summary::before { transition: none; }
   .feature:hover, .button.primary:hover { transform: none; }
+}
+
+@media print {
+  @page { margin: 14mm; }
+  :root, :root[data-theme="dark"] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --panel: #ffffff;
+    --panel-solid: #ffffff;
+    --panel-border: #c5c9d6;
+    --text: #141828;
+    --muted: #3a4358;
+    --accent: #1d2a8a;
+    --accent-strong: #1d2a8a;
+    --accent-ink: #141828;
+    --ok: #145c3a;
+    --bad: #8f1d1d;
+    --warn: #7a3e00;
+    --warn-bg: #fff8ee;
+    --code-bg: #f3f4f8;
+    --pre-bg: #f7f8fb;
+    --header-bg: #ffffff;
+    --status-bg: #f7f8fb;
+    --shadow: none;
+    --glow-a: transparent;
+    --glow-b: transparent;
+    --chip: #f3f4f8;
+  }
+  html, body {
+    background: #ffffff !important;
+    color: #141828 !important;
+    overflow: visible !important;
+  }
+  .site-header { position: static; backdrop-filter: none; background: #ffffff; }
+  .header-inner, .nav { flex-wrap: wrap; }
+  .brand { flex: 0 0 auto; white-space: nowrap; }
+  .lang-switch, #theme-toggle, #copy-command, #copy-hash, .button { display: none !important; }
+  a { color: #1d2a8a; text-decoration: underline; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 11px; word-break: break-all; }
+  .hero, .grid, .guide-grid { display: block; }
+  .card, .feature, .download-card, .step-card, .info-card, .notice {
+    break-inside: avoid;
+    box-shadow: none;
+    background: #ffffff;
+  }
+  .faq-list details { break-inside: avoid; }
+  .faq-list details:not([open]) > :not(summary) { display: block !important; }
+  .faq-list summary::before { display: none; }
+  .command-block pre {
+    white-space: pre-wrap !important;
+    overflow: visible !important;
+    overflow-wrap: normal;
+    word-break: keep-all;
+    background: #f7f8fb !important;
+    color: #141828 !important;
+  }
+  pre, .hash-box pre, .command-inline {
+    white-space: pre-wrap !important;
+    overflow: visible !important;
+    overflow-wrap: break-word;
+    word-break: normal;
+    background: #f7f8fb !important;
+    color: #141828 !important;
+  }
 }
