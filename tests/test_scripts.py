@@ -1575,6 +1575,48 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertLess(self.page.index('id="guide-errors"'), self.page.index("app.js?"))
 
+    def test_download_and_command_work_before_javascript(self):
+        hero = self.page.split('id="main-download"', 1)[1].split("</a>", 1)[0]
+        self.assertIn(
+            'href="https://github.com/Happiness-J/muse-app-mirror/releases/latest"',
+            hero,
+        )
+        self.assertNotIn('href="#"', hero)
+        self.assertNotIn("disabled", hero)
+        self.assertNotIn("aria-disabled", hero)
+        release = self.page.split('id="release-page-link"', 1)[1].split(">", 1)[0]
+        self.assertIn(
+            'href="https://github.com/Happiness-J/muse-app-mirror/releases/latest"',
+            release,
+        )
+        self.assertIn(
+            'href="https://github.com/Happiness-J/muse-app-mirror"',
+            self.page.split('id="repo-link"', 1)[1].split(">", 1)[0],
+        )
+        self.assertIn(
+            'href="https://github.com/Happiness-J/muse-app-mirror"',
+            self.page.split('id="repo-link-footer"', 1)[1].split(">", 1)[0],
+        )
+        command = self.page.split('id="install-command"', 1)[1].split("</code>", 1)[0]
+        self.assertIn(
+            "https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1",
+            command,
+        )
+        self.assertIn("-Online", command)
+        self.assertIn("没有脚本时，这一钮打开最新 Release。", self.page)
+        self.assertIn("Without a script, this button opens the latest Release.", self.script)
+        self.assertIn("上面的按钮仍打开最新 Release，安装命令也还在这一页。", self.script)
+        self.assertIn("The button above still opens the latest Release, and the install command is still on this page.", self.script)
+        self.assertIn("loadingFailed", self.script)
+        show = self.script.split("function showLoadError", 1)[1].split("function load", 1)[0]
+        self.assertIn("loadingFailed", show)
+        self.assertIn("/releases/latest", show)
+        self.assertNotIn('repo + "/releases"', show)
+        links = self.script.split("function setRepoLinks", 1)[1].split("function breakableName", 1)[0]
+        self.assertIn('"/releases/latest"', links)
+        self.assertNotIn('href="https://github.com/"', self.page)
+        self.assertNotIn('href="#"', self.page)
+
     def test_scripted_faq_names_disk_permission_and_architecture(self):
         self.assertEqual(self.script.count("Not enough free disk space"), 2)
         self.assertEqual(self.script.count("红字停在 irm"), 1)

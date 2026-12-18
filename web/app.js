@@ -38,8 +38,9 @@
       downloadTitle: "最新版本",
       releasePage: "查看 Release 页面",
       loading: "正在读取 GitHub Release…",
+      loadingFailed: "这一版的文件清单没读到。上面的按钮仍打开最新 Release，安装命令也还在这一页。",
       downloadWaiting: "下载 Muse 安装包",
-      waitingMeta: "等待 Release 数据",
+      waitingMeta: "没有脚本时，这一钮打开最新 Release。有脚本时会换成这一版主包的直链。",
       depLabel: "安装依赖：",
       verifyLabel: "校验与脚本：",
       commandLabel: "一行安装（Windows PowerShell）",
@@ -166,8 +167,9 @@
       downloadTitle: "Latest version",
       releasePage: "View the Release",
       loading: "Reading the GitHub Release…",
+      loadingFailed: "This version's file list did not load. The button above still opens the latest Release, and the install command is still on this page.",
       downloadWaiting: "Download the Muse package",
-      waitingMeta: "Waiting for Release data",
+      waitingMeta: "Without a script, this button opens the latest Release. With a script, it becomes the direct link for this version's main package.",
       depLabel: "Dependencies:",
       verifyLabel: "Checksums and script:",
       commandLabel: "One-line install (Windows PowerShell)",
@@ -350,7 +352,7 @@
       if (element) element.href = repoUrl;
     });
     var releaseLink = byId("release-page-link");
-    if (releaseLink) releaseLink.href = repoUrl + "/releases";
+    if (releaseLink && !latestRelease) releaseLink.href = repoUrl + "/releases/latest";
   }
 
 
@@ -694,7 +696,7 @@
 
 
   function showLoadError(failure) {
-    var fallback = "https://github.com/" + failure.repo + "/releases";
+    var fallback = "https://github.com/" + failure.repo + "/releases/latest";
     var link = document.createElement("a");
     link.href = fallback;
     link.target = "_blank";
@@ -711,7 +713,7 @@
     var mainLabel = byId("main-download-label");
     if (mainLabel) mainLabel.textContent = t().downloadWaiting;
     var meta = byId("release-meta");
-    if (meta) meta.textContent = t().loading;
+    if (meta) meta.textContent = t().loadingFailed;
   }
 
   function load() {
