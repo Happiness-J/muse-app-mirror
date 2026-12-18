@@ -241,6 +241,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **红字 `This PC is x64, so -Architecture arm64 cannot be installed`（或相反）。** 你指定了另一套架构。去掉 `-Architecture` 再跑，脚本会按这台电脑自己选。
 - **红字 `Muse <较高版本> is already installed`，并说不会用旧版本替换。** 这台电脑上的 Muse 比你要装的新。想装最新版就不要加 `-ReleaseTag`。已安装的版本不会被改掉。
 - **红字 `Muse was not registered for this account`。** 安装步骤没有在当前账户里登记成功。用同一个 Windows 账户再跑一次。如果 Windows 说被管理员拦住，需要管理员允许来自商店以外的应用。本项目不能绕过这个限制。
+- **红字 `is registered for this account, not`，并说不是这一份登记上的。** 这个账户上登记的 Muse 版本，和这个文件夹里的安装包不是同一个。电脑上原来的应用不改。去掉 `-ReleaseTag` 再跑一次，装最新一版。
 - **窗口提示需要管理员，或公司/学校设备拒绝安装。** 这是这台电脑的管理策略，不是包坏了。需要这台电脑的管理员允许安装来自商店以外的应用。本项目不能绕过这个限制。
 - **装完能打开窗口，里面却是一片白。** 在只有虚拟显卡的虚拟机里见过；换成本机或正常显卡后，同一个已安装的包能显示欢迎页。安装本身已经完成。
 - **开始菜单里没有 Muse，但脚本说已安装。** 用装的时候同一个 Windows 账户登录。这个安装只对当前账户有效。
