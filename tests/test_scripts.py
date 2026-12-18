@@ -228,6 +228,7 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Muse <version> is installed for this account (Status Ok). Launch it from the Start menu.", notes)
         self.assertIn("Muse was not registered for this account", notes)
         self.assertIn("Success: this account can now open Muse.", notes)
+        self.assertIn("Success: the files in this folder match this release. Nothing was installed.", notes)
         self.assertIn("Downloading release files from Happiness-J/muse-app-mirror (latest)...", notes)
         self.assertNotIn("Downloading release metadata...", notes)
         self.assertIn("Could not read release-manifest.json", notes)
@@ -656,6 +657,13 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertLess(install_call, self.script.index("Muse was not registered for this account", install_call))
         self.assertLess(install_call, self.script.index("[string]$registeredMuse.Status -ne 'Ok'", install_call))
         self.assertIn("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", self.script)
+        verify_only = self.script.index("if ($VerifyOnly)")
+        verify_line = self.script.index("Checksums match, so nothing was installed.", verify_only)
+        self.assertLess(verify_line, self.script.index("Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.", verify_line))
+        self.assertLess(
+            self.script.index("Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.", verify_only),
+            self.script.index("return", verify_line),
+        )
         same_version = self.script.index("is already installed. Nothing changed.")
         self.assertLess(same_version, self.script.index("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", same_version))
         self.assertLess(same_version, self.script.index("return", same_version))

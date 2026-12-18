@@ -139,7 +139,7 @@
       <div class="guide-grid guide-notes">
         <article class="card step-card">
           <h3 id="guide-done-title">怎么确认装好了</h3>
-          <p id="guide-done" class="muted small">绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头。已经是同一版时则是 Muse 版本号 is already installed. Nothing changed.，下一行同样以 Success: 开头。开始菜单能搜到 Muse 并打开。在 PowerShell 里运行 Get-AppxPackage Facebook.Muse，Status 为 Ok 就是登记成功。装好只对当前这个 Windows 账户有效。</p>
+          <p id="guide-done" class="muted small">绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头。已经是同一版时则是 Muse 版本号 is already installed. Nothing changed.，下一行同样以 Success: 开头。只跑了 -VerifyOnly 时，下一行是 Success: the files in this folder match this release. Nothing was installed.，这只说明文件对得上，还没装。开始菜单能搜到 Muse 并打开。在 PowerShell 里运行 Get-AppxPackage Facebook.Muse，Status 为 Ok 就是登记成功。装好只对当前这个 Windows 账户有效。</p>
         </article>
         <article class="card step-card" id="faq">
           <h3 id="guide-errors-title">常见报错</h3>
@@ -239,6 +239,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js?v=8489f3695d3b"></script>
-  <script src="./app.js?v=1ff480cdb244" defer></script>
+  <script src="./app.js?v=627fd85eee07" defer></script>
 </body>
 </html>

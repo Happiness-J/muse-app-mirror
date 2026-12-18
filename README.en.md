@@ -162,7 +162,7 @@ Do this on your own Windows sign-in. Do not run it as a SYSTEM scheduled task.
 
 This line installs the **latest** version. Files go into the `MuseAppMirror` folder, not into whatever folder the window was opened from.
 
-To see what it would do without installing, run these three lines instead, one at a time. The first only saves the script, the second only checks the files, the third only prints what would be installed:
+To see what it would do without installing, run these three lines instead, one at a time. The first only saves the script, the second only checks the files, the third only prints what would be installed. When the second line finishes, the green line still says the checksums match, and the next line is `Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.` That means the files match. It does not mean Muse is installed:
 
 ```powershell
 irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1 -OutFile .\Install-Muse.ps1
@@ -208,6 +208,7 @@ Double-clicking only the main package, without the runtime first, makes Windows 
 
 - After the one-line command or the script, the green line is `Muse <version> is installed for this account (Status Ok). Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` The version is the one Windows just registered.
 - If this PC already has that same version, the green line is `Muse <version> is already installed. Nothing changed.` The next line is also `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` That is also success.
+- If you only ran `-VerifyOnly`, the green line says the checksums match, and the next line is `Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.` The files match, and Muse is not installed yet. Run the command again without `-VerifyOnly` to install.
 - Start menu search finds **Muse** and it opens a window.
 - To check the version from PowerShell:
 
