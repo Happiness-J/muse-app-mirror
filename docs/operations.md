@@ -302,3 +302,15 @@ CI 增加了 `windows-11-arm` job。合并后的 `main`（`9ee19bf`）run `50203
 Pages run `50229059369` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 05:02:18 GMT`，含 `app.js?v=4bae5dc5e37c` 和「然后才写 Installing Facebook.Muse_... 开始装 Muse」。已发布的 `6.33.100.0` 资产没有为这一改动重发。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
+
+## M89（2026-12-18）
+
+定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T05:19:39Z` 仍没有 run，算迟到未触发，不是跳过。`2026-12-18T06:23:00Z` 这一档也还没有 run。最近一次定时运行仍是 `50170181139`（`2026-12-17T22:12:14Z`，success）。workflow `456781084` 仍是 `active`。没有手动触发 mirror。M72 已发布 `muse-app-6.33.100.0`，所以这两档即使现在才跑，也应 `shouldRelease=false`，不再下载、不再发布。
+
+同一次只读探测（`2026-12-18T05:12:37Z`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt`，`packageType=UAP`，`bundle=true`，`revisionNumber=1`，`updateId=a8c9c61c-f62b-4a9d-9400-872499b79c15`。依赖仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0` 的 arm64（`e6ef5dbb-859a-49b6-920f-14fdab582851`）与 x64（`fb1366fb-0834-4f36-b64f-c33b54faae37`）。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.33.100.0 already exists`。`gh release view` 确认该标签不是草稿，发布于 `2026-12-18T01:50:11Z`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+一条命令在缺运行库时，`Installing dependency ...` 的下一行是 `Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.`。这一行没写在下载页、README 和发布说明里，窗口停在确认上时看不出来是在装运行库，不是 Muse 卡住。PR #108（`264ec71`，合并 `ab40d4a`）把中文、英文、没有 JavaScript 的步骤和发布说明模板补上：这是在装运行库，不是 Muse 本身，窗口弹出确认时要点允许。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了桌面 1440 浅色中文，以及 390 宽浅色中文和深色英文，新步骤在卡片内换行，没有横向溢出。
+
+Pages run `50231248649` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 05:19:20 GMT`，含 `app.js?v=524414ec27fa` 和「这是在装运行库，不是 Muse 本身」。已发布的 `6.33.100.0` 资产没有为这一改动重发。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
