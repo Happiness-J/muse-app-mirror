@@ -291,3 +291,14 @@ CI 增加了 `windows-11-arm` job。合并后的 `main`（`9ee19bf`）run `50203
 一条命令核对时，下下来的文件一行 `OK`，另一套架构的运行库会写 `skip`。下载页、README 和发布说明却写成每个文件一行 `OK`，这一行 `skip` 看起来像失败。PR #103（`f6105cd`，合并 `c0f35be`）把中文、英文、没有 JavaScript 的步骤和发布说明模板改成：下下来的每个文件一行 `OK`，另一套架构的运行库写 `skip`，这不是失败；不是 `OK` 仍停、不安装。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了桌面 1440 浅色中文，以及 390 宽浅色中文和深色英文，新步骤在卡片内换行，没有横向溢出。Pages run `50227723469` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 04:51:42 GMT`，含 `app.js?v=b6e4a2ad89f8` 和「会写 skip，这不是失败」。已发布的 `6.33.100.0` 资产没有为这一改动重发。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
+## M87（2026-12-18）
+
+定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T05:05:00Z` 仍没有 run，算迟到未触发，不是跳过。`2026-12-18T06:23:00Z` 这一档也还没有 run。最近一次定时运行仍是 `50170181139`（`2026-12-17T22:12:14Z`，success）。workflow `456781084` 仍是 `active`。没有手动触发 mirror。M72 已发布 `muse-app-6.33.100.0`，所以这两档即使现在才跑，也应 `shouldRelease=false`，不再下载、不再发布。
+
+同一次只读探测（`2026-12-18T04:56:34Z`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt`，`packageType=UAP`，`bundle=true`，`revisionNumber=1`，`updateId=a8c9c61c-f62b-4a9d-9400-872499b79c15`。依赖仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0` 的 arm64（`e6ef5dbb-859a-49b6-920f-14fdab582851`）与 x64（`fb1366fb-0834-4f36-b64f-c33b54faae37`）。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.33.100.0 already exists`。`gh release view` 确认该标签不是草稿，发布于 `2026-12-18T01:50:11Z`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+一条命令的步骤在校验通过后直接写到绿色的装好一行。脚本中间还有黄色的非官方镜像提醒，没有所需运行库时写 `Installing dependency ...`，已经有了就写 `<运行库名> <版本> (x64) is already installed. Skipping that runtime.`，然后才写 `Installing Facebook.Muse_...`。这些行没写在下载页上，看起来像停在校验和装好之间。PR #105（`b3c4965`，合并 `64ecb53`）在没有 JavaScript 的中文步骤，以及中英文脚本步骤里补上同一句。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了桌面 1440 浅色中文，以及 390 宽浅色中文和深色英文，新步骤在卡片内换行，没有横向溢出。
+
+Pages run `50229059369` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 05:02:18 GMT`，含 `app.js?v=4bae5dc5e37c` 和「然后才写 Installing Facebook.Muse_... 开始装 Muse」。已发布的 `6.33.100.0` 资产没有为这一改动重发。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
