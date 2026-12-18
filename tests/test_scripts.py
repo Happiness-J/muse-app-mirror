@@ -532,6 +532,43 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.index("--output $partPath"),
         )
 
+    def test_online_mode_skips_the_other_runtime_architecture(self):
+        receive = self.script[self.script.index("function Receive-ReleasePackages"):self.script.index("$architectureName = Get-TargetArchitecture")]
+        self.assertIn("$fileName -notlike \"*_${architectureName}__*\"", receive)
+        self.assertLess(
+            receive.index("this PC is $architectureName, so that runtime is not downloaded"),
+            receive.index("Save-ReleaseFile -Url $fileUrl"),
+        )
+        self.assertLess(
+            receive.index("this PC is $architectureName, so that runtime is not downloaded"),
+            receive.index("already matches this release"),
+        )
+        verify = self.script[self.script.index("Verifying package checksums"):self.script.index("$bundleName = @(")]
+        self.assertLess(
+            verify.index("not downloaded; this PC is $architectureName"),
+            verify.index("Missing file listed in SHA256SUMS-windows.txt"),
+        )
+        self.assertIn("($Online -or $invokedFromRelease)", verify)
+        names = [
+            "Facebook.Muse_6.33.100.0_neutral_._8xx8rvfyw5nnt.msixbundle",
+            "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx",
+            "Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe.appx",
+        ]
+        for architecture, skipped in (("x64", names[2]), ("arm64", names[1])):
+            downloaded = [
+                name
+                for name in names
+                if not (
+                    name.endswith(".appx")
+                    and "__" in name
+                    and not name.startswith("Facebook.Muse_")
+                    and f"_{architecture}__" not in name
+                )
+            ]
+            self.assertIn(names[0], downloaded)
+            self.assertNotIn(skipped, downloaded)
+            self.assertEqual(len(downloaded), 2)
+
     def test_installs_bundle_named_by_checksums(self):
         self.assertNotIn("Filter 'Facebook.Muse_*.msixbundle'", self.script)
         self.assertIn("SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle.", self.script)

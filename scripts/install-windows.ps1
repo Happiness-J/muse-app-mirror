@@ -293,6 +293,14 @@ function Receive-ReleasePackages {
         }
 
         $filePath = Join-Path $TargetDirectory $fileName
+        # The checksum list names both runtime architectures. Online install
+        # only needs the one this PC can register. A file already here is still
+        # checked, so a bad copy is not left behind for the offline verify.
+        $otherRuntime = $fileName -like '*.appx' -and $fileName -like '*_*__*' -and $fileName -notlike 'Facebook.Muse_*' -and $fileName -notlike "*_${architectureName}__*"
+        if ($otherRuntime -and -not (Test-Path -LiteralPath $filePath)) {
+            Write-Host "  skip  $fileName (this PC is $architectureName, so that runtime is not downloaded)"
+            continue
+        }
         if (Test-Path -LiteralPath $filePath) {
             $existingHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $filePath).Hash.ToLowerInvariant()
             if ($existingHash -eq $expectedHash) {
@@ -363,6 +371,13 @@ foreach ($line in Get-Content -LiteralPath $checksumFile) {
     }
     $filePath = Join-Path $packageDir $fileName
     if (-not (Test-Path -LiteralPath $filePath)) {
+        # Online mode does not download the other architecture. A folder that
+        # already has every file, including a manual download, still checks all of them.
+        $otherRuntime = ($Online -or $invokedFromRelease) -and $fileName -like '*.appx' -and $fileName -like '*_*__*' -and $fileName -notlike 'Facebook.Muse_*' -and $fileName -notlike "*_${architectureName}__*"
+        if ($otherRuntime) {
+            Write-Host "  skip  $fileName (not downloaded; this PC is $architectureName)"
+            continue
+        }
         throw "Missing file listed in SHA256SUMS-windows.txt: $fileName. Download that file into the same folder as this script, then run it again. No package was installed."
     }
 
