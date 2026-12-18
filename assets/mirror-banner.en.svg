@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" preserveAspectRatio="xMidYMin meet" role="img" aria-labelledby="bannerTitle bannerDesc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="bannerTitle bannerDesc">
   <title id="bannerTitle">Muse App Mirror</title>
   <desc id="bannerDesc">Unofficial mirror of the official Muse Windows installer. Direct download. SHA-256 you can check. New versions are probed every 6 hours. Not affiliated with Meta or Microsoft.</desc>
   <defs>
@@ -24,10 +24,6 @@
       <stop offset="0%" stop-color="#c5ccff"/>
       <stop offset="100%" stop-color="#5b6cff"/>
     </linearGradient>
-    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#8b7cff"/>
-      <stop offset="100%" stop-color="#4fd2c4"/>
-    </linearGradient>
     <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
       <path d="M48 0 H0 V48" fill="none" stroke="#ffffff" stroke-opacity="0.045" stroke-width="1"/>
     </pattern>
@@ -42,6 +38,7 @@
       @keyframes sweep { 0% { transform: translateX(-520px); } 100% { transform: translateX(1680px); } }
       .sheen { animation: sweep 9s ease-in-out infinite; }
       @media (prefers-reduced-motion: reduce) {
+        .glow, .sheen { animation: none; }
       }
     </style>
   </defs>

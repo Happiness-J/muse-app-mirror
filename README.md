@@ -3,7 +3,10 @@
 [English](README.en.md)
 
 <p align="center">
-  <img src="./assets/mirror-banner.svg" alt="Muse App Mirror: unofficial mirror. The official Microsoft Store package is checked every 6 hours, then published to a GitHub Release. Not affiliated with Meta or Microsoft." width="100%">
+  <picture>
+    <source media="(max-width: 640px)" srcset="./assets/mirror-banner-narrow.svg">
+    <img src="./assets/mirror-banner.svg" alt="Muse App Mirror: unofficial mirror. The official Microsoft Store package is checked every 6 hours, then published to a GitHub Release. Not affiliated with Meta or Microsoft." width="100%">
+  </picture>
 </p>
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/ci.yml?label=CI)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/ci.yml)
@@ -377,8 +380,10 @@ python -m unittest discover -s tests -v
 ├── schemas/
 │   └── release-manifest.schema.json
 ├── assets/
-│   ├── mirror-banner.svg       # 中文 README 横幅（深色构图，落地页不再重复这张图）
-│   └── mirror-banner.en.svg    # 英文 README 横幅
+│   ├── mirror-banner.svg            # 中文 README 宽屏横幅
+│   ├── mirror-banner-narrow.svg     # 中文 README 窄屏横幅，标题与说明分行
+│   ├── mirror-banner.en.svg         # 英文 README 宽屏横幅
+│   └── mirror-banner-narrow.en.svg  # 英文 README 窄屏横幅，标题与说明分行
 ├── web/                        # 静态下载页（index.html / styles.css / app.js / config.js）
 ├── tests/
 │   └── test_scripts.py
