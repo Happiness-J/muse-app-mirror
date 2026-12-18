@@ -128,7 +128,7 @@ If macOS or Linux is added later, the Release will gain that platform's original
 
 ## Download and install
 
-Windows 10 version 19041 or newer, and Windows 11. You need a network connection. The app is registered for **the Windows account you are logged in with**, not for every account on the PC.
+64-bit Windows 10 version 19041 or newer, and Windows 11. A normal PC is x64. An ARM PC is arm64. 32-bit Windows cannot install this package. You need a network connection. The app is registered for **the Windows account you are logged in with**, not for every account on the PC. A normal window is enough; you do not need Run as administrator. Whether Windows in S mode blocks an install from outside the Store is not verified here.
 
 Use the one-line command below. If you would rather not paste a command, use the manual download after it. Both install the same official package.
 
@@ -248,6 +248,7 @@ This removes the app for this account. The `MuseAppMirror` packages in your user
 - **Red text stops on `Installing Facebook.Muse` and says `Muse was not installed`.** The main package was not installed in this step, and the Muse already on this PC stays as it is. If an administrator blocked it, an administrator has to allow it. This mirror cannot bypass that. Otherwise install the `.appx` whose name matches this PC, then run the same command again.
 - **Red text `Not enough free disk space`, or `Could not save` together with a disk-space error.** The Muse package is about 212 MB, plus the runtime packages. Free at least 700 MB, then run the same command again. Files that already matched stay. Nothing was installed.
 - **Red text `Could not save` or `Could not create the download folder` because the folder refused the write.** This account cannot write there. Use a folder you can write, or add `-Destination` and name that folder. This project cannot bypass folder permissions.
+- **Red text `This PC is 32-bit (x86)`.** This PC is 32-bit Windows. This package only has x64 and arm64, so it cannot be installed here. Nothing was downloaded and nothing was installed.
 - **Red text `This PC is x64, so -Architecture arm64 cannot be installed` (or the reverse).** You named the other architecture. Run the command again without `-Architecture`. The script picks from this PC.
 - **The last line is `Nothing was installed. Run the same command again without -WhatIf.`** That was a `-WhatIf` preview. It only printed what would be installed. Nothing was installed. To install, run the same command again without `-WhatIf`.
 - **Red text `Muse <newer version> is already installed` and says Windows will not replace it with an older one.** This PC already has a newer Muse than the one you asked for. To install the latest, do not add `-ReleaseTag`. The installed copy is left as it is.

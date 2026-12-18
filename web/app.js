@@ -55,7 +55,7 @@
       guideOnlineTitle: "推荐：一条命令",
       guideOfflineTitle: "或者：手动下载",
       stepsOnline: [
-        "按键盘上的 Windows 键，输入 PowerShell。点开名字是 Windows PowerShell 的蓝色图标。不要选 ISE，也不用右键以管理员身份运行。",
+        "按键盘上的 Windows 键，输入 PowerShell。点开名字是 Windows PowerShell 的蓝色图标。不要选 ISE，也不用右键以管理员身份运行。只支持 64 位的 Windows 10（19041 或更新）和 Windows 11。32 位 Windows 装不了。",
         "点一下蓝色窗口，看到一行以 PS 开头、末尾是 > 的提示符。点本页上面的「复制」，在窗口里按 Ctrl+V，再按回车。如果红字问你是否运行网上的脚本，输入字母 Y，再按回车。",
         "不要关窗口。主包大约 212 MB，下到你的用户文件夹里的 MuseAppMirror。你会先看到 Downloading release files from Happiness-J/muse-app-mirror (latest)...。下一行是 This step saves the checksum list, then each package. A finished file that already matches is kept.，意思是先存校验清单，再存每个安装包，已经对得上的文件会留下。写出 download 和文件名后，下一行是 Still working on 和文件名，说慢网会停在这里好几分钟，没有卡住，也还没安装。底下的进度往前走就是还在下。另一套架构的运行库还没在文件夹里时，会先写 skip 和 this PC is，这不是失败，那一份不下载。文件夹里已有、但对不上的文件会写 replace 和文件名，再重新下载。这一步最后一行是绿色的 Downloaded packages for release latest. Next: checksums. 中途红字停住，就看下面「常见报错」。",
         "下一行是 Verifying package checksums...。下下来的每个文件一行 OK。另一套架构的运行库会写 skip，这不是失败。有一行不是 OK，就停在这里，不会安装。看下面「常见报错」。接着是黄色提醒（这是非官方镜像）。没有所需运行库，或已装的比这一版低时，会写 Installing dependency ...，下一行是 Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.，这是在装运行库，不是 Muse 本身，窗口弹出确认时要点允许。已经有同一版或更新的，才写 <运行库名> <版本> (x64 或 arm64，跟这台电脑一致) is already installed. Skipping that runtime.。然后才写 Installing Facebook.Muse_... 开始装 Muse。",
@@ -80,6 +80,7 @@
       errors: [
         { q: "提示磁盘空间不够，或 Not enough free disk space", a: "Muse 主包大约 212 MB，还要加上运行库。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下。没有任何包被安装。" },
         { q: "提示这个文件夹拒绝写入", a: "当前账户写不了下载目录。换一个你能写入的文件夹，或在命令末尾加上 -Destination 并写上那个文件夹。本页不能绕过文件夹权限。" },
+        { q: "红字 This PC is 32-bit (x86)", a: "这台电脑是 32 位 Windows。这一份只有 x64 和 arm64，这里装不了。还没下载，也没安装。" },
         { q: "提示 This PC is x64, so -Architecture arm64 cannot be installed（或相反）", a: "你指定了另一套架构。去掉 -Architecture 再跑，脚本会按这台电脑自己选。" },
         { q: "最后一行 Nothing was installed. Run the same command again without -WhatIf.", a: "这是 -WhatIf 的预览，只打印会安装什么，没有安装。要装就去掉 -WhatIf 再跑。" },
         { q: "提示找不到 SHA256SUMS，或 Missing file", a: "四个文件没有放在同一个文件夹。回到 Release，把主包、两个运行库和校验文件重新下到同一个新文件夹，再运行脚本。" },
@@ -107,7 +108,7 @@
       factArchLabel: "架构",
       factArch: "x64 / ARM64",
       factOsLabel: "系统要求",
-      factOs: "Windows 10 19041+ / Windows 11",
+      factOs: "64 位 Windows 10 19041+ / Windows 11",
       factDep: "依赖",
       factSrcLabel: "来源",
       factSrc: "Microsoft Store（原样镜像）",
@@ -182,7 +183,7 @@
       guideOnlineTitle: "Recommended: one command",
       guideOfflineTitle: "Or: download the files yourself",
       stepsOnline: [
-        "Press the Windows key, type PowerShell, and open the blue icon named Windows PowerShell. Do not open ISE, and do not choose Run as administrator.",
+        "Press the Windows key, type PowerShell, and open the blue icon named Windows PowerShell. Do not open ISE, and do not choose Run as administrator. This package needs 64-bit Windows 10 version 19041 or newer, or Windows 11. 32-bit Windows cannot install it.",
         "Click the blue window so you see a prompt that starts with PS and ends with >. Click Copy above, press Ctrl+V in the window, then press Enter. If red text asks whether to run a script from the internet, type Y and press Enter.",
         "Leave the window open. The Muse package is about 212 MB and is saved in MuseAppMirror inside your user folder. You first see Downloading release files from Happiness-J/muse-app-mirror (latest).... The next line is This step saves the checksum list, then each package. A finished file that already matches is kept. That line means it saves the checksum list first, then each package, and keeps a file that already matches. After download and a file name, the next line is Still working on and the file name. It says a slow connection can sit there for several minutes. That is not stuck, and nothing is installed yet. The progress underneath moves forward while the download continues. When the other architecture's runtime is not already in that folder, it first prints skip and this PC is. That is not a failure, and that file is not downloaded. A file already in the folder that does not match prints replace and the file name, then downloads again. That step ends with the green line Downloaded packages for release latest. Next: checksums. If red text stops the script, use Common errors below.",
         "The next line is Verifying package checksums.... Each downloaded file gets one OK. The other architecture's runtime prints skip, and that is not a failure. If a line is not OK, it stops there and does not install. Use Common errors below. Then a yellow warning says this is an unofficial mirror. It prints Installing dependency ... when the runtime is missing or the installed copy is older, then Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself. That line is the runtime, not Muse. Allow the prompt if Windows shows one. Only the same version, or a newer one, prints <runtime name> <version> (x64 or arm64, matching this PC) is already installed. Skipping that runtime. Only then does it print Installing Facebook.Muse_... and start installing Muse.",
@@ -207,6 +208,7 @@
       errors: [
         { q: "It says Not enough free disk space", a: "The Muse package is about 212 MB, plus the runtime packages. Free at least 700 MB, then run the same command again. Files that already matched stay. Nothing was installed." },
         { q: "It says this folder refused the write", a: "This account cannot write the download folder. Use a folder you can write, or add -Destination and name that folder. This page cannot bypass folder permissions." },
+        { q: "Red text This PC is 32-bit (x86)", a: "This PC is 32-bit Windows. This package only has x64 and arm64, so it cannot be installed here. Nothing was downloaded and nothing was installed." },
         { q: "It says This PC is x64, so -Architecture arm64 cannot be installed (or the reverse)", a: "You named the other architecture. Run the command again without -Architecture. The script picks from this PC." },
         { q: "The last line is Nothing was installed. Run the same command again without -WhatIf.", a: "That was a -WhatIf preview. It only printed what would be installed. Nothing was installed. Run the same command again without -WhatIf." },
         { q: "SHA256SUMS was not found, or it says Missing file", a: "The files are not in one folder. From the Release, download the main package, both runtimes, and the checksum file into one new folder, then run the script again." },
@@ -234,7 +236,7 @@
       factArchLabel: "Architecture",
       factArch: "x64 / ARM64",
       factOsLabel: "Requires",
-      factOs: "Windows 10 19041+ / Windows 11",
+      factOs: "64-bit Windows 10 19041+ / Windows 11",
       factDep: "Dependency",
       factSrcLabel: "Source",
       factSrc: "Microsoft Store (unmodified mirror)",

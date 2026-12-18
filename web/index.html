@@ -141,7 +141,7 @@
         <article class="card step-card">
           <h3 id="guide-online-title">推荐：一条命令</h3>
           <ol id="steps-online" class="steps">
-            <li>打开开始菜单，输入 PowerShell，打开蓝色的 Windows PowerShell。不必用管理员。</li>
+            <li>打开开始菜单，输入 PowerShell，打开蓝色的 Windows PowerShell。普通窗口就够，不必用管理员。只支持 64 位的 Windows 10（19041 或更新）和 Windows 11。32 位 Windows 装不了。</li>
             <li>点进蓝色窗口，确认光标在一行 PS C:\...> 后面，把上面那一整行一次贴进去，按回车。如果红字问你要不要运行网上的脚本，输入 Y 再回车。</li>
             <li>等它自己跑完。文件会下到你的用户文件夹里的 MuseAppMirror。主包大约 212 MB。下一行是 This step saves the checksum list, then each package. A finished file that already matches is kept.，意思是先存校验清单，再存每个安装包，已经对得上的文件会留下。写出 download 和文件名后，下一行是 Still working on 和文件名，说慢网会停在这里好几分钟，没有卡住，也还没安装。底下的进度往前走就是还在下。另一套架构的运行库还没在文件夹里时，会先写 skip 和 this PC is，这不是失败，那一份不下载。文件夹里已有、但对不上的文件会写 replace 和文件名，再重新下载。这一步最后一行是绿色的 Downloaded packages for release latest. Next: checksums.</li>
             <li>下一行是 Verifying package checksums...。下下来的每个文件一行 OK。另一套架构的运行库会写 skip，这不是失败。有一行不是 OK，就停在这里，不会安装。看下面「常见报错」。接着是黄色提醒（这是非官方镜像）。没有所需运行库，或已装的比这一版低时，会写 Installing dependency ...，下一行是 Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.，这是在装运行库，不是 Muse 本身，窗口弹出确认时要点允许。已经有同一版或更新的，才写 &lt;运行库名&gt; &lt;版本&gt; (x64 或 arm64，跟这台电脑一致) is already installed. Skipping that runtime.。然后才写 Installing Facebook.Muse_... 开始装 Muse。</li>
@@ -186,6 +186,10 @@
             <details>
               <summary>红字说这个文件夹拒绝写入，或 Could not save / Could not create the download folder</summary>
               <p>当前账户写不了这个目录。换一个你能写入的文件夹再跑，或在命令末尾加上 -Destination 并写上那个文件夹。本页不能绕过文件夹权限。</p>
+            </details>
+            <details>
+              <summary>红字 This PC is 32-bit (x86)</summary>
+              <p>这台电脑是 32 位 Windows。这一份只有 x64 和 arm64，这里装不了。还没下载，也没安装。</p>
             </details>
             <details>
               <summary>红字 This PC is x64, so -Architecture arm64 cannot be installed（或相反）</summary>
@@ -279,7 +283,7 @@
         <dl class="facts">
           <div><dt id="fact-id-label">包标识</dt><dd><code>Facebook.Muse</code></dd></div>
           <div><dt id="fact-arch-label">架构</dt><dd id="fact-arch">x64 / ARM64</dd></div>
-          <div><dt id="fact-os-label">系统要求</dt><dd id="fact-os">Windows 10 19041+ / Windows 11</dd></div>
+          <div><dt id="fact-os-label">系统要求</dt><dd id="fact-os">64 位 Windows 10 19041+ / Windows 11</dd></div>
           <div><dt id="fact-dep-label">依赖</dt><dd><code>Microsoft.WindowsAppRuntime.2</code></dd></div>
           <div><dt id="fact-src-label">来源</dt><dd id="fact-src">Microsoft Store（原样镜像）</dd></div>
         </dl>
@@ -319,6 +323,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js?v=8489f3695d3b"></script>
-  <script src="./app.js?v=3aa896887a68" defer></script>
+  <script src="./app.js?v=fcc794ee4dd2" defer></script>
 </body>
 </html>
