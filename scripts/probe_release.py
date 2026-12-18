@@ -124,15 +124,30 @@ def github_request(method: str, url: str, token: str | None) -> tuple[int, dict]
     request = urllib.request.Request(url, headers=headers, method=method)
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
-            raw = response.read().decode("utf-8") or "{}"
-            return response.status, json.loads(raw)
+            raw = response.read().decode("utf-8")
+            return response.status, json_object(raw)
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
+        if not body.strip():
+            return exc.code, {"message": ""}
         try:
             payload = json.loads(body)
         except json.JSONDecodeError:
-            payload = {"message": body[:500]}
+            return exc.code, {"message": body[:500]}
+        if not isinstance(payload, dict):
+            return exc.code, {"message": body[:500]}
         return exc.code, payload
+
+
+def json_object(raw: str) -> dict:
+    """Read one JSON object. An empty body is not an object."""
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"GitHub API returned invalid JSON: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise RuntimeError("GitHub API response is not a JSON object")
+    return payload
 
 
 def release_exists(repo: str, tag: str, token: str | None) -> bool:
