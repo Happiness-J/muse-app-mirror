@@ -1,5 +1,5 @@
 # muse-app-mirror Install-Muse.ps1
-# ScriptVersion: 2026-12-18
+# ScriptVersion: 2026-12-19
 # The package version comes from the Release SHA256SUMS, not from this comment.
 #Requires -Version 5.1
 <#
@@ -129,7 +129,9 @@ function Save-ReleaseFile {
         if ($curl) {
             # Invoke-WebRequest on this Windows build stopped a 212 MB asset at 20 MB.
             # curl retries a fresh random file; it does not resume a planted file.
-            & $curl.Source --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --output $partPath $Url
+            # --location follows GitHub's release redirect, but only to https.
+            # A redirect to file, http, or another scheme is refused.
+            & $curl.Source --fail --location --proto-redir =https --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --output $partPath $Url
             if ($LASTEXITCODE -ne 0) {
                 throw "Could not download $FileName after 6 attempts (curl.exe exit $LASTEXITCODE). Check the network connection and run the same command again. Files that already match are kept. No package was installed."
             }

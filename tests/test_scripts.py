@@ -549,6 +549,10 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.index("Test-HttpsUrl -Url $Url"),
             self.script.index("--output $partPath"),
         )
+        curl_line = self.script[self.script.index("& $curl.Source"):self.script.index("--output $partPath")]
+        self.assertIn("--location", curl_line)
+        self.assertIn("--proto-redir =https", curl_line)
+        self.assertLess(curl_line.index("--location"), curl_line.index("--proto-redir =https"))
 
     def test_online_mode_skips_the_other_runtime_architecture(self):
         receive = self.script[self.script.index("function Receive-ReleasePackages"):self.script.index("$architectureName = Get-TargetArchitecture")]
