@@ -229,6 +229,8 @@ Get-AppxPackage Facebook.Muse | Select-Object Name, Version, Status
 Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 ```
 
+卸掉的是这个账户里的应用。用户文件夹里的 `MuseAppMirror` 安装包还在。
+
 ### 常见报错
 
 - **红字说找不到 `SHA256SUMS-windows.txt`，或 `Missing file listed`。** 手动安装时，清单里点名的文件没有全部放在脚本同一个文件夹。回到 Release 页把主包、两个 `.appx` 和 `SHA256SUMS-windows.txt` 下全，再跑一次。
@@ -308,7 +310,7 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle |
 
 ## 版本与发布规则
 
-- 当前 Windows Release 使用 `muse-app-<version>` 作为 tag。2026-12-17 的 latest 是 `muse-app-6.31.0.0`，`muse-app-6.27.0.0` 与 `muse-app-6.25.0.0` 仍保留。
+- 当前 Windows Release 使用 `muse-app-<version>` 作为 tag。2026-12-18 的 latest 是 `muse-app-6.33.100.0`，`muse-app-6.31.0.0`、`muse-app-6.27.0.0` 与 `muse-app-6.25.0.0` 仍保留。
 - Release 标题、body、`release-manifest.json` 和 `SHA256SUMS-windows.txt` 与该次包版本一致。安装脚本按这份校验清单决定装哪个包，脚本头注释不写包版本。
 - 如果某次探测发现 Release 已经存在，默认跳过，避免重复上传；需要重发时可使用 `force_release`。
 - 未来多平台版本号可能不同步：优先按平台记录真实版本，必要时采用平台前缀 tag，或在同一 Release 中标注各平台的实际版本与状态。

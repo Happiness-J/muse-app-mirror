@@ -258,8 +258,16 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("同一个 Windows 账户", notes)
         self.assertIn("same Windows account", notes)
         chinese, english = notes.split("## English", 1)
-        chinese_check = chinese.split("### 怎么确认装好了", 1)[1].split("### 手动下载这一版", 1)[0]
-        english_check = english.split("### How to tell it installed", 1)[1].split("### Download this version yourself", 1)[0]
+        chinese_check = chinese.split("### 怎么确认装好了", 1)[1].split("### 已经装过：换新版、再跑一次、卸掉", 1)[0]
+        english_check = english.split("### How to tell it installed", 1)[1].split("### Already installed: a newer version, running it again, or removing it", 1)[0]
+        chinese_upgrade = chinese.split("### 已经装过：换新版、再跑一次、卸掉", 1)[1].split("### 手动下载这一版", 1)[0]
+        english_upgrade = english.split("### Already installed: a newer version, running it again, or removing it", 1)[1].split("### Download this version yourself", 1)[0]
+        self.assertIn("不会在后台替你更新", chinese_upgrade)
+        self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", chinese_upgrade)
+        self.assertIn("用户文件夹里的 `MuseAppMirror` 安装包还在", chinese_upgrade)
+        self.assertIn("These notes do not update Muse in the background", english_upgrade)
+        self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", english_upgrade)
+        self.assertIn("The `MuseAppMirror` packages in your user folder stay.", english_upgrade)
         self.assertIn("开始菜单里没有它、但脚本说已安装时，用装的时候同一个 Windows 账户登录。", chinese_check)
         self.assertIn("If Start has no Muse but the script said it installed, sign in with the same Windows account you used for the install.", english_check)
         self.assertIn("%USERPROFILE%\\MuseAppMirror", notes)
@@ -1647,6 +1655,19 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("另一套架构的运行库会写 `skip`，这不是失败", (ROOT / "README.md").read_text(encoding="utf-8"))
         self.assertIn("The other architecture's runtime prints `skip`, and that is not a failure", (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8"))
         self.assertIn("最后一行 Nothing was installed. Run the same command again without -WhatIf.", self.page)
+        self.assertIn('id="guide-upgrade"', self.page)
+        self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", self.page)
+        self.assertIn("不会在后台替你更新", self.page)
+        self.assertEqual(self.script.count('upgradeTitle: "已经装过，要换新版或卸掉"'), 1)
+        self.assertEqual(self.script.count('upgradeTitle: "Already installed: a newer version, or removing it"'), 1)
+        self.assertEqual(self.script.count("Get-AppxPackage Facebook.Muse | Remove-AppxPackage"), 2)
+        self.assertIn("The MuseAppMirror packages in your user folder stay.", self.script)
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn("2026-12-18 的 latest 是 `muse-app-6.33.100.0`", readme_zh)
+        self.assertIn("On 2026-12-18, latest is `muse-app-6.33.100.0`", readme_en)
+        self.assertIn("用户文件夹里的 `MuseAppMirror` 安装包还在。", readme_zh)
+        self.assertIn("The `MuseAppMirror` packages in your user folder stay.", readme_en)
         self.assertEqual(self.script.count("最后一行 Nothing was installed. Run the same command again without -WhatIf."), 1)
         self.assertEqual(self.script.count("The last line is Nothing was installed. Run the same command again without -WhatIf."), 1)
         self.assertIn("refused the write", self.script)

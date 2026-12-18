@@ -69,6 +69,13 @@
       ],
       doneTitle: "怎么确认装好了",
       done: "三条都满足才算装好：绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头；已经是同一版时则是 Muse <版本号> is already installed. Nothing changed.，下一行同样以 Success: 开头；按 Windows 键能搜到 Muse 并打开；在同一个窗口输入 Get-AppxPackage Facebook.Muse 后回车，Status 是 Ok。只跑了 -VerifyOnly 时，下一行是 Success: the files in this folder match this release. Nothing was installed. 这只说明文件对得上，还没装。装好只对你刚才使用的这个 Windows 账户有效。",
+      upgradeTitle: "已经装过，要换新版或卸掉",
+      upgrade: [
+        "本页不会在后台替你更新，也不会在电脑上留下计划任务。这一版的版本号比开始菜单里的新，才是有新版。",
+        "要换成最新一版，把上面那一整行再贴一次。已经对得上的文件会留下，然后装上最新一版。开始菜单里的版本号会变成新的。",
+        "再跑一次、版本没变时，绿色的一行是 Muse <版本号> is already installed. Nothing changed.，下一行同样以 Success: 开头。这是成功，不用再装。",
+        "只卸当前这个 Windows 账户里的 Muse 时，在同一个窗口粘贴 Get-AppxPackage Facebook.Muse | Remove-AppxPackage 再回车。不要去卸 Windows App Runtime，别的软件也在用它。卸掉的是这个账户里的应用。用户文件夹里的 MuseAppMirror 安装包还在。"
+      ],
       errorsTitle: "常见报错",
       errors: [
         { q: "提示磁盘空间不够，或 Not enough free disk space", a: "Muse 主包大约 212 MB，还要加上运行库。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下。没有任何包被安装。" },
@@ -188,6 +195,13 @@
       ],
       doneTitle: "How to tell it installed",
       done: "All three mean it installed: the green line is Muse <version> is installed for this account (Status Ok). Launch it from the Start menu., and the next line starts with Success:; if this same version is already installed, the green line is Muse <version> is already installed. Nothing changed., and the next line also starts with Success:; the Windows key finds Muse and it opens; in the same window, Get-AppxPackage Facebook.Muse shows Status Ok. If you only ran -VerifyOnly, the next line is Success: the files in this folder match this release. Nothing was installed. That means the files match, and Muse is not installed yet. The install applies only to the Windows account you just used.",
+      upgradeTitle: "Already installed: a newer version, or removing it",
+      upgrade: [
+        "This page does not update Muse in the background, and it does not leave a scheduled task on your PC. There is a newer version only when the version shown above is higher than the one in the Start menu.",
+        "To switch to the latest version, paste the same whole line again. Files that already match stay, then the latest version is installed. The Start menu version changes.",
+        "Run it again on the same version and the green line is Muse <version> is already installed. Nothing changed. The next line also starts with Success:. That is success. Do not install again.",
+        "To remove Muse for this Windows account only, paste Get-AppxPackage Facebook.Muse | Remove-AppxPackage in the same window and press Enter. Do not remove Windows App Runtime. Other apps use it. This removes the app for this account. The MuseAppMirror packages in your user folder stay."
+      ],
       errorsTitle: "Common errors",
       errors: [
         { q: "It says Not enough free disk space", a: "The Muse package is about 212 MB, plus the runtime packages. Free at least 700 MB, then run the same command again. Files that already matched stay. Nothing was installed." },
@@ -568,6 +582,8 @@
     textOf("guide-offline-title", strings.guideOfflineTitle);
     textOf("guide-done-title", strings.doneTitle);
     textOf("guide-done", strings.done);
+    textOf("guide-upgrade-title", strings.upgradeTitle);
+    fillList("guide-upgrade", strings.upgrade);
     textOf("guide-errors-title", strings.errorsTitle);
     fillSteps();
     textOf("verify-title", strings.verifyTitle);
