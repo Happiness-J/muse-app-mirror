@@ -85,6 +85,53 @@ class ProbeReleaseTests(unittest.TestCase):
                 release_lookup=lookup,
             )
 
+    def test_github_request_rejects_empty_or_non_object_json(self):
+        class Response:
+            def __init__(self, body):
+                self.status = 200
+                self._body = body.encode("utf-8")
+
+            def read(self):
+                return self._body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        url = "https://api.github.com/repos/example/mirror/releases/tags/muse-app-1"
+        for body in ("", "null", "[]", '"release"'):
+            with mock.patch.object(probe_release.urllib.request, "urlopen", lambda *_args, **_kwargs: Response(body)):
+                with self.assertRaises(RuntimeError):
+                    probe_release.github_request("GET", url, None)
+                with self.assertRaises(RuntimeError):
+                    probe_release.release_exists("example/mirror", "muse-app-1", None)
+
+    def test_probe_result_keeps_a_long_package_moniker(self):
+        moniker = "Facebook.Muse_" + ("6" * 4000)
+        main = {"version": "6.33.100.0", "packageMoniker": moniker, "architecture": "neutral", "bundle": True}
+        result = probe_release.build_probe_result("9PPFK9B2FP5M", "Facebook.Muse", main)
+        self.assertEqual(result["packageMoniker"], moniker)
+        self.assertEqual(result["version"], "6.33.100.0")
+
+    def test_github_request_rejects_malformed_json(self):
+        class Response:
+            status = 200
+
+            def read(self):
+                return b"{not-json"
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        with mock.patch.object(probe_release.urllib.request, "urlopen", lambda *_args, **_kwargs: Response()):
+            with self.assertRaises(RuntimeError):
+                probe_release.release_exists("example/mirror", "muse-app-1", None)
+
 
 class MirrorHelperTests(unittest.TestCase):
     def test_version_tuple(self):
@@ -1188,6 +1235,168 @@ class RetryTests(unittest.TestCase):
         finally:
             mirror_windows.download_once = original
         self.assertEqual(calls["n"], 2)
+
+    def test_download_writes_under_a_path_with_spaces_and_chinese(self):
+        class Response:
+            headers = {"Content-Length": "3"}
+
+            def read(self, _size):
+                if not hasattr(self, "done"):
+                    self.done = True
+                    return b"abc"
+                return b""
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        original = mirror_windows.urllib.request.urlopen
+        mirror_windows.urllib.request.urlopen = lambda *_args, **_kwargs: Response()
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                destination = Path(directory) / "下载 目录" / "包 名.bin"
+                total = mirror_windows.download_to_file(
+                    "https://example.test/file",
+                    destination,
+                    "包",
+                    attempts=1,
+                )
+                self.assertEqual(total, 3)
+                self.assertEqual(destination.read_bytes(), b"abc")
+                self.assertEqual(list((Path(directory) / "下载 目录").glob(".*.part")), [])
+        finally:
+            mirror_windows.urllib.request.urlopen = original
+
+    def test_download_progress_survives_a_legacy_console_encoding(self):
+        class Charmap:
+            encoding = "cp1252"
+
+            def write(self, text):
+                text.encode("cp1252")
+                return len(text)
+
+            def flush(self):
+                return None
+
+        class Response:
+            headers = {"Content-Length": "3"}
+
+            def read(self, _size):
+                if getattr(self, "sent", False):
+                    return b""
+                self.sent = True
+                return b"abc"
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        original = mirror_windows.urllib.request.urlopen
+        mirror_windows.urllib.request.urlopen = lambda *_args, **_kwargs: Response()
+        stdout, stderr = sys.stdout, sys.stderr
+        sys.stdout = Charmap()
+        sys.stderr = Charmap()
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                destination = Path(directory) / "下载 目录" / "包 名.bin"
+                total = mirror_windows.download_to_file(
+                    "https://example.test/file",
+                    destination,
+                    "包",
+                    attempts=1,
+                )
+                self.assertEqual(total, 3)
+                self.assertEqual(destination.read_bytes(), b"abc")
+        finally:
+            sys.stdout, sys.stderr = stdout, stderr
+            mirror_windows.urllib.request.urlopen = original
+
+    def test_download_once_stops_when_the_body_exceeds_content_length(self):
+        class Response:
+            headers = {"Content-Length": "3"}
+
+            def read(self, _size):
+                if getattr(self, "sent", False):
+                    return b""
+                self.sent = True
+                return b"abcd"
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        original = mirror_windows.urllib.request.urlopen
+        mirror_windows.urllib.request.urlopen = lambda *_args, **_kwargs: Response()
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                destination = root / "package.bin"
+                partial = root / ".package.bin.part"
+                with self.assertRaisesRegex(RuntimeError, "got at least 4"):
+                    mirror_windows.download_once(
+                        "https://example.test/package.bin",
+                        destination,
+                        partial,
+                        "package.bin",
+                        5,
+                    )
+                self.assertFalse(destination.exists())
+                self.assertFalse(partial.exists())
+                self.assertEqual(list(root.iterdir()), [])
+        finally:
+            mirror_windows.urllib.request.urlopen = original
+
+    def test_download_stops_when_the_directory_is_read_only(self):
+        class Response:
+            headers = {"Content-Length": "3"}
+
+            def read(self, _size):
+                if getattr(self, "sent", False):
+                    return b""
+                self.sent = True
+                return b"abc"
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        original = mirror_windows.urllib.request.urlopen
+        mirror_windows.urllib.request.urlopen = lambda *_args, **_kwargs: Response()
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                locked = Path(directory) / "locked"
+                locked.mkdir()
+                locked.chmod(0o555)
+                probe = locked / ".write-probe"
+                try:
+                    probe.write_bytes(b"x")
+                except OSError:
+                    pass
+                else:
+                    probe.unlink()
+                    self.skipTest("this account can still write to a mode 0555 directory")
+                try:
+                    with self.assertRaises(RuntimeError) as caught:
+                        mirror_windows.download_to_file(
+                            "https://example.test/file",
+                            locked / "package.bin",
+                            "package.bin",
+                            attempts=1,
+                        )
+                    self.assertIn("Permission denied", str(caught.exception))
+                    self.assertEqual(list(locked.iterdir()), [])
+                finally:
+                    locked.chmod(0o755)
+        finally:
+            mirror_windows.urllib.request.urlopen = original
 
     def test_download_once_rejects_truncated_body(self):
         class Response:
