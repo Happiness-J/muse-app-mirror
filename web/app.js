@@ -642,6 +642,18 @@
   }
 
 
+  function fillWrapped(node, text) {
+    node.textContent = "";
+    var parts = String(text).split("/");
+    parts.forEach(function (part, index) {
+      if (index) {
+        node.appendChild(document.createTextNode("/"));
+        node.appendChild(document.createElement("wbr"));
+      }
+      node.appendChild(document.createTextNode(part));
+    });
+  }
+
   function copyText(text, button) {
     var flash = function (message, ok) {
       button.textContent = message;
@@ -656,8 +668,11 @@
       area.value = text;
       area.setAttribute("readonly", "");
       area.style.position = "fixed";
-      area.style.left = "-999px";
+      area.style.top = "0";
+      area.style.left = "0";
+      area.style.opacity = "0";
       document.body.appendChild(area);
+      area.focus();
       area.select();
       var ok = false;
       try { ok = document.execCommand("copy"); } catch (error) { ok = false; }
@@ -766,10 +781,12 @@
 
     var command = byId("install-command");
     if (command) {
-      command.textContent =
+      fillWrapped(
+        command,
         "& ([scriptblock]::Create((irm https://github.com/" +
-        repo +
-        "/releases/latest/download/Install-Muse.ps1))) -Online";
+          repo +
+          "/releases/latest/download/Install-Muse.ps1))) -Online"
+      );
     }
     var copyButton = byId("copy-command");
     if (copyButton && command && !copyButton.dataset.bound) {
