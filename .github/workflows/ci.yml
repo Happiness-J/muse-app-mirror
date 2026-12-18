@@ -112,7 +112,16 @@ jobs:
             throw 'Install preview failed.'
           }
           Get-Content -LiteralPath $log | ForEach-Object { Write-Host $_ }
-          $text = [IO.File]::ReadAllText($log)
+          $bytes = [IO.File]::ReadAllBytes($log)
+          Write-Host ("log-bytes=" + $bytes.Length)
+          if ($bytes.Length -gt 0) {
+            $head = [Math]::Min(24, $bytes.Length)
+            Write-Host ("log-head=" + ([BitConverter]::ToString($bytes, 0, $head)))
+          }
+          $text = [Text.Encoding]::Unicode.GetString($bytes)
+          if (-not $text.Contains('arm64')) {
+            $text = [Text.Encoding]::UTF8.GetString($bytes)
+          }
           $sawArm = $false
           $sawX64 = $false
           $sawBundle = $false
