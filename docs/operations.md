@@ -231,3 +231,13 @@ CI 增加了 `windows-11-arm` job。合并后的 `main`（`9ee19bf`）run `50203
 `-VerifyOnly` 核对通过后只写绿色的 checksum 行就返回，文档里下一行的 `Success:` 不会出现。只核对文件的人分不清这一步是走完了还是没装。PR #88（`8fd7b16`，合并 `5b33967`）在返回前补上 `Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.` README、发布说明模板和下载页用同一句，并写明这不是装好了。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了桌面浅色中文和深色英文，以及 390 宽的浅色英文和深色中文，说明在卡片内换行。Pages run `50215746383` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 03:15:57 GMT`，含 `app.js?v=627fd85eee07` 和「只跑了 -VerifyOnly」。已发布的 `6.33.100.0` 资产仍是旧脚本，没有为这一改动重发。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
+
+## M81（2026-12-18）
+
+定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T03:58:46Z` 仍没有 run，算迟到未触发，不是跳过。`2026-12-18T06:23:00Z` 这一档还没到。最近一次定时运行仍是 `50170181139`（`2026-12-17T22:12:14Z`，success）。workflow `456781084` 仍是 `active`。没有手动触发 mirror。M72 已发布 `muse-app-6.33.100.0`，所以迟到的 `00:23Z` 这一档即使现在才跑，也应 `shouldRelease=false`，不再下载、不再发布。
+
+同一次只读探测（`2026-12-18T03:52:28Z`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt`，`packageType=UAP`，`bundle=true`，`revisionNumber=1`，`updateId=a8c9c61c-f62b-4a9d-9400-872499b79c15`。依赖仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0` 的 arm64（`e6ef5dbb-859a-49b6-920f-14fdab582851`）与 x64（`fb1366fb-0834-4f36-b64f-c33b54faae37`）。本地探测没带 GitHub token，`releaseExists=false`、`shouldRelease=true` 不作数。`gh release view` 确认 `muse-app-6.33.100.0` 不是草稿，发布于 `2026-12-18T01:50:11Z`，仍是 latest。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+这台电脑上的 Muse 比文件夹里的包新时，脚本会停，并说不会用旧版本替换。README 和发布说明模板写了下一步，下载页没有。PR #93（`7e88a07`，合并 `9b448d8`）在中文、英文和没有 JavaScript 的常见报错里补上同一句：想装最新版就不要加 `-ReleaseTag`，已安装的版本不会被改掉。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了桌面 1440 浅色中文，以及 390 宽浅色中文，新条目在卡片内换行，没有横向溢出。Pages run `50221028687` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 03:57:59 GMT`，含 `app.js?v=c1a7d8434280` 和「不会用旧版本替换」。已发布的 `6.33.100.0` 资产没有为这一改动重发。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
