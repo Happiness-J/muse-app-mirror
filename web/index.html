@@ -173,6 +173,10 @@
               <p>校验清单里有一行不是 64 位哈希、两个空格、一个文件名，这份清单不能用。在线安装会停在下载安装包之前，离线核对也会停，都不会安装。把同一条命令再跑一次。还是这一行，就重新下载 SHA256SUMS-windows.txt，放进同一个文件夹，不要加 -Online。</p>
             </details>
             <details>
+              <summary>红字 Checksum entry is not a plain file name</summary>
+              <p>校验清单里的文件名带了路径，不是这个文件夹里的一个文件名，这份清单不能用。在线安装会停在下载安装包之前，离线核对也会停，都不会下载、也不会安装。重新下载 SHA256SUMS-windows.txt，放进同一个文件夹，不要加 -Online。</p>
+            </details>
+            <details>
               <summary>SHA-256 mismatch</summary>
               <p>有个文件没下完。删掉红字点名的那个文件再下一次。脚本会停，不会安装。</p>
             </details>
@@ -263,6 +267,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js?v=8489f3695d3b"></script>
-  <script src="./app.js?v=0da1bf45595d" defer></script>
+  <script src="./app.js?v=cccb32e7f5a0" defer></script>
 </body>
 </html>

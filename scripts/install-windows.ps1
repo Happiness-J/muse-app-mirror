@@ -289,7 +289,7 @@ function Receive-ReleasePackages {
         $expectedHash = $Matches[1].ToLowerInvariant()
         $fileName = $Matches[2]
         if ($fileName -match '[\\/]' -or $fileName -match '^\.' ) {
-            throw "Checksum entry is not a plain file name: $fileName"
+            throw "Checksum entry is not a plain file name: $fileName. A checksum line has to name one file in this folder, not a path, so this checksum list cannot be used. Nothing is downloaded and nothing is installed. Download SHA256SUMS-windows.txt from the Release page again into this same folder. Do not add -Online unless you meant to download a new copy."
         }
 
         $filePath = Join-Path $TargetDirectory $fileName
@@ -367,7 +367,7 @@ foreach ($line in Get-Content -LiteralPath $checksumFile) {
     $expectedHash = $Matches[1].ToLowerInvariant()
     $fileName = $Matches[2]
     if ($fileName -match '[\\/]' -or $fileName -match '^\.') {
-        throw "Checksum entry is not a plain file name: $fileName"
+        throw "Checksum entry is not a plain file name: $fileName. A checksum line has to name one file in this folder, not a path, so this checksum list cannot be used. Nothing is downloaded and nothing is installed. Download SHA256SUMS-windows.txt from the Release page again into this same folder. Do not add -Online unless you meant to download a new copy."
     }
     $filePath = Join-Path $packageDir $fileName
     if (-not (Test-Path -LiteralPath $filePath)) {
