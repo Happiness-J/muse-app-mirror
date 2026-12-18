@@ -210,7 +210,7 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1
 ### 怎么确认装好了
 
 - 一条命令或脚本跑完后，绿色的一行是 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` 版本号就是刚才登记的那一版。
-- 这台电脑上已经是同一版时，绿色的一行是 `Muse <版本号> is already installed. Nothing changed.` 下一行同样是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` 这也是成功，不用再装。
+- 这台电脑上已经是同一版、并且 Status 为 Ok 时，绿色的一行是 `Muse <版本号> is already installed (Status Ok). Nothing changed.` 下一行同样是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` 这也是成功，不用再装。Status 不是 Ok 的会重新安装。
 - 只跑了 `-VerifyOnly` 时，绿色一行是核对通过，下一行是 `Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.` 这只说明文件对得上，Muse 还没装。要装就去掉 `-VerifyOnly` 再跑。
 - 开始菜单能搜到 **Muse**，点开能出现窗口。
 - 想再看一眼版本，在 PowerShell 里运行：

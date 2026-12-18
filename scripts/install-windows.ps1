@@ -508,6 +508,7 @@ if ($previewOnly) {
     Write-Host 'Nothing was installed. Run the same command again without -WhatIf.'
 } else {
     $installedMuse = Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue |
+        Where-Object { [string]$_.Status -eq 'Ok' } |
         Sort-Object Version -Descending |
         Select-Object -First 1
     if ($bundle.Name -match '^Facebook\.Muse_(\d+(?:\.\d+){1,3})_') {
@@ -523,7 +524,7 @@ if ($previewOnly) {
             throw "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion. To install the latest release, run this command again without -ReleaseTag. The installed copy was left unchanged."
         }
         if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -eq $bundleVersion) {
-            Write-Host "Muse $($installedMuse.Version) is already installed. Nothing changed." -ForegroundColor Green
+            Write-Host "Muse $($installedMuse.Version) is already installed (Status Ok). Nothing changed." -ForegroundColor Green
             Write-Host 'Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.'
             return
         }
@@ -535,11 +536,14 @@ if ($previewOnly) {
     } catch {
         throw "Muse was not installed, and the copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise install the matching runtime .appx first, then run this script again. Windows reported: $($_.Exception.Message)"
     }
-    $registeredMuse = Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue |
+    $registeredPackages = @(Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue)
+    $registeredMuse = $registeredPackages |
+        Where-Object { [string]$_.Status -eq 'Ok' } |
         Sort-Object Version -Descending |
         Select-Object -First 1
-    if ($null -eq $registeredMuse -or [string]$registeredMuse.Status -ne 'Ok') {
-        $reportedStatus = if ($null -eq $registeredMuse) { 'not registered' } else { [string]$registeredMuse.Status }
+    if ($null -eq $registeredMuse) {
+        $otherMuse = $registeredPackages | Sort-Object Version -Descending | Select-Object -First 1
+        $reportedStatus = if ($null -eq $otherMuse) { 'not registered' } else { [string]$otherMuse.Status }
         throw "Muse was not registered for this account. Windows reported Status $reportedStatus. Sign in with the same Windows account you used for this install, then run the command again. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store."
     }
     $registeredMuseVersion = ConvertTo-DottedVersion -Text ([string]$registeredMuse.Version)

@@ -305,8 +305,10 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("### 怎么确认装好了", notes)
         self.assertIn("### How to tell it installed", notes)
         self.assertIn("Get-AppxPackage Facebook.Muse", notes)
-        self.assertIn("Muse <版本号> is already installed. Nothing changed.", notes)
-        self.assertIn("Muse <version> is already installed. Nothing changed.", notes)
+        self.assertIn("Muse <版本号> is already installed (Status Ok). Nothing changed.", notes)
+        self.assertIn("Muse <version> is already installed (Status Ok). Nothing changed.", notes)
+        self.assertIn("Status 不是 Ok 的会重新安装。", notes)
+        self.assertIn("A registered copy whose Status is not Ok is installed again.", notes)
         self.assertIn("Muse <较高版本> is already installed", notes)
         self.assertIn("Muse <newer version> is already installed", notes)
         self.assertIn("Nothing was installed. Run the same command again without -WhatIf.", notes)
@@ -844,7 +846,8 @@ class InstallScriptStaticTests(unittest.TestCase):
         confirm = self.script.index("Muse $($registeredMuse.Version) is installed for this account (Status Ok). Launch it from the Start menu.", install_call)
         self.assertLess(install_call, confirm)
         self.assertLess(install_call, self.script.index("Muse was not registered for this account", install_call))
-        self.assertLess(install_call, self.script.index("[string]$registeredMuse.Status -ne 'Ok'", install_call))
+        self.assertLess(install_call, self.script.index("Windows reported Status $reportedStatus", install_call))
+        self.assertLess(install_call, self.script.index("[string]$_.Status -eq 'Ok'", install_call))
         self.assertIn("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", self.script)
         verify_only = self.script.index("if ($VerifyOnly)")
         verify_line = self.script.index("Checksums match, so nothing was installed.", verify_only)
@@ -853,7 +856,8 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.index("Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.", verify_only),
             self.script.index("return", verify_line),
         )
-        same_version = self.script.index("is already installed. Nothing changed.")
+        same_version = self.script.index("is already installed (Status Ok). Nothing changed.")
+        self.assertLess(self.script.index("Where-Object { [string]$_.Status -eq 'Ok' }", self.script.index("$installedMuse = Get-AppxPackage -Name 'Facebook.Muse'")), same_version)
         self.assertLess(same_version, self.script.index("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", same_version))
         self.assertLess(same_version, self.script.index("return", same_version))
         self.assertIn("Delete that file, download it again, and run this script again. No package was installed.", self.script)
@@ -2344,16 +2348,18 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def run_case(self, packages):
+    def run_case(self, packages, accept_names=None):
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
         encoded = base64.b64encode(json.dumps(packages).encode("utf-8")).decode("ascii")
+        accepted = base64.b64encode(json.dumps(accept_names or []).encode("utf-8")).decode("ascii")
         runner = r"""
 $ErrorActionPreference = 'Stop'
 $native = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { 'arm64' } else { 'x64' }
 $payload = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:M129_PACKAGES))
 $packages = ConvertFrom-Json -InputObject $payload
+$accepted = @([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:M130_ACCEPT)) | ConvertFrom-Json)
 function global:Get-AppxPackage {
     [CmdletBinding()]
     param([string]$Name)
@@ -2371,12 +2377,20 @@ function global:Get-AppxPackage {
 function global:Add-AppxPackage {
     [CmdletBinding()]
     param([string]$Path)
+    $fileName = Split-Path -Leaf $Path
+    foreach ($acceptedName in @($accepted)) {
+        if ($fileName -like $acceptedName) {
+            Write-Output "fixture accepted $fileName"
+            return
+        }
+    }
     throw "fixture refused $Path"
 }
 & $env:M129_SCRIPT -Destination $env:M129_ROOT -Architecture $native
 """
         env = os.environ.copy()
         env["M129_PACKAGES"] = encoded
+        env["M130_ACCEPT"] = accepted
         env["M129_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M129_ROOT"] = str(self.root)
         completed = subprocess.run(
@@ -2387,12 +2401,14 @@ function global:Add-AppxPackage {
             timeout=60,
         )
         output = completed.stdout + completed.stderr
-        self.assertIn("fixture refused", output)
-        refused = output.split("fixture refused", 1)[1]
-        self.assertTrue(
-            any(name in refused for name in self.names),
-            refused,
-        )
+        if "fixture refused" in output:
+            refused = output.split("fixture refused", 1)[1]
+            self.assertTrue(
+                any(name in refused for name in self.names),
+                refused,
+            )
+        elif completed.returncode != 0:
+            self.assertIn("fixture accepted", output)
         return completed.returncode, output
 
     def target_label(self):
@@ -2405,9 +2421,9 @@ function global:Add-AppxPackage {
     def package_architecture(self, label):
         return "Arm64" if label == "arm64" else "X64"
 
-    def muse(self):
+    def muse(self, version="6.33.100.0", status="Ok"):
         label = self.target_label()
-        return {"name": "Facebook.Muse", "version": "6.33.100.0", "architecture": self.package_architecture(label), "status": "Ok"}
+        return {"name": "Facebook.Muse", "version": version, "architecture": self.package_architecture(label), "status": status}
 
     def runtime(self, version, architecture=None, status="Ok"):
         if architecture is None:
@@ -2478,6 +2494,61 @@ function global:Add-AppxPackage {
         self.expect_arch(output, "Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_{label}__")
         self.assertNotIn("Skipping that runtime.", output)
         self.assertNotIn("Installing Facebook.Muse_", output)
+
+    def test_same_muse_version_with_status_ok_changes_nothing(self):
+        code, output = self.run_case([self.runtime("2.8.0.0"), self.muse(version="9.9.9.9", status="Ok")])
+        self.assertEqual(code, 0)
+        self.assertIn("Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.", output)
+        self.assertIn("Success: this account can now open Muse.", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
+        self.assertNotIn("fixture refused", output)
+
+    def test_same_muse_version_with_other_status_installs_again(self):
+        code, output = self.run_case([self.runtime("2.8.0.0"), self.muse(version="9.9.9.9", status="Modified")])
+        self.assertNotEqual(code, 0)
+        self.assertIn("Installing Facebook.Muse_9.9.9.9", output)
+        self.assertIn("Muse was not installed, and the copy already on this PC was left", output)
+        self.assertIn("unchanged.", output)
+        self.assertNotIn("Nothing changed.", output)
+        self.assertNotIn("Success: this account can now open Muse.", output)
+
+    def test_registered_muse_version_other_than_the_bundle_stops(self):
+        code, output = self.run_case([
+            self.runtime("2.8.0.0"),
+            self.muse(version="6.33.100.0", status="Ok"),
+            self.muse(version="9.9.9.9", status="Staged"),
+        ], accept_names=["Facebook.Muse_*.msixbundle"])
+        self.assertNotEqual(code, 0)
+        self.assertIn("Installing Facebook.Muse_9.9.9.9", output)
+        self.assertIn("Muse 6.33.100.0 is registered for this account, not", output)
+        self.assertIn("9.9.9.9.", output)
+        self.assertIn("from this folder was not the one Windows registered.", output)
+        self.assertNotIn("Nothing changed.", output)
+        self.assertNotIn("Status Ok). Launch it from the Start menu.", output)
+
+    def test_install_that_leaves_a_status_other_than_ok_stops(self):
+        code, output = self.run_case(
+            [self.runtime("2.8.0.0"), self.muse(version="9.9.9.9", status="Modified")],
+            accept_names=["Facebook.Muse_*.msixbundle"],
+        )
+        self.assertNotEqual(code, 0)
+        self.assertIn("fixture accepted Facebook.Muse_9.9.9.9", output)
+        self.assertIn("Windows reported Status", output)
+        self.assertIn("Modified.", output)
+        self.assertNotIn("Nothing changed.", output)
+        self.assertNotIn("Status Ok). Launch it from the Start menu.", output)
+
+    def test_install_that_leaves_no_registration_stops(self):
+        code, output = self.run_case(
+            [self.runtime("2.8.0.0")],
+            accept_names=["Facebook.Muse_*.msixbundle"],
+        )
+        self.assertNotEqual(code, 0)
+        self.assertIn("fixture accepted Facebook.Muse_9.9.9.9", output)
+        self.assertIn("Muse was not registered for this account. Windows reported Status not", output)
+        self.assertIn("registered.", output)
+        self.assertNotIn("Nothing changed.", output)
+        self.assertNotIn("Status Ok). Launch it from the Start menu.", output)
 
     def test_notes_include_each_dependency_sha256(self):
         dependency_digest = "c" * 64
