@@ -218,6 +218,7 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertTrue(english.lstrip().startswith("Download first."))
         self.assertIn("Unofficial mirror of Muse for Windows 6.27.0.0", notes)
         self.assertIn("SHA-256: `" + ("b" * 64) + "`", notes)
+        self.assertIn("SHA-256：`" + ("b" * 64) + "`", notes)
         self.assertEqual(notes.count("Get-FileHash -Algorithm SHA256"), 3)
         self.assertIn("Install-Muse.ps1))) -Online", notes)
         self.assertIn("powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1", notes)
@@ -263,6 +264,7 @@ class MirrorHelperTests(unittest.TestCase):
                             "name": "Windows`Runtime",
                             "version": "2.7.2.0",
                             "architecture": "x64",
+                            "sha256": "d" * 63 + "`",
                         }
                     ],
                 },
@@ -275,6 +277,7 @@ class MirrorHelperTests(unittest.TestCase):
             "9PPFK9",
             "Facebook.Muse_6.310",
             "a" * 63,
+            "d" * 63,
         ):
             self.assertIn(literal, notes)
         for dropped in ("Facebook.Muse_6.31`", "runtime`", "Windows`", "9PPF`", "6.31`0"):
@@ -1409,6 +1412,40 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIsNotNone(match, filename)
         self.assertEqual(match.group(1), digest)
 
+
+class ReleaseNotesDependencyDigestTests(unittest.TestCase):
+    def test_notes_include_each_dependency_sha256(self):
+        dependency_digest = "c" * 64
+        manifest = {
+            "product": {"storeProductId": "9PPFK9B2FP5M"},
+            "windows": {
+                "version": "6.33.100.0",
+                "packageMoniker": "Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt",
+                "architectures": ["x64", "arm64"],
+                "minWindowsVersion": "10.0.19041.0",
+                "contentLength": 222307897,
+                "sha256": "b" * 64,
+                "fileName": "Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt.msixbundle",
+                "dependencies": [
+                    {
+                        "fileName": "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx",
+                        "name": "Microsoft.WindowsAppRuntime.2",
+                        "version": "2.7.2.0",
+                        "architecture": "x64",
+                        "sha256": dependency_digest,
+                    }
+                ],
+            },
+        }
+        notes = mirror_windows.render_release_notes(manifest)
+        checksums = (
+            f"{'b' * 64}  Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt.msixbundle\n"
+            f"{dependency_digest}  Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx\n"
+        )
+        mirror_windows.release_notes_match_metadata(manifest, notes, checksums)
+        self.assertEqual(notes.count(dependency_digest), 2)
+        self.assertIn("SHA-256：`" + dependency_digest + "`", notes)
+        self.assertIn("SHA-256: `" + dependency_digest + "`", notes)
 
 class ReleaseReplacementSimulationTests(unittest.TestCase):
     def files_for(self, root):

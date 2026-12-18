@@ -811,7 +811,8 @@ def render_release_notes(manifest: dict) -> str:
     sha256 = windows["sha256"]
     size_label = format_byte_size(windows["contentLength"])
     dependencies = windows.get("dependencies") or []
-    file_lines = [f"- `{note_code(filename)}`（Muse 主安装包）"]
+    file_lines = [f"- `{note_code(filename)}`（Muse 主安装包）", f"  SHA-256：`{note_code(sha256)}`"]
+    english_file_lines = [f"- `{note_code(filename)}` (Muse package)", f"  SHA-256: `{note_code(sha256)}`"]
     for dependency in dependencies:
         file_lines.append(
             "- `{file_name}`（{name} {version} / {architecture}）".format(
@@ -821,6 +822,16 @@ def render_release_notes(manifest: dict) -> str:
                 architecture=note_code(dependency["architecture"]),
             )
         )
+        file_lines.append(f"  SHA-256：`{note_code(dependency['sha256'])}`")
+        english_file_lines.append(
+            "- `{file_name}` ({name} {version} / {architecture})".format(
+                file_name=note_code(dependency["fileName"]),
+                name=note_code(dependency["name"]),
+                version=note_code(dependency["version"]),
+                architecture=note_code(dependency["architecture"]),
+            )
+        )
+        english_file_lines.append(f"  SHA-256: `{note_code(dependency['sha256'])}`")
     file_lines.extend(
         [
             "- `SHA256SUMS-windows.txt`（全部安装包校验和）",
@@ -942,6 +953,10 @@ def render_release_notes(manifest: dict) -> str:
         "```",
         "",
         f"SHA-256: `{note_code(sha256)}`",
+        "",
+        "Package SHA-256 values:",
+        "",
+        *english_file_lines,
         "",
         f"Unofficial mirror of Muse for Windows {version}. "
         "The package bytes are copied from the Microsoft Store and are not modified. "
