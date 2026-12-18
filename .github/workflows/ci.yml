@@ -117,7 +117,7 @@ jobs:
           $sawX64 = $false
           $sawBundle = $false
           $sawInstall = $false
-          foreach ($line in ($text -split "`r?`n")) {
+          foreach ($line in [regex]::Split($text, '\r?\n')) {
             if ($line.Contains('Detected architecture: arm64') -or $line.Contains('(arm64) is already installed')) {
               $sawArm = $true
             }
@@ -141,7 +141,6 @@ jobs:
           if ($sawX64) { throw 'The script selected the x64 runtime.' }
           if (-not $sawBundle) { throw 'The script did not preview the bundle install.' }
           if ($sawInstall) { throw 'WhatIf printed a real install step.' }
-          }
 
   test-linux:
     runs-on: ubuntu-latest
