@@ -2486,10 +2486,16 @@ $held = [System.IO.File]::Open(
     [System.IO.FileShare]::None
 )
 function Invoke-Install {
+    $output = ""
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    $output = & $env:M131_SCRIPT -Destination $env:M131_ROOT -Architecture $env:M131_ARCH -VerifyOnly *>&1 | Out-String
-    $ErrorActionPreference = $previous
+    try {
+        & $env:M131_SCRIPT -Destination $env:M131_ROOT -Architecture $env:M131_ARCH -VerifyOnly *>&1 | ForEach-Object { $output += ($_ | Out-String) }
+    } catch {
+        $output += $_.Exception.Message
+    } finally {
+        $ErrorActionPreference = $previous
+    }
     return $output
 }
 $blocked = Invoke-Install
