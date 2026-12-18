@@ -644,6 +644,7 @@
 
   function fillWrapped(node, text) {
     node.textContent = "";
+    node.setAttribute("data-copy", "line");
     var parts = String(text).split("/");
     parts.forEach(function (part, index) {
       if (index) {

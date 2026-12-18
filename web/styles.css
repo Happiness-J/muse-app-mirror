@@ -359,6 +359,7 @@ h2 { letter-spacing: -0.2px; }
 }
 .command-head button:hover, #theme-toggle:hover { filter: brightness(1.05); }
 .command-block pre { margin: 0; white-space: pre-wrap; overflow-wrap: normal; word-break: keep-all; }
+.command-block pre code[data-copy="line"] { user-select: all; -webkit-user-select: all; }
 .hash-box pre { margin: 0; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; }
 .hash-box .filename { white-space: normal; }
 .hash-box { margin-top: 8px; }
