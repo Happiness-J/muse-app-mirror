@@ -1003,7 +1003,7 @@ def render_release_notes(manifest: dict) -> str:
         "- The green line is `Muse <version> is installed for this account (Status Ok). Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`",
         "- If this version is already installed, the green line is `Muse <version> is already installed. Nothing changed.` The next line also starts with `Success:`. That is also success.",
         "- Start menu search finds `Muse` and it opens.",
-        "- To check the version, run `Get-AppxPackage Facebook.Muse` in PowerShell. `Status` of `Ok` means Windows registered it. The install applies only to the Windows account you are using.",
+        "- To check the version, run `Get-AppxPackage Facebook.Muse` in PowerShell. `Status` of `Ok` means Windows registered it. The install applies only to the Windows account you are using. If Start has no Muse but the script said it installed, sign in with the same Windows account you used for the install.",
         "",
         "### Download this version yourself",
         "",

@@ -257,6 +257,11 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("inside stays white", notes)
         self.assertIn("同一个 Windows 账户", notes)
         self.assertIn("same Windows account", notes)
+        chinese, english = notes.split("## English", 1)
+        chinese_check = chinese.split("### 怎么确认装好了", 1)[1].split("### 手动下载这一版", 1)[0]
+        english_check = english.split("### How to tell it installed", 1)[1].split("### Download this version yourself", 1)[0]
+        self.assertIn("开始菜单里没有它、但脚本说已安装时，用装的时候同一个 Windows 账户登录。", chinese_check)
+        self.assertIn("If Start has no Muse but the script said it installed, sign in with the same Windows account you used for the install.", english_check)
         self.assertIn("%USERPROFILE%\\MuseAppMirror", notes)
 
     def test_release_notes_keep_backticks_inside_code_spans(self):
