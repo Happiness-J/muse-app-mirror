@@ -193,3 +193,13 @@ CI 增加了 `windows-11-arm` job。合并后的 `main`（`9ee19bf`）run `50203
 `-Online` 会按校验清单下载每一个包。清单同时有 x64 和 arm64 运行库，一条命令就会把这台电脑用不上的那一份也下下来（约 48 MB）。PR #81（`1e12787`，合并 `5aebe9f`）只在在线安装时跳过另一种架构；文件夹里已经有的那份仍会核对，对不上就替换。不带 `-Online` 时，清单点名的文件缺一个仍停止。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。已发布的 `6.33.100.0` 资产仍是旧脚本，没有为这一改动重发。
 
 没有 429，没有 502。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
+
+## M74（2026-12-18）
+
+定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T02:37:42Z` 仍没有 run，算迟到未触发，不是跳过。`2026-12-18T06:23:00Z` 这一档还没到。最近一次定时运行仍是 `50170181139`（`2026-12-17T22:12:14Z`）。workflow `456781084` 仍是 `active`。M72 已发布 `muse-app-6.33.100.0`，所以迟到的这一档即使现在才跑，也应 `shouldRelease=false`，不再下载、不再发布。
+
+同一次只读探测（`2026-12-18T02:32:08Z`）：商店包仍是 `Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt`。标签 `muse-app-6.33.100.0` 已存在，`shouldRelease=false`，原因是 `release muse-app-6.33.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+安装脚本在 `Add-AppxPackage` 成功后只写固定的 `Muse installed`，不回读这个账户刚登记的版本和 `Status`。PR #82（`a9a5852`，合并 `8c1ccfb`）在安装后再读 `Facebook.Muse`：`Status` 不是 `Ok`，或登记版本不是刚才那个包，就停下并说明登记结果没变。绿色成功行改为 `Muse <版本> is installed for this account (Status Ok). Launch it from the Start menu.` 下载页、README 和发布说明模板用同一句，并补上 `Muse was not registered for this account`。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。已发布的 `6.33.100.0` 资产仍是旧脚本，没有为这一改动重发。本地预览看了桌面中文，以及 390 宽的中文和英文，安装说明没有叠行。
+
+没有 429，没有 502。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
