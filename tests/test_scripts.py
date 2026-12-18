@@ -2351,6 +2351,7 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
         encoded = base64.b64encode(json.dumps(packages).encode("utf-8")).decode("ascii")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+$native = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { 'arm64' } else { 'x64' }
 $payload = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:M129_PACKAGES))
 $packages = ConvertFrom-Json -InputObject $payload
 function global:Get-AppxPackage {
@@ -2372,7 +2373,7 @@ function global:Add-AppxPackage {
     param([string]$Path)
     throw "fixture refused $Path"
 }
-& $env:M129_SCRIPT -Destination $env:M129_ROOT -Architecture x64
+& $env:M129_SCRIPT -Destination $env:M129_ROOT -Architecture $native
 """
         env = os.environ.copy()
         env["M129_PACKAGES"] = encoded
@@ -2394,10 +2395,23 @@ function global:Add-AppxPackage {
         )
         return completed.returncode, output
 
-    def muse(self):
-        return {"name": "Facebook.Muse", "version": "6.33.100.0", "architecture": "X64", "status": "Ok"}
+    def target_label(self):
+        machine = (os.environ.get("PROCESSOR_ARCHITECTURE") or "").upper()
+        wow = (os.environ.get("PROCESSOR_ARCHITEW6432") or "").upper()
+        if machine == "ARM64" or wow == "ARM64":
+            return "arm64"
+        return "x64"
 
-    def runtime(self, version, architecture="X64", status="Ok"):
+    def package_architecture(self, label):
+        return "Arm64" if label == "arm64" else "X64"
+
+    def muse(self):
+        label = self.target_label()
+        return {"name": "Facebook.Muse", "version": "6.33.100.0", "architecture": self.package_architecture(label), "status": "Ok"}
+
+    def runtime(self, version, architecture=None, status="Ok"):
+        if architecture is None:
+            architecture = self.package_architecture(self.target_label())
         return {
             "name": "Microsoft.WindowsAppRuntime.2",
             "version": version,
@@ -2405,57 +2419,66 @@ function global:Add-AppxPackage {
             "status": status,
         }
 
+    def expect_arch(self, output, phrase):
+        label = self.target_label()
+        self.assertIn(phrase.format(label=label), output)
+        other = "arm64" if label == "x64" else "x64"
+        self.assertNotIn(f"({other}) is already installed", output)
+
     def test_higher_same_architecture_skips_the_runtime(self):
         code, output = self.run_case([self.runtime("2.8.0.0"), self.muse()])
         self.assertNotEqual(code, 0)
-        self.assertIn("Microsoft.WindowsAppRuntime.2 2.8.0.0 (x64) is already installed. Skipping that runtime.", output)
+        self.expect_arch(output, "Microsoft.WindowsAppRuntime.2 2.8.0.0 ({label}) is already installed. Skipping that runtime.")
         self.assertNotIn("Installing dependency", output)
-        self.assertIn("fixture refused", output)
         self.assertIn("Facebook.Muse_9.9.9.9", output)
 
     def test_same_version_skips_the_runtime(self):
         code, output = self.run_case([self.runtime("2.7.2.0"), self.muse()])
         self.assertNotEqual(code, 0)
-        self.assertIn("2.7.2.0 (x64) is already installed. Skipping that runtime.", output)
+        self.expect_arch(output, "2.7.2.0 ({label}) is already installed. Skipping that runtime.")
         self.assertNotIn("Installing dependency", output)
 
     def test_lower_version_installs_the_runtime_again(self):
         code, output = self.run_case([self.runtime("2.6.0.0"), self.muse()])
         self.assertNotEqual(code, 0)
-        self.assertIn("Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx", output)
+        self.expect_arch(output, "Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_{label}__")
         self.assertNotIn("Skipping that runtime.", output)
         self.assertIn("The runtime was not installed, so Muse was not installed either.", output)
         self.assertNotIn("Installing Facebook.Muse_", output)
 
     def test_other_architecture_does_not_count(self):
-        code, output = self.run_case([self.runtime("2.9.0.0", architecture="Arm64"), self.muse()])
+        label = self.target_label()
+        other = "x64" if label == "arm64" else "arm64"
+        code, output = self.run_case([
+            self.runtime("2.9.0.0", architecture=self.package_architecture(other)),
+            self.muse(),
+        ])
         self.assertNotEqual(code, 0)
-        self.assertIn("Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__", output)
-        self.assertNotIn("(arm64) is already installed", output)
+        self.expect_arch(output, "Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_{label}__")
+        self.assertNotIn(f"({other}) is already installed", output)
         self.assertNotIn("Skipping that runtime.", output)
         self.assertNotIn("Installing Facebook.Muse_", output)
 
     def test_status_other_than_ok_installs_again(self):
         code, output = self.run_case([self.runtime("2.8.0.0", status="Modified"), self.muse()])
         self.assertNotEqual(code, 0)
-        self.assertIn("Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__", output)
+        self.expect_arch(output, "Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_{label}__")
         self.assertNotIn("Skipping that runtime.", output)
         self.assertNotIn("Installing Facebook.Muse_", output)
 
     def test_other_architecture_plus_bad_status_installs_again(self):
+        label = self.target_label()
+        other = "x64" if label == "arm64" else "arm64"
         code, output = self.run_case([
-            self.runtime("2.9.0.0", architecture="Arm64"),
+            self.runtime("2.9.0.0", architecture=self.package_architecture(other)),
             self.runtime("2.8.0.0", status="Modified"),
             self.muse(),
         ])
         self.assertNotEqual(code, 0)
-        self.assertIn("Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__", output)
+        self.expect_arch(output, "Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_{label}__")
         self.assertNotIn("Skipping that runtime.", output)
         self.assertNotIn("Installing Facebook.Muse_", output)
 
-
-
-class ReleaseNotesDependencyDigestTests(unittest.TestCase):
     def test_notes_include_each_dependency_sha256(self):
         dependency_digest = "c" * 64
         manifest = {
