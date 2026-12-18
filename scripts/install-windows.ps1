@@ -86,6 +86,26 @@ function Get-TargetArchitecture {
     return $Requested
 }
 
+function ConvertTo-DottedVersion {
+    param([string]$Text)
+
+    # [version]'2.7' is older than [version]'2.7.0.0'. Pad to four parts so a
+    # shorter runtime version compares equal to the same number with trailing zeros.
+    $parts = @($Text.Trim() -split '\.')
+    if ($parts.Count -lt 1 -or $parts.Count -gt 4) {
+        return $null
+    }
+    foreach ($part in $parts) {
+        if ($part -notmatch '^[0-9]+$') {
+            return $null
+        }
+    }
+    while ($parts.Count -lt 4) {
+        $parts += '0'
+    }
+    return [version]($parts -join '.')
+}
+
 function Get-ReleaseDownloadBase {
     param(
         [string]$Repo,
@@ -437,11 +457,7 @@ if (-not $SkipDependencies) {
         $dependencyName = $parts[0]
         $dependencyVersion = $null
         if ($parts.Length -gt 1) {
-            try {
-                $dependencyVersion = [version]$parts[1]
-            } catch {
-                $dependencyVersion = $null
-            }
+            $dependencyVersion = ConvertTo-DottedVersion -Text $parts[1]
         }
 
         $installed = Get-AppxPackage -Name $dependencyName -ErrorAction SilentlyContinue |
@@ -450,10 +466,12 @@ if (-not $SkipDependencies) {
             Select-Object -First 1
 
         $needsInstall = $true
-        if ($null -ne $installed -and $null -ne $dependencyVersion) {
-            if ([version]$installed.Version -ge $dependencyVersion) {
-                $needsInstall = $false
-            }
+        $installedVersion = $null
+        if ($null -ne $installed) {
+            $installedVersion = ConvertTo-DottedVersion -Text ([string]$installed.Version)
+        }
+        if ($null -ne $installedVersion -and $null -ne $dependencyVersion -and $installedVersion -ge $dependencyVersion) {
+            $needsInstall = $false
         }
 
         if ($needsInstall) {
@@ -481,12 +499,16 @@ if ($previewOnly) {
     $installedMuse = Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue |
         Sort-Object Version -Descending |
         Select-Object -First 1
-    if ($bundle.Name -match '^Facebook\.Muse_(\d+\.\d+\.\d+\.\d+)_') {
-        $bundleVersion = [version]$Matches[1]
-        if ($null -ne $installedMuse -and [version]$installedMuse.Version -gt $bundleVersion) {
+    if ($bundle.Name -match '^Facebook\.Muse_(\d+(?:\.\d+){1,3})_') {
+        $bundleVersion = ConvertTo-DottedVersion -Text $Matches[1]
+        $installedMuseVersion = $null
+        if ($null -ne $installedMuse) {
+            $installedMuseVersion = ConvertTo-DottedVersion -Text ([string]$installedMuse.Version)
+        }
+        if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -gt $bundleVersion) {
             throw "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion. To install the latest release, run this command again without -ReleaseTag. The installed copy was left unchanged."
         }
-        if ($null -ne $installedMuse -and [version]$installedMuse.Version -eq $bundleVersion) {
+        if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -eq $bundleVersion) {
             Write-Host "Muse $($installedMuse.Version) is already installed. Nothing changed." -ForegroundColor Green
             Write-Host 'Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.'
             return
@@ -506,7 +528,12 @@ if ($previewOnly) {
         $reportedStatus = if ($null -eq $registeredMuse) { 'not registered' } else { [string]$registeredMuse.Status }
         throw "Muse was not registered for this account. Windows reported Status $reportedStatus. Sign in with the same Windows account you used for this install, then run the command again. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store."
     }
-    if ($bundle.Name -match '^Facebook\.Muse_(\d+\.\d+\.\d+\.\d+)_' -and [version]$registeredMuse.Version -ne [version]$Matches[1]) {
+    $registeredMuseVersion = ConvertTo-DottedVersion -Text ([string]$registeredMuse.Version)
+    $namedBundleVersion = $null
+    if ($bundle.Name -match '^Facebook\.Muse_(\d+(?:\.\d+){1,3})_') {
+        $namedBundleVersion = ConvertTo-DottedVersion -Text $Matches[1]
+    }
+    if ($null -ne $namedBundleVersion -and $null -ne $registeredMuseVersion -and $registeredMuseVersion -ne $namedBundleVersion) {
         throw "Muse $($registeredMuse.Version) is registered for this account, not $($Matches[1]). The package from this folder was not the one Windows registered. Run the command again without -ReleaseTag to install the latest release. The registered copy was left unchanged."
     }
     Write-Host "Muse $($registeredMuse.Version) is installed for this account (Status Ok). Launch it from the Start menu." -ForegroundColor Green
