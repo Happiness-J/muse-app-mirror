@@ -805,6 +805,13 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.rindex("Add-AppxPackage -Path $bundle.FullName"),
         )
         self.assertIn("Could not download $FileName after 6 attempts", self.script)
+        self.assertIn("exit 22 with 407 means this PC's proxy refused the download", self.script)
+        self.assertIn("exit 60 means the TLS certificate check failed", self.script)
+        self.assertIn("Do not turn certificate checking off", self.script)
+        save = self.script.split("function Save-ReleaseFile", 1)[1].split("function Save-ReleaseFileUnlessCurrent", 1)[0]
+        self.assertNotIn(" -k ", save)
+        self.assertNotIn("--insecure", save)
+        self.assertNotIn("insecure", save.lower())
         self.assertIn("the release lists $ExpectedSize", self.script)
         self.assertLess(
             self.script.index("the release lists $ExpectedSize"),
@@ -1969,6 +1976,11 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("红字 Muse 较高版本 is already installed，并说不会用旧版本替换", self.page)
         self.assertIn("红字 is registered for this account, not，并说不是这一份登记上的", self.page)
         self.assertIn("还没有 Downloading release files，红字停在 irm", self.page)
+        self.assertIn("exit 22 且上面有 407", self.page)
+        self.assertIn("exit 60 是 TLS 证书检查没通过", self.page)
+        self.assertIn("不要关掉证书检查，也不要绕过这台网络的策略", self.page)
+        self.assertIn("exit 22 with 407 above it", self.script)
+        self.assertIn("Do not turn certificate checking off, and do not bypass this network's policy.", self.script)
         self.assertIn("红字 Invalid checksum line", self.page)
         self.assertEqual(self.script.count("红字 Invalid checksum line"), 1)
         self.assertEqual(self.script.count("Red text Invalid checksum line"), 1)
@@ -2113,6 +2125,13 @@ class LandingPageStaticTests(unittest.TestCase):
         run_once_zh = "不要去改执行策略，也不要关掉安全软件。"
         run_once_en = "Do not change the execution policy, and do not turn security software off."
         self.assertEqual(readme_zh.count(run_once_zh), 2)
+        proxy_zh = "不要关掉证书检查，也不要绕过这台网络的策略。"
+        proxy_en = "Do not turn certificate checking off, and do not bypass this network's policy."
+        self.assertEqual(readme_zh.count(proxy_zh), 1)
+        self.assertEqual(readme_en.count(proxy_en), 1)
+        self.assertEqual(notes.count(proxy_zh), 1)
+        self.assertEqual(notes.count(proxy_en), 1)
+        self.assertNotIn("--insecure", readme_zh + readme_en + notes)
         self.assertEqual(readme_en.count(run_once_en), 2)
         notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
         self.assertEqual(notes.count(run_once_zh), 3)
