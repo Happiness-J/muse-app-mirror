@@ -271,6 +271,19 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("开始菜单里没有它、但脚本说已安装时，用装的时候同一个 Windows 账户登录。", chinese_check)
         self.assertIn("If Start has no Muse but the script said it installed, sign in with the same Windows account you used for the install.", english_check)
         self.assertIn("%USERPROFILE%\\MuseAppMirror", notes)
+        help_zh = "上面这些对不上、窗口停住，或红字不在上面时"
+        help_en = "If none of the notes above match, the window stays still, or the red text is not listed"
+        self.assertEqual(notes.count(help_zh), 1)
+        self.assertEqual(notes.count(help_en), 1)
+        self.assertIn("https://github.com/Happiness-J/muse-app-mirror/issues/new/choose", notes)
+        self.assertIn("不要贴账号、密码、聊天记录", notes)
+        self.assertIn("Do not include an account, a password, chat history", notes)
+        chinese_help = chinese.split("### 常见报错", 1)[1].split("## 校验", 1)[0]
+        english_help = english.split("### Common errors", 1)[1].split("This project is not affiliated", 1)[0]
+        self.assertIn(help_zh, chinese_help)
+        self.assertIn(help_en, english_help)
+        self.assertIn("muse-app-6.33.100.0", chinese_help)
+        self.assertIn("x64 or arm64", english_help)
 
     def test_release_notes_keep_backticks_inside_code_spans(self):
         notes = mirror_windows.render_release_notes(
@@ -1679,6 +1692,26 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("另一套架构的运行库会写 `skip`，这不是失败", (ROOT / "README.md").read_text(encoding="utf-8"))
         self.assertIn("The other architecture's runtime prints `skip`, and that is not a failure", (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8"))
         self.assertIn("最后一行 Nothing was installed. Run the same command again without -WhatIf.", self.page)
+        help_zh = "上面这些对不上、窗口停住，或红字不在上面时"
+        help_en = "If none of the notes above match, the window stays still, or the red text is not listed"
+        self.assertEqual(self.page.count('id="help-stuck"'), 1)
+        self.assertIn(help_zh, self.page)
+        self.assertEqual(self.script.count("helpStuck:"), 2)
+        self.assertIn(help_en, self.script)
+        self.assertIn("不要贴账号、密码、聊天记录", self.script)
+        self.assertIn("Do not include an account, a password, chat history", self.script)
+        article = self.page.split('id="faq"', 1)[1].split("</article>", 1)[0]
+        faq = article.split('id="guide-errors"', 1)[1].split("</div>", 1)[0]
+        self.assertNotIn('id="help-stuck"', faq)
+        self.assertIn('id="help-stuck"', article)
+        self.assertIn("muse-app-6.33.100.0", article)
+        self.assertLess(article.index('id="guide-errors"'), article.index('id="help-stuck"'))
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertEqual(readme_zh.count(help_zh), 1)
+        self.assertEqual(readme_en.count(help_en), 1)
+        self.assertIn("https://github.com/Happiness-J/muse-app-mirror/issues/new/choose", readme_zh)
+        self.assertIn("https://github.com/Happiness-J/muse-app-mirror/issues/new/choose", readme_en)
         self.assertIn('id="guide-upgrade"', self.page)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", self.page)
         self.assertIn("不会在后台替你更新", self.page)
