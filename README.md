@@ -241,6 +241,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **红字 `Download for`，并点出文件名，说 `did not produce a file`。** 这一份没有落成文件，没有安装。同一条命令再跑一次。已经对得上的文件会留下。
 - **还没有出现 `Downloading release files`，红字停在 `irm`。** 安装脚本这一步就没下下来，后面的安装还没开始。检查网络后，把同一整行再贴一次。仍然停在这里，就改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字说 `Could not read release-manifest.json`，并写 `No package was installed`。** 连不上这一版的文件清单。稍后把同一行命令再跑一次，或改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
+- **黄色提醒 `No dependency packages for architecture`。** 核对已经通过，但这个文件夹里没有和这台电脑匹配的运行库（名字里要有 `_x64_` 或 `_arm64_`）。这条黄字不是失败，脚本没有停，接着会装主包。只留下主包时，Windows 随后会说缺少组件。从 Release 页把对应的 `.appx` 下到同一个文件夹，再跑一次，不要加 `-Online`。
 - **红字停在 `Installing dependency`，并说运行库没有装上。** Muse 还没开始装，电脑上原来的应用也不改。管理员拦住时要管理员允许，本镜像不能绕过。否则同一条命令再跑一次。
 - **红字 `Not enough free disk space`，或说磁盘满了、`Could not save` 并提到 space。** Muse 主包大约 212 MB，还要加上运行库。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下。没有任何包被安装。
 - **红字 `Could not save` 或 `Could not create the download folder`，并说这个文件夹拒绝写入。** 当前账户写不了那个目录。换一个你能写入的文件夹再跑，或在命令末尾加上 `-Destination` 并写上那个文件夹。本项目不能绕过文件夹权限。
