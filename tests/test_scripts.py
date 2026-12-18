@@ -2388,7 +2388,10 @@ function global:Add-AppxPackage {
         output = completed.stdout + completed.stderr
         self.assertIn("fixture refused", output)
         refused = output.split("fixture refused", 1)[1]
-        self.assertIn(str(self.root), refused)
+        self.assertTrue(
+            any(name in refused for name in self.names),
+            refused,
+        )
         return completed.returncode, output
 
     def muse(self):
