@@ -2120,6 +2120,13 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("scripts/install-windows.ps1", self.page)
         self.assertIn("不想跑脚本时，用下面的手动下载", self.page)
 
+        first_open_zh = "登录失败、地区限制、窗口一片白，或开始菜单找不到，都是官方应用或这台 Windows 的行为，这个镜像改不了，也不能绕过。"
+        first_open_en = "A failed sign-in, a region limit, a white window, or Muse missing from the Start menu is the official app or this Windows install. This mirror cannot change that, and it cannot bypass it."
+        self.assertEqual(self.page.count(first_open_zh), 1)
+        self.assertEqual(self.script.count(first_open_zh), 1)
+        self.assertEqual(self.script.count(first_open_en), 1)
+        self.assertLess(self.page.index("第一次会停在欢迎页"), self.page.index(first_open_zh))
+
         self.assertEqual(self.script.count("Red text This PC is 32-bit (x86)"), 1)
         self.assertIn("64 位 Windows 10 19041+", self.script)
         self.assertIn("64-bit Windows 10 19041+", self.script)
