@@ -488,6 +488,16 @@ if ($previewOnly) {
     } catch {
         throw "Muse was not installed, and the copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise install the matching runtime .appx first, then run this script again. Windows reported: $($_.Exception.Message)"
     }
-    Write-Host 'Muse installed. Launch it from the Start menu.' -ForegroundColor Green
+    $registeredMuse = Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue |
+        Sort-Object Version -Descending |
+        Select-Object -First 1
+    if ($null -eq $registeredMuse -or [string]$registeredMuse.Status -ne 'Ok') {
+        $reportedStatus = if ($null -eq $registeredMuse) { 'not registered' } else { [string]$registeredMuse.Status }
+        throw "Muse was not registered for this account. Windows reported Status $reportedStatus. Sign in with the same Windows account you used for this install, then run the command again. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store."
+    }
+    if ($bundle.Name -match '^Facebook\.Muse_(\d+\.\d+\.\d+\.\d+)_' -and [version]$registeredMuse.Version -ne [version]$Matches[1]) {
+        throw "Muse $($registeredMuse.Version) is registered for this account, not $($Matches[1]). The package from this folder was not the one Windows registered. Run the command again without -ReleaseTag to install the latest release. The registered copy was left unchanged."
+    }
+    Write-Host "Muse $($registeredMuse.Version) is installed for this account (Status Ok). Launch it from the Start menu." -ForegroundColor Green
     Write-Host 'Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.'
 }

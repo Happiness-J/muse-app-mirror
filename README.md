@@ -156,7 +156,7 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
    - 写出 `Verifying package checksums...`，然后每个文件一行 `OK`。对不上就停，**不会安装**。
    - 写出黄色提醒：这是非官方镜像。
    - 如果这台电脑还没有所需的 Windows 运行库，写出 `Installing dependency ...` 并装上；已经有了就写 `<运行库名> <版本> (x64) is already installed. Skipping that runtime.`，跳过。
-   - 写出 `Installing Facebook.Muse_...`，装上 Muse。装完写出绿色的 `Muse installed. Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
+   - 写出 `Installing Facebook.Muse_...`，装上 Muse。装完再读一次这个账户登记的版本，写出绿色的 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
 
 5. 打开开始菜单，搜索 `Muse`，能打开就说明装好了。第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。登录、功能能不能用，由 Meta 决定，这个镜像管不了。
 
@@ -193,7 +193,7 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1
 ```
 
-   这里**不要**加 `-Online`。脚本只检查这个文件夹里的文件：先按 `SHA256SUMS-windows.txt` 逐个核对，有一个对不上就停、不安装；然后只装和这台电脑匹配的那个运行库（已有相同或更新的版本就跳过）；最后装 Muse。成功时绿色的一行是 `Muse installed. Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
+   这里**不要**加 `-Online`。脚本只检查这个文件夹里的文件：先按 `SHA256SUMS-windows.txt` 逐个核对，有一个对不上就停、不安装；然后只装和这台电脑匹配的那个运行库（已有相同或更新的版本就跳过）；最后装 Muse。成功时绿色的一行是 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
 5. 开始菜单里能搜到 `Muse` 并打开，即安装完成。
 
 不想用脚本、要自己点安装时，顺序不能反：
@@ -206,7 +206,7 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1
 
 ### 怎么确认装好了
 
-- 一条命令或脚本跑完后，绿色的一行是 `Muse installed. Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
+- 一条命令或脚本跑完后，绿色的一行是 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` 版本号就是刚才登记的那一版。
 - 这台电脑上已经是同一版时，绿色的一行是 `Muse <版本号> is already installed. Nothing changed.` 下一行让你从开始菜单打开它。这也是成功，不用再装。
 - 开始菜单能搜到 **Muse**，点开能出现窗口。
 - 想再看一眼版本，在 PowerShell 里运行：
@@ -237,6 +237,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **红字 `Could not save` 或 `Could not create the download folder`，并说这个文件夹拒绝写入。** 当前账户写不了那个目录。换一个你能写入的文件夹再跑，或在命令末尾加上 `-Destination` 并写上那个文件夹。本项目不能绕过文件夹权限。
 - **红字 `This PC is x64, so -Architecture arm64 cannot be installed`（或相反）。** 你指定了另一套架构。去掉 `-Architecture` 再跑，脚本会按这台电脑自己选。
 - **红字 `Muse <较高版本> is already installed`，并说不会用旧版本替换。** 这台电脑上的 Muse 比你要装的新。想装最新版就不要加 `-ReleaseTag`。已安装的版本不会被改掉。
+- **红字 `Muse was not registered for this account`。** 安装步骤没有在当前账户里登记成功。用同一个 Windows 账户再跑一次。如果 Windows 说被管理员拦住，需要管理员允许来自商店以外的应用。本项目不能绕过这个限制。
 - **窗口提示需要管理员，或公司/学校设备拒绝安装。** 这是这台电脑的管理策略，不是包坏了。需要这台电脑的管理员允许安装来自商店以外的应用。本项目不能绕过这个限制。
 - **装完能打开窗口，里面却是一片白。** 在只有虚拟显卡的虚拟机里见过；换成本机或正常显卡后，同一个已安装的包能显示欢迎页。安装本身已经完成。
 - **开始菜单里没有 Muse，但脚本说已安装。** 用装的时候同一个 Windows 账户登录。这个安装只对当前账户有效。
