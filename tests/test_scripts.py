@@ -1509,6 +1509,12 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("红字 Checksum entry is not a plain file name", self.page)
         self.assertEqual(self.script.count("红字 Checksum entry is not a plain file name"), 1)
         self.assertEqual(self.script.count("Red text Checksum entry is not a plain file name"), 1)
+        online = self.page.split('id="steps-online"', 1)[1].split("</ol>", 1)[0]
+        self.assertIn("Verifying package checksums...", online)
+        self.assertLess(online.index("Next: checksums."), online.index("Verifying package checksums..."))
+        self.assertLess(online.index("Verifying package checksums..."), online.index("Status Ok"))
+        self.assertEqual(self.script.count("下一行是 Verifying package checksums...，每个文件一行 OK。有一行不是 OK，就停在这里，不会安装。"), 1)
+        self.assertEqual(self.script.count("The next line is Verifying package checksums..., then OK once per file. If a line is not OK, it stops there and does not install."), 1)
         self.assertIn("最后一行 Nothing was installed. Run the same command again without -WhatIf.", self.page)
         self.assertEqual(self.script.count("最后一行 Nothing was installed. Run the same command again without -WhatIf."), 1)
         self.assertEqual(self.script.count("The last line is Nothing was installed. Run the same command again without -WhatIf."), 1)
