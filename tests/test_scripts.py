@@ -1485,6 +1485,27 @@ class LandingPageStaticTests(unittest.TestCase):
         cls.page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         cls.script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
 
+    def test_structured_data_names_the_unofficial_mirror(self):
+        block = self.page.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)[0]
+        data = json.loads(block)
+        self.assertEqual(data["@context"], "https://schema.org")
+        self.assertEqual(data["@type"], "SoftwareApplication")
+        self.assertEqual(data["name"], "Muse App Mirror")
+        self.assertEqual(data["operatingSystem"], "Windows")
+        self.assertEqual(data["url"], "https://happiness-j.github.io/muse-app-mirror/")
+        self.assertEqual(
+            data["downloadUrl"],
+            "https://github.com/Happiness-J/muse-app-mirror/releases/latest",
+        )
+        self.assertIn("Not affiliated with Meta or Microsoft", data["description"])
+        self.assertIn("非官方镜像", data["description"])
+        self.assertTrue(data["isAccessibleForFree"])
+        self.assertEqual(data["offers"]["price"], "0")
+        self.assertLess(self.page.index("application/ld+json"), self.page.index("<body"))
+        self.assertIn('hreflang="zh-CN"', self.page)
+        self.assertIn('hreflang="en"', self.page)
+        self.assertIn('hreflang="x-default"', self.page)
+
     def test_faq_is_readable_without_javascript(self):
         faq = self.page.split('id="guide-errors"', 1)[1].split("</div>", 1)[0]
         self.assertGreaterEqual(faq.count("<details"), 8)
