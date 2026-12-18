@@ -1440,6 +1440,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("refused the write", self.script)
         self.assertIn("拒绝写入", self.script)
         self.assertEqual(self.script.count("-Architecture arm64"), 2)
+        self.assertEqual(self.script.count("下载还没准备好。请点「查看 Release 页面」"), 1)
+        self.assertEqual(self.script.count("The download is not ready yet. Open View the Release"), 1)
         self.assert_asset_query_matches_file("styles.css")
         self.assert_asset_query_matches_file("app.js")
         self.assert_asset_query_matches_file("config.js")
