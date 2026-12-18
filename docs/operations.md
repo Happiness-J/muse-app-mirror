@@ -169,3 +169,15 @@ ARM64 安装仍未覆盖。本机是 Intel x86_64，不能启动 ARM64 Windows�
 同一次只读探测（`2026-12-18T01:30:10Z`）：商店包已是 `Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt`。标签 `muse-app-6.33.100.0` 还不存在，`shouldRelease=true`。这一轮只记录，没有下载、没有发布，虚拟机也没有升级。已发布的最新标签仍是 `muse-app-6.31.0.0`。
 
 CI 增加了 `windows-11-arm` job。合并后的 `main`（`9ee19bf`）run `50203690629` 里，这个 job 在镜像 `windows-11-vs2026-arm64` 上成功。单测通过。离线预览只用占位文件，不下载、不安装官方包：脚本打印 `Detected architecture: arm64`，认出本机已有的 `Microsoft.WindowsAppRuntime.2 2.7.2.0 (arm64)` 并跳过，x64 依赖没有被选中，主包只打印 `WhatIf`。这仍不是 `Add-AppxPackage` 安装验证。
+
+## M72（2026-12-18）
+
+手动触发，不改定时档 `23 */6 * * *`。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T01:48:58Z` 仍没有 run。最近一次定时运行仍是 `50170181139`（`2026-12-17T22:12:14Z`）。M71 在 `2026-12-18T01:30:10Z` 已看到商店包 `Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt` 且 `shouldRelease=true`，当时没有发布。为赶上新版时效，本轮手动触发。
+
+第一次手动运行 `50204286686`（`2026-12-18T01:49:01Z`）在「Publish GitHub Release」失败。探测和下载校验都过了，标签 `muse-app-6.33.100.0` 已建但资产是空的。确切错误是 `publish_release_assets.py` 调用 `release_notes_match_metadata` 抛出 `RuntimeError: release notes do not match release manifest`。说明只写了主包 SHA-256，校验还要求每个依赖的 SHA-256 也出现。`cc86ee9` 在中英文说明里列出每个包的 SHA-256。这一改动不在 workflow 文件里，按普通 HTTPS 推送。
+
+第二次手动运行 `50204837074`（`2026-12-18T01:53:05Z`，`force_release=true`，因为空标签已经存在）success，约 1 分 26 秒。Release `muse-app-6.33.100.0` 不是草稿，7 个资产都是 `uploaded`：主包 `Facebook.Muse_6.33.100.0_neutral_._8xx8rvfyw5nnt.msixbundle` 222408499 字节，x64 依赖 50489205，arm64 依赖 49794469，`SHA256SUMS-windows.txt`，`release-manifest.json`，`Install-Muse.ps1`，`release-notes.md`。主包 SHA-256 `d5d31c689ba8e875c975aa4dbe3a1e1a6b6d8f53f7e94897ddf28ff174715aad`，与清单和说明一致。`verification.authenticodeStatus` 为 `Valid`，两个依赖签名也是 `Valid`。主包头部是 ZIP 的 `PK`。`/releases/latest` 已是这一版，下载页读的就是 latest。商店目录元数据仍写着 `6.31.0.0`，`hashChecked=false`，没有拿它当这一版的哈希。
+
+`muse-mirror-win` 上一条 `-Online` 从 `6.31.0.0` 升到 `6.33.100.0`：三条校验 `OK`，x64 运行库已存在并跳过，`INSTALL_EXIT=0`。装后 `Facebook.Muse_6.33.100.0_x64__8xx8rvfyw5nnt`，Status Ok。开始菜单能搜到 `Muse`（`Facebook.Muse_8xx8rvfyw5nnt!App`）。交互会话启动后日志有 `[Auth] native welcome rendered`，截图可见「欢迎使用 Muse」、蓝色「登录」按钮和底部 Meta 标记。直接运行 `Muse.Root.exe` 会因读不到启动参数崩溃（`Microsoft.ui.xaml.dll`，`0xc000027b`），这不是安装失败；用应用标识启动是正常的。测完结束进程、删掉本轮计划任务、`AutoAdminLogon` 设回 0，`virsh shutdown` 后为 shut off。快照 `pre-m4-deps` 仍在，没有删除。
+
+没有 429，没有 502。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
