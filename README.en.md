@@ -152,6 +152,7 @@ Do this on your own Windows sign-in. Do not run it as a SYSTEM scheduled task.
 4. After that the window continues on its own. You do not click anything else. It does the following, in order:
 
    - Prints `Downloading release files from Happiness-J/muse-app-mirror (latest)...` and reads the file list for the latest version.
+   - The next line is `This step saves the checksum list, then each package. A finished file that already matches is kept.` That line means it saves the checksum list first, then each package, and keeps a file that already matches.
    - Prints `download` and a file name, and saves the files in a folder named `MuseAppMirror` inside your user folder (paste `%USERPROFILE%\MuseAppMirror` into the address bar to open it). The Muse package is about 212 MB, plus one runtime of about 48 MB, so this takes a while. A package, `SHA256SUMS-windows.txt`, or `release-manifest.json` that is already there and matches is marked `keep  <file name> (already matches this release)` and is not replaced. This step ends with the green line `Downloaded packages for release latest. Next: checksums.`
    - Prints `Verifying package checksums...`. Each downloaded file gets one `OK`. The other architecture's runtime prints `skip`, and that is not a failure. If any file does not match, it stops and **does not install**.
    - Prints a yellow warning that this is an unofficial mirror.

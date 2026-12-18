@@ -1511,6 +1511,17 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count("Red text Checksum entry is not a plain file name"), 1)
         online = self.page.split('id="steps-online"', 1)[1].split("</ol>", 1)[0]
         self.assertIn("Verifying package checksums...", online)
+        checksum_first = "This step saves the checksum list, then each package. A finished file that already matches is kept."
+        self.assertLess(online.index("MuseAppMirror"), online.index(checksum_first))
+        self.assertLess(online.index(checksum_first), online.index("Next: checksums."))
+        self.assertEqual(self.script.count(checksum_first), 2)
+        self.assertEqual(self.page.count(checksum_first), 1)
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        self.assertEqual(readme_zh.count(checksum_first), 1)
+        self.assertEqual(readme_en.count(checksum_first), 1)
+        self.assertEqual(notes.count(checksum_first), 2)
         self.assertLess(online.index("Next: checksums."), online.index("Verifying package checksums..."))
         self.assertLess(online.index("Verifying package checksums..."), online.index("Status Ok"))
         self.assertLess(online.index("Verifying package checksums..."), online.index("Installing dependency"))
