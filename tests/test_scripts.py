@@ -1269,11 +1269,51 @@ class RetryTests(unittest.TestCase):
         finally:
             mirror_windows.urllib.request.urlopen = original
 
+    def test_download_once_stops_when_the_body_exceeds_content_length(self):
+        class Response:
+            headers = {"Content-Length": "3"}
+
+            def read(self, _size):
+                if getattr(self, "sent", False):
+                    return b""
+                self.sent = True
+                return b"abcd"
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        original = mirror_windows.urllib.request.urlopen
+        mirror_windows.urllib.request.urlopen = lambda *_args, **_kwargs: Response()
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                destination = root / "package.bin"
+                partial = root / ".package.bin.part"
+                with self.assertRaisesRegex(RuntimeError, "got at least 4"):
+                    mirror_windows.download_once(
+                        "https://example.test/package.bin",
+                        destination,
+                        partial,
+                        "package.bin",
+                        5,
+                    )
+                self.assertFalse(destination.exists())
+                self.assertFalse(partial.exists())
+                self.assertEqual(list(root.iterdir()), [])
+        finally:
+            mirror_windows.urllib.request.urlopen = original
+
     def test_download_stops_when_the_directory_is_read_only(self):
         class Response:
             headers = {"Content-Length": "3"}
 
             def read(self, _size):
+                if getattr(self, "sent", False):
+                    return b""
+                self.sent = True
                 return b"abc"
 
             def __enter__(self):
@@ -1289,6 +1329,14 @@ class RetryTests(unittest.TestCase):
                 locked = Path(directory) / "locked"
                 locked.mkdir()
                 locked.chmod(0o555)
+                probe = locked / ".write-probe"
+                try:
+                    probe.write_bytes(b"x")
+                except OSError:
+                    pass
+                else:
+                    probe.unlink()
+                    self.skipTest("this account can still write to a mode 0555 directory")
                 try:
                     with self.assertRaises(RuntimeError) as caught:
                         mirror_windows.download_to_file(

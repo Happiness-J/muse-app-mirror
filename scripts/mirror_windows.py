@@ -159,8 +159,12 @@ def download_once(url: str, destination: Path, partial: Path, label: str, timeou
                     break
                 handle.write(chunk)
                 total += len(chunk)
+                if expected_length and total > expected_length:
+                    raise RuntimeError(
+                        f"size mismatch for {label}: expected {expected_length}, got at least {total}"
+                    )
                 if expected_length:
-                    percent = int(total * 100 / expected_length)
+                    percent = min(100, int(total * 100 / expected_length))
                     if percent >= last_reported + 25:
                         print(f"[download] {label}: {percent}% ({total}/{expected_length} bytes)", flush=True)
                         last_reported = percent
