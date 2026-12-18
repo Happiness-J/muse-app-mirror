@@ -105,27 +105,32 @@ jobs:
             $sums.Add("$hash  $name")
           }
           [IO.File]::WriteAllLines((Join-Path $root 'SHA256SUMS-windows.txt'), $sums)
-          $lines = @(& .\scripts\install-windows.ps1 -Destination $root -WhatIf 2>&1 | ForEach-Object { "$_" })
-          $lines | ForEach-Object { Write-Host $_ }
-          $text = $lines -join "`n"
-          if ($text -notmatch 'Detected architecture: arm64') {
+          $log = Join-Path $env:RUNNER_TEMP 'arm64-whatif.txt'
+          & .\scripts\install-windows.ps1 -Destination $root -WhatIf > $log 2>&1
+          $exit = $LASTEXITCODE
+          Get-Content -LiteralPath $log | ForEach-Object { Write-Host $_ }
+          if ($exit -ne 0) {
+            throw "Install preview exited $exit."
+          }
+          $text = Get-Content -LiteralPath $log -Raw
+          if ($text -notlike '*Detected architecture: arm64*') {
             throw 'The script did not report arm64 on this runner.'
           }
-          $selectedArm = $text -match 'WhatIf: would install dependency Microsoft\.WindowsAppRuntime\.2_2\.7\.2\.0_arm64__'
-          $alreadyArm = $text -match 'Microsoft\.WindowsAppRuntime\.2 .+ \(arm64\) is already installed\.'
+          $selectedArm = $text -like '*WhatIf: would install dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__*'
+          $alreadyArm = $text -like '*WindowsAppRuntime.2*arm64*is already installed*'
           if (-not $selectedArm -and -not $alreadyArm) {
             throw 'The script neither selected nor recognized the arm64 dependency.'
           }
-          if ($text -match 'WhatIf: would install dependency Microsoft\.WindowsAppRuntime\.2_2\.7\.2\.0_x64__') {
+          if ($text -like '*WhatIf: would install dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__*') {
             throw 'The script also selected the x64 dependency.'
           }
-          if ($text -match '\(x64\) is already installed') {
+          if ($text -like '*x64*is already installed*') {
             throw 'The script treated the x64 runtime as the one for this PC.'
           }
-          if ($text -notmatch 'WhatIf: would install Facebook\.Muse_9\.9\.9\.9_neutral_\._fixture\.msixbundle') {
+          if ($text -notlike '*WhatIf: would install Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle*') {
             throw 'The script did not preview the bundle install.'
           }
-          if ($text -match 'Installing ') {
+          if ($text -like '*Installing *') {
             throw 'WhatIf printed a real install step.'
           }
 
@@ -150,4 +155,3 @@ jobs:
 
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
-
