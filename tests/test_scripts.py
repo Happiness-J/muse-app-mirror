@@ -232,6 +232,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Downloading release files from Happiness-J/muse-app-mirror (latest)...", notes)
         self.assertNotIn("Downloading release metadata...", notes)
         self.assertIn("Could not read release-manifest.json", notes)
+        self.assertIn("红字停在 `Installing dependency`", notes)
+        self.assertIn("stops on `Installing dependency` and says the runtime was not installed", notes)
         self.assertIn("红字停在 `irm`", notes)
         self.assertIn("stops on `irm` before `Downloading release files`", notes)
         self.assertIn("Not enough free disk space", notes)
@@ -652,6 +654,12 @@ class InstallScriptStaticTests(unittest.TestCase):
         )
         self.assertIn("No package was installed.", self.script)
         self.assertIn("Could not read release-manifest.json", self.script)
+        dependency_call = self.script.index("Add-AppxPackage -Path $dependency.FullName -ErrorAction Stop")
+        self.assertLess(dependency_call, self.script.index("The runtime was not installed, so Muse was not installed either.", dependency_call))
+        self.assertLess(
+            self.script.index("The runtime was not installed, so Muse was not installed either.", dependency_call),
+            self.script.rindex("Add-AppxPackage -Path $bundle.FullName"),
+        )
         self.assertIn("Downloaded packages for release $releaseLabel. Next: checksums.", self.script)
         install_call = self.script.rindex("Add-AppxPackage -Path $bundle.FullName")
         confirm = self.script.index("Muse $($registeredMuse.Version) is installed for this account (Status Ok). Launch it from the Start menu.", install_call)
@@ -1451,6 +1459,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count("Not enough free disk space"), 2)
         self.assertEqual(self.script.count("红字停在 irm"), 1)
         self.assertEqual(self.script.count("stops on irm before Downloading release files"), 1)
+        self.assertEqual(self.script.count("红字停在 Installing dependency，并说运行库没有装上"), 1)
+        self.assertEqual(self.script.count("stops on Installing dependency and says the runtime was not installed"), 1)
+        self.assertIn("红字停在 Installing dependency，并说运行库没有装上", self.page)
         self.assertIn("还没有 Downloading release files，红字停在 irm", self.page)
         self.assertIn("refused the write", self.script)
         self.assertIn("拒绝写入", self.script)

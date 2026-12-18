@@ -1,5 +1,5 @@
 # muse-app-mirror Install-Muse.ps1
-# ScriptVersion: 2026-12-17
+# ScriptVersion: 2026-12-18
 # The package version comes from the Release SHA256SUMS, not from this comment.
 #Requires -Version 5.1
 <#
@@ -457,7 +457,11 @@ if (-not $SkipDependencies) {
             } else {
                 Write-Host "Installing dependency $($dependency.Name)..." -ForegroundColor Cyan
                 Write-Host "  Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself."
-                Add-AppxPackage -Path $dependency.FullName
+                try {
+                    Add-AppxPackage -Path $dependency.FullName -ErrorAction Stop
+                } catch {
+                    throw "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise run the same command again. Windows reported: $($_.Exception.Message)"
+                }
             }
         } else {
             Write-Host "$dependencyName $($installed.Version) ($architectureName) is already installed. Skipping that runtime."

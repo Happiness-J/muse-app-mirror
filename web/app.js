@@ -78,6 +78,7 @@
         { q: "提示 Could not download", a: "安装包下载中断。同一条命令再跑一次。已经对得上的文件会写 keep，不会重下。" },
         { q: "还没有 Downloading release files，红字停在 irm", a: "安装脚本这一步就没下下来，安装还没开始。检查网络后，把同一整行再贴一次。仍然停在这里，就改用上面的手动下载，不要加 -Online。" },
         { q: "提示 Could not read release-manifest.json", a: "这一版的文件清单没读到，没有安装。同一条命令再跑一次，或改用上面的手动下载，不要加 -Online。" },
+        { q: "红字停在 Installing dependency，并说运行库没有装上", a: "Muse 还没开始装，电脑上原来的应用也不改。管理员拦住时要管理员允许。否则同一条命令再跑一次。" },
         { q: "提示管理员阻止，或这是公司、学校电脑", a: "需要这台电脑的管理员允许。本页不能绕过公司或学校的限制。" },
         { q: "提示 Muse was not registered for this account", a: "安装没有登记到当前这个 Windows 账户。用同一个账户再跑一次。如果 Windows 说被管理员拦住，需要管理员允许。本页不能绕过这个限制。" },
         { q: "窗口打开了，里面却是白的", a: "这种情况多见于只有虚拟显卡的虚拟机。同一份已经装好的包，在普通电脑上会显示欢迎页。" }
@@ -185,6 +186,7 @@
         { q: "It says Could not download", a: "A package download stopped. Run the same command again. A file that already matches is marked keep and is not downloaded again." },
         { q: "Red text stops on irm before Downloading release files", a: "The install script itself was not downloaded, so the install has not started. Check the network and paste the same line again. If it still stops there, use the manual download above and do not add -Online." },
         { q: "It says Could not read release-manifest.json", a: "The file list for this release was not read, and nothing was installed. Run the same command again, or use the manual download above and do not add -Online." },
+        { q: "Red text stops on Installing dependency and says the runtime was not installed", a: "Muse was not installed either, and the apps already on this PC stay as they are. If an administrator blocked it, an administrator has to allow it. Otherwise run the same command again." },
         { q: "Windows says an administrator blocked it", a: "A work or school PC needs an administrator to allow the install. This page cannot bypass that." },
         { q: "It says Muse was not registered for this account", a: "The install did not register Muse for this Windows account. Run the command again from that same account. If an administrator blocked it, an administrator has to allow it. This page cannot bypass that." },
         { q: "The window opens, but the inside stays white", a: "That showed up on a virtual machine with only a basic virtual display. On a normal PC the same installed package shows the welcome page." }
