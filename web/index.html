@@ -131,7 +131,7 @@
           <button id="copy-command" type="button" aria-label="复制安装命令">复制</button>
         </div>
         <pre><code id="install-command">&amp; ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online</code></pre>
-        <p id="command-note" class="muted small">粘贴到 Windows PowerShell 后回车。脚本下载最新一版，核对每个文件，再安装。文件放在你的用户文件夹里的 MuseAppMirror。绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头。这是非官方镜像，不修改官方包。</p>
+        <p id="command-note" class="muted small">粘贴到 Windows PowerShell 后回车。这一行从本仓库的 GitHub Release 下载 Install-Muse.ps1，不是从商店直接下。脚本再从同一个 Release 下载安装包，按 SHA256SUMS-windows.txt 核对每个文件，对不上就不安装。文件放在你的用户文件夹里的 MuseAppMirror。安装包本身仍由 Microsoft Store 签名，签发者是 Microsoft Marketplace CA，状态应为 Valid。本仓库的脚本没有那份签名。绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头。这是非官方镜像，不修改官方包。不想跑脚本时，用下面的手动下载，顺序一样：先核对，再装运行库，最后装主包。</p>
       </div>
     </section>
 
@@ -294,7 +294,7 @@
         <h2 id="verify-title">如何验证</h2>
         <pre><code>Get-FileHash -Algorithm SHA256 .\Facebook.Muse_*.msixbundle
 Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
-        <p id="verify-note" class="muted small">签名状态应为 <code>Valid</code>。本项目不修改官方安装包，也不绕过账号、地区或组织策略限制。</p>
+        <p id="verify-note" class="muted small">先把主包和 SHA256SUMS-windows.txt 放在同一个文件夹。第一行打出的 Hash 要和清单里该文件名那一行的 64 位哈希逐字相同，不同就不要安装。第二行的 Status 应为 Valid，SignerCertificate 的签发者是 Microsoft Marketplace CA。这只说明这份安装包仍是商店签过的，不说明本仓库的安装脚本也有这份签名。本项目不修改官方安装包，也不绕过账号、地区或组织策略限制。脚本源码在本仓库的 scripts/install-windows.ps1，Release 里的 Install-Muse.ps1 是同一次发布带上的那一份。</p>
         <div class="hash-box">
           <div class="command-head">
             <span id="hash-label">主包文件名</span>
@@ -323,6 +323,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js?v=8489f3695d3b"></script>
-  <script src="./app.js?v=fcc794ee4dd2" defer></script>
+  <script src="./app.js?v=cf6652eb857c" defer></script>
 </body>
 </html>
