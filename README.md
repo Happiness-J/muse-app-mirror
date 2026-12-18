@@ -238,6 +238,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **红字 `SHA-256 mismatch`。** 有个文件下了一半或被改过。删掉这个文件重新下载。脚本不会在核对失败后继续安装。
 - **红字 `Could not download`，并写 `No package was installed`。** 安装包下载中断。脚本已经重试过 6 次。检查网络后再跑同一行命令，已经对得上的文件会写 `keep`，不会重下。
 - **红字 `Downloaded`，并点出文件名，说字节数和 `the release lists` 不一样。** 这一份下短了或下多了，没有安装。同一条命令再跑一次。已经对得上的文件会留下。
+- **红字 `Download for`，并点出文件名，说 `did not produce a file`。** 这一份没有落成文件，没有安装。同一条命令再跑一次。已经对得上的文件会留下。
 - **还没有出现 `Downloading release files`，红字停在 `irm`。** 安装脚本这一步就没下下来，后面的安装还没开始。检查网络后，把同一整行再贴一次。仍然停在这里，就改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字说 `Could not read release-manifest.json`，并写 `No package was installed`。** 连不上这一版的文件清单。稍后把同一行命令再跑一次，或改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字停在 `Installing dependency`，并说运行库没有装上。** Muse 还没开始装，电脑上原来的应用也不改。管理员拦住时要管理员允许，本镜像不能绕过。否则同一条命令再跑一次。
