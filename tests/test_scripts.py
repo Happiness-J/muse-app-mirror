@@ -1512,16 +1512,26 @@ class LandingPageStaticTests(unittest.TestCase):
         online = self.page.split('id="steps-online"', 1)[1].split("</ol>", 1)[0]
         self.assertIn("Verifying package checksums...", online)
         checksum_first = "This step saves the checksum list, then each package. A finished file that already matches is kept."
+        replace_line = "文件夹里已有、但对不上的文件会写 replace 和文件名，再重新下载。"
+        replace_line_en = "A file already in the folder that does not match prints replace and the file name, then downloads again."
         self.assertLess(online.index("MuseAppMirror"), online.index(checksum_first))
-        self.assertLess(online.index(checksum_first), online.index("Next: checksums."))
+        self.assertLess(online.index(checksum_first), online.index(replace_line))
+        self.assertLess(online.index(replace_line), online.index("Next: checksums."))
         self.assertEqual(self.script.count(checksum_first), 2)
         self.assertEqual(self.page.count(checksum_first), 1)
+        self.assertEqual(self.script.count(replace_line), 1)
+        self.assertEqual(self.script.count(replace_line_en), 1)
+        self.assertEqual(self.page.count(replace_line), 1)
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
         notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
         self.assertEqual(readme_zh.count(checksum_first), 1)
         self.assertEqual(readme_en.count(checksum_first), 1)
         self.assertEqual(notes.count(checksum_first), 2)
+        replace_sentence = "the copy here does not match this release, so it will be downloaded again"
+        self.assertEqual(readme_zh.count(replace_sentence), 1)
+        self.assertEqual(readme_en.count(replace_sentence), 1)
+        self.assertEqual(notes.count(replace_sentence), 2)
         self.assertLess(online.index("Next: checksums."), online.index("Verifying package checksums..."))
         self.assertLess(online.index("Verifying package checksums..."), online.index("Status Ok"))
         self.assertLess(online.index("Verifying package checksums..."), online.index("Installing dependency"))
