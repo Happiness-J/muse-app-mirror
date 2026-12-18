@@ -94,6 +94,39 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 - `disk.pre-m4-deps`：virtual size 64 GiB，file length 23058251776 字节（约 21.5 GiB）。快照名 `pre-m4-deps`，描述是 before M4 dependency uninstall test，`snapshot-info` 为 external、shutoff、无父无子，且是 current。
 - 所在文件系统当时已用 283G、可用 1.5T。两份 qcow2 合计约 42 GiB，保留这份可回滚的快照是合理的。
 
+## 故障时怎么判断、怎么重试
+
+先看 Actions 里这一次 run 的 `event`、结论和 Job summary，再决定要不要重跑。重跑只使用仓库里已有的 **Mirror Muse Windows Installer** 或 **Deploy Download Page**。不要为了重跑去登录、刷新 token，或新建 GitHub 设备码、OAuth、密码、双重验证。也不要改安装包字节、重打包，或绕过账号、地区、签名和授权。
+
+定时档迟到或失败：
+
+- cron 仍是 `23 */6 * * *`（UTC）。某一档到点后 Actions 里没有 `event=schedule` 的新 run，是迟到未触发，不是脚本跳过。workflow `456781084` 仍要是 `active`。GitHub 可能晚几分钟到几小时才补跑，错过的档不会因为改分钟就补上，所以不改 cron。
+- 已经有同版本 Release 时，迟到的那一档即使后来跑起来，也应 `shouldRelease=false`，下载和发布都跳过。不要为了「这一档没出现」去手动 `workflow_dispatch`。
+- 定时 run 是 `failure` 时，打开 **Mirror workflow failed** 里的 run 链接。标签还不存在、商店确实有新版，才用不勾选 `force_release`、不填 `release_tag` 的手动运行再探一次。不要勾 `force_release` 去补一次本来只该探测的档。
+
+发布中途失败：
+
+- 看失败步骤。停在探测、下载或校验，标签还没建：下一轮仍用不勾选 `force_release` 的运行。版本不一致会在发布前停下，不会建标签。
+- 标签已经建好、资产还没传完：下一轮不勾 `force_release` 会因为标签已存在而跳过，残缺的 Release 不会被补齐。这时才勾 `force_release`，并且不填 `release_tag`。它只重发当前商店版本，先用 `uploading-` 临时名上传，核对之后才替换同名文件。
+- 不要填旧标签。`force_release` 配旧标签会在版本不一致处停下，不会把旧 Release 重写成新包。不要 `gh release delete`，也不要手删其他版本的资产。
+
+资产不全：
+
+- 一份完整发布有这 7 个资产，状态都要是 `uploaded`：`Facebook.Muse_` 开头的 `.msixbundle`、x64 与 arm64 两个 `Microsoft.WindowsAppRuntime.2_` 的 `.appx`、`SHA256SUMS-windows.txt`、`release-manifest.json`、`release-notes.md`、`Install-Muse.ps1`。
+- 少了其中一份、状态不是 `uploaded`，或还留着 `uploading-` 开头的名字，才用上面的 `force_release` 重发当前版本。7 份都在且已是 `uploaded` 时，不要重发。
+- 下载页和一条命令只读 latest。latest 缺文件时，用户会下不齐；旧标签不受这次重发影响。
+
+Pages 失败：
+
+- 看 **Deploy Download Page**，不要改 mirror 工作流来修页面。`build` 失败就重跑这一次失败的 run；不要为同一次失败再手工开一个 **Mirror workflow failed**。
+- `deploy` 若报 `github-pages` 份数不是 1，不要对同一次失败反复重跑失败步骤。那会再上传一份同名 artifact。等这次 run 完全结束，再手动运行一次 **Deploy Download Page**，或再推一次只含 `web/` 的提交。并发组 `pages` 不会取消已经开始上传的运行。
+
+探测误报：
+
+- 本机不带 `GITHUB_TOKEN` 时，`scripts/probe_release.py` 仍会写出 `releaseExists=false`、`shouldRelease=true`。这不是「还没有 Release」。用 `gh release view muse-app-<版本>` 看标签是否已存在、是不是草稿。
+- 只在带了仓库名、并且 GitHub API 返回 200 时，`releaseExists=true` 才表示标签已有 Release。API 不是 200 或 404 时，探测会失败并退出，不会把错误当成「可以发布」。
+- 商店版本和 latest 标签一致、`gh release view` 看得到该标签时，不要因为本机这份 `shouldRelease=true` 去勾 `force_release`，也不要下载或发布。
+
 ## 新版本发布演练
 
 2026-12-17 按 `mirror.yml` 的步骤读码，并用假的 `gh` / `curl.exe` 跑了发布脚本。没有手动触发 mirror。
