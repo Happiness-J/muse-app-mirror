@@ -178,6 +178,10 @@
               <p>校验清单里的文件名带了路径，不是这个文件夹里的一个文件名，这份清单不能用。在线安装会停在下载安装包之前，离线核对也会停，都不会下载、也不会安装。重新下载 SHA256SUMS-windows.txt，放进同一个文件夹，不要加 -Online。</p>
             </details>
             <details>
+              <summary>红字 SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle</summary>
+              <p>校验清单里没有点名以 Facebook.Muse_ 开头、以 .msixbundle 结尾的主包，这份清单不能用来安装。核对会停，不会安装。从 Release 页把 SHA256SUMS-windows.txt 和那个主包下到同一个文件夹，运行 Install-Muse.ps1 时不要加 -Online。</p>
+            </details>
+            <details>
               <summary>SHA-256 mismatch</summary>
               <p>有个文件没下完。删掉红字点名的那个文件再下一次。脚本会停，不会安装。</p>
             </details>
@@ -272,6 +276,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js?v=8489f3695d3b"></script>
-  <script src="./app.js?v=3d49558c16f5" defer></script>
+  <script src="./app.js?v=00ce9313d6a9" defer></script>
 </body>
 </html>

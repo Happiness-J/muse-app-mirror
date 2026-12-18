@@ -1512,6 +1512,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count("红字 Invalid checksum line"), 1)
         self.assertEqual(self.script.count("Red text Invalid checksum line"), 1)
         self.assertIn("红字 Checksum entry is not a plain file name", self.page)
+        self.assertIn("红字 SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle", self.page)
+        self.assertEqual(self.script.count("红字 SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle"), 1)
+        self.assertEqual(self.script.count("Red text SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle"), 1)
         self.assertIn("红字 Downloaded，并点出文件名，说字节数和 the release lists 不一样", self.page)
         self.assertEqual(self.script.count("红字 Downloaded，并点出文件名，说字节数和 the release lists 不一样"), 1)
         self.assertEqual(self.script.count("Red text says Downloaded and a file name, then says the byte count is not what the release lists"), 1)
@@ -1524,6 +1527,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(readme_en.count("the byte count is not what `the release lists`"), 1)
         self.assertEqual(notes.count("字节数和 `the release lists` 不一样"), 1)
         self.assertEqual(notes.count("the byte count is not what `the release lists`"), 1)
+        self.assertEqual(readme_zh.count("红字 `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`"), 1)
+        self.assertEqual(readme_en.count("Red text `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`"), 1)
+        self.assertEqual(notes.count("`SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`"), 2)
         self.assertEqual(self.script.count("红字 Checksum entry is not a plain file name"), 1)
         self.assertEqual(self.script.count("Red text Checksum entry is not a plain file name"), 1)
         online = self.page.split('id="steps-online"', 1)[1].split("</ol>", 1)[0]
@@ -1650,6 +1656,8 @@ class ReleaseNotesDependencyDigestTests(unittest.TestCase):
         self.assertEqual(notes.count("Invalid checksum line"), 2)
         self.assertIn("`Checksum entry is not a plain file name`", notes)
         self.assertEqual(notes.count("Checksum entry is not a plain file name"), 2)
+        self.assertIn("`SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`", notes)
+        self.assertEqual(notes.count("SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle"), 2)
 
 class ReleaseReplacementSimulationTests(unittest.TestCase):
     def files_for(self, root):
