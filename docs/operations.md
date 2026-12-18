@@ -362,3 +362,15 @@ Pages run `50235339473` success。线上页 HTTP 200，`Last-Modified` 是 `Fri,
 Pages run `50236913076` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 06:03:48 GMT`，含 `app.js?v=3d49558c16f5` 和「the release lists 不一样」。已发布的 `6.33.100.0` 资产没有为这一改动重发。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
+
+## M94（2026-12-18）
+
+定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T06:08:00Z` 仍没有 run，算迟到未触发，不是跳过。`2026-12-18T06:23:00Z` 这一档已经在 M91 跑过：schedule run `50233049281` 创建于 `2026-12-18T05:32:46Z`，`2026-12-18T05:33:36Z` success，晚了约 9 分 46 秒。probe `6.33.100.0`，`shouldRelease=false`，原因是 `release muse-app-6.33.100.0 already exists`。下载、清单校验和发布都跳过。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
+
+同一次只读探测（`2026-12-18T06:09:02Z`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt`，`packageType=UAP`，`bundle=true`，`revisionNumber=1`，`updateId=a8c9c61c-f62b-4a9d-9400-872499b79c15`。依赖仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0` 的 arm64（`e6ef5dbb-859a-49b6-920f-14fdab582851`）与 x64（`fb1366fb-0834-4f36-b64f-c33b54faae37`）。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.33.100.0 already exists`。`gh release view` 确认该标签不是草稿，发布于 `2026-12-18T01:50:11Z`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+校验清单里没有点名 `Facebook.Muse_` 开头、`.msixbundle` 结尾的主包时，脚本红字 `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`，然后停下，不安装。下载页、README 和发布说明原先没有这一行的下一步。PR #118（`a10b2a6`，合并 `eb89ab4`）把中文、英文、没有 JavaScript 的常见报错和发布说明模板补上同一句：这份清单不能用来安装，从 Release 页把清单和那个主包下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了桌面 1440 浅色中文，以及 390 宽浅色中文和深色英文，新条目在卡片内换行，没有横向溢出。
+
+Pages run `50238215265` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 06:13:33 GMT`，含 `app.js?v=00ce9313d6a9` 和「does not name a Facebook.Muse msixbundle」。已发布的 `6.33.100.0` 资产没有为这一改动重发。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
