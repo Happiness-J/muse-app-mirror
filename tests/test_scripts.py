@@ -1588,6 +1588,13 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn('hreflang="zh-CN"', self.page)
         self.assertIn('hreflang="en"', self.page)
         self.assertIn('hreflang="x-default"', self.page)
+        self.assertIn("function languageFromLocation()", self.script)
+        self.assertIn('(?:^|[?&])lang=(en|zh)(?:&|$)', self.script)
+        bind = self.script.split("function bindLanguage()", 1)[1].split("function showLoadError", 1)[0]
+        self.assertLess(bind.index("languageFromLocation()"), bind.index('getItem("muse-mirror-lang")'))
+        self.assertIn("lang = fromLink", bind)
+        self.assertIn('hourCycle: "h23"', self.script.split("function formatDate", 1)[1].split("function createAssetLink", 1)[0])
+
 
     def test_faq_is_readable_without_javascript(self):
         faq = self.page.split('id="guide-errors"', 1)[1].split("</div>", 1)[0]

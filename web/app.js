@@ -319,7 +319,7 @@
     if (!value) return "";
     var date = new Date(value);
     if (isNaN(date.getTime())) return value;
-    return date.toLocaleString(t().locale, { dateStyle: "medium", timeStyle: "short" });
+    return date.toLocaleString(t().locale, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" });
   }
 
   function createAssetLink(asset, label) {
@@ -677,10 +677,23 @@
     });
   }
 
+  function languageFromLocation() {
+    var query = "";
+    try { query = window.location.search || ""; } catch (error) { query = ""; }
+    var match = /(?:^|[?&])lang=(en|zh)(?:&|$)/.exec(query);
+    return match ? match[1] : "";
+  }
+
   function bindLanguage() {
+    var fromLink = languageFromLocation();
     var stored = "";
     try { stored = window.localStorage.getItem("muse-mirror-lang") || ""; } catch (error) { stored = ""; }
-    if (stored === "en" || stored === "zh") lang = stored;
+    if (fromLink === "en" || fromLink === "zh") {
+      lang = fromLink;
+      try { window.localStorage.setItem("muse-mirror-lang", fromLink); } catch (error) {}
+    } else if (stored === "en" || stored === "zh") {
+      lang = stored;
+    }
     ["zh", "en"].forEach(function (code) {
       var button = byId("lang-" + code);
       if (!button || button.dataset.bound) return;
