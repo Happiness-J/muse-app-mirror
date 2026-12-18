@@ -477,7 +477,7 @@ if ($previewOnly) {
         }
         if ($null -ne $installedMuse -and [version]$installedMuse.Version -eq $bundleVersion) {
             Write-Host "Muse $($installedMuse.Version) is already installed. Nothing changed." -ForegroundColor Green
-            Write-Host "Open the Start menu, search for Muse, and launch it. That is the installed copy."
+            Write-Host 'Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.'
             return
         }
     }

@@ -207,7 +207,7 @@ Double-clicking only the main package, without the runtime first, makes Windows 
 ### How to tell it installed
 
 - After the one-line command or the script, the green line is `Muse <version> is installed for this account (Status Ok). Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` The version is the one Windows just registered.
-- If this PC already has that same version, the green line is `Muse <version> is already installed. Nothing changed.` The next line tells you to open it from the Start menu. That is also success.
+- If this PC already has that same version, the green line is `Muse <version> is already installed. Nothing changed.` The next line is also `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` That is also success.
 - Start menu search finds **Muse** and it opens a window.
 - To check the version from PowerShell:
 
