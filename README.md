@@ -158,7 +158,7 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
    - 写出 `download` 和文件名，下一行是 `Still working on <文件名>. A slow connection can sit here for several minutes. This is not stuck, and nothing is installed yet.`，意思是正在下这一份，慢网会停在这一行好几分钟，没有卡住，也还没安装。底下会有一条进度，百分比往前走就是还在下。把文件存到你的用户文件夹里的 `MuseAppMirror`（地址栏输入 `%USERPROFILE%\MuseAppMirror` 能打开）。主包大约 212 MB，加上一个运行库大约 48 MB，要等一会儿。另一套架构的运行库还没在文件夹里时，会先写 `skip  <文件名> (this PC is x64 或 arm64, so that runtime is not downloaded)`，这不是失败，那一份不下载。已经下过、内容对得上的安装包、`SHA256SUMS-windows.txt` 和 `release-manifest.json` 会写 `keep  <文件名> (already matches this release)`，不再替换。文件夹里已有、但对不上的文件会写 `replace  <文件名> (the copy here does not match this release, so it will be downloaded again)`，然后重新下载。下完这一步，最后一行是绿色的 `Downloaded packages for release latest. Next: checksums.`
    - 写出 `Verifying package checksums...`。下下来的每个文件一行 `OK`。另一套架构的运行库会写 `skip`，这不是失败。对不上就停，**不会安装**。
    - 写出黄色提醒：这是非官方镜像。
-   - 如果这台电脑还没有所需的 Windows 运行库，或已装的比这一版低，写出 `Installing dependency ...`，下一行是 `Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.`，这是在装运行库，不是 Muse 本身，窗口弹出确认时要点允许；已经有同一版或更新的，才写 `<运行库名> <版本> (x64 或 arm64，跟这台电脑一致) is already installed. Skipping that runtime.`，跳过。
+   - 如果这台电脑还没有登记状态为 Ok 的同架构 Windows 运行库，或已装的比这一版低，写出 `Installing dependency ...`，下一行是 `Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.`，这是在装运行库，不是 Muse 本身，窗口弹出确认时要点允许。只有同架构、状态为 Ok、并且是同一版或更新的，才写 `<运行库名> <版本> (x64 或 arm64，跟这台电脑一致) is already installed. Skipping that runtime.`，跳过。另一套架构即使更新，也不算这台电脑已经有了。状态不是 Ok 的，会重新安装。
    - 写出 `Installing Facebook.Muse_...`，装上 Muse。装完再读一次这个账户登记的版本，写出绿色的 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
 
 5. 打开开始菜单，搜索 `Muse`，能打开就说明装好了。第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。登录、功能能不能用，由 Meta 决定，这个镜像管不了。
@@ -196,7 +196,7 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1
 ```
 
-   这里**不要**加 `-Online`。脚本只检查这个文件夹里的文件：先按 `SHA256SUMS-windows.txt` 逐个核对，有一个对不上就停、不安装；然后只装和这台电脑匹配的那个运行库（已有相同或更新的版本就跳过）；最后装 Muse。成功时绿色的一行是 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
+   这里**不要**加 `-Online`。脚本只检查这个文件夹里的文件：先按 `SHA256SUMS-windows.txt` 逐个核对，有一个对不上就停、不安装；然后只装和这台电脑匹配的那个运行库（同架构、状态为 Ok、并且是相同或更新的版本才跳过；另一套架构不算，状态不是 Ok 的会重新安装）；最后装 Muse。成功时绿色的一行是 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
 5. 开始菜单里能搜到 `Muse` 并打开，即安装完成。
 
 不想用脚本、要自己点安装时，顺序不能反：
@@ -250,7 +250,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **还没有出现 `Downloading release files`，红字停在 `irm`。** 安装脚本这一步就没下下来，后面的安装还没开始。检查网络后，把同一整行再贴一次。仍然停在这里，就改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字说 `Could not read release-manifest.json`，并写 `No package was installed`。** 连不上这一版的文件清单。稍后把同一行命令再跑一次，或改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **黄色提醒 `No dependency packages for architecture`。** 核对已经通过，但这个文件夹里没有和这台电脑匹配的运行库（名字里要有 `_x64_` 或 `_arm64_`）。这条黄字不是失败，脚本没有停，接着会装主包。只留下主包时，Windows 随后会说缺少组件。从 Release 页把对应的 `.appx` 下到同一个文件夹，再跑一次，不要加 `-Online`。
-- **红字停在 `Installing dependency`，并说运行库没有装上。** Muse 还没开始装，电脑上原来的应用也不改。管理员拦住时要管理员允许，本镜像不能绕过。否则同一条命令再跑一次。
+- **红字停在 `Installing dependency`，并说运行库没有装上。** Muse 还没开始装，电脑上原来的应用也不改。管理员拦住时要管理员允许，本镜像不能绕过。否则同一条命令再跑一次。同架构、状态为 Ok、并且是同一版或更新的，才会跳过这一步。只有另一套架构，或状态不是 Ok，都会重新安装这一份。
 - **红字停在 `Installing Facebook.Muse`，并说 `Muse was not installed`。** 主包这一步没有装上，电脑上原来的 Muse 也不改。管理员拦住时要管理员允许，本镜像不能绕过。否则先把名字里带这台电脑架构的 `.appx` 装上，再跑同一条命令。
 - **红字 `Not enough free disk space`，或说磁盘满了、`Could not save` 并提到 space。** Muse 主包大约 212 MB，还要加上运行库。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下。没有任何包被安装。
 - **红字 `Could not save` 或 `Could not create the download folder`，并说这个文件夹拒绝写入。** 当前账户写不了那个目录。换一个你能写入的文件夹再跑，或在命令末尾加上 `-Destination` 并写上那个文件夹。本项目不能绕过文件夹权限。

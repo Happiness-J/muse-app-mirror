@@ -472,6 +472,7 @@ if (-not $SkipDependencies) {
 
         $installed = Get-AppxPackage -Name $dependencyName -ErrorAction SilentlyContinue |
             Where-Object { $_.Architecture.ToString().ToLowerInvariant() -eq $architectureName } |
+            Where-Object { [string]$_.Status -eq 'Ok' } |
             Sort-Object Version -Descending |
             Select-Object -First 1
 
