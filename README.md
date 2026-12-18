@@ -1,5 +1,7 @@
 # muse-app-mirror
 
+Muse Windows 下载与安装：非官方镜像，原样提供官方 `.msixbundle` 和直链。
+
 [English](README.en.md)
 
 <p align="center">

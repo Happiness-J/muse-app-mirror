@@ -1100,6 +1100,32 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
 
 
+class DiscoverabilityTests(unittest.TestCase):
+    def test_readme_openings_name_the_windows_package(self):
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        opening_zh = readme_zh.split("[English](README.en.md)", 1)[0]
+        opening_en = readme_en.split("<p align=\"center\">", 1)[0]
+        self.assertTrue(readme_zh.startswith("# muse-app-mirror\n"))
+        self.assertTrue(readme_en.startswith("# muse-app-mirror\n"))
+        self.assertIn("Muse Windows 下载", opening_zh)
+        self.assertIn("安装", opening_zh)
+        self.assertIn(".msixbundle", opening_zh)
+        self.assertIn("直链", opening_zh)
+        self.assertIn("非官方", opening_zh)
+        self.assertIn("Muse for Windows download", opening_en)
+        self.assertIn("install", opening_en)
+        self.assertIn(".msixbundle", opening_en)
+        self.assertIn("direct link", opening_en)
+        self.assertIn("unofficial", opening_en)
+
+    def test_future_release_title_names_windows_and_stays_unofficial(self):
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        title = 'Muse for Windows $env:VERSION (unofficial mirror)'
+        self.assertEqual(workflow.count(f'--title "{title}"'), 2)
+        self.assertNotIn("Muse App Mirror $env:VERSION", workflow)
+
+
 class PagesPermissionTests(unittest.TestCase):
     def test_pages_build_cannot_deploy(self):
         workflow = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")

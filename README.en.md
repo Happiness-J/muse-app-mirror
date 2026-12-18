@@ -1,5 +1,7 @@
 # muse-app-mirror
 
+Muse for Windows download and install: an unofficial mirror of the official `.msixbundle`, with a direct link.
+
 <p align="center">
   <picture>
     <source media="(max-width: 640px)" srcset="./assets/mirror-banner-narrow.en.svg">

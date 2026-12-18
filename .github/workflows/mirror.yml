@@ -128,12 +128,12 @@ jobs:
           $assets = @(Get-ChildItem -LiteralPath 'dist/windows' -File | ForEach-Object { $_.FullName })
           $release = gh release view $env:RELEASE_TAG --json id,uploadUrl 2>$null | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or -not $release) {
-            gh release create $env:RELEASE_TAG --title "Muse App Mirror $env:VERSION" --notes-file 'dist/windows/release-notes.md'
+            gh release create $env:RELEASE_TAG --title "Muse for Windows $env:VERSION (unofficial mirror)" --notes-file 'dist/windows/release-notes.md'
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             $release = gh release view $env:RELEASE_TAG --json id,uploadUrl | ConvertFrom-Json
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } else {
-            gh release edit $env:RELEASE_TAG --title "Muse App Mirror $env:VERSION" --notes-file 'dist/windows/release-notes.md'
+            gh release edit $env:RELEASE_TAG --title "Muse for Windows $env:VERSION (unofficial mirror)" --notes-file 'dist/windows/release-notes.md'
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           $uploadRoot = ([string]$release.uploadUrl).Split([char]0x7B)[0]
