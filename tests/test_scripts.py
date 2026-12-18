@@ -2275,7 +2275,14 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("function fillWrapped(", self.script)
         wrapped = self.script.split("function fillWrapped", 1)[1].split("function copyText", 1)[0]
         self.assertIn('document.createElement("wbr")', wrapped)
+        self.assertIn('setAttribute("data-copy", "line")', wrapped)
         self.assertIn("fillWrapped(", self.script.split("var command = byId", 1)[1].split("var copyButton", 1)[0])
+        command_tag = self.page.split("<code id=\"install-command\"", 1)[1].split(">", 1)[0]
+        self.assertIn('data-copy="line"', command_tag)
+        select_line = (ROOT / "web" / "styles.css").read_text(encoding="utf-8").split(
+            '.command-block pre code[data-copy="line"]', 1
+        )[1].split("}", 1)[0]
+        self.assertIn("user-select: all", select_line)
         copy_fn = self.script.split("function copyText", 1)[1].split("function bindHashCopy", 1)[0]
         self.assertIn('area.style.left = "0"', copy_fn)
         self.assertNotIn('area.style.left = "-999px"', copy_fn)
