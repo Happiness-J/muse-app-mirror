@@ -630,6 +630,8 @@ class InstallScriptStaticTests(unittest.TestCase):
 
     def test_offline_names_stay_plain_and_dependencies_are_verified(self):
         self.assertEqual(self.script.count("Checksum entry is not a plain file name"), 2)
+        reason = "so this checksum list cannot be used. Nothing is downloaded and nothing is installed."
+        self.assertEqual(self.script.count(reason), 2)
         verify_at = self.script.index("Verifying package checksums")
         offline_guard = self.script.index("Checksum entry is not a plain file name", verify_at)
         hash_at = self.script.index(
@@ -637,6 +639,11 @@ class InstallScriptStaticTests(unittest.TestCase):
             verify_at,
         )
         self.assertLess(offline_guard, hash_at)
+        self.assertLess(offline_guard, self.script.index(reason, offline_guard))
+        receive = self.script[self.script.index("function Receive-ReleasePackages"):verify_at]
+        online_guard = receive.index("Checksum entry is not a plain file name")
+        self.assertLess(online_guard, receive.index("so that runtime is not downloaded"))
+        self.assertLess(online_guard, receive.index(reason))
         self.assertIn("$verifiedNames += $fileName", self.script)
         dependency_at = self.script.index("$verifiedNames |")
         self.assertLess(hash_at, dependency_at)
@@ -1499,6 +1506,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("红字 Invalid checksum line", self.page)
         self.assertEqual(self.script.count("红字 Invalid checksum line"), 1)
         self.assertEqual(self.script.count("Red text Invalid checksum line"), 1)
+        self.assertIn("红字 Checksum entry is not a plain file name", self.page)
+        self.assertEqual(self.script.count("红字 Checksum entry is not a plain file name"), 1)
+        self.assertEqual(self.script.count("Red text Checksum entry is not a plain file name"), 1)
         self.assertIn("最后一行 Nothing was installed. Run the same command again without -WhatIf.", self.page)
         self.assertEqual(self.script.count("最后一行 Nothing was installed. Run the same command again without -WhatIf."), 1)
         self.assertEqual(self.script.count("The last line is Nothing was installed. Run the same command again without -WhatIf."), 1)
@@ -1558,6 +1568,8 @@ class ReleaseNotesDependencyDigestTests(unittest.TestCase):
         self.assertIn("SHA-256: `" + dependency_digest + "`", notes)
         self.assertIn("`Invalid checksum line`", notes)
         self.assertEqual(notes.count("Invalid checksum line"), 2)
+        self.assertIn("`Checksum entry is not a plain file name`", notes)
+        self.assertEqual(notes.count("Checksum entry is not a plain file name"), 2)
 
 class ReleaseReplacementSimulationTests(unittest.TestCase):
     def files_for(self, root):
