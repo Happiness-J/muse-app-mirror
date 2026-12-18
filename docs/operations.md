@@ -338,3 +338,15 @@ Pages run `50232537454` success。线上页 HTTP 200，`Last-Modified` 是 `Fri,
 Pages run `50233921643` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 05:40:19 GMT`，含 `app.js?v=6643b9dab01e` 和「文件夹里已有、但对不上的文件会写 replace」。已发布的 `6.33.100.0` 资产没有为这一改动重发。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
+
+## M92（2026-12-18）
+
+定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T05:44:52Z` 仍没有 run，算迟到未触发，不是跳过。`2026-12-18T06:23:00Z` 这一档已经在 M91 跑过：schedule run `50233049281` 创建于 `2026-12-18T05:32:46Z`，`2026-12-18T05:33:36Z` success，晚了约 9 分 46 秒。probe `6.33.100.0`，`shouldRelease=false`，原因是 `release muse-app-6.33.100.0 already exists`。下载、清单校验和发布都跳过。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
+
+同一次只读探测（`2026-12-18T05:46:07Z`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt`，`packageType=UAP`，`bundle=true`，`revisionNumber=1`，`updateId=a8c9c61c-f62b-4a9d-9400-872499b79c15`。依赖仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0` 的 arm64（`e6ef5dbb-859a-49b6-920f-14fdab582851`）与 x64（`fb1366fb-0834-4f36-b64f-c33b54faae37`）。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.33.100.0 already exists`。`gh release view` 确认该标签不是草稿，发布于 `2026-12-18T01:50:11Z`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+一条命令在保存文件时，另一套架构的运行库还不在文件夹里，会先写 `skip  <文件名> (this PC is x64 或 arm64, so that runtime is not downloaded)`，那一份不下载。步骤只在后面的校验里写了 `skip`，下载阶段这一行看起来像失败。PR #114（`684f3b3`，合并 `7ba4487`）把中文、英文、没有 JavaScript 的步骤和发布说明模板补上同一句：这不是失败，那一份不下载。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了桌面 1440 浅色中文，以及 390 宽浅色中文和深色英文，新步骤在卡片内换行，没有横向溢出。
+
+Pages run `50235339473` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 05:51:50 GMT`，含 `app.js?v=7cf3219c4046` 和「会先写 skip 和 this PC is」。已发布的 `6.33.100.0` 资产没有为这一改动重发。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
