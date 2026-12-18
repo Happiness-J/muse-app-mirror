@@ -181,3 +181,15 @@ CI 增加了 `windows-11-arm` job。合并后的 `main`（`9ee19bf`）run `50203
 `muse-mirror-win` 上一条 `-Online` 从 `6.31.0.0` 升到 `6.33.100.0`：三条校验 `OK`，x64 运行库已存在并跳过，`INSTALL_EXIT=0`。装后 `Facebook.Muse_6.33.100.0_x64__8xx8rvfyw5nnt`，Status Ok。开始菜单能搜到 `Muse`（`Facebook.Muse_8xx8rvfyw5nnt!App`）。交互会话启动后日志有 `[Auth] native welcome rendered`，截图可见「欢迎使用 Muse」、蓝色「登录」按钮和底部 Meta 标记。直接运行 `Muse.Root.exe` 会因读不到启动参数崩溃（`Microsoft.ui.xaml.dll`，`0xc000027b`），这不是安装失败；用应用标识启动是正常的。测完结束进程、删掉本轮计划任务、`AutoAdminLogon` 设回 0，`virsh shutdown` 后为 shut off。快照 `pre-m4-deps` 仍在，没有删除。
 
 没有 429，没有 502。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
+
+## M73（2026-12-18）
+
+定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T02:21:55Z` 仍没有 run，算迟到未触发，不是跳过。最近一次定时运行仍是 `50170181139`（`2026-12-17T22:12:14Z`）。workflow `456781084` 仍是 `active`。M72 已手动发布 `muse-app-6.33.100.0`，所以这一档即使现在才跑，也应 `shouldRelease=false`，不再下载、不再发布。
+
+同一次只读探测（`2026-12-18T02:22:11Z`）：商店包仍是 `Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt`。标签 `muse-app-6.33.100.0` 已存在，`shouldRelease=false`，原因是 `release muse-app-6.33.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+下载页 `https://happiness-j.github.io/muse-app-mirror/` 实查：页面只出现 `6.33.100.0`。主按钮指向 `releases/download/muse-app-6.33.100.0/Facebook.Muse_6.33.100.0_neutral_._8xx8rvfyw5nnt.msixbundle`，x64 / arm64 运行库、`SHA256SUMS-windows.txt`、`release-manifest.json`、`Install-Muse.ps1` 都指向同一标签。桌面放大后看了浅色中文、深色中文、深色英文；390 宽看了浅色中文、深色中文、深色英文、浅色英文。版本、按钮和文件名都在卡片内，没有重叠。不改页面。
+
+`-Online` 会按校验清单下载每一个包。清单同时有 x64 和 arm64 运行库，一条命令就会把这台电脑用不上的那一份也下下来（约 48 MB）。PR #81（`1e12787`，合并 `5aebe9f`）只在在线安装时跳过另一种架构；文件夹里已经有的那份仍会核对，对不上就替换。不带 `-Online` 时，清单点名的文件缺一个仍停止。本地 `python3 -m unittest discover -s tests -v` 是 81 项通过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。已发布的 `6.33.100.0` 资产仍是旧脚本，没有为这一改动重发。
+
+没有 429，没有 502。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
