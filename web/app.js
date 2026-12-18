@@ -232,7 +232,7 @@
       version: "Version ",
       published: "Published ",
       downloadLabel: "Download Muse ",
-      downloadSuffix: "",
+      downloadSuffix: " package",
       noBundle: "This Release has no .msixbundle. Check the mirror workflow output.",
       noDeps: "This Release has no dependency packages",
       checksum: "SHA-256 checksums",
