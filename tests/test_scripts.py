@@ -756,6 +756,18 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertNotIn("Downloading release metadata...", self.script)
         self.assertIn("$packageDirExisted = Test-Path -LiteralPath $packageDir", self.script)
 
+    def test_shorter_runtime_version_is_not_treated_as_newer(self):
+        helper = self.script[self.script.index("function ConvertTo-DottedVersion"):self.script.index("function Get-ReleaseDownloadBase")]
+        self.assertIn("$parts += '0'", helper)
+        self.assertLess(helper.index("while ($parts.Count -lt 4)"), helper.index("return [version]"))
+        compare = self.script[
+            self.script.index("$dependencyVersion = ConvertTo-DottedVersion -Text $parts[1]"):
+            self.script.index("if ($needsInstall)")
+        ]
+        self.assertIn("$installedVersion -ge $dependencyVersion", compare)
+        self.assertNotIn("[version]$installed.Version -ge $dependencyVersion", compare)
+        self.assertNotIn("[version]$parts[1]", self.script)
+
     def test_downloads_use_https_and_a_random_partial(self):
         self.assertIn("function Test-HttpsUrl", self.script)
         self.assertIn("GetRandomFileName", self.script)
@@ -1669,8 +1681,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertLess(online.index("Verifying package checksums..."), online.index("Installing dependency"))
         self.assertLess(online.index("Installing dependency"), online.index("Installing Facebook.Muse_"))
         self.assertLess(online.index("Installing Facebook.Muse_"), online.index("Status Ok"))
-        self.assertEqual(self.script.count("下一行是 Verifying package checksums...。下下来的每个文件一行 OK。另一套架构的运行库会写 skip，这不是失败。有一行不是 OK，就停在这里，不会安装。看下面「常见报错」。接着是黄色提醒（这是非官方镜像）。没有所需运行库时会写 Installing dependency ...，下一行是 Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.，这是在装运行库，不是 Muse 本身，窗口弹出确认时要点允许。已经有了就写 <运行库名> <版本> (x64 或 arm64，跟这台电脑一致) is already installed. Skipping that runtime.。然后才写 Installing Facebook.Muse_... 开始装 Muse。"), 1)
-        self.assertEqual(self.script.count("The next line is Verifying package checksums.... Each downloaded file gets one OK. The other architecture's runtime prints skip, and that is not a failure. If a line is not OK, it stops there and does not install. Use Common errors below. Then a yellow warning says this is an unofficial mirror. It prints Installing dependency ... when the runtime is missing, then Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself. That line is the runtime, not Muse. Allow the prompt if Windows shows one. Or it prints <runtime name> <version> (x64 or arm64, matching this PC) is already installed. Skipping that runtime. when it is already there. Only then does it print Installing Facebook.Muse_... and start installing Muse."), 1)
+        self.assertEqual(self.script.count("下一行是 Verifying package checksums...。下下来的每个文件一行 OK。另一套架构的运行库会写 skip，这不是失败。有一行不是 OK，就停在这里，不会安装。看下面「常见报错」。接着是黄色提醒（这是非官方镜像）。没有所需运行库，或已装的比这一版低时，会写 Installing dependency ...，下一行是 Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.，这是在装运行库，不是 Muse 本身，窗口弹出确认时要点允许。已经有同一版或更新的，才写 <运行库名> <版本> (x64 或 arm64，跟这台电脑一致) is already installed. Skipping that runtime.。然后才写 Installing Facebook.Muse_... 开始装 Muse。"), 1)
+        self.assertEqual(self.script.count("The next line is Verifying package checksums.... Each downloaded file gets one OK. The other architecture's runtime prints skip, and that is not a failure. If a line is not OK, it stops there and does not install. Use Common errors below. Then a yellow warning says this is an unofficial mirror. It prints Installing dependency ... when the runtime is missing or the installed copy is older, then Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself. That line is the runtime, not Muse. Allow the prompt if Windows shows one. It prints <runtime name> <version> (x64 or arm64, matching this PC) is already installed. Skipping that runtime. only when the same or a newer version is already installed. Only then does it print Installing Facebook.Muse_... and start installing Muse."), 1)
         self.assertIn("另一套架构的运行库会写 skip，这不是失败", online)
         self.assertIn("x64 或 arm64，跟这台电脑一致", online)
         self.assertNotIn("(x64) is already installed", online)
