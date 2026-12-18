@@ -1646,6 +1646,16 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count("下载还没准备好。请点「查看 Release 页面」"), 1)
         self.assertEqual(self.script.count("The download is not ready yet. Open View the Release"), 1)
         self.assertEqual(self.script.count('downloadSuffix: " package"'), 1)
+        self.assertIn(
+            '.lang-switch button[aria-pressed="true"], #theme-toggle[aria-pressed="true"]',
+            (ROOT / "web" / "styles.css").read_text(encoding="utf-8"),
+        )
+        selected = (ROOT / "web" / "styles.css").read_text(encoding="utf-8").split(
+            '.lang-switch button[aria-pressed="true"], #theme-toggle[aria-pressed="true"]',
+            1,
+        )[1].split("}", 1)[0]
+        self.assertIn("color: #f7f8ff", selected)
+        self.assertIn("background: #3143d6", selected)
         self.assertEqual(self.script.count('downloadSuffix: " 安装包"'), 1)
         self.assert_asset_query_matches_file("styles.css")
         self.assert_asset_query_matches_file("app.js")
