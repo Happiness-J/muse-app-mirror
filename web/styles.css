@@ -384,8 +384,8 @@ h2 { letter-spacing: -0.2px; }
 .lang-switch button { background: transparent; color: var(--muted); }
 .lang-switch button[aria-pressed="true"], #theme-toggle[aria-pressed="true"] {
   color: #f7f8ff;
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
+  background: #3143d6;
+  border-color: #3143d6;
 }
 
 @media (max-width: 1080px) {
