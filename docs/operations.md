@@ -27,7 +27,7 @@ GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**�
 
 开机后用 `virsh net-dhcp-leases muse-nat` 看当前地址，再用 WinRM 执行安装脚本。一行在线安装、`-VerifyOnly`、`-WhatIf`，以及从 `6.25.0.0` 覆盖升级到 `6.27.0.0`、再覆盖到 `6.31.0.0`，都在这台 x64 虚拟机上跑过。2026-12-18 对已安装的 `6.31.0.0` 再跑仓库里的脚本：`-Online` 退出码 0，已装版本不变；缺主包且不带 `-Online` 退出码 1，已装版本不变。装完用 `Get-AppxPackage Facebook.Muse` 看版本和 `Status`。交互桌面启动过 `Muse.Root`，窗口能画出登录界面；这台虚拟机的显卡是基本虚拟 GPU，窗口也可能只剩白屏，这不等于安装失败。
 
-arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。没有在 ARM64 实机上安装过。
+arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。没有调用 `Add-AppxPackage` 装过官方包。
 
 2026-12-18 又核了能不能补上 ARM64 安装。本机是 Intel x86_64，只有 VT-x，已装的 QEMU 只有 `qemu-system-x86`，没有 `qemu-system-aarch64`，现有虚拟机 `muse-mirror-win` 也是 x64。公开仓库的 GitHub Actions 有标准标签 `windows-11-arm`（公开文档写 4 vCPU、16 GB、arm64，和 x64 的 `windows-latest` 一样对公开仓库免费）。现有 `ci.yml` 固定 `windows-latest`，也没有 `workflow_dispatch`，所以没有改工作流去借这个标签跑一次。即使跑了，也只能看到脚本读到 `ARM64` 并挑中 arm64 依赖；`Add-AppxPackage` 仍要在 ARM64 Windows 上执行，这台机器做不到。QEMU 全系统仿真 Windows 11 ARM 还缺 ARM 镜像和 `qemu-system-aarch64`，不把仿真当成已经安装过。因此 ARM64 仍只覆盖架构选择和依赖文件名匹配，不覆盖安装。
 
@@ -161,3 +161,11 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 同一次只读探测（`2026-12-18T01:20:59Z`）：商店包仍是 `Facebook.Muse_6.31.0.0_neutral_~_8xx8rvfyw5nnt`，标签 `muse-app-6.31.0.0` 已存在，`shouldRelease=false`。没有新版本，虚拟机没有升级。
 
 ARM64 安装仍未覆盖。本机是 Intel x86_64，不能启动 ARM64 Windows；公开仓库可用的 `windows-11-arm` 也只是脚本宿主，不是这次安装验证。单测补了架构选择和 x64 / arm64 依赖文件名互斥。没有把这一项记成实机通过。
+
+## M71（2026-12-18）
+
+定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T01:46:15Z` 仍没有 run。最近一次定时运行仍是 `50170181139`（`2026-12-17T22:12:14Z`，约对应 `18:23Z`，晚了约 3 小时 49 分），success，probe `6.31.0.0`，`shouldRelease=false`，下载和发布都跳过。workflow `456781084` 仍是 `active`。
+
+同一次只读探测（`2026-12-18T01:30:10Z`）：商店包已是 `Facebook.Muse_6.33.100.0_neutral_~_8xx8rvfyw5nnt`。标签 `muse-app-6.33.100.0` 还不存在，`shouldRelease=true`。这一轮只记录，没有下载、没有发布，虚拟机也没有升级。已发布的最新标签仍是 `muse-app-6.31.0.0`。
+
+CI 增加了 `windows-11-arm` job。合并后的 `main`（`9ee19bf`）run `50203690629` 里，这个 job 在镜像 `windows-11-vs2026-arm64` 上成功。单测通过。离线预览只用占位文件，不下载、不安装官方包：脚本打印 `Detected architecture: arm64`，认出本机已有的 `Microsoft.WindowsAppRuntime.2 2.7.2.0 (arm64)` 并跳过，x64 依赖没有被选中，主包只打印 `WhatIf`。这仍不是 `Add-AppxPackage` 安装验证。

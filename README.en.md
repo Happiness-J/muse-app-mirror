@@ -241,7 +241,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **The window opens but the inside stays white.** That happened on a virtual machine whose only graphics adapter was a basic virtual one. On a physical PC, or after switching the virtual machine to a normal display adapter, the same installed package showed the welcome page. The install itself had finished.
 - **Start has no Muse, but the script said it installed.** Sign in with the same Windows account you used for the install. The install applies only to that account.
 
-Online install on x64 has been run on a Windows 11 virtual machine. On ARM, only the script's choice of the arm64 runtime and the presence of that file in the Release were checked. **It has not been installed on an ARM PC.**
+Online install on x64 has been run on a Windows 11 virtual machine. On ARM, CI ran the tests on a Windows ARM64 runner and checked with fixture files that the script selects the arm64 runtime and not x64. **`Add-AppxPackage` has not installed an official package on an ARM PC.**
 
 ## Verifying the packages
 
