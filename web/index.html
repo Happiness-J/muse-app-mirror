@@ -122,7 +122,7 @@
           <ol id="steps-online" class="steps">
             <li>打开开始菜单，输入 PowerShell，打开蓝色的 Windows PowerShell。不必用管理员。</li>
             <li>点进蓝色窗口，确认光标在一行 PS C:\...> 后面，把上面那一整行一次贴进去，按回车。如果红字问你要不要运行网上的脚本，输入 Y 再回车。</li>
-            <li>等它自己跑完。文件会下到你的用户文件夹里的 MuseAppMirror。主包大约 212 MB。这一步最后一行是绿色的 Downloaded packages for release latest. Next: checksums.</li>
+            <li>等它自己跑完。文件会下到你的用户文件夹里的 MuseAppMirror。主包大约 212 MB。下一行是 This step saves the checksum list, then each package. A finished file that already matches is kept.，意思是先存校验清单，再存每个安装包，已经对得上的文件会留下。这一步最后一行是绿色的 Downloaded packages for release latest. Next: checksums.</li>
             <li>下一行是 Verifying package checksums...。下下来的每个文件一行 OK。另一套架构的运行库会写 skip，这不是失败。有一行不是 OK，就停在这里，不会安装。看下面「常见报错」。接着是黄色提醒（这是非官方镜像）。没有所需运行库时会写 Installing dependency ...，下一行是 Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.，这是在装运行库，不是 Muse 本身，窗口弹出确认时要点允许。已经有了就写 &lt;运行库名&gt; &lt;版本&gt; (x64 或 arm64，跟这台电脑一致) is already installed. Skipping that runtime.。然后才写 Installing Facebook.Muse_... 开始装 Muse。</li>
             <li>看到绿色的 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头。再到开始菜单打开 Muse。第一次会停在欢迎页，用你自己的 Meta 账号登录。</li>
           </ol>
@@ -268,6 +268,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js?v=8489f3695d3b"></script>
-  <script src="./app.js?v=524414ec27fa" defer></script>
+  <script src="./app.js?v=9d3510204035" defer></script>
 </body>
 </html>
