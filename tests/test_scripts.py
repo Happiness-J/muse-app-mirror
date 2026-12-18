@@ -1824,6 +1824,25 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             )
 
 
+    def test_uploaded_digest_must_match_local_file(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            package = Path(temp_dir) / "package.bin"
+            package.write_bytes(b"official-bytes")
+            digest = hashlib.sha256(b"official-bytes").hexdigest()
+            publish_release_assets.uploaded_asset_matches(
+                package,
+                {"state": "uploaded", "size": 14, "digest": "sha256:" + digest},
+            )
+            with self.assertRaisesRegex(RuntimeError, "SHA-256 is"):
+                publish_release_assets.uploaded_asset_matches(
+                    package,
+                    {"state": "uploaded", "size": 14, "digest": "sha256:" + ("ab" * 32)},
+                )
+            publish_release_assets.uploaded_asset_matches(
+                package,
+                {"state": "uploaded", "size": 14},
+            )
+
     def test_cli_adds_local_paths_for_each_upload(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

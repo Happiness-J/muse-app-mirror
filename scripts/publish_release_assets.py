@@ -4,12 +4,35 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import uuid
 from pathlib import Path
 
 from mirror_windows import prepare_github_asset_names, release_asset_actions
+
+
+
+def uploaded_asset_matches(local_path: Path, created: dict) -> None:
+    """Stop when GitHub did not store the bytes that were just uploaded.
+
+    ``state`` and ``size`` can both look finished while the stored digest is
+    another file. The workflow raises before it deletes the previous asset.
+    A missing digest is left to the state and size check already in the workflow.
+    """
+    digest = str(created.get("digest") or "")
+    prefix = "sha256:"
+    if not digest.lower().startswith(prefix):
+        return
+    recorded = digest[len(prefix):].lower()
+    if len(recorded) != 64 or any(character not in "0123456789abcdef" for character in recorded):
+        raise RuntimeError(f"uploaded asset {local_path.name} digest is not SHA-256")
+    local = hashlib.sha256(local_path.read_bytes()).hexdigest()
+    if recorded != local:
+        raise RuntimeError(
+            f"uploaded asset {local_path.name} SHA-256 is {recorded}, not the local file {local}"
+        )
 
 
 def plan_release_assets(assets_path: Path, directory: Path, temporary_name=None) -> list[dict]:
