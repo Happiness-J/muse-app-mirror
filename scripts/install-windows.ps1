@@ -55,6 +55,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $previewOnly = [bool]$WhatIfPreference
 $WhatIfPreference = $false
+$script:installLock = $null
 # PowerShell 7 renders Write-Warning with ANSI when output is redirected.
 # Plain text keeps the same wording as Windows PowerShell 5.1.
 if (Get-Variable -Name PSStyle -ErrorAction SilentlyContinue) {
@@ -129,6 +130,46 @@ function Get-ReleaseDownloadBase {
     }
 
     return "https://github.com/$Repo/releases/latest/download"
+}
+
+function Get-InstallLockPath {
+    param([string]$Folder)
+
+    $full = [System.IO.Path]::GetFullPath($Folder)
+    $digest = [System.Security.Cryptography.SHA256]::Create().ComputeHash(
+        [System.Text.Encoding]::UTF8.GetBytes($full.TrimEnd('\', '/').ToLowerInvariant())
+    )
+    $name = ([System.BitConverter]::ToString($digest)).Replace('-', '').ToLowerInvariant().Substring(0, 32)
+    return (Join-Path ([System.IO.Path]::GetTempPath()) ("muse-app-mirror-" + $name + ".lock"))
+}
+
+function Enter-InstallLock {
+    param([string]$Folder)
+
+    $path = Get-InstallLockPath -Folder $Folder
+    $stream = [System.IO.File]::Open(
+        $path,
+        [System.IO.FileMode]::OpenOrCreate,
+        [System.IO.FileAccess]::ReadWrite,
+        [System.IO.FileShare]::None
+    )
+    try {
+        $stream.SetLength(0)
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes([string]$PID)
+        $stream.Write($bytes, 0, $bytes.Length)
+        $stream.Flush()
+    } catch {
+        $stream.Dispose()
+        throw
+    }
+    $script:installLock = $stream
+}
+
+function Exit-InstallLock {
+    if ($null -ne $script:installLock) {
+        $script:installLock.Dispose()
+        $script:installLock = $null
+    }
 }
 
 function Test-HttpsUrl {
@@ -368,192 +409,201 @@ if ($Destination) {
     $packageDir = $PSScriptRoot
 }
 $packageDirExisted = Test-Path -LiteralPath $packageDir
-if ($Online -or $invokedFromRelease) {
-    try {
-        Receive-ReleasePackages -Repo $Repository -Tag $ReleaseTag -TargetDirectory $packageDir
-    } catch {
-        if (-not $packageDirExisted) {
-            $leftovers = @(Get-ChildItem -LiteralPath $packageDir -Force -ErrorAction SilentlyContinue)
-            if ($leftovers.Count -eq 0) {
-                Remove-Item -LiteralPath $packageDir -Force -ErrorAction SilentlyContinue
+try {
+    Enter-InstallLock -Folder $packageDir
+} catch {
+    throw "Another install is already using this folder. Wait until that window finishes, then run this command again. This window did not download or install anything. Windows reported: $($_.Exception.Message)"
+}
+try {
+    if ($Online -or $invokedFromRelease) {
+        try {
+            Receive-ReleasePackages -Repo $Repository -Tag $ReleaseTag -TargetDirectory $packageDir
+        } catch {
+            if (-not $packageDirExisted) {
+                $leftovers = @(Get-ChildItem -LiteralPath $packageDir -Force -ErrorAction SilentlyContinue)
+                if ($leftovers.Count -eq 0) {
+                    Remove-Item -LiteralPath $packageDir -Force -ErrorAction SilentlyContinue
+                }
             }
+            throw
         }
-        throw
     }
-}
-$checksumFile = Join-Path $packageDir 'SHA256SUMS-windows.txt'
+    $checksumFile = Join-Path $packageDir 'SHA256SUMS-windows.txt'
 
-if (-not (Test-Path -LiteralPath $checksumFile)) {
-    throw 'SHA256SUMS-windows.txt was not found next to this script. Put the checksum file in the same folder as the packages, or run the command again with -Online. No package was installed.'
-}
-
-Write-Host 'Verifying package checksums...' -ForegroundColor Cyan
-$verifiedFiles = 0
-$verifiedNames = @()
-foreach ($line in Get-Content -LiteralPath $checksumFile) {
-    $trimmed = $line.Trim()
-    if (-not $trimmed -or $trimmed.StartsWith('#')) {
-        continue
-    }
-    if ($trimmed -notmatch '^([0-9a-fA-F]{64})\s{2}(\S+)$') {
-        throw "Invalid checksum line in SHA256SUMS-windows.txt: $line. That line is not a 64-character hash, two spaces, and one file name, so this checksum list cannot be used. Nothing is installed. Download SHA256SUMS-windows.txt from the Release page again into this same folder. Do not add -Online unless you meant to download a new copy."
+    if (-not (Test-Path -LiteralPath $checksumFile)) {
+        throw 'SHA256SUMS-windows.txt was not found next to this script. Put the checksum file in the same folder as the packages, or run the command again with -Online. No package was installed.'
     }
 
-    $expectedHash = $Matches[1].ToLowerInvariant()
-    $fileName = $Matches[2]
-    if ($fileName -match '[\\/]' -or $fileName -match '^\.') {
-        throw "Checksum entry is not a plain file name: $fileName. A checksum line has to name one file in this folder, not a path, so this checksum list cannot be used. Nothing is downloaded and nothing is installed. Download SHA256SUMS-windows.txt from the Release page again into this same folder. Do not add -Online unless you meant to download a new copy."
-    }
-    $filePath = Join-Path $packageDir $fileName
-    if (-not (Test-Path -LiteralPath $filePath)) {
-        # Online mode does not download the other architecture. A folder that
-        # already has every file, including a manual download, still checks all of them.
-        $otherRuntime = ($Online -or $invokedFromRelease) -and $fileName -like '*.appx' -and $fileName -like '*_*__*' -and $fileName -notlike 'Facebook.Muse_*' -and $fileName -notlike "*_${architectureName}__*"
-        if ($otherRuntime) {
-            Write-Host "  skip  $fileName (not downloaded; this PC is $architectureName)"
+    Write-Host 'Verifying package checksums...' -ForegroundColor Cyan
+    $verifiedFiles = 0
+    $verifiedNames = @()
+    foreach ($line in Get-Content -LiteralPath $checksumFile) {
+        $trimmed = $line.Trim()
+        if (-not $trimmed -or $trimmed.StartsWith('#')) {
             continue
         }
-        throw "Missing file listed in SHA256SUMS-windows.txt: $fileName. Download that file into the same folder as this script, then run it again. No package was installed."
-    }
-
-    $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $filePath).Hash.ToLowerInvariant()
-    if ($actualHash -ne $expectedHash) {
-        throw "SHA-256 mismatch for $fileName. Expected $expectedHash, got $actualHash. Delete that file, download it again, and run this script again. No package was installed."
-    }
-
-    Write-Host "  OK  $fileName"
-    $verifiedFiles += 1
-    $verifiedNames += $fileName
-}
-
-$bundleName = @(
-    Get-Content -LiteralPath $checksumFile |
-        ForEach-Object { $_.Trim() } |
-        Where-Object { $_ -match '^([0-9a-fA-F]{64})\s{2}(Facebook\.Muse_.*\.msixbundle)$' } |
-        ForEach-Object { $Matches[2] }
-) | Select-Object -First 1
-if (-not $bundleName) {
-    throw "SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle. Download the file whose name starts with Facebook.Muse_ and ends with .msixbundle into this folder, then run the script again. No package was installed."
-}
-$bundle = Get-Item -LiteralPath (Join-Path $packageDir $bundleName)
-if ($null -eq $bundle) {
-    throw "No Facebook.Muse msixbundle named by SHA256SUMS-windows.txt was found in $packageDir."
-}
-
-if ($VerifyOnly) {
-    Write-Host "Verified $verifiedFiles package(s). Bundle: $($bundle.Name). Checksums match, so nothing was installed." -ForegroundColor Green
-    Write-Host 'Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.'
-    return
-}
-
-Write-Warning 'This is an unofficial mirror. Muse accounts, features and service availability are controlled by Meta.'
-Write-Host "Detected architecture: $architectureName"
-
-if (-not $SkipDependencies) {
-    $dependencies = @(
-        $verifiedNames |
-            Where-Object { $_ -like '*.appx' } |
-            Where-Object { $_ -like "*_${architectureName}__*" } |
-            Where-Object { $_ -notlike 'Facebook.Muse_*' } |
-            ForEach-Object { Get-Item -LiteralPath (Join-Path $packageDir $_) }
-    )
-
-    if ($dependencies.Count -eq 0) {
-        Write-Warning "No dependency packages for architecture $architectureName were found next to this script. Download the .appx whose name contains _${architectureName}_ into this folder. If Windows later says a component is missing, install that runtime before the Muse package."
-    }
-
-    foreach ($dependency in $dependencies) {
-        $parts = $dependency.BaseName -split '_'
-        $dependencyName = $parts[0]
-        $dependencyVersion = $null
-        if ($parts.Length -gt 1) {
-            $dependencyVersion = ConvertTo-DottedVersion -Text $parts[1]
+        if ($trimmed -notmatch '^([0-9a-fA-F]{64})\s{2}(\S+)$') {
+            throw "Invalid checksum line in SHA256SUMS-windows.txt: $line. That line is not a 64-character hash, two spaces, and one file name, so this checksum list cannot be used. Nothing is installed. Download SHA256SUMS-windows.txt from the Release page again into this same folder. Do not add -Online unless you meant to download a new copy."
         }
 
-        $installed = Get-AppxPackage -Name $dependencyName -ErrorAction SilentlyContinue |
-            Where-Object { $_.Architecture.ToString().ToLowerInvariant() -eq $architectureName } |
+        $expectedHash = $Matches[1].ToLowerInvariant()
+        $fileName = $Matches[2]
+        if ($fileName -match '[\\/]' -or $fileName -match '^\.') {
+            throw "Checksum entry is not a plain file name: $fileName. A checksum line has to name one file in this folder, not a path, so this checksum list cannot be used. Nothing is downloaded and nothing is installed. Download SHA256SUMS-windows.txt from the Release page again into this same folder. Do not add -Online unless you meant to download a new copy."
+        }
+        $filePath = Join-Path $packageDir $fileName
+        if (-not (Test-Path -LiteralPath $filePath)) {
+            # Online mode does not download the other architecture. A folder that
+            # already has every file, including a manual download, still checks all of them.
+            $otherRuntime = ($Online -or $invokedFromRelease) -and $fileName -like '*.appx' -and $fileName -like '*_*__*' -and $fileName -notlike 'Facebook.Muse_*' -and $fileName -notlike "*_${architectureName}__*"
+            if ($otherRuntime) {
+                Write-Host "  skip  $fileName (not downloaded; this PC is $architectureName)"
+                continue
+            }
+            throw "Missing file listed in SHA256SUMS-windows.txt: $fileName. Download that file into the same folder as this script, then run it again. No package was installed."
+        }
+
+        $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $filePath).Hash.ToLowerInvariant()
+        if ($actualHash -ne $expectedHash) {
+            throw "SHA-256 mismatch for $fileName. Expected $expectedHash, got $actualHash. Delete that file, download it again, and run this script again. No package was installed."
+        }
+
+        Write-Host "  OK  $fileName"
+        $verifiedFiles += 1
+        $verifiedNames += $fileName
+    }
+
+    $bundleName = @(
+        Get-Content -LiteralPath $checksumFile |
+            ForEach-Object { $_.Trim() } |
+            Where-Object { $_ -match '^([0-9a-fA-F]{64})\s{2}(Facebook\.Muse_.*\.msixbundle)$' } |
+            ForEach-Object { $Matches[2] }
+    ) | Select-Object -First 1
+    if (-not $bundleName) {
+        throw "SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle. Download the file whose name starts with Facebook.Muse_ and ends with .msixbundle into this folder, then run the script again. No package was installed."
+    }
+    $bundle = Get-Item -LiteralPath (Join-Path $packageDir $bundleName)
+    if ($null -eq $bundle) {
+        throw "No Facebook.Muse msixbundle named by SHA256SUMS-windows.txt was found in $packageDir."
+    }
+
+    if ($VerifyOnly) {
+        Write-Host "Verified $verifiedFiles package(s). Bundle: $($bundle.Name). Checksums match, so nothing was installed." -ForegroundColor Green
+        Write-Host 'Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.'
+        return
+    }
+
+    Write-Warning 'This is an unofficial mirror. Muse accounts, features and service availability are controlled by Meta.'
+    Write-Host "Detected architecture: $architectureName"
+
+    if (-not $SkipDependencies) {
+        $dependencies = @(
+            $verifiedNames |
+                Where-Object { $_ -like '*.appx' } |
+                Where-Object { $_ -like "*_${architectureName}__*" } |
+                Where-Object { $_ -notlike 'Facebook.Muse_*' } |
+                ForEach-Object { Get-Item -LiteralPath (Join-Path $packageDir $_) }
+        )
+
+        if ($dependencies.Count -eq 0) {
+            Write-Warning "No dependency packages for architecture $architectureName were found next to this script. Download the .appx whose name contains _${architectureName}_ into this folder. If Windows later says a component is missing, install that runtime before the Muse package."
+        }
+
+        foreach ($dependency in $dependencies) {
+            $parts = $dependency.BaseName -split '_'
+            $dependencyName = $parts[0]
+            $dependencyVersion = $null
+            if ($parts.Length -gt 1) {
+                $dependencyVersion = ConvertTo-DottedVersion -Text $parts[1]
+            }
+
+            $installed = Get-AppxPackage -Name $dependencyName -ErrorAction SilentlyContinue |
+                Where-Object { $_.Architecture.ToString().ToLowerInvariant() -eq $architectureName } |
+                Where-Object { [string]$_.Status -eq 'Ok' } |
+                Sort-Object Version -Descending |
+                Select-Object -First 1
+
+            $needsInstall = $true
+            $installedVersion = $null
+            if ($null -ne $installed) {
+                $installedVersion = ConvertTo-DottedVersion -Text ([string]$installed.Version)
+            }
+            if ($null -ne $installedVersion -and $null -ne $dependencyVersion -and $installedVersion -ge $dependencyVersion) {
+                $needsInstall = $false
+            }
+
+            if ($needsInstall) {
+                if ($previewOnly) {
+                    Write-Host "WhatIf: would install dependency $($dependency.Name)." -ForegroundColor DarkYellow
+                } else {
+                    Write-Host "Installing dependency $($dependency.Name)..." -ForegroundColor Cyan
+                    Write-Host "  Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself."
+                    try {
+                        Add-AppxPackage -Path $dependency.FullName -ErrorAction Stop
+                    } catch {
+                        throw "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise run the same command again. Windows reported: $($_.Exception.Message)"
+                    }
+                }
+            } else {
+                Write-Host "$dependencyName $($installed.Version) ($architectureName) is already installed. Skipping that runtime."
+            }
+        }
+    }
+
+    if ($previewOnly) {
+        Write-Host "WhatIf: would install $($bundle.Name)." -ForegroundColor DarkYellow
+        Write-Host 'Nothing was installed. Run the same command again without -WhatIf.'
+    } else {
+        $installedMuse = Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue |
             Where-Object { [string]$_.Status -eq 'Ok' } |
             Sort-Object Version -Descending |
             Select-Object -First 1
-
-        $needsInstall = $true
-        $installedVersion = $null
-        if ($null -ne $installed) {
-            $installedVersion = ConvertTo-DottedVersion -Text ([string]$installed.Version)
-        }
-        if ($null -ne $installedVersion -and $null -ne $dependencyVersion -and $installedVersion -ge $dependencyVersion) {
-            $needsInstall = $false
-        }
-
-        if ($needsInstall) {
-            if ($previewOnly) {
-                Write-Host "WhatIf: would install dependency $($dependency.Name)." -ForegroundColor DarkYellow
-            } else {
-                Write-Host "Installing dependency $($dependency.Name)..." -ForegroundColor Cyan
-                Write-Host "  Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself."
-                try {
-                    Add-AppxPackage -Path $dependency.FullName -ErrorAction Stop
-                } catch {
-                    throw "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise run the same command again. Windows reported: $($_.Exception.Message)"
+        if ($bundle.Name -match '^Facebook\.Muse_(\d+(?:\.\d+){1,3})_') {
+            $bundleVersion = ConvertTo-DottedVersion -Text $Matches[1]
+            $installedMuseVersion = $null
+            if ($null -ne $installedMuse) {
+                $installedMuseVersion = ConvertTo-DottedVersion -Text ([string]$installedMuse.Version)
+            }
+            if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -gt $bundleVersion) {
+                if ($ReleaseTag) {
+                    throw "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion from -ReleaseTag $ReleaseTag. To install the latest release, run this command again without -ReleaseTag. To install this older release, remove Muse for this account first, then run the same command again with -ReleaseTag $ReleaseTag. The installed copy was left unchanged."
                 }
+                throw "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion. To install the latest release, run this command again without -ReleaseTag. The installed copy was left unchanged."
             }
-        } else {
-            Write-Host "$dependencyName $($installed.Version) ($architectureName) is already installed. Skipping that runtime."
-        }
-    }
-}
-
-if ($previewOnly) {
-    Write-Host "WhatIf: would install $($bundle.Name)." -ForegroundColor DarkYellow
-    Write-Host 'Nothing was installed. Run the same command again without -WhatIf.'
-} else {
-    $installedMuse = Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue |
-        Where-Object { [string]$_.Status -eq 'Ok' } |
-        Sort-Object Version -Descending |
-        Select-Object -First 1
-    if ($bundle.Name -match '^Facebook\.Muse_(\d+(?:\.\d+){1,3})_') {
-        $bundleVersion = ConvertTo-DottedVersion -Text $Matches[1]
-        $installedMuseVersion = $null
-        if ($null -ne $installedMuse) {
-            $installedMuseVersion = ConvertTo-DottedVersion -Text ([string]$installedMuse.Version)
-        }
-        if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -gt $bundleVersion) {
-            if ($ReleaseTag) {
-                throw "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion from -ReleaseTag $ReleaseTag. To install the latest release, run this command again without -ReleaseTag. To install this older release, remove Muse for this account first, then run the same command again with -ReleaseTag $ReleaseTag. The installed copy was left unchanged."
+            if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -eq $bundleVersion) {
+                Write-Host "Muse $($installedMuse.Version) is already installed (Status Ok). Nothing changed." -ForegroundColor Green
+                Write-Host 'Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.'
+                return
             }
-            throw "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion. To install the latest release, run this command again without -ReleaseTag. The installed copy was left unchanged."
         }
-        if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -eq $bundleVersion) {
-            Write-Host "Muse $($installedMuse.Version) is already installed (Status Ok). Nothing changed." -ForegroundColor Green
-            Write-Host 'Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.'
-            return
-        }
-    }
 
-    Write-Host "Installing $($bundle.Name)..." -ForegroundColor Cyan
-    try {
-        Add-AppxPackage -Path $bundle.FullName -ErrorAction Stop
-    } catch {
-        throw "Muse was not installed, and the copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise install the matching runtime .appx first, then run this script again. Windows reported: $($_.Exception.Message)"
+        Write-Host "Installing $($bundle.Name)..." -ForegroundColor Cyan
+        try {
+            Add-AppxPackage -Path $bundle.FullName -ErrorAction Stop
+        } catch {
+            throw "Muse was not installed, and the copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise install the matching runtime .appx first, then run this script again. Windows reported: $($_.Exception.Message)"
+        }
+        $registeredPackages = @(Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue)
+        $registeredMuse = $registeredPackages |
+            Where-Object { [string]$_.Status -eq 'Ok' } |
+            Sort-Object Version -Descending |
+            Select-Object -First 1
+        if ($null -eq $registeredMuse) {
+            $otherMuse = $registeredPackages | Sort-Object Version -Descending | Select-Object -First 1
+            $reportedStatus = if ($null -eq $otherMuse) { 'not registered' } else { [string]$otherMuse.Status }
+            throw "Muse was not registered for this account. Windows reported Status $reportedStatus. Sign in with the same Windows account you used for this install, then run the command again. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store."
+        }
+        $registeredMuseVersion = ConvertTo-DottedVersion -Text ([string]$registeredMuse.Version)
+        $namedBundleVersion = $null
+        if ($bundle.Name -match '^Facebook\.Muse_(\d+(?:\.\d+){1,3})_') {
+            $namedBundleVersion = ConvertTo-DottedVersion -Text $Matches[1]
+        }
+        if ($null -ne $namedBundleVersion -and $null -ne $registeredMuseVersion -and $registeredMuseVersion -ne $namedBundleVersion) {
+            throw "Muse $($registeredMuse.Version) is registered for this account, not $($Matches[1]). The package from this folder was not the one Windows registered. Run the command again without -ReleaseTag to install the latest release. The registered copy was left unchanged."
+        }
+        Write-Host "Muse $($registeredMuse.Version) is installed for this account (Status Ok). Launch it from the Start menu." -ForegroundColor Green
+        Write-Host 'Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.'
     }
-    $registeredPackages = @(Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue)
-    $registeredMuse = $registeredPackages |
-        Where-Object { [string]$_.Status -eq 'Ok' } |
-        Sort-Object Version -Descending |
-        Select-Object -First 1
-    if ($null -eq $registeredMuse) {
-        $otherMuse = $registeredPackages | Sort-Object Version -Descending | Select-Object -First 1
-        $reportedStatus = if ($null -eq $otherMuse) { 'not registered' } else { [string]$otherMuse.Status }
-        throw "Muse was not registered for this account. Windows reported Status $reportedStatus. Sign in with the same Windows account you used for this install, then run the command again. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store."
-    }
-    $registeredMuseVersion = ConvertTo-DottedVersion -Text ([string]$registeredMuse.Version)
-    $namedBundleVersion = $null
-    if ($bundle.Name -match '^Facebook\.Muse_(\d+(?:\.\d+){1,3})_') {
-        $namedBundleVersion = ConvertTo-DottedVersion -Text $Matches[1]
-    }
-    if ($null -ne $namedBundleVersion -and $null -ne $registeredMuseVersion -and $registeredMuseVersion -ne $namedBundleVersion) {
-        throw "Muse $($registeredMuse.Version) is registered for this account, not $($Matches[1]). The package from this folder was not the one Windows registered. Run the command again without -ReleaseTag to install the latest release. The registered copy was left unchanged."
-    }
-    Write-Host "Muse $($registeredMuse.Version) is installed for this account (Status Ok). Launch it from the Start menu." -ForegroundColor Green
-    Write-Host 'Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.'
+} finally {
+    Exit-InstallLock
 }

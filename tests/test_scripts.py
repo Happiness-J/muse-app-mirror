@@ -330,6 +330,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("这一版在线安装大约留下 260 MB", chinese_upgrade)
         self.assertIn("装好后可以删掉整个 `MuseAppMirror` 文件夹", chinese_upgrade)
         self.assertIn("半截文件在 Windows 临时文件夹", chinese_upgrade)
+        self.assertIn("同一个文件夹同时只跑一个窗口", chinese_upgrade)
+        self.assertIn("Another install is already using this folder", chinese_upgrade)
         self.assertIn("旧 Release 仍留在仓库里", chinese_upgrade)
         self.assertIn("`-ReleaseTag muse-app-6.31.0.0`", chinese_upgrade)
         self.assertIn("不会用旧版本替换", chinese_upgrade)
@@ -341,6 +343,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("This release leaves about 260 MB there", english_upgrade)
         self.assertIn("you can delete the whole `MuseAppMirror` folder", english_upgrade)
         self.assertIn("partial file in the Windows temp folder", english_upgrade)
+        self.assertIn("Run only one window for the same folder at a time.", english_upgrade)
+        self.assertIn("Another install is already using this folder", english_upgrade)
         self.assertIn("Older Releases stay in this repository", english_upgrade)
         self.assertIn("`-ReleaseTag muse-app-6.31.0.0`", english_upgrade)
         self.assertIn("will not replace it with an older version", english_upgrade)
@@ -904,6 +908,18 @@ class InstallScriptStaticTests(unittest.TestCase):
         download_at = self.script.index("--output $partPath")
         self.assertLess(https_at, download_at)
         self.assertNotIn("browser_download_url", self.script)
+
+    def test_one_folder_lock_stops_the_second_window(self):
+        self.assertIn("function Enter-InstallLock", self.script)
+        self.assertIn("[System.IO.FileShare]::None", self.script)
+        self.assertIn("Another install is already using this folder.", self.script)
+        self.assertIn("This window did not download or install anything.", self.script)
+        lock_at = self.script.index("Enter-InstallLock -Folder $packageDir")
+        download_at = self.script.index("Receive-ReleasePackages -Repo $Repository")
+        install_at = self.script.index("Add-AppxPackage -Path $bundle.FullName")
+        self.assertLess(lock_at, download_at)
+        self.assertLess(lock_at, install_at)
+        self.assertLess(self.script.index("} finally {"), self.script.rindex("Exit-InstallLock"))
 
 
 class ReleaseManifestSchemaTests(unittest.TestCase):
@@ -2189,22 +2205,27 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count('upgradeTitle: "已经装过，要换新版或卸掉"'), 1)
         self.assertEqual(self.script.count('upgradeTitle: "Already installed: a newer version, or removing it"'), 1)
         self.assertEqual(self.script.count("Get-AppxPackage Facebook.Muse | Remove-AppxPackage"), 2)
+        self.assertEqual(self.script.count("同一个文件夹同时只跑一个窗口"), 1)
+        self.assertEqual(self.script.count("Run only one window for the same folder at a time."), 1)
         self.assertIn("The MuseAppMirror packages in your user folder stay.", self.script)
         self.assertIn("这一版在线安装大约留下 260 MB", self.script)
         self.assertIn("This release leaves about 260 MB there", self.script)
         self.assertIn("装好后可以删掉整个 MuseAppMirror 文件夹", self.page)
+        self.assertIn("同一个文件夹同时只跑一个窗口", self.page)
         self.assertIn("半截文件在 Windows 临时文件夹", self.page)
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
         self.assertIn("2026-12-18 的 latest 是 `muse-app-6.33.100.0`", readme_zh)
         self.assertIn("On 2026-12-18, latest is `muse-app-6.33.100.0`", readme_en)
         self.assertIn("用户文件夹里的 `MuseAppMirror` 安装包还在。", readme_zh)
+        self.assertIn("同一个文件夹同时只跑一个窗口", readme_zh)
         self.assertIn("这一版在线安装大约留下 260 MB", readme_zh)
         self.assertIn("下载页读出数字版本（例如 `6.33.100.0`）后，那一行才是最新版。", readme_zh)
         self.assertIn("The download page shows the latest version only after that line is a numeric version (for example `6.33.100.0`).", readme_en)
         self.assertIn("装好后可以删掉整个 `MuseAppMirror` 文件夹", readme_zh)
         self.assertIn("半截文件在 Windows 临时文件夹", readme_zh)
         self.assertIn("The `MuseAppMirror` packages in your user folder stay.", readme_en)
+        self.assertIn("Run only one window for the same folder at a time.", readme_en)
         self.assertIn("This release leaves about 260 MB there", readme_en)
         self.assertIn("you can delete the whole `MuseAppMirror` folder", readme_en)
         self.assertIn("partial file in the Windows temp folder", readme_en)
@@ -2440,6 +2461,84 @@ function global:Add-AppxPackage {
         self.assertIn(phrase.format(label=label), output)
         other = "arm64" if label == "x64" else "x64"
         self.assertNotIn(f"({other}) is already installed", output)
+
+
+    def test_second_window_stops_while_the_folder_lock_is_held(self):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+function Get-LockPath {
+    param([string]$Folder)
+    $full = [System.IO.Path]::GetFullPath($Folder)
+    $digest = [System.Security.Cryptography.SHA256]::Create().ComputeHash(
+        [System.Text.Encoding]::UTF8.GetBytes($full.TrimEnd('\', '/').ToLowerInvariant())
+    )
+    $name = ([System.BitConverter]::ToString($digest)).Replace('-', '').ToLowerInvariant().Substring(0, 32)
+    return (Join-Path ([System.IO.Path]::GetTempPath()) ("muse-app-mirror-" + $name + ".lock"))
+}
+$lockPath = Get-LockPath -Folder $env:M131_ROOT
+$held = [System.IO.File]::Open(
+    $lockPath,
+    [System.IO.FileMode]::OpenOrCreate,
+    [System.IO.FileAccess]::ReadWrite,
+    [System.IO.FileShare]::None
+)
+function Invoke-Install {
+    $output = ""
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $env:M131_SCRIPT -Destination $env:M131_ROOT -Architecture $env:M131_ARCH -VerifyOnly *>&1 | ForEach-Object { $output += ($_ | Out-String) }
+    } catch {
+        $output += $_.Exception.Message
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+    return $output
+}
+$blocked = Invoke-Install
+$held.Dispose()
+$after = Invoke-Install
+$again = Invoke-Install
+Write-Output 'BLOCKED-BEGIN'
+Write-Output $blocked
+Write-Output 'BLOCKED-END'
+Write-Output 'AFTER-BEGIN'
+Write-Output $after
+Write-Output 'AFTER-END'
+Write-Output 'AGAIN-BEGIN'
+Write-Output $again
+Write-Output 'AGAIN-END'
+"""
+        env = os.environ.copy()
+        env["M131_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M131_ROOT"] = str(self.root)
+        machine = (os.environ.get("PROCESSOR_ARCHITECTURE") or "").upper()
+        wow = (os.environ.get("PROCESSOR_ARCHITEW6432") or "").upper()
+        env["M131_ARCH"] = "arm64" if machine == "ARM64" or wow == "ARM64" else "x64"
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 0, output)
+        blocked = output.split("BLOCKED-BEGIN", 1)[1].split("BLOCKED-END", 1)[0]
+        after = output.split("AFTER-BEGIN", 1)[1].split("AFTER-END", 1)[0]
+        again = output.split("AGAIN-BEGIN", 1)[1].split("AGAIN-END", 1)[0]
+        self.assertIn("Another install is already using this folder.", blocked)
+        self.assertIn("This window did not download or install anything.", blocked)
+        self.assertNotIn("Verified", blocked)
+        self.assertNotIn("fixture refused", blocked)
+        for followed in (after, again):
+            self.assertIn("Verified", followed)
+            self.assertIn("Nothing was installed.", followed)
+            self.assertNotIn("Another install is already using this folder.", followed)
+            self.assertNotIn("fixture refused", followed)
 
     def test_higher_same_architecture_skips_the_runtime(self):
         code, output = self.run_case([self.runtime("2.8.0.0"), self.muse()])
