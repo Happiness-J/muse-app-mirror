@@ -1021,6 +1021,30 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
 
 
+class RecoveryDocTests(unittest.TestCase):
+    def test_operations_says_how_to_judge_and_retry(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        self.assertIn("## 故障时怎么判断、怎么重试", text)
+        for phrase in (
+            "迟到未触发，不是脚本跳过",
+            "不要为了「这一档没出现」去手动 `workflow_dispatch`",
+            "不要勾 `force_release` 去补一次本来只该探测的档",
+            "下一轮不勾 `force_release` 会因为标签已存在而跳过",
+            "不填 `release_tag`",
+            "不要填旧标签",
+            "不要 `gh release delete`",
+            "状态都要是 `uploaded`",
+            "还留着 `uploading-` 开头的名字",
+            "7 份都在且已是 `uploaded` 时，不要重发",
+            "不要对同一次失败反复重跑失败步骤",
+            "本机不带 `GITHUB_TOKEN` 时",
+            "`releaseExists=false`、`shouldRelease=true`",
+            "不要因为本机这份 `shouldRelease=true` 去勾 `force_release`",
+            "不要为了重跑去登录、刷新 token",
+        ):
+            self.assertIn(phrase, text)
+
+
 class RetryTests(unittest.TestCase):
     def test_store_link_retries_then_succeeds(self):
         calls = {"run": 0, "sleep": []}
