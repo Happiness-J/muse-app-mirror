@@ -142,3 +142,11 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T01:07:51Z` 仍没有 run。最近一次定时运行是 `50170181139`（`2026-12-17T22:12:14Z`，约对应 `18:23Z`，晚了约 3 小时 49 分），success，probe `6.31.0.0`，`shouldRelease=false`，下载和发布都跳过。workflow 仍是这条 cron。
 
 同一次只读探测：商店包仍是 `Facebook.Muse_6.31.0.0_neutral_~_8xx8rvfyw5nnt`，标签 `muse-app-6.31.0.0` 已存在，`shouldRelease=false`。没有新版本，虚拟机没有升级。
+
+## M69（2026-12-18）
+
+定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T01:15:34Z` 仍没有 run。最近一次定时运行仍是 `50170181139`（`2026-12-17T22:12:14Z`，约对应 `18:23Z`，晚了约 3 小时 49 分），success，probe `6.31.0.0`，`shouldRelease=false`，下载和发布都跳过。workflow `456781084` 仍是 `active`。
+
+同一次只读探测（`2026-12-18T01:14:33Z`）：商店包仍是 `Facebook.Muse_6.31.0.0_neutral_~_8xx8rvfyw5nnt`，标签 `muse-app-6.31.0.0` 已存在，`shouldRelease=false`。没有新版本，虚拟机没有升级。
+
+`muse-app-6.31.0.0` 的说明正文已用 `gh release edit --notes-file` 换成和 README、下载页一致的分步版：一条命令、手动下载、怎么确认装好了、常见报错、校验、非官方声明。标签、标题和 7 个资产的字节数都没变。`release-notes.md` 资产仍是发布时的 7852 字节；只改说明、不动资产，所以没有替换它。仓库里的 `render_release_notes` 已同步，下次发版会生成同一套说明。
