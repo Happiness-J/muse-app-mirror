@@ -34,7 +34,7 @@ DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `
 
 ## 发布
 
-`.github/workflows/mirror.yml` 创建或编辑 `muse-app-<version>`。GitHub 资产名不能保留 `~`，上传前把文件名里的 `~` 换成 `.`，并同步改校验清单、manifest 和发布说明里的同一字符串。同名资产先删除再上传。上传用 `curl` 把原始字节 POST 到 Release 的 upload URL，不走会把 multipart 正文存成资产的方式。
+`.github/workflows/mirror.yml` 创建或编辑 `muse-app-<version>`。GitHub 资产名不能保留 `~`，上传前把文件名里的 `~` 换成 `.`，并同步改校验清单、manifest 和发布说明里的同一字符串。同名资产先用 `uploading-` 临时名上传；临时名若和现有资产相同就再取一个。核对之后才删旧名并改成最终名；上传失败时旧文件还在。上传用 `curl` 把原始字节 POST 到 Release 的 upload URL，不走会把 multipart 正文存成资产的方式。本地模拟会在全部上传、删除和改名完成后再留下新的 `release-notes.md`；中途失败则上一组文件和说明都还在。说明、manifest 和校验清单必须写出同一组文件名与 SHA-256，否则不排上传。没有 `~` 要改时也做这一次核对。`publish_release_assets.py` 先把文件名里的 `~` 换成 `.`，再给每个上传动作附上本地文件路径。包标识里的 `~` 不动。
 
 ## 定时与失败
 
@@ -46,6 +46,6 @@ DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `
 
 ## 下载页
 
-`web/` 是静态页。打开后由 `app.js` 请求 `https://api.github.com/repos/Happiness-J/muse-app-mirror/releases/latest`，把返回的 `tag_name` 和 `browser_download_url` 填进页面。版本号不是构建时写进 HTML 的。2026-12-18 打开 `https://happiness-j.github.io/muse-app-mirror/`，页面显示 latest `6.31.0.0`，下载链接指向该 Release 的资产。
+`web/` 是静态页。打开后由 `app.js` 请求 `https://api.github.com/repos/Happiness-J/muse-app-mirror/releases/latest`，把返回的 `tag_name` 和 `browser_download_url` 填进页面。版本号不是构建时写进 HTML 的。2026-12-18 打开 `https://happiness-j.github.io/muse-app-mirror/`，页面显示 latest `6.31.0.0`，下载链接指向该 Release 的资产。`styles.css`、`config.js` 和 `app.js` 的 `?v=` 是该文件 SHA-256 的前 12 位。改了文件却不改这一段，浏览器会继续用旧副本；单测会比对这两边。
 
 `pages.yml` 分成 `build` 和 `deploy` 两个 job。`build` 用 `actions/upload-pages-artifact` 上传 `web/`，`deploy` 等它结束后再用 `actions/deploy-pages`。并发组仍是 `pages`，`cancel-in-progress: false`：正在部署的运行不取消，后来的运行排队。2026-12-18 两次失败都出在同一个 job 里先上传再立刻部署：run `50101186599` 上传成功后部署查到 0 份 `github-pages`；重跑失败步骤又上传一份，run `50120400502` 查到 2 份后拒绝部署。`deploy-pages` 只按固定名字查找，不接受 artifact id。分开 job 是为了让上传先结束再查找，不是给 artifact 加锁。

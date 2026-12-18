@@ -37,11 +37,11 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 
 - `web/app.js` 请求 `https://api.github.com/repos/<owner>/<repo>/releases/latest`，再用返回的 `browser_download_url` 填链接。
 - 页面上的一行命令使用 `https://github.com/<owner>/<repo>/releases/latest/download/Install-Muse.ps1`。
-- `scripts/install-windows.ps1` 在 `-Online` 时不调用 `api.github.com`。它直接下载 `releases/latest/download/SHA256SUMS-windows.txt`、`release-manifest.json`，再按校验清单里的文件名下载同目录包。指定 `-ReleaseTag` 时改用 `releases/download/<tag>/` 下的同名文件。
+- `scripts/install-windows.ps1` 在 `-Online` 时不调用 `api.github.com`。它直接下载 `releases/latest/download/SHA256SUMS-windows.txt`、`release-manifest.json`，再按校验清单里的文件名下载同目录包。指定 `-ReleaseTag` 时改用 `releases/download/<tag>/` 下的同名文件。清单和 `release-manifest.json` 先下到临时文件：和文件夹里现有副本的 SHA-256 相同就保留原文件，不同才替换。因此中途断开不会先毁掉已经对上的清单。
 
 2026-12-17 再核时有三个非草稿、非预发布 Release：`muse-app-6.31.0.0`（Latest，published `2026-12-17T01:18:08Z`）、`muse-app-6.27.0.0`（published `2026-12-16T19:02:00Z`）和 `muse-app-6.25.0.0`（published `2026-12-16T16:31:28Z`）。`/releases/latest` 指向 6.31.0.0。6.27 与 6.25 仍在。
 
-`mirror.yml` 只对本次 `RELEASE_TAG` 调用 `gh release view`、`gh release create` 或 `gh release edit`。上传前只删除这个标签里与新文件同名的资产，不删除其他标签，也没有 `gh release delete`。新商店版本会新建 `muse-app-<version>`。因此版本增加不会清掉旧 Release。
+`mirror.yml` 只对本次 `RELEASE_TAG` 调用 `gh release view`、`gh release create` 或 `gh release edit`。同名资产先用 `uploading-` 临时名上传，核对字节数之后才删旧名并改成最终名。不删除其他标签，也没有 `gh release delete`。新商店版本会新建 `muse-app-<version>`。因此版本增加不会清掉旧 Release。
 
 `force_release` 仍会替换它选中的那一个标签里的同名资产。不填 `release_tag` 时，这个标签是当前商店版本，不是旧版本。填了旧标签则会在版本一致性检查处停止，不会把旧 Release 重写成新包。
 
@@ -103,9 +103,12 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 - 版本不一致在发布前停止，不会建标签，也不会上传。
 - 发布步骤先看标签。没有 Release 就 `gh release create`，已有就 `gh release edit`。所以标签已经建好、资产还没传完时，下一轮走编辑，不重复建。
 - 新标签直接用最终文件名上传。GitHub 只在响应里的 `state` 为 `uploaded` 且字节数与本地文件一致时才继续。
-- 同名资产已存在时，不论它是 `uploaded` 还是失败留下的 `starter`，新文件先用 `uploading-` 临时名上传。全部上传并核对之后，才删除旧名并改成最终名。上传失败时旧的完整文件还在。临时名不以 `.` 开头：2026-12-17 在草稿 Release 上实测，上传名 `.uploading-m24-probe.txt` 被存成 `default.uploading-m24-probe.txt`，随后 `PATCH` 可以改成最终名；不以 `.` 开头的名字按原样保存。
+- 同名资产已存在时，不论它是 `uploaded` 还是失败留下的 `starter`，新文件先用 `uploading-` 临时名上传。临时名如果和还在 Release 上的资产相同，就再取一个，不上传到那个名字上。全部上传并核对之后，才删除旧名并改成最终名。上传失败时旧的完整文件还在。临时名不以 `.` 开头：2026-12-17 在草稿 Release 上实测，上传名 `.uploading-m24-probe.txt` 被存成 `default.uploading-m24-probe.txt`，随后 `PATCH` 可以改成最终名；不以 `.` 开头的名字按原样保存。
 - 上一轮留下的 `uploading-` 资产会在新上传之前删掉。其他名字、当前文件列表里没有的资产不删。
 - 不调用 `gh release delete`，也不改其他版本的标签。
+- 2026-12-18 用本地文件模拟了一次整组替换，没有调用 GitHub。同名的清单、说明和校验文件先以 `uploading-` 上传；新包文件名不同，则直接用最终名。全部步骤成功后，Release 上只剩这一版的文件，`release-notes.md` 里的版本、主包文件名和 SHA-256 与 `release-manifest.json`、`SHA256SUMS-windows.txt` 一致。上传在第一步失败时，旧包、旧说明和旧校验文件都还在，说明也不改。三份文本对不上时，替换不会开始。
+- 发布计划由 `scripts/publish_release_assets.py` 打印。计划前先把文件名里的 `~` 换成 `.`，并改校验清单、manifest 和发布说明里的同一文件名。三份文本对不上就停，不排上传。文件名里没有 `~` 时也做这一次核对。校验清单点名的包如果就在这个目录里，它的 SHA-256 必须和清单一致，manifest 里的字节数也必须是文件的大小，发布说明里的主包大小也必须是这份字节数，否则也不排上传。校验清单如果还点名 `release-manifest.json` 或 `release-notes.md`，这两份正文也必须是那一行的字节，否则同样不排上传。没有点名时，仍只核三份文本里的文件名和摘要是否一致。每个 `upload` 动作带上目录里那个文件的本地路径，供上传步骤读取。路径只来自本次要发布的文件，不另写一份文件名。包标识里的 `~` 不动。
+
 
 2026-12-17 另做了一次草稿 Release 上的中断上传（标签 `m23-upload-state-probe`，约 2MB，限速后立刻断开）。资产曾以 `starter` 出现，断开后 Release 上没有资产。这次草稿和它的标签已删除。当时现有 Release 是 `muse-app-6.27.0.0` 与 `muse-app-6.25.0.0`；后来又发布了 `muse-app-6.31.0.0`，三版都还在。是否保留见上面「是否删旧 Release」。
 
@@ -127,4 +130,3 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 - Pages：`pages.yml` 分成 `build` 与 `deploy`。并发组是 `pages`，`cancel-in-progress: false`，后来的部署排队，不取消已经开始上传的运行。2026-12-18 的失败是同一个 job 里上传后立刻查找：run `50101186599` 查到 0 份 `github-pages`，重跑后又在 run `50120400502` 查到 2 份。官方动作仍只按名字 `github-pages` 查找，仓库不能改这个名字，也不能按 artifact id 部署。
 - Actions artifact 共 6 个，都是 Pages 的 `github-pages`，合计约 134 KiB。创建于 2026-12-16，`expires_at` 都在创建后约 24 小时。没有 Muse 安装包 artifact。
 - Actions cache 是 0 个、0 字节。
-

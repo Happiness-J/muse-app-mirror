@@ -145,10 +145,70 @@ function Save-ReleaseFile {
             throw "Download for $FileName did not produce a file."
         }
 
-        Move-Item -LiteralPath $partPath -Destination $TargetPath -Force
+        try {
+            Move-Item -LiteralPath $partPath -Destination $TargetPath -Force -ErrorAction Stop
+        } catch {
+            $reason = $_.Exception.Message
+            if ($reason -match 'denied|拒绝访问|unauthorized|0x80070005') {
+                throw "Could not save $FileName because this folder refused the write. Run the command again from a folder you can write, or add -Destination and name that folder. No package was installed. Windows reported: $reason"
+            }
+            if ($reason -match 'disk|space|空间不足|0x80070070') {
+                throw "Could not save $FileName because the disk is full. Free space for the 212 MB package and its runtimes, then run the same command again. No package was installed. Windows reported: $reason"
+            }
+            throw "Could not save $FileName into this folder. No package was installed. Windows reported: $reason"
+        }
     } finally {
         if (Test-Path -LiteralPath $partPath) {
             Remove-Item -LiteralPath $partPath -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+
+function Save-ReleaseFileUnlessCurrent {
+    param(
+        [string]$Url,
+        [string]$FileName,
+        [string]$TargetPath
+    )
+
+    # Download beside a random name. Replace the current file only when it differs.
+    $incoming = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
+    Save-ReleaseFile -Url $Url -FileName $FileName -TargetPath $incoming
+    try {
+        $incomingItem = Get-Item -LiteralPath $incoming -Force
+        if ($incomingItem.PSIsContainer) {
+            throw "Download for $FileName did not produce a file."
+        }
+        $incomingHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $incoming).Hash.ToLowerInvariant()
+        if (Test-Path -LiteralPath $TargetPath) {
+            $existing = Get-Item -LiteralPath $TargetPath -Force
+            if (-not $existing.PSIsContainer) {
+                $currentHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $TargetPath).Hash.ToLowerInvariant()
+                if ($currentHash -eq $incomingHash) {
+                    Write-Host "  keep  $FileName (already matches this release)"
+                    return
+                }
+            }
+            Write-Host "  replace  $FileName (the copy here does not match this release, so it will be downloaded again)"
+        } else {
+            Write-Host "  download  $FileName" -ForegroundColor Cyan
+        }
+        try {
+            Move-Item -LiteralPath $incoming -Destination $TargetPath -Force -ErrorAction Stop
+        } catch {
+            $reason = $_.Exception.Message
+            if ($reason -match 'denied|拒绝访问|unauthorized|0x80070005') {
+                throw "Could not save $FileName because this folder refused the write. Run the command again from a folder you can write, or add -Destination and name that folder. No package was installed. Windows reported: $reason"
+            }
+            if ($reason -match 'disk|space|空间不足|0x80070070') {
+                throw "Could not save $FileName because the disk is full. Free space for the 212 MB package and its runtimes, then run the same command again. No package was installed. Windows reported: $reason"
+            }
+            throw "Could not save $FileName into this folder. No package was installed. Windows reported: $reason"
+        }
+    } finally {
+        if (Test-Path -LiteralPath $incoming) {
+            Remove-Item -LiteralPath $incoming -Force -ErrorAction SilentlyContinue
         }
     }
 }
@@ -164,7 +224,28 @@ function Receive-ReleasePackages {
         throw "Repository must look like owner/name. Got: $Repo"
     }
 
-    New-Item -ItemType Directory -Force -Path $TargetDirectory | Out-Null
+    try {
+        New-Item -ItemType Directory -Force -Path $TargetDirectory -ErrorAction Stop | Out-Null
+    } catch {
+        $reason = $_.Exception.Message
+        if ($reason -match 'denied|拒绝访问|unauthorized|0x80070005') {
+            throw "Could not create the download folder because this account cannot write there. Pick a folder you can write, or add -Destination and name that folder. No package was installed. Windows reported: $reason"
+        }
+        if ($reason -match 'disk|space|空间不足|0x80070070') {
+            throw "Could not create the download folder because the disk is full. Free space for the 212 MB package and its runtimes, then run the same command again. No package was installed. Windows reported: $reason"
+        }
+        throw "Could not create the download folder. No package was installed. Windows reported: $reason"
+    }
+    $folderRoot = [System.IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $TargetDirectory).Path)
+    $driveName = $folderRoot.TrimEnd('\', '/')
+    if ($driveName.Length -ge 2 -and $driveName[1] -eq ':') {
+        $driveName = $driveName.Substring(0, 1)
+    }
+    $drive = Get-PSDrive -Name $driveName -ErrorAction SilentlyContinue
+    if ($null -ne $drive -and $null -ne $drive.Free -and $drive.Free -lt 700MB) {
+        throw "Not enough free disk space to download Muse and its runtimes (about 212 MB for Muse, plus the runtime packages). Free at least 700 MB on $folderRoot, then run the same command again. No package was installed."
+    }
+
     $downloadBase = Get-ReleaseDownloadBase -Repo $Repo -Tag $Tag
     Test-HttpsUrl -Url "$downloadBase/SHA256SUMS-windows.txt"
     $releaseLabel = if ($Tag) { $Tag } else { 'latest' }
@@ -172,11 +253,10 @@ function Receive-ReleasePackages {
     Write-Host "  This step saves the checksum list, then each package. A finished file that already matches is kept."
 
     $checksumPath = Join-Path $TargetDirectory 'SHA256SUMS-windows.txt'
-    Save-ReleaseFile -Url "$downloadBase/SHA256SUMS-windows.txt" -FileName 'SHA256SUMS-windows.txt' -TargetPath $checksumPath
+    Save-ReleaseFileUnlessCurrent -Url "$downloadBase/SHA256SUMS-windows.txt" -FileName 'SHA256SUMS-windows.txt' -TargetPath $checksumPath
 
     $manifestPath = Join-Path $TargetDirectory 'release-manifest.json'
-    Write-Host "  download  release-manifest.json" -ForegroundColor Cyan
-    Save-ReleaseFile -Url "$downloadBase/release-manifest.json" -FileName 'release-manifest.json' -TargetPath $manifestPath
+    Save-ReleaseFileUnlessCurrent -Url "$downloadBase/release-manifest.json" -FileName 'release-manifest.json' -TargetPath $manifestPath
     $sizeByName = @{}
     try {
         $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json

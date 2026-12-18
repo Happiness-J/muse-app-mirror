@@ -78,8 +78,8 @@ This repository therefore:
 Muse is a cross-platform product, and each system has its own official distribution path:
 
 - **Windows**: the official package is a Microsoft Store `.msixbundle`. People who expect an `.exe` do not have a direct download.
-- **macOS**: public pages checked on 2026-12-17 confirm an official Muse app on Mac, but no official `.dmg` or `.pkg` link and no separate Mac App Store record. Sources and items that were not verified are in [docs/macos-feasibility.md](docs/macos-feasibility.md). It is not listed as supported until a verifiable official package exists.
-- **Linux**: as of 2026-12-16, Meta has not published an official Linux desktop client. This project will not build or ship an unofficial repack. If Meta publishes one, it will be mirrored and checked the same way.
+- **macOS**: a recheck on 2026-12-18 still confirms an official Muse app on Mac, but no official `.dmg` or `.pkg` link and no separate Mac App Store record. The iOS listing moved from `20.0` to `20.1` and still names no Mac device. Sources are in [docs/macos-feasibility.md](docs/macos-feasibility.md). It is not listed as supported until a verifiable official package exists.
+- **Linux**: as of 2026-12-18, Meta has not published an official Linux desktop client. Snapcraft and the Ubuntu package index had no matching package that day. The Linux computer mentioned on `muse.ai` is Meta's hosted VM, not a downloadable client. This project will not build or ship an unofficial repack. If Meta publishes one, it will be mirrored and checked the same way.
 
 The goal is a **cross-platform archive of official Meta Muse desktop installers**: Windows, macOS, or Linux, with a clear source and a way to check that the file was not modified.
 
@@ -149,7 +149,7 @@ Do this on your own Windows sign-in. Do not run it as a SYSTEM scheduled task.
 4. After that the window continues on its own. You do not click anything else. It does the following, in order:
 
    - Prints `Downloading release files from Happiness-J/muse-app-mirror (latest)...` and reads the file list for the latest version.
-   - Prints `download` and a file name, and saves the files in a folder named `MuseAppMirror` inside your user folder (paste `%USERPROFILE%\MuseAppMirror` into the address bar to open it). The Muse package is about 212 MB, plus one runtime of about 48 MB, so this takes a while. A file that is already there and matches is marked `keep  <file name> (already matches this release)` and is not downloaded again. This step ends with the green line `Downloaded packages for release latest. Next: checksums.`
+   - Prints `download` and a file name, and saves the files in a folder named `MuseAppMirror` inside your user folder (paste `%USERPROFILE%\MuseAppMirror` into the address bar to open it). The Muse package is about 212 MB, plus one runtime of about 48 MB, so this takes a while. A package, `SHA256SUMS-windows.txt`, or `release-manifest.json` that is already there and matches is marked `keep  <file name> (already matches this release)` and is not replaced. This step ends with the green line `Downloaded packages for release latest. Next: checksums.`
    - Prints `Verifying package checksums...`, then `OK` once per file. If any file does not match, it stops and **does not install**.
    - Prints a yellow warning that this is an unofficial mirror.
    - If this PC does not already have the needed Windows runtime, prints `Installing dependency ...` and installs it. If it is already there, prints `<runtime name> <version> (x64) is already installed. Skipping that runtime.` and skips it.
@@ -230,6 +230,8 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **Red text `SHA-256 mismatch`.** A file is incomplete or was changed. Delete that file and download it again. The script does not install after a failed check.
 - **Red text `Could not download` and `No package was installed`.** The network dropped. The script already tried 6 times. Check the connection and run the same command again. A file that already matches is marked `keep` and is not downloaded again.
 - **Red text `Could not read release-manifest.json` and `No package was installed`.** The file list for this release could not be read. Run the same command again later, or use the manual download above and run `Install-Muse.ps1` in that folder without `-Online`.
+- **Red text `Not enough free disk space`, or `Could not save` together with a disk-space error.** The Muse package is about 212 MB, plus the runtime packages. Free at least 700 MB, then run the same command again. Files that already matched stay. Nothing was installed.
+- **Red text `Could not save` or `Could not create the download folder` because the folder refused the write.** This account cannot write there. Use a folder you can write, or add `-Destination` and name that folder. This project cannot bypass folder permissions.
 - **Red text `This PC is x64, so -Architecture arm64 cannot be installed` (or the reverse).** You named the other architecture. Run the command again without `-Architecture`. The script picks from this PC.
 - **Red text `Muse <newer version> is already installed` and says Windows will not replace it with an older one.** This PC already has a newer Muse than the one you asked for. To install the latest, do not add `-ReleaseTag`. The installed copy is left as it is.
 - **Windows says an administrator has blocked the install, or this is a work or school PC.** That is a management rule on the PC, not a bad package. An administrator has to allow an app from outside the Store. This project cannot bypass that.
@@ -260,15 +262,15 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle |
 
 ## macOS
 
-The 2026-12-17 work was a feasibility check only. macOS is not integrated, and there is no promised date. [docs/macos-feasibility.md](docs/macos-feasibility.md) records sources and what was not verified.
+The 2026-12-17 work was a feasibility check, and the same public pages were rechecked on 2026-12-18. macOS is not integrated, and there is no promised date. [docs/macos-feasibility.md](docs/macos-feasibility.md) records sources and what was not verified.
 
 What that day could confirm: `muse.ai` and the Meta Help Center both describe an official Muse app on Mac. What could not be confirmed is the installer itself: public pages had no `.dmg` or `.pkg` link, and the iTunes Search API returned no separate Mac App Store software record. Install steps are intentionally omitted.
 
-A later mirror happens only if there is an official package that can be fetched again without signing in. Apple code signing and notarization have to be checked on macOS. A structural check on Linux CI is not notarization. The version is not forced to match the Windows package that was current then, `6.27.0.0`.
+A later mirror happens only if there is an official package that can be fetched again without signing in. Apple code signing and notarization have to be checked on macOS. A structural check on Linux CI is not notarization. The version is not forced to match the Windows package `6.31.0.0` or the iOS listing `20.1`.
 
 ## Linux plan
 
-As of 2026-12-16 there is no official Linux desktop client, so this project does not provide or recommend any unofficial Linux repack.
+As of 2026-12-18 there is no official Linux desktop client. Snapcraft and the Ubuntu package index were checked that day and had no Meta Muse package, so this project does not provide or recommend any unofficial Linux repack.
 
 If Meta publishes an official Linux desktop client, it will be mirrored the same way:
 
@@ -371,7 +373,7 @@ Notes:
 ├── docs/
 │   ├── architecture.md
 │   ├── operations.md          # publishing, failure handling, keeping old versions
-│   └── macos-feasibility.md   # 2026-12-17 macOS check; not a supported platform
+│   └── macos-feasibility.md   # macOS check rechecked 2026-12-18; not a supported platform
 ├── schemas/
 │   └── release-manifest.schema.json
 ├── assets/

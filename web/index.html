@@ -29,7 +29,7 @@
   <meta name="twitter:description" content="非官方镜像。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。">
   <meta name="twitter:image" content="https://happiness-j.github.io/muse-app-mirror/og.png">
   <meta name="twitter:image:alt" content="Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。">
-  <link rel="stylesheet" href="./styles.css?v=20261218-4">
+  <link rel="stylesheet" href="./styles.css?v=6a436566bb1e">
 </head>
 <body>
   <header class="site-header">
@@ -143,7 +143,48 @@
         </article>
         <article class="card step-card" id="faq">
           <h3 id="guide-errors-title">常见报错</h3>
-          <div id="guide-errors" class="faq-list"></div>
+          <div id="guide-errors" class="faq-list">
+            <details open>
+              <summary>没有 JavaScript 时，下载和安装说明仍在这一页</summary>
+              <p>版本号和主按钮要等脚本读到 GitHub Release。没有脚本时，打开本页的 GitHub 仓库，进入最新 Release 的 Assets，下载 Facebook.Muse 开头的 .msixbundle、两个 Windows App Runtime（x64 与 arm64）、SHA256SUMS-windows.txt 和 Install-Muse.ps1，放进同一个文件夹。在该文件夹地址栏输入 powershell 后回车，粘贴 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1，不要加 -Online。</p>
+            </details>
+            <details>
+              <summary>红字说磁盘空间不够，或 Not enough free disk space</summary>
+              <p>Muse 主包大约 212 MB，还要加上运行库。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下，不会重下。没有任何包被安装。</p>
+            </details>
+            <details>
+              <summary>红字说这个文件夹拒绝写入，或 Could not save / Could not create the download folder</summary>
+              <p>当前账户写不了这个目录。换一个你能写入的文件夹再跑，或在命令末尾加上 -Destination 并写上那个文件夹。本页不能绕过文件夹权限。</p>
+            </details>
+            <details>
+              <summary>红字 This PC is x64, so -Architecture arm64 cannot be installed（或相反）</summary>
+              <p>你指定了另一套架构。去掉 -Architecture 再跑，脚本会按这台电脑自己选。普通电脑用名字里带 x64 的运行库，ARM 电脑用带 arm64 的。</p>
+            </details>
+            <details>
+              <summary>找不到 SHA256SUMS，或 Missing file</summary>
+              <p>文件不在同一个文件夹。从 Release 把主包、两个运行库和校验文件下全，再跑一次。</p>
+            </details>
+            <details>
+              <summary>SHA-256 mismatch</summary>
+              <p>有个文件没下完。删掉红字点名的那个文件再下一次。脚本会停，不会安装。</p>
+            </details>
+            <details>
+              <summary>Could not download</summary>
+              <p>下载时网络断了。同一条命令再跑一次。已经对得上的文件会写 keep，不会重下。</p>
+            </details>
+            <details>
+              <summary>Could not read release-manifest.json</summary>
+              <p>这一版的文件清单没读到，没有安装。同一条命令再跑一次，或改用上面的手动下载，不要加 -Online。</p>
+            </details>
+            <details>
+              <summary>窗口说管理员阻止了安装</summary>
+              <p>公司或学校电脑要管理员允许。本页不能绕过这个限制。</p>
+            </details>
+            <details>
+              <summary>窗口能开，里面却是一片白</summary>
+              <p>在只有虚拟显卡的虚拟机里见过。换到普通电脑后，同一个已安装的包能显示欢迎页。</p>
+            </details>
+          </div>
         </article>
       </div>
     </section>
@@ -193,7 +234,7 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
     </div>
   </footer>
 
-  <script src="./config.js"></script>
-  <script src="./app.js?v=20261218-7" defer></script>
+  <script src="./config.js?v=8489f3695d3b"></script>
+  <script src="./app.js?v=9ebfd576bf96" defer></script>
 </body>
 </html>

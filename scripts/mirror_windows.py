@@ -62,10 +62,14 @@ $cert = $sig.SignerCertificate
 
 
 def version_tuple(value: str) -> tuple[int, ...]:
+    """Compare dotted numeric versions. Missing segments are zero, so 2.7 is older than 2.7.2.0."""
+    text = str(value).strip()
+    if not text:
+        raise ValueError("version is empty")
     parts: list[int] = []
-    for part in str(value).split("."):
+    for part in text.split("."):
         if not part.isdigit():
-            break
+            raise ValueError(f"version {value!r} is not dotted decimal")
         parts.append(int(part))
     return tuple(parts)
 
@@ -795,6 +799,10 @@ def format_byte_size(content_length) -> str:
     return f"{size} bytes"
 
 
+def note_code(value: object) -> str:
+    return str(value).replace("`", "")
+
+
 def render_release_notes(manifest: dict) -> str:
     windows = manifest["windows"]
     product = manifest["product"]
@@ -803,10 +811,15 @@ def render_release_notes(manifest: dict) -> str:
     sha256 = windows["sha256"]
     size_label = format_byte_size(windows["contentLength"])
     dependencies = windows.get("dependencies") or []
-    file_lines = [f"- `{filename}`（Muse 主安装包）"]
+    file_lines = [f"- `{note_code(filename)}`（Muse 主安装包）"]
     for dependency in dependencies:
         file_lines.append(
-            f"- `{dependency['fileName']}`（{dependency['name']} {dependency['version']} / {dependency['architecture']}）"
+            "- `{file_name}`（{name} {version} / {architecture}）".format(
+                file_name=note_code(dependency["fileName"]),
+                name=note_code(dependency["name"]),
+                version=note_code(dependency["version"]),
+                architecture=note_code(dependency["architecture"]),
+            )
         )
     file_lines.extend(
         [
@@ -821,27 +834,27 @@ def render_release_notes(manifest: dict) -> str:
         "先下载，再安装。主包在本页 **Assets** 最上方，文件名以 `Facebook.Muse_` 开头、以 `.msixbundle` 结尾。",
         "不要只下主包：同一列表里还有两个运行库（`.appx`）、`SHA256SUMS-windows.txt` 和 `Install-Muse.ps1`。",
         "",
-        f"主包 `{filename}`，{size_label}。",
+        f"主包 `{note_code(filename)}`，{size_label}。",
         "",
         "装好之后用下面两行核对。第一行应打出和这里相同的 SHA-256；第二行的 `Status` 应为 `Valid`。",
         "",
         "```powershell",
-        f"Get-FileHash -Algorithm SHA256 .\\{filename}",
+        f"Get-FileHash -Algorithm SHA256 .\\{note_code(filename)}",
         "Get-AuthenticodeSignature .\\Facebook.Muse_*.msixbundle | Format-List Status, StatusMessage, SignerCertificate",
         "```",
         "",
-        f"主包 SHA-256：`{sha256}`",
+        f"主包 SHA-256：`{note_code(sha256)}`",
         "",
         "安装包来自 Microsoft Store，字节未改，签名仍是 Microsoft Store 的。本项目与 Meta、Microsoft 无关联，不绕过账号、地区、授权或组织策略。能用 Store 时优先用 Store。",
         "",
         "## 这一版",
         "",
-        f"- 来源：Microsoft Store（`{product['storeProductId']}`），原样镜像，未修改安装包",
-        f"- 包标识：`{windows['packageMoniker']}`",
+        f"- 来源：Microsoft Store（`{note_code(product['storeProductId'])}`），原样镜像，未修改安装包",
+        f"- 包标识：`{note_code(windows['packageMoniker'])}`",
         f"- 架构：{', '.join(windows['architectures'])}",
         f"- 最低 Windows：{windows['minWindowsVersion']}",
         f"- 主安装包大小：{size_label}",
-        f"- SHA-256：`{sha256}`",
+        f"- SHA-256：`{note_code(sha256)}`",
         "",
         "## 文件",
         "",
@@ -860,7 +873,7 @@ def render_release_notes(manifest: dict) -> str:
         "& ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online",
         "```",
         "",
-        "3. 窗口会自己继续。你会看到 `Downloading release files from Happiness-J/muse-app-mirror (latest)...`，然后 `download` 和文件名。文件下到你的用户文件夹里的 `MuseAppMirror`（主包大约 212 MB）。这一步最后一行是绿色的 `Downloaded packages for release latest. Next: checksums.` 接着 `Verifying package checksums...`，每个文件一行 `OK`。对不上就停，不安装。",
+        f"3. 窗口会自己继续。你会看到 `Downloading release files from Happiness-J/muse-app-mirror (latest)...`，然后 `download` 和文件名。文件下到你的用户文件夹里的 `MuseAppMirror`（主包 {size_label}）。这一步最后一行是绿色的 `Downloaded packages for release latest. Next: checksums.` 接着 `Verifying package checksums...`，每个文件一行 `OK`。对不上就停，不安装。",
         "4. 然后是黄色提醒（这是非官方镜像）。没有所需运行库时写出 `Installing dependency ...`；已经有了就写 `<运行库名> <版本> (x64) is already installed. Skipping that runtime.`。",
         "5. 最后写出 `Installing Facebook.Muse_...`。成功时绿色的一行是 `Muse installed. Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` 到开始菜单打开 Muse。已经是同一版时会写 `Nothing changed`，这也是成功。",
         "",
@@ -880,6 +893,8 @@ def render_release_notes(manifest: dict) -> str:
         "",
         "### 常见报错",
         "",
+        "- `Not enough free disk space`，或保存文件时磁盘已满：腾出至少 700 MB 再跑同一条命令。已经核对通过的文件会留下。",
+        "- `Could not save` 或 `Could not create the download folder`，并且是拒绝写入：换一个你能写的文件夹，或加上 `-Destination`。",
         "- 找不到 `SHA256SUMS-windows.txt` 或 `Missing file`：文件不在同一个文件夹，重新下全。",
         "- `SHA-256 mismatch`：删掉对不上的那个文件再下一次。脚本不会继续安装。",
         "- `Could not download`：网络中断。同一条命令再跑一次。已经对得上的文件会写 `keep`，不会重下。",
@@ -892,11 +907,11 @@ def render_release_notes(manifest: dict) -> str:
         "在放着主包的文件夹里打开 PowerShell，整段复制：",
         "",
         "```powershell",
-        f"Get-FileHash -Algorithm SHA256 .\\{filename}",
+        f"Get-FileHash -Algorithm SHA256 .\\{note_code(filename)}",
         "Get-AuthenticodeSignature .\\Facebook.Muse_*.msixbundle | Format-List Status, StatusMessage, SignerCertificate",
         "```",
         "",
-        f"第一行的 `Hash` 应等于 `{sha256}`。签名状态应为 `Valid`。安装包由 Microsoft Store 签名，本仓库不修改原始二进制文件。",
+        f"第一行的 `Hash` 应等于 `{note_code(sha256)}`。签名状态应为 `Valid`。安装包由 Microsoft Store 签名，本仓库不修改原始二进制文件。",
         "",
         "## 声明",
         "",
@@ -905,17 +920,17 @@ def render_release_notes(manifest: dict) -> str:
         "",
         "## English",
         "",
-        f"Download first. On this page, open **Assets** and get the file whose name starts with `Facebook.Muse_` and ends with `.msixbundle` ({filename}, {size_label}).",
+        f"Download first. On this page, open **Assets** and get the file whose name starts with `Facebook.Muse_` and ends with `.msixbundle` ({note_code(filename)}, {size_label}).",
         "Do not stop there: the same list also has two runtime packages (`.appx`), `SHA256SUMS-windows.txt`, and `Install-Muse.ps1`.",
         "",
         "After it is on disk, paste these two lines. The first hash must match the SHA-256 below. The second line should show `Status : Valid`.",
         "",
         "```powershell",
-        f"Get-FileHash -Algorithm SHA256 .\\{filename}",
+        f"Get-FileHash -Algorithm SHA256 .\\{note_code(filename)}",
         "Get-AuthenticodeSignature .\\Facebook.Muse_*.msixbundle | Format-List Status, StatusMessage, SignerCertificate",
         "```",
         "",
-        f"SHA-256: `{sha256}`",
+        f"SHA-256: `{note_code(sha256)}`",
         "",
         f"Unofficial mirror of Muse for Windows {version}. "
         "The package bytes are copied from the Microsoft Store and are not modified. "
@@ -923,9 +938,9 @@ def render_release_notes(manifest: dict) -> str:
         "It does not bypass account, region, license, or organization policy. "
         "If the Microsoft Store is available, use that instead.",
         "",
-        f"- Version: `{version}`",
-        f"- Package: `{windows['packageMoniker']}`",
-        f"- SHA-256: `{sha256}`",
+        f"- Version: `{note_code(version)}`",
+        f"- Package: `{note_code(windows['packageMoniker'])}`",
+        f"- SHA-256: `{note_code(sha256)}`",
         "",
         "Windows 10 version 19041 or newer, and Windows 11. The install applies only to the Windows account you are using.",
         "",
@@ -938,7 +953,7 @@ def render_release_notes(manifest: dict) -> str:
         "& ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online",
         "```",
         "",
-        "3. The window continues on its own. It prints `Downloading release files from Happiness-J/muse-app-mirror (latest)...`, then `download` and a file name. Files are saved in `MuseAppMirror` inside your user folder (the Muse package is about 212 MB). This step ends with the green line `Downloaded packages for release latest. Next: checksums.` Then `Verifying package checksums...` and one `OK` per file. If a file does not match, it stops and does not install.",
+        f"3. The window continues on its own. It prints `Downloading release files from Happiness-J/muse-app-mirror (latest)...`, then `download` and a file name. Files are saved in `MuseAppMirror` inside your user folder (the Muse package is {size_label}). This step ends with the green line `Downloaded packages for release latest. Next: checksums.` Then `Verifying package checksums...` and one `OK` per file. If a file does not match, it stops and does not install.",
         "4. A yellow warning says this is an unofficial mirror. It prints `Installing dependency ...` when the runtime is missing, or `<runtime name> <version> (x64) is already installed. Skipping that runtime.` when it is already there.",
         "5. It then prints `Installing Facebook.Muse_...`. On success the green line is `Muse installed. Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` Open Muse from Start. If this version is already installed, it prints `Nothing changed`, which is also success.",
         "",
@@ -958,6 +973,8 @@ def render_release_notes(manifest: dict) -> str:
         "",
         "### Common errors",
         "",
+        "- `Not enough free disk space`, or the disk is full while saving a file: free at least 700 MB and run the same command again. Files that already matched stay.",
+        "- `Could not save` or `Could not create the download folder` because the folder refused the write: use a folder you can write, or add `-Destination`.",
         "- `SHA256SUMS-windows.txt` was not found, or `Missing file`: the files are not in the same folder. Download them all again.",
         "- `SHA-256 mismatch`: delete the file that failed and download it again. The script does not continue.",
         "- `Could not download`: the network dropped. Run the same command again. A file that already matches is marked `keep` and is not downloaded again.",
@@ -1136,11 +1153,207 @@ def mirror_packages(
     return summary
 
 
-def release_asset_upload_name(filename: str, existing_names: set[str], temporary_name) -> str:
-    """Keep an existing asset until its replacement has uploaded under another name."""
-    if filename in existing_names:
-        return temporary_name(filename)
-    return filename
+def github_asset_filename(filename: str) -> str:
+    """GitHub stores "~" in an uploaded name as "."; use the stored name."""
+    return filename.replace("~", ".")
+
+
+def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
+    """Rename local files the way the publish step does before planning uploads.
+
+    A name that contains "~" is renamed to the same name with ".". The same
+    strings are replaced in the checksum list, manifest, and release notes.
+    Those three files must name the same packages before any upload is planned,
+    including when no name contains "~". Each package named by the checksum
+    list must also be the bytes sitting next to it, and the manifest must give
+    that same size. The manifest and notes themselves must be those listed bytes too.
+    Returns the published name and the local path for each file.
+    """
+    directory = Path(directory)
+    renamed: list[tuple[str, str]] = []
+    for path in sorted(directory.iterdir(), key=lambda item: item.name.lower()):
+        if not path.is_file() or "~" not in path.name:
+            continue
+        published = github_asset_filename(path.name)
+        target = directory / published
+        if target.exists():
+            raise RuntimeError(f"GitHub asset name {published} already exists")
+        path.rename(target)
+        renamed.append((path.name, published))
+    if renamed:
+        for metadata_name in ("release-manifest.json", "release-notes.md"):
+            metadata_path = directory / metadata_name
+            if not metadata_path.is_file():
+                continue
+            metadata = metadata_path.read_text(encoding="utf-8")
+            for original, published in renamed:
+                metadata = metadata.replace(original, published)
+            metadata_path.write_text(metadata, encoding="utf-8", newline="\n")
+        checksum_path = directory / "SHA256SUMS-windows.txt"
+        if checksum_path.is_file():
+            checksums = checksum_path.read_text(encoding="utf-8")
+            for original, published in renamed:
+                checksums = replace_checksum_filename(checksums, original, published)
+            checksum_path.write_text(checksums, encoding="utf-8", newline="\n")
+    manifest_path = directory / "release-manifest.json"
+    notes_path = directory / "release-notes.md"
+    checksum_path = directory / "SHA256SUMS-windows.txt"
+    if manifest_path.is_file() and notes_path.is_file() and checksum_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        notes = notes_path.read_text(encoding="utf-8")
+        checksums = checksum_path.read_text(encoding="utf-8")
+        release_metadata_match_checksums(directory, checksums)
+        release_notes_match_metadata(manifest, notes, checksums)
+        release_files_match_checksums(directory, manifest, checksums)
+    return [
+        (path.name, str(path))
+        for path in sorted(directory.iterdir(), key=lambda item: item.name.lower())
+        if path.is_file()
+    ]
+
+
+def replace_checksum_filename(checksums: str, original: str, published: str) -> str:
+    """Replace one checksum filename without touching the digest beside it."""
+    updated = []
+    for line in checksums.splitlines():
+        digest, separator, filename = line.partition("  ")
+        if separator and filename == original:
+            updated.append(f"{digest}  {published}")
+        else:
+            updated.append(line)
+    trailing = "\n" if checksums.endswith("\n") else ""
+    return "\n".join(updated) + trailing
+
+
+def unused_upload_name(filename: str, occupied: set[str], temporary_name, attempts: int = 8) -> str:
+    """Pick a temporary name that is not already an asset or another upload."""
+    for _ in range(attempts):
+        candidate = temporary_name(filename)
+        if candidate not in occupied and not candidate.startswith("."):
+            occupied.add(candidate)
+            return candidate
+        occupied.add(candidate)
+    raise RuntimeError(f"could not choose an unused upload name for {filename}")
+
+
+def release_metadata_match_checksums(directory: Path, checksums: str) -> None:
+    """Stop when the manifest or notes are not the bytes named by the checksum list.
+
+    A missing line or a missing file stays with the text check. A listed file
+    whose digest is not 64 hex characters, or whose bytes differ, stops the plan.
+    """
+    directory = Path(directory)
+    for filename in ("release-manifest.json", "release-notes.md"):
+        digest = checksum_digest_for(checksums, filename)
+        if digest is None:
+            continue
+        listed = digest.lower()
+        if len(listed) != 64 or any(character not in "0123456789abcdef" for character in listed):
+            raise RuntimeError("checksum list does not match release manifest")
+        metadata = directory / filename
+        if metadata.is_file() and sha256_file(metadata) != listed:
+            raise RuntimeError(f"metadata bytes do not match checksum list: {filename}")
+
+
+def checksum_digest_for(checksums: str, filename: str) -> str | None:
+    """Return the digest listed for one plain file name, if the list names it."""
+    for line in checksums.splitlines():
+        if not line.strip():
+            continue
+        digest, separator, listed = line.partition("  ")
+        if separator and listed == filename:
+            return digest
+    return None
+
+
+def release_files_match_checksums(directory: Path, manifest: dict, checksums: str) -> None:
+    """Stop when a package named by the checksum list is not the listed bytes.
+
+    A name that is not a file here is left for the text check. The install
+    script and release notes are not packages.
+    """
+    windows = manifest["windows"]
+    package_names = {windows["fileName"]}
+    package_names.update(item["fileName"] for item in windows.get("dependencies") or [])
+    directory = Path(directory)
+    for line in checksums.splitlines():
+        if not line.strip():
+            continue
+        digest, separator, filename = line.partition("  ")
+        if not separator or filename not in package_names:
+            continue
+        package = directory / filename
+        if not package.is_file():
+            continue
+        listed = digest.lower()
+        if len(listed) != 64 or any(character not in "0123456789abcdef" for character in listed):
+            raise RuntimeError("checksum list does not match release manifest")
+        if sha256_file(package) != listed:
+            raise RuntimeError(f"package bytes do not match checksum list: {filename}")
+        manifest_size = package_size_in_manifest(windows, filename)
+        if manifest_size is None or package.stat().st_size != manifest_size:
+            raise RuntimeError(f"package size does not match release manifest: {filename}")
+
+
+def package_size_in_manifest(windows: dict, filename: str):
+    """Return the manifest size for one package, or None when it is not there."""
+    if windows.get("fileName") == filename:
+        return windows.get("contentLength")
+    for item in windows.get("dependencies") or []:
+        if item.get("fileName") == filename:
+            return item.get("contentLength")
+    return None
+
+
+def release_notes_match_metadata(manifest: dict, notes: str, checksums: str) -> None:
+    """Stop when the notes, manifest, and checksum file describe different files."""
+    windows = manifest["windows"]
+    expected = [(windows["fileName"], windows["sha256"])]
+    expected.extend((item["fileName"], item["sha256"]) for item in windows.get("dependencies") or [])
+    lines = [line for line in checksums.splitlines() if line.strip()]
+    parsed = []
+    for line in lines:
+        digest, separator, filename = line.partition("  ")
+        if not separator or len(digest) != 64:
+            raise RuntimeError("checksum list does not match release manifest")
+        parsed.append((filename, digest))
+    if parsed != sorted(expected, key=lambda item: item[0].lower()):
+        raise RuntimeError("checksum list does not match release manifest")
+    if windows["version"] not in notes or windows["sha256"] not in notes:
+        raise RuntimeError("release notes do not match release manifest")
+    size_label = format_byte_size(windows.get("contentLength"))
+    if not size_label or size_label not in notes:
+        raise RuntimeError("release notes do not match release manifest")
+    for filename, digest in expected:
+        if note_code(filename) not in notes or digest not in notes:
+            raise RuntimeError("release notes do not match release manifest")
+
+
+def apply_release_replacement(plan: list[dict], current: dict[str, bytes], incoming: dict[str, bytes], fail_at: int | None = None) -> dict[str, bytes]:
+    """Apply one planned replacement to copies of the release assets.
+
+    ``current`` is the previous release. Uploads land under their temporary
+    names first. Old final names are removed only after every upload exists,
+    and the new notes replace the previous notes only after the matching rename.
+    ``fail_at`` is the zero-based action that raises; earlier actions stay.
+    """
+    state = dict(current)
+    for index, action in enumerate(plan):
+        if fail_at is not None and index == fail_at:
+            break
+        kind = action["action"]
+        if kind == "upload":
+            state[action["upload_name"]] = incoming[action["name"]]
+        elif kind == "delete":
+            state.pop(action["name"], None)
+        elif kind == "rename":
+            state[action["name"]] = state.pop(action["from"])
+        else:
+            raise ValueError(f"unknown replacement action {kind}")
+    if fail_at is None:
+        desired = {action["name"] for action in plan if action["action"] == "upload"}
+        state = {name: content for name, content in state.items() if name in desired}
+    return state
 
 
 def release_asset_actions(desired_names: list[str], existing_names: set[str], temporary_name) -> list[dict]:
@@ -1149,19 +1362,28 @@ def release_asset_actions(desired_names: list[str], existing_names: set[str], te
     Existing names include a previous uploaded file and a starter left by a
     failed upload. Leftover ``uploading-`` assets are removed before anything
     new is uploaded. The prefix has no leading dot: the release upload API stores
-    a name that starts with "." as "default." plus the rest. Real assets are
-    deleted only after every replacement upload is part of the plan, so a failed
-    upload does not remove the last good copy.
+    a name that starts with "." as "default." plus the rest. A temporary name
+    that matches any current asset, including a leftover ``uploading-`` name,
+    is discarded and another is chosen. The later rename then refers to the
+    file just uploaded. Real assets are deleted only after every replacement
+    upload is part of the plan,
+    so a failed upload does not remove the last good copy.
     """
     actions: list[dict] = [
         {"action": "delete", "name": name}
         for name in sorted(existing_names)
         if name.startswith("uploading-")
     ]
-    occupied = {name for name in existing_names if not name.startswith("uploading-")}
+    # Leftover uploading- assets are deleted first, but their names still block
+    # a new upload. The workflow records the new asset id by the planned name.
+    occupied = set(existing_names)
     staged: list[tuple[str, str]] = []
     for filename in desired_names:
-        upload_name = release_asset_upload_name(filename, occupied, temporary_name)
+        if filename in occupied:
+            upload_name = unused_upload_name(filename, occupied, temporary_name)
+        else:
+            upload_name = filename
+            occupied.add(upload_name)
         actions.append({"action": "upload", "name": filename, "upload_name": upload_name})
         staged.append((filename, upload_name))
     for filename, upload_name in staged:

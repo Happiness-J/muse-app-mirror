@@ -1,6 +1,8 @@
 # macOS 可行性调研
 
-调研日期：2026-12-17。只记录当天能打开的公开页面。没有下载安装包，没有在 Mac 上安装，也没有做签名或公证校验。这不是接入承诺。
+调研日期：2026-12-17，2026-12-18 复核。只记录当天能打开的公开页面。没有下载安装包，没有在 Mac 上安装，也没有做签名或公证校验。这不是接入承诺。
+
+2026-12-18 复核没有找到新的官方安装包。仍不接入。
 
 ## 有没有官方 macOS 版
 
@@ -9,7 +11,7 @@
 - `https://muse.ai/` 英文 HTML 写的是 “Chat with your agent using the Muse app on mobile, desktop or directly in WhatsApp”。同一页的中文渲染写的是“移动版、Mac 版 Muse 应用”。页面没有 `.dmg`、`.pkg` 或 App Store 链接。站点地图 11 个地址里没有下载页。`/download` 返回 HTTP 401。来源：2026-12-17 直接请求 `muse.ai` 与 `muse.ai/sitemap.xml`。
 - Meta 帮助中心有文章 [How Muse works with your Mac](https://www.meta.com/help/superintelligence/1126304576638594/)，更新时间显示为 21 hours ago（相对 2026-12-17 打开页面的时刻）。正文描述的是 Mac 上的 Muse app 申请 macOS 的辅助功能、屏幕录制、完全磁盘访问、自动化和通知权限。文章正文没有安装包链接。来源：2026-12-17 浏览器打开该帮助页。
 - 同站 [How to get started with Muse](https://www.meta.com/help/superintelligence/1331373868832401/) 只写了 App 和网页，并用 “Tap” 描述操作。没有 Mac 安装步骤。来源：2026-12-17 浏览器打开。
-- 英文维基 [Muse (AI agent)](https://en.wikipedia.org/wiki/Muse_(AI_agent)) 写首次发布平台是 iOS、Android 和 web，并写道 2026-09-23 Meta 宣布了控制 macOS 应用的能力。这是二手来源，官方帮助页已经描述正在使用的 Mac 应用，所以“即将推出”不能再当作当前状态。
+- 英文维基 [Muse (AI agent)](https://en.wikipedia.org/wiki/Muse_(AI_agent)) 在 2026-12-18 的信息框里，操作系统已写成 iOS、Android、web、macOS。正文仍把 2026-09-23 的能力写成 Meta 宣布可控制 macOS 应用。这是二手来源。官方帮助页已经描述正在使用的 Mac 应用，所以“即将推出”不能再当作当前状态。维基没有给出安装包地址。
 
 `https://www.meta.com/muse/`、`https://www.meta.com/ai-glasses/muse/` 和 `https://www.meta.com/help/muse/` 在 2026-12-17 返回页面不可用或 HTTP 404。免责声明里的 `https://ai.meta.com/muse/` 返回 HTTP 200，标题是 Muse 产品介绍，正文没有下载链接。
 
@@ -17,11 +19,11 @@
 
 查到的公开渠道：
 
-| 渠道 | 2026-12-17 核实结果 |
-| --- | --- |
-| 官网直链 `.dmg` / `.pkg` | 未找到。`muse.ai` 首页、站点地图和 Mac 帮助文都没有安装包地址。 |
-| Mac App Store | iTunes Search API 没有返回独立的 Mac 软件记录。`entity=desktopSoftware` 对 “Muse from Meta” 的结果数是 0。 |
-| iPhone / iPad App Store | 有。`https://apps.apple.com/us/app/muse-from-meta/id6760173601` 返回 HTTP 200。iTunes Lookup 的 `kind` 是 `software`，`bundleId` 是 `com.facebook.hatch`，`features` 是 `iosUniversal`，`minimumOsVersion` 是 `18.0`，`version` 是 `20.0`，`fileSizeBytes` 是 `165651456`。`supportedDevices` 有 133 项，没有名称含 Mac 的设备。Apple 产品页可见文字写 iPhone、iPad、Apple Watch，兼容性写 Requires iOS 18.0 or later，没有 macOS。 |
+| 渠道 | 2026-12-17 核实结果 | 2026-12-18 复核 |
+| --- | --- | --- |
+| 官网直链 `.dmg` / `.pkg` | 未找到。`muse.ai` 首页、站点地图和 Mac 帮助文都没有安装包地址。 | 仍未找到。`muse.ai` 与 `muse.ai/sitemap.xml` 都是 HTTP 200，站点地图仍是 11 个地址，没有下载页。`/download` 仍是 HTTP 401。首页英文仍是 mobile、desktop 或 WhatsApp，没有安装包链接。 |
+| Mac App Store | iTunes Search API 没有返回独立的 Mac 软件记录。`entity=desktopSoftware` 对 “Muse from Meta” 的结果数是 0。 | 同一查询返回 4 条，没有 `com.facebook.hatch`。其中一条 `kind` 为 `mac-software` 的记录是别的开发者的 “Muze Smart Chatbot Assistant”，不是 Meta 的 Muse。 |
+| iPhone / iPad App Store | 有。`https://apps.apple.com/us/app/muse-from-meta/id6760173601` 返回 HTTP 200。iTunes Lookup 的 `kind` 是 `software`，`bundleId` 是 `com.facebook.hatch`，`features` 是 `iosUniversal`，`minimumOsVersion` 是 `18.0`，`version` 是 `20.0`，`fileSizeBytes` 是 `165651456`。`supportedDevices` 有 133 项，没有名称含 Mac 的设备。Apple 产品页可见文字写 iPhone、iPad、Apple Watch，兼容性写 Requires iOS 18.0 or later，没有 macOS。 | 同一记录仍是 `software` / `iosUniversal`，`minimumOsVersion` 仍是 `18.0`。`version` 变为 `20.1`，`fileSizeBytes` 变为 `165819392`，`currentVersionReleaseDate` 是 `2026-12-16T17:48:24Z`。`supportedDevices` 仍是 133 项，没有名称含 Mac 的设备。产品页可见文字仍是 iPhone、iPad、Apple Watch，没有 macOS。这是 iOS 包，不是 Mac 包。 |
 | Microsoft Store | 只有 Windows。DisplayCatalog `9PPFK9B2FP5M` 的允许平台是 `Windows.Desktop` 等 Windows 平台名，没有 Mac。商店页系统要求写着 “Available on: PC” 和 “OS: Windows 10 version 19041.0 or higher”。 |
 | 网页 | `https://muse.ai/` 是官方产品与登录页，不是安装包分发页。 |
 
@@ -33,15 +35,31 @@ Windows 能做镜像，是因为 Microsoft Store 的 FE3 接口给出 `dl.delive
 
 即便以后出现官方 `.dmg` 或 `.pkg`，也不能把 Windows 流水线原样套过去：
 
-- 文件名、版本号和调研当天的 Windows 包 `6.27.0.0` 不必相同。iOS 记录已经是 `20.0`，Mac 包版本还不知道。
+- 文件名、版本号和 Windows 包不必相同。2026-12-18 的 Windows latest 是 `6.31.0.0`，iOS 记录是 `20.1`，Mac 包版本还不知道。
 - Apple 的签名和公证不是 Authenticode。完整检查需要在 macOS 上用 `codesign`、`spctl` 和 `stapler` 看 Gatekeeper、公证票据和开发者证书。Linux CI 没有 Apple 的信任链，不能宣称完成公证校验。
 - Linux 上最多能做与平台无关的检查：记录官方 URL 和 SHA-256，用 `hdiutil` 以外的通用工具查看文件类型。`codesign` 和 `spctl` 不能在当前 `ubuntu-latest` 上替代。没有官方包之前，这些命令也没有可验证对象。
 - 没有直链时，不从第三方转载站、论坛附件或来源不明的 `.dmg` 补一个包。
+
+## 2026-12-18 复核
+
+直接请求，没有登录：
+
+- [How Muse works with your Mac](https://www.meta.com/help/superintelligence/1126304576638594/) HTTP 200。页面显示 Updated: a day ago。正文仍是权限说明：辅助功能、屏幕与系统音频录制、完全磁盘访问、自动化、通知。没有 `.dmg`、`.pkg` 或下载链接。
+- [How to get started with Muse](https://www.meta.com/help/superintelligence/1331373868832401/) HTTP 200，Updated: 3 weeks ago。仍只写 App 和网页，操作用 “Tap”。没有 Mac 安装步骤。
+- `https://www.meta.com/muse/`、`https://www.meta.com/ai-glasses/muse/`、`https://www.meta.com/help/muse/` 仍是 HTTP 404。`https://ai.meta.com/muse/` 仍是 HTTP 200。
+- `https://muse.ai/support` HTTP 200。页面是联系支持的表单，没有安装包。
+
+Linux 同一天另查了公开索引，不把它写成已发布：
+
+- Snapcraft `store.json` 查询 `muse meta`：`packages` 为空，`total_items` 是 0。
+- Ubuntu App Store 搜索 API 查询 `muse meta`：`clickindex:package` 为空。
+- Flathub 网页搜索 `muse` 没有返回 Meta 的 Muse 应用。`muse.ai` 正文里的 “Secure VM is a persistent, isolated Linux computer” 指的是官方托管的虚拟机，不是可下载的 Linux 桌面客户端。
 
 ## 未实测
 
 - 没有 Mac 或 macOS 虚拟机，没有安装，没有打开 Muse.app。
 - 没有登录 `muse.ai`，没有看到登录后是否提供下载。
 - 没有在 App Store 的 Mac 客户端里搜索，只查了公开网页和 iTunes Search/Lookup API。
-- 没有下载那个 165.8 MB 的 iOS 包，也没有下载任何 macOS 包。
+- 没有下载那个 iOS 包，也没有下载任何 macOS 包。
 - 没有验证签名、公证、最低 macOS 版本、CPU 架构或 `Info.plist`。
+- 没有把第三方商店里名字相近的软件当成 Muse。
