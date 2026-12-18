@@ -134,3 +134,11 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 - Pages：`pages.yml` 分成 `build` 与 `deploy`。并发组是 `pages`，`cancel-in-progress: false`，后来的部署排队，不取消已经开始上传的运行。2026-12-18 的失败是同一个 job 里上传后立刻查找：run `50101186599` 查到 0 份 `github-pages`，重跑后又在 run `50120400502` 查到 2 份。官方动作仍只按名字 `github-pages` 查找，仓库不能改这个名字，也不能按 artifact id 部署。
 - Actions artifact 共 6 个，都是 Pages 的 `github-pages`，合计约 134 KiB。创建于 2026-12-16，`expires_at` 都在创建后约 24 小时。没有 Muse 安装包 artifact。
 - Actions cache 是 0 个、0 字节。
+
+## M68（2026-12-18）
+
+图标和 Open Graph 图按 README 横幅重画。上一会话直接查看 16×16 小图时触发 `invalid_image` 400，工作区留下未提交的 `web/apple-touch-icon.png`、`web/favicon-16.png`、`web/favicon-32.png`、`web/favicon.ico`、`web/og.png`。放大后图标四格不齐，Open Graph 图的「每 6 小时自动探测新版」是空白。本轮按横幅的 `#c5ccff` → `#5b6cff` 渐变和四格窗重画：16 与 32 用整数像素，180 的触控图标保留圆角，Open Graph 图补上探测文案和非官方声明。README 首屏仍是横幅、一句话、下载入口、一条安装命令，再链到下载与安装；桌面与 390px 窄屏、中英文横幅都没有挤行。非官方声明措辞没有改。
+
+定时档 `23 */6 * * *` 不改。`2026-12-18T00:23:00Z` 这一档到 `2026-12-18T01:07:51Z` 仍没有 run。最近一次定时运行是 `50170181139`（`2026-12-17T22:12:14Z`，约对应 `18:23Z`，晚了约 3 小时 49 分），success，probe `6.31.0.0`，`shouldRelease=false`，下载和发布都跳过。workflow 仍是这条 cron。
+
+同一次只读探测：商店包仍是 `Facebook.Muse_6.31.0.0_neutral_~_8xx8rvfyw5nnt`，标签 `muse-app-6.31.0.0` 已存在，`shouldRelease=false`。没有新版本，虚拟机没有升级。
