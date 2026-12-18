@@ -193,6 +193,10 @@
               <p>安装没有登记到当前这个 Windows 账户。用同一个账户再跑一次。如果 Windows 说被管理员拦住，需要管理员允许。本页不能绕过这个限制。</p>
             </details>
             <details>
+              <summary>红字 Muse 较高版本 is already installed，并说不会用旧版本替换</summary>
+              <p>这台电脑上的 Muse 比这一份新。想装最新版就不要加 -ReleaseTag。已安装的版本不会被改掉。</p>
+            </details>
+            <details>
               <summary>红字 is registered for this account, not，并说不是这一份登记上的</summary>
               <p>这个账户上登记的 Muse 版本，和这个文件夹里的安装包不是同一个。电脑上原来的应用不改。去掉 -ReleaseTag，再跑一次，装最新一版。</p>
             </details>
@@ -251,6 +255,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js?v=8489f3695d3b"></script>
-  <script src="./app.js?v=8810d9289566" defer></script>
+  <script src="./app.js?v=c1a7d8434280" defer></script>
 </body>
 </html>

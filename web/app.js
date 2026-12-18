@@ -81,6 +81,7 @@
         { q: "红字停在 Installing dependency，并说运行库没有装上", a: "Muse 还没开始装，电脑上原来的应用也不改。管理员拦住时要管理员允许。否则同一条命令再跑一次。" },
         { q: "提示管理员阻止，或这是公司、学校电脑", a: "需要这台电脑的管理员允许。本页不能绕过公司或学校的限制。" },
         { q: "提示 Muse was not registered for this account", a: "安装没有登记到当前这个 Windows 账户。用同一个账户再跑一次。如果 Windows 说被管理员拦住，需要管理员允许。本页不能绕过这个限制。" },
+        { q: "红字 Muse 较高版本 is already installed，并说不会用旧版本替换", a: "这台电脑上的 Muse 比这一份新。想装最新版就不要加 -ReleaseTag。已安装的版本不会被改掉。" },
         { q: "红字 is registered for this account, not，并说不是这一份登记上的", a: "这个账户上登记的 Muse 版本，和这个文件夹里的安装包不是同一个。电脑上原来的应用不改。去掉 -ReleaseTag，再跑一次，装最新一版。" },
         { q: "窗口打开了，里面却是白的", a: "这种情况多见于只有虚拟显卡的虚拟机。同一份已经装好的包，在普通电脑上会显示欢迎页。" }
       ],
@@ -190,6 +191,7 @@
         { q: "Red text stops on Installing dependency and says the runtime was not installed", a: "Muse was not installed either, and the apps already on this PC stay as they are. If an administrator blocked it, an administrator has to allow it. Otherwise run the same command again." },
         { q: "Windows says an administrator blocked it", a: "A work or school PC needs an administrator to allow the install. This page cannot bypass that." },
         { q: "It says Muse was not registered for this account", a: "The install did not register Muse for this Windows account. Run the command again from that same account. If an administrator blocked it, an administrator has to allow it. This page cannot bypass that." },
+        { q: "It says Muse <newer version> is already installed and will not replace it with an older one", a: "This PC already has a newer Muse than this package. To install the latest, do not add -ReleaseTag. The installed copy is left as it is." },
         { q: "It says is registered for this account, not the package in this folder", a: "The Muse version registered for this account is not the package in this folder. Apps already on this PC stay as they are. Run the command again without -ReleaseTag to install the latest release." },
         { q: "The window opens, but the inside stays white", a: "That showed up on a virtual machine with only a basic virtual display. On a normal PC the same installed package shows the welcome page." }
       ],
