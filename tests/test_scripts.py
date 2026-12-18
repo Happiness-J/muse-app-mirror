@@ -2,10 +2,12 @@ import base64
 import hashlib
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.parse
 from unittest import mock
 import urllib.error
 import zipfile
@@ -2486,3 +2488,91 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "release notes do not match release manifest"):
                 publish_release_assets.plan_release_assets(assets, incoming)
             self.assertIn("约 212.0 MB（1 bytes）", notes_path.read_text(encoding="utf-8"))
+
+
+class DocumentLinkTests(unittest.TestCase):
+    def test_readme_and_release_notes_resolve_offline(self):
+        checked = self._check_documents(
+            [
+                ROOT / "README.md",
+                ROOT / "README.en.md",
+                ROOT / "DISCLAIMER.md",
+                ROOT / "THIRD_PARTY_NOTICES.md",
+                ROOT / "CONTRIBUTING.md",
+                ROOT / "docs" / "architecture.md",
+                ROOT / "docs" / "operations.md",
+                ROOT / "docs" / "distribution-channels.md",
+                ROOT / "docs" / "macos-feasibility.md",
+                ROOT / "web" / "index.html",
+            ]
+        )
+        self.assertGreater(checked, 0)
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        template = notes.split("def render_release_notes", 1)[1].split("\ndef ", 1)[0]
+        self.assertNotIn("](", template)
+        self.assertIn("https://github.com/Happiness-J/muse-app-mirror/issues/new/choose", template)
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        ids = set(re.findall(r"\bid=\"([^\"]+)\"", page))
+        for href in re.findall(r"href=\"(#[^\"]+)\"", page):
+            self.assertIn(href[1:], ids)
+
+    def test_architecture_names_the_current_download(self):
+        text = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        download = text.split("## 下载页", 1)[1]
+        self.assertIn("latest `6.33.100.0`", download)
+        self.assertIn(
+            "releases/download/muse-app-6.33.100.0/Facebook.Muse_6.33.100.0_neutral_._8xx8rvfyw5nnt.msixbundle",
+            download,
+        )
+        self.assertNotIn("6.31.0.0", download)
+
+    def _check_documents(self, paths):
+        checked = 0
+        for path in paths:
+            text = path.read_text(encoding="utf-8")
+            headings = self._heading_slugs(text)
+            for match in re.finditer(r"(?<!!)\[([^\]]*)\]\(([^)\s]+)\)", text):
+                target = match.group(2)
+                if target.startswith(("http://", "https://", "mailto:")):
+                    continue
+                checked += 1
+                self._assert_local_target(path, target, headings)
+            if path.suffix == ".html":
+                for href in re.findall(r"(?:href|src)=\"(\./[^\"]+)\"", text):
+                    checked += 1
+                    file_path = ROOT / "web" / href[2:].split("?", 1)[0]
+                    self.assertTrue(file_path.is_file(), href)
+                for src in re.findall(r"src=\"(\./[^\"?]+\.js)\?v=([0-9a-f]{12})\"", text):
+                    digest = hashlib.sha256((ROOT / "web" / src[0][2:]).read_bytes()).hexdigest()
+                    self.assertEqual(digest[:12], src[1])
+                for href in re.findall(r"href=\"(\./[^\"?]+\.css)\?v=([0-9a-f]{12})\"", text):
+                    digest = hashlib.sha256((ROOT / "web" / href[0][2:]).read_bytes()).hexdigest()
+                    self.assertEqual(digest[:12], href[1])
+        return checked
+
+    def _assert_local_target(self, source, target, source_headings):
+        fragment = None
+        file_part = target
+        if target.startswith("#"):
+            self.assertIn(urllib.parse.unquote(target[1:]), source_headings, f"{source}: {target}")
+            return
+        if "#" in target:
+            file_part, fragment = target.split("#", 1)
+        destination = (source.parent / file_part).resolve()
+        self.assertTrue(str(destination).startswith(str(ROOT)), target)
+        self.assertTrue(destination.exists(), f"{source}: {target}")
+        if fragment is None or destination.suffix != ".md":
+            return
+        headings = self._heading_slugs(destination.read_text(encoding="utf-8"))
+        self.assertIn(urllib.parse.unquote(fragment), headings, f"{source}: {target}")
+
+    def _heading_slugs(self, text):
+        counts = {}
+        headings = set()
+        for match in re.finditer(r"^#{1,6}\s+(.+?)\s*#*\s*$", text, re.M):
+            raw = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", match.group(1).strip()).replace("`", "")
+            base = re.sub(r"\s", "-", re.sub(r"[^\w\s\-]", "", raw.lower(), flags=re.UNICODE))
+            seen = counts.get(base, 0)
+            counts[base] = seen + 1
+            headings.add(base if seen == 0 else f"{base}-{seen}")
+        return headings
