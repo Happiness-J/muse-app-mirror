@@ -68,6 +68,12 @@ function Get-NativeArchitecture {
         return 'arm64'
     }
 
+    # A 32-bit Windows PC reports x86. The Store package has x64 and arm64 only.
+    # Treating x86 as x64 would download the wrong runtime and then fail the install.
+    if ($processorArchitecture -eq 'x86' -and $processorArchitectureWow -ne 'AMD64') {
+        return 'x86'
+    }
+
     return 'x64'
 }
 
@@ -77,6 +83,10 @@ function Get-TargetArchitecture {
     $native = Get-NativeArchitecture
     if ($Requested -eq 'auto') {
         return $native
+    }
+
+    if ($native -eq 'x86') {
+        throw "This PC is 32-bit (x86). This Muse package only has x64 and arm64, so it cannot be installed here. Nothing was downloaded and nothing was installed."
     }
 
     if ($Requested -ne $native) {

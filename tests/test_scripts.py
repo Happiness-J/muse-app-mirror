@@ -277,6 +277,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertEqual(notes.count(help_en), 1)
         self.assertIn("https://github.com/Happiness-J/muse-app-mirror/issues/new/choose", notes)
         self.assertIn("不要贴账号、密码、聊天记录", notes)
+        self.assertIn("32 位 Windows 装不了", notes)
+        self.assertIn("32-bit Windows cannot install this package", notes)
         self.assertIn("Do not include an account, a password, chat history", notes)
         chinese_help = chinese.split("### 常见报错", 1)[1].split("## 校验", 1)[0]
         english_help = english.split("### Common errors", 1)[1].split("This project is not affiliated", 1)[0]
@@ -635,7 +637,16 @@ class InstallScriptStaticTests(unittest.TestCase):
         target = self.script[self.script.index("function Get-TargetArchitecture"):self.script.index("function Get-ReleaseDownloadBase")]
         self.assertIn("$processorArchitecture -eq 'ARM64'", native)
         self.assertIn("$processorArchitectureWow -eq 'ARM64'", native)
-        self.assertLess(native.index("return 'arm64'"), native.index("return 'x64'"))
+        self.assertIn("$processorArchitecture -eq 'x86'", native)
+        self.assertIn("$processorArchitectureWow -ne 'AMD64'", native)
+        self.assertLess(native.index("return 'arm64'"), native.index("return 'x86'"))
+        self.assertLess(native.index("return 'x86'"), native.index("return 'x64'"))
+        self.assertIn("if ($native -eq 'x86')", target)
+        self.assertLess(
+            target.index("This PC is 32-bit (x86)"),
+            target.index("if ($Requested -ne $native)"),
+        )
+        self.assertIn("Nothing was downloaded and nothing was installed.", target)
         self.assertIn("if ($Requested -ne $native)", target)
         self.assertLess(
             self.script.index("$architectureName = Get-TargetArchitecture -Requested $Architecture"),
@@ -1560,6 +1571,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("Not enough free disk space", faq)
         self.assertIn("拒绝写入", faq)
         self.assertIn("-Architecture arm64", faq)
+        self.assertIn("This PC is 32-bit (x86)", faq)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertLess(self.page.index('id="guide-errors"'), self.page.index("app.js?"))
 
@@ -1742,6 +1754,10 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("refused the write", self.script)
         self.assertIn("拒绝写入", self.script)
         self.assertEqual(self.script.count("-Architecture arm64"), 2)
+        self.assertEqual(self.script.count("红字 This PC is 32-bit (x86)"), 1)
+        self.assertEqual(self.script.count("Red text This PC is 32-bit (x86)"), 1)
+        self.assertIn("64 位 Windows 10 19041+", self.script)
+        self.assertIn("64-bit Windows 10 19041+", self.script)
         self.assertEqual(self.script.count("下载还没准备好。请点「查看 Release 页面」"), 1)
         self.assertEqual(self.script.count("The download is not ready yet. Open View the Release"), 1)
         self.assertEqual(self.script.count('downloadSuffix: " package"'), 1)
