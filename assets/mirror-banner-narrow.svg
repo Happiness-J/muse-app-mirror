@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 500" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="bannerTitle bannerDesc">
   <title id="bannerTitle">Muse App Mirror</title>
-  <desc id="bannerDesc">Unofficial mirror of the official Muse Windows installer. Direct download. SHA-256 you can check. New versions are probed every 3 hours. Not affiliated with Meta or Microsoft.</desc>
+  <desc id="bannerDesc">Unofficial mirror of the official Muse Windows installer. Direct download. SHA-256 you can check. The probe is nominal every 3 hours. A scheduled run can arrive late. Not affiliated with Meta or Microsoft.</desc>
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#070b18"/>
@@ -26,7 +26,7 @@
       .kicker { fill: #c9d0ff; font: 700 20px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; letter-spacing: 0.14em; }
       .title { fill: #f7f8ff; font: 760 58px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
       .sub { fill: #dce3f8; font: 560 30px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
-      .chip { fill: #f4f6ff; font: 650 24px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+      .chip { fill: #f4f6ff; font: 650 20px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
       .win { fill: #f4f6ff; }
       @keyframes breathe { 0%, 100% { opacity: 0.62; } 50% { opacity: 1; } }
       .glow { animation: breathe 6.5s ease-in-out infinite; }
@@ -55,10 +55,10 @@
   <text class="sub" x="40" y="328">直接下载</text>
   <text class="sub" x="40" y="380">SHA-256 可校验</text>
   <g transform="translate(40 416)">
-    <rect width="360" height="48" rx="24" fill="#ffffff" fill-opacity="0.09" stroke="#d5dcff" stroke-opacity="0.38"/>
+    <rect width="640" height="48" rx="24" fill="#ffffff" fill-opacity="0.09" stroke="#d5dcff" stroke-opacity="0.38"/>
     <circle cx="26" cy="24" r="6" fill="#4fd2c4">
       <animate attributeName="opacity" values="0.4;1;0.4" dur="2.8s" repeatCount="indefinite"/>
     </circle>
-    <text class="chip" x="44" y="32">每 3 小时自动探测新版</text>
+    <text class="chip" x="44" y="32">名义每 3 小时，定时可能迟到</text>
   </g>
 </svg>

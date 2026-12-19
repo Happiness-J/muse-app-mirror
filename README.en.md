@@ -5,7 +5,7 @@ Muse for Windows download and install: an unofficial mirror. One PowerShell comm
 <p align="center">
   <picture>
     <source media="(max-width: 640px)" srcset="./assets/mirror-banner-narrow.en.svg">
-    <img src="./assets/mirror-banner.en.svg" alt="Muse App Mirror: unofficial mirror. The official Microsoft Store package is checked every 3 hours, then published to a GitHub Release. Not affiliated with Meta or Microsoft." width="100%">
+    <img src="./assets/mirror-banner.en.svg" alt="Muse App Mirror: unofficial mirror. The official Microsoft Store package is probed on a nominal 3-hour schedule. A scheduled run can arrive late. A new package is then published to a GitHub Release. Not affiliated with Meta or Microsoft." width="100%">
   </picture>
 </p>
 
