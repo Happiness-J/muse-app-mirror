@@ -1250,6 +1250,8 @@ class RecoveryDocTests(unittest.TestCase):
             "本机不带 `GITHUB_TOKEN` 时",
             "`releaseExists=false`、`shouldRelease=true`",
             "不要因为本机这份 `shouldRelease=true` 去勾 `force_release`",
+            "同版本换包",
+            "windows.source.updateId",
             "不要为了重跑去登录、刷新 token",
         ):
             self.assertIn(phrase, text)
@@ -1767,6 +1769,81 @@ class OfflinePipelineTests(unittest.TestCase):
         self.assertTrue(manifest["storeCatalog"]["hashMatchesResolved"])
         self.assertIn(summary["bundleSha256"], checksums)
         self.assertEqual(manifest["windows"]["dependencies"][0]["version"], self.DEPENDENCY_VERSION)
+
+    def test_same_version_update_id_change_is_published(self):
+        files, resolution, catalog = self.fixtures()
+        resolve, _download, _sign, _catalog, release_lookup = self.pipeline(
+            files, resolution, catalog, release_exists=True
+        )
+        published = {
+            "windows": {
+                "source": {"updateId": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"},
+            }
+        }
+
+        def manifest_lookup(_repo, _tag, _token):
+            return published
+
+        probe = probe_release.probe_release(
+            product_id=self.PRODUCT_ID,
+            package_identity=self.IDENTITY,
+            repo="Happiness-J/muse-app-mirror",
+            resolve=resolve,
+            release_lookup=release_lookup,
+            manifest_lookup=manifest_lookup,
+        )
+        self.assertTrue(probe["shouldRelease"])
+        self.assertTrue(probe["releaseExists"])
+        self.assertEqual(probe["skipReason"], "")
+        self.assertTrue(
+            probe_release.same_version_package_changed(
+                {"updateId": "04c5f038-8643-4793-8e5d-ae545b23a178"},
+                {"windows": {"source": {"updateId": "A8C9C61C-F62B-4A9D-9400-872499B79C15"}}},
+            )
+        )
+
+    def test_same_version_without_recorded_update_id_is_not_republished(self):
+        files, resolution, catalog = self.fixtures()
+        resolve, _download, _sign, _catalog, release_lookup = self.pipeline(
+            files, resolution, catalog, release_exists=True
+        )
+
+        def manifest_lookup(_repo, _tag, _token):
+            return {"windows": {"source": {}}}
+
+        probe = probe_release.probe_release(
+            product_id=self.PRODUCT_ID,
+            package_identity=self.IDENTITY,
+            repo="Happiness-J/muse-app-mirror",
+            resolve=resolve,
+            release_lookup=release_lookup,
+            manifest_lookup=manifest_lookup,
+        )
+        self.assertFalse(probe["shouldRelease"])
+        self.assertEqual(probe["skipReason"], f"release muse-app-{self.VERSION} already exists")
+        current = resolution["main"]["updateId"]
+        self.assertFalse(
+            probe_release.same_version_package_changed(
+                {"updateId": current},
+                {"windows": {"source": {"updateId": current.upper()}}},
+            )
+        )
+        self.assertFalse(probe_release.same_version_package_changed({"updateId": current}, None))
+        self.assertFalse(probe_release.same_version_package_changed({}, {"windows": {"source": {"updateId": current}}}))
+
+        def broken_lookup(_repo, _tag, _token):
+            return None
+
+        skipped = probe_release.probe_release(
+            product_id=self.PRODUCT_ID,
+            package_identity=self.IDENTITY,
+            repo="Happiness-J/muse-app-mirror",
+            resolve=resolve,
+            release_lookup=release_lookup,
+            manifest_lookup=broken_lookup,
+        )
+        self.assertFalse(skipped["shouldRelease"])
+        self.assertEqual(skipped["skipReason"], f"release muse-app-{self.VERSION} already exists")
 
     def test_published_version_is_skipped(self):
         files, resolution, catalog = self.fixtures()

@@ -164,6 +164,80 @@ def release_exists(repo: str, tag: str, token: str | None) -> bool:
     raise RuntimeError(f"GitHub API failed while checking release {tag}: HTTP {status} {message}")
 
 
+def release_manifest_asset(repo: str, tag: str, token: str | None) -> dict | None:
+    """Read release-manifest.json from an existing release. Missing is not a change."""
+    if not repo:
+        return None
+    encoded_tag = urllib.parse.quote(tag, safe="")
+    url = f"https://api.github.com/repos/{repo}/releases/tags/{encoded_tag}"
+    status, payload = github_request("GET", url, token)
+    if status == 404:
+        return None
+    if status != 200:
+        message = payload.get("message", "") if isinstance(payload, dict) else ""
+        raise RuntimeError(f"GitHub API failed while reading release {tag}: HTTP {status} {message}")
+    assets = payload.get("assets") if isinstance(payload, dict) else None
+    if not isinstance(assets, list):
+        raise RuntimeError(f"GitHub release {tag} did not list its assets")
+    manifest_asset = next((asset for asset in assets if asset.get("name") == "release-manifest.json"), None)
+    if not isinstance(manifest_asset, dict):
+        return None
+    download_url = manifest_asset.get("browser_download_url")
+    if not isinstance(download_url, str) or not download_url.startswith("https://"):
+        raise RuntimeError(f"GitHub release {tag} has no HTTPS manifest download")
+    status, body = github_bytes("GET", download_url, token)
+    if status != 200:
+        return None
+    try:
+        manifest = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(manifest, dict):
+        return None
+    return manifest
+
+
+def github_bytes(method: str, url: str, token: str | None) -> tuple[int, bytes]:
+    headers = {
+        "User-Agent": "muse-app-mirror/1.0",
+        "Accept": "application/octet-stream",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(url, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read()
+
+
+def manifest_update_id(manifest: dict | None) -> str:
+    if not isinstance(manifest, dict):
+        return ""
+    windows = manifest.get("windows")
+    if not isinstance(windows, dict):
+        return ""
+    source = windows.get("source")
+    if not isinstance(source, dict):
+        return ""
+    return str(source.get("updateId") or "").strip()
+
+
+def same_version_package_changed(main: dict, published_manifest: dict | None) -> bool:
+    """A new update id on the same version is a different package.
+
+    A missing manifest, a missing update id, or an unreadable manifest is not
+    treated as a change. The release tag still skips that run.
+    """
+    current = str(main.get("updateId") or "").strip()
+    published = manifest_update_id(published_manifest)
+    if not current or not published:
+        return False
+    return current.lower() != published.lower()
+
+
 def write_github_outputs(outputs: dict[str, str]) -> None:
     path = os.environ.get("GITHUB_OUTPUT")
     if not path:
@@ -181,10 +255,11 @@ def build_probe_result(
     release_tag_override: str = "",
     force: bool = False,
     release_already_exists: bool = False,
+    package_changed: bool = False,
 ) -> dict:
     version = str(main["version"])
     release_tag = release_tag_override.strip() or release_tag_for(version)
-    should_release = bool(force or not release_already_exists)
+    should_release = bool(force or not release_already_exists or package_changed)
     skip_reason = "" if should_release else f"release {release_tag} already exists"
     return {
         "generatedAt": utc_now(),
@@ -212,13 +287,18 @@ def probe_release(
     force: bool = False,
     resolve=resolve_store_packages,
     release_lookup=release_exists,
+    manifest_lookup=release_manifest_asset,
 ) -> dict:
     resolved = resolve(product_id, package_identity, architecture="neutral")
     main_package = resolved["main"]
     derived_tag = release_tag.strip() or release_tag_for(str(main_package["version"]))
     exists = False
+    published = None
     if repo:
         exists = release_lookup(repo, derived_tag, token or None)
+        if exists and not force:
+            published = manifest_lookup(repo, derived_tag, token or None)
+    changed = same_version_package_changed(main_package, published)
     return build_probe_result(
         product_id=product_id,
         package_identity=package_identity,
@@ -226,6 +306,7 @@ def probe_release(
         release_tag_override=release_tag,
         force=force,
         release_already_exists=exists,
+        package_changed=changed,
     )
 
 
