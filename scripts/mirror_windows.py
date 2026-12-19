@@ -982,6 +982,8 @@ def render_release_notes(manifest: dict) -> str:
         "- `SHA-256 mismatch`：删掉对不上的那个文件再下一次。脚本不会继续安装。",
         "- `Could not download`：安装包下载中断。脚本已经重试过 6 次，每次都从头下，不会接着半截文件续传。同一条命令再跑一次。已经对得上的文件会写 `keep`，不会重下。同一段红字会点出 `curl.exe` 的退出码：`exit 22` 且上面有 `407`，是这台电脑的代理拒绝了这次下载；`exit 22` 且上面有 `403` 或 `429`，是 GitHub 拒绝或限速；`exit 60` 是 TLS 证书检查没通过。停在这里。不要关掉证书检查，也不要绕过这台网络的策略。",
         "- `Downloaded` 并点出文件名，说字节数和 `the release lists` 不一样：这一份下短了或下多了，没有安装。同一条命令再跑一次。已经对得上的文件会留下。",
+        "- `Downloaded` 并点出文件名，说 `is 0 bytes`：这一份是空的，没有安装。同一条命令再跑一次。还是这样，就到本页 Assets 下完整文件，不要加 `-Online`。0 字节的文件不要安装。",
+        "- `does not list a size`：这一版清单没写这个文件有多大，所以不下载、也不安装。到本页 Assets 下完整文件，不要加 `-Online`。",
         "- `Download for` 并点出文件名，说 `did not produce a file`：这一份没有落成文件，没有安装。同一条命令再跑一次。已经对得上的文件会留下。",
         "- 红字出现 `[R] Run once` 和 `[V] Never run`：这是 Windows 在问要不要运行这一次网上的脚本。按 `R` 再回车，只放行这一次。不要去改执行策略，也不要关掉安全软件。按 `V` 会记住，下次不再问。本页不能替你关掉这道确认。",
         "- 浏览器把 `.msixbundle` 或 `.ps1` 标成已阻止，或 Windows 弹出 `Windows protected your PC`：这是浏览器或 Windows 安全提示拦下了这份从网页来的文件。停在这里，不要安装，也不要去关安全软件。改用上面那一行命令。命令从本仓库的 GitHub Release 下载，安装包仍由 Microsoft Store 签名。",
@@ -1116,6 +1118,8 @@ def render_release_notes(manifest: dict) -> str:
         "- `SHA-256 mismatch`: delete the file that failed and download it again. The script does not continue.",
         "- `Could not download`: a package download stopped. The script already tried 6 times, and each try starts over. It does not resume a partial file. Run the same command again. A file that already matches is marked `keep` and is not downloaded again. The same red text names the `curl.exe` exit code: `exit 22` with `407` above it means this PC's proxy refused the download; `exit 22` with `403` or `429` above it means GitHub refused or limited it; `exit 60` means the TLS certificate check failed. Stop there. Do not turn certificate checking off, and do not bypass this network's policy.",
         "- Red text says `Downloaded` and a file name, then says the byte count is not what `the release lists`: that file is shorter or longer than this release, and nothing was installed. Run the same command again. Files that already match stay.",
+        "- Red text says `Downloaded` and a file name, then says `is 0 bytes`: that file is empty, and nothing was installed. Run the same command again. If it stays that way, download the complete files from Assets on this page and do not add `-Online`. Do not install a 0-byte file.",
+        "- `does not list a size`: this release's manifest does not say how big that file is, so it is not downloaded and nothing is installed. Download the complete files from Assets on this page and do not add `-Online`.",
         "- Red text says `Download for` and a file name, then says `did not produce a file`: that download did not land as a file, and nothing was installed. Run the same command again. Files that already match stay.",
         "- Red text shows `[R] Run once` and `[V] Never run`: Windows is asking whether to run this internet script once. Press `R` and then Enter. That allows this one time. Do not change the execution policy, and do not turn security software off. Pressing `V` remembers the choice and skips the question later. This page cannot turn that prompt off for you.",
         "- The browser marks `.msixbundle` or `.ps1` as blocked, or Windows says `Windows protected your PC`: the browser or Windows security stopped this file from the web. Stop there. Do not install it, and do not turn security software off. Use the one-line command above instead. That command downloads from this repository's GitHub Release, and the package is still signed by the Microsoft Store.",
@@ -1318,7 +1322,8 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
     A name that contains "~" is renamed to the same name with ".". The same
     strings are replaced in the checksum list, manifest, and release notes.
     Those three files must name the same packages before any upload is planned,
-    including when no name contains "~". Each package named by the checksum
+    including when no name contains "~". An empty file, or a file that is not
+    in the checksum list, stops here. Each package named by the checksum
     list must also be the bytes sitting next to it, and the manifest must give
     that same size. The manifest and notes themselves must be those listed bytes too.
     Returns the published name and the local path for each file.
@@ -1358,12 +1363,40 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
         checksums = checksum_path.read_text(encoding="utf-8")
         release_metadata_match_checksums(directory, checksums)
         release_notes_match_metadata(manifest, notes, checksums)
+        release_directory_matches_checksums(directory, checksums)
         release_files_match_checksums(directory, manifest, checksums)
     return [
         (path.name, str(path))
         for path in sorted(directory.iterdir(), key=lambda item: item.name.lower())
         if path.is_file()
     ]
+
+
+def release_directory_matches_checksums(directory: Path, checksums: str) -> None:
+    """Stop when a publishable file is empty or is not named by the checksum list.
+
+    The install script, checksum list, manifest, and notes are published with
+    the packages but are not package lines. Anything else that is not in the
+    list, and any file of zero bytes, is not uploaded. A missing listed file
+    stays with the earlier text check.
+    """
+    directory = Path(directory)
+    listed = set()
+    for line in checksums.splitlines():
+        if not line.strip():
+            continue
+        _digest, separator, filename = line.partition("  ")
+        if separator and filename:
+            listed.add(filename)
+    allowed = set(listed)
+    allowed.update({INSTALL_SCRIPT_NAME, "SHA256SUMS-windows.txt", "release-manifest.json", "release-notes.md"})
+    for path in directory.iterdir():
+        if not path.is_file():
+            continue
+        if path.stat().st_size == 0:
+            raise RuntimeError(f"release file is empty: {path.name}")
+        if path.name not in allowed:
+            raise RuntimeError(f"release file is not in the checksum list: {path.name}")
 
 
 def replace_checksum_filename(checksums: str, original: str, published: str) -> str:

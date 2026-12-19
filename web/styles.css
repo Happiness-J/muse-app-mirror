@@ -302,7 +302,8 @@ h2 { letter-spacing: -0.2px; }
 .button.primary:hover { color: #fff; background: #3b4de0; transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 14px 28px rgba(49, 67, 214, 0.32); text-decoration: none; }
 .button.primary:active { transform: translateY(0); background: #2a3bc4; }
 .button.primary.disabled, .button.primary.is-busy { box-shadow: none; }
-.button.primary.disabled { opacity: 0.55; cursor: not-allowed; }
+.button.primary.disabled { background: #c5ceda; color: #243044; opacity: 1; cursor: not-allowed; transform: none; pointer-events: none; }
+.button.primary.disabled:hover, .button.primary.disabled:active { background: #c5ceda; color: #243044; transform: none; box-shadow: none; }
 .button.primary.is-busy { opacity: 0.82; cursor: progress; pointer-events: none; }
 
 .assist-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }

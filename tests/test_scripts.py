@@ -2287,6 +2287,16 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(readme_en.count("the byte count is not what `the release lists`"), 1)
         self.assertEqual(notes.count("字节数和 `the release lists` 不一样"), 1)
         self.assertEqual(notes.count("the byte count is not what `the release lists`"), 1)
+        self.assertEqual(readme_zh.count("红字说 `Downloaded` 的文件 `is 0 bytes`，或 `does not list a size`。"), 1)
+        self.assertEqual(readme_en.count("Red text says a downloaded file `is 0 bytes`, or `does not list a size`."), 1)
+        self.assertEqual(notes.count("`Downloaded` 并点出文件名，说 `is 0 bytes`"), 1)
+        self.assertEqual(notes.count("Red text says `Downloaded` and a file name, then says `is 0 bytes`"), 1)
+        self.assertEqual(self.script.count("这一版的主包是 0 字节，按钮没有链接，不会下载。"), 1)
+        self.assertEqual(self.script.count("This version's main package is 0 bytes, so the button has no link and does not download."), 1)
+        install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertEqual(install.count("Downloaded $FileName is 0 bytes"), 1)
+        self.assertEqual(install.count("does not list a size for $fileName"), 1)
+        self.assertEqual(install.count("is 0 bytes: $fileName"), 1)
         self.assertEqual(readme_zh.count("红字 `Download for`，并点出文件名，说 `did not produce a file`"), 1)
         self.assertEqual(readme_en.count("Red text says `Download for` and a file name, then says `did not produce a file`"), 1)
         self.assertEqual(notes.count("`Download for` 并点出文件名，说 `did not produce a file`"), 1)
@@ -3166,6 +3176,18 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         self.assertEqual(code, 42, output)
         self.assertIn("Missing file listed", output)
 
+        empty_file = self.root / "empty-file"
+        empty_file.mkdir()
+        for name in self.names:
+            (empty_file / name).write_bytes(b"")
+        (empty_file / "SHA256SUMS-windows.txt").write_text((self.root / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), encoding="utf-8")
+        (empty_file / "release-manifest.json").write_text((self.root / "release-manifest.json").read_text(encoding="utf-8"), encoding="utf-8")
+        code, output, _runner = invoke(f"-VerifyOnly -Destination '{empty_file}'")
+        self.assertEqual(code, 42, output)
+        self.assertIn("is 0 bytes", output)
+        self.assertNotIn("fixture accepted", output)
+        self.assertNotIn("Nothing was installed. To install", output)
+
         code, output, _runner = invoke(f"-Online -ReleaseTag 'muse app?' -VerifyOnly -Destination '{empty}'")
         self.assertEqual(code, 13, output)
         self.assertIn("is not a release name.", output)
@@ -3542,6 +3564,25 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             self.release_dir(incoming, "6.32.0.0", "c" * 64)
             dependency = incoming / "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__example.appx"
             dependency.write_bytes(b"runtime")
+            digest = hashlib.sha256(b"runtime").hexdigest()
+            checksum_path = incoming / "SHA256SUMS-windows.txt"
+            checksum_path.write_text(
+                checksum_path.read_text(encoding="utf-8") + f"{digest}  {dependency.name}\n",
+                encoding="utf-8",
+            )
+            manifest_path = incoming / "release-manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["windows"]["dependencies"] = [{
+                "fileName": dependency.name,
+                "sha256": digest,
+                "contentLength": dependency.stat().st_size,
+            }]
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            notes_path = incoming / "release-notes.md"
+            notes_path.write_text(
+                notes_path.read_text(encoding="utf-8") + f"\n`{dependency.name}`\n`{digest}`\n",
+                encoding="utf-8",
+            )
             assets = root / "existing-assets.json"
             assets.write_text("[]\n", encoding="utf-8")
             stdout = io.StringIO()
@@ -3689,6 +3730,37 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "release notes do not match release manifest"):
                 publish_release_assets.plan_release_assets(assets, incoming)
             self.assertIn("约 212.0 MB（1 bytes）", notes_path.read_text(encoding="utf-8"))
+
+    def test_plan_stops_when_a_package_is_empty(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            bundle = incoming / "Facebook.Muse_6.32.0.0_neutral_~_example.msixbundle"
+            self.assertTrue(bundle.is_file())
+            bundle.write_bytes(b"")
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "release file is empty"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            published = incoming / "Facebook.Muse_6.32.0.0_neutral_._example.msixbundle"
+            self.assertTrue(published.is_file())
+            self.assertEqual(published.stat().st_size, 0)
+            self.assertFalse(bundle.exists())
+
+    def test_plan_stops_when_an_extra_file_is_not_in_the_checksum_list(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            extra = incoming / "notes-copy.txt"
+            extra.write_bytes(b"not-a-release-asset")
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "not in the checksum list"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            self.assertTrue(extra.is_file())
+            self.assertFalse(any(path.name == "notes-copy.txt" for path in incoming.iterdir() if path.name.startswith("uploading-")))
 
 
 class DocumentLinkTests(unittest.TestCase):

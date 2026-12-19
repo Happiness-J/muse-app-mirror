@@ -387,6 +387,9 @@ function Save-ReleaseFile {
         }
 
         $downloaded = Get-Item -LiteralPath $partPath
+        if (-not $downloaded.PSIsContainer -and $downloaded.Length -eq 0) {
+            Stop-Install -Code 31 -Message "Downloaded $FileName is 0 bytes, so this copy cannot be installed. Run the same command again. No package was installed."
+        }
         if (-not $downloaded.PSIsContainer -and $ExpectedSize -gt 0 -and $downloaded.Length -ne $ExpectedSize) {
             Stop-Install -Code 31 -Message "Downloaded $FileName is $($downloaded.Length) bytes; the release lists $ExpectedSize. Run the same command again. No package was installed."
         }
@@ -573,6 +576,9 @@ function Receive-ReleasePackages {
         if ($sizeByName.ContainsKey($fileName)) {
             $expectedSize = $sizeByName[$fileName]
         }
+        if ($expectedSize -le 0) {
+            Stop-Install -Code 31 -Message "release-manifest.json does not list a size for $fileName, so this file cannot be downloaded. Nothing was installed. Download the packages from the Release page, then run Install-Muse.ps1 in that folder without -Online."
+        }
         $fileUrl = "$downloadBase/$([uri]::EscapeDataString($fileName))"
         Test-HttpsUrl -Url $fileUrl
         Write-Host "  download  $fileName" -ForegroundColor Cyan
@@ -646,6 +652,10 @@ try {
             Stop-Install -Code 42 -Message "Missing file listed in SHA256SUMS-windows.txt: $fileName. Download that file into the same folder as this script, then run it again. No package was installed."
         }
 
+        $listedFile = Get-Item -LiteralPath $filePath -Force
+        if (-not $listedFile.PSIsContainer -and $listedFile.Length -eq 0) {
+            Stop-Install -Code 42 -Message "File listed in SHA256SUMS-windows.txt is 0 bytes: $fileName. Delete that file, download it again into this folder, and run the script again. No package was installed."
+        }
         $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $filePath).Hash.ToLowerInvariant()
         if ($actualHash -ne $expectedHash) {
             Stop-Install -Code 43 -Message "SHA-256 mismatch for $fileName. Expected $expectedHash, got $actualHash. Delete that file, download it again, and run this script again. No package was installed."

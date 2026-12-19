@@ -94,6 +94,7 @@
         { q: "提示 SHA-256 mismatch", a: "有一个文件没下完整。删掉提示里的那个文件，重新下载一次。脚本核对不过就不会安装。" },
         { q: "提示 Could not download", a: "安装包下载中断。脚本已经重试过 6 次，每次都从头下，不会接着半截文件续传。同一条命令再跑一次。已经对得上的文件会写 keep，不会重下。同一段红字会点出 curl.exe 的退出码：exit 22 且上面有 407，是这台电脑的代理拒绝了这次下载；exit 22 且上面有 403 或 429，是 GitHub 拒绝或限速；exit 60 是 TLS 证书检查没通过。停在这里。不要关掉证书检查，也不要绕过这台网络的策略。" },
         { q: "红字 Downloaded，并点出文件名，说字节数和 the release lists 不一样", a: "这一份下短了或下多了，没有安装。同一条命令再跑一次。已经对得上的文件会留下。" },
+        { q: "红字说 Downloaded 的文件是 0 bytes，或清单没有列出大小", a: "这一份是空的，或这一版清单没写它有多大，所以不能安装。同一条命令再跑一次。还是这样，就到 Release 页面下完整文件，运行 Install-Muse.ps1 时不要加 -Online。0 字节的文件不要安装。" },
         { q: "红字 Download for，并点出文件名，说 did not produce a file", a: "这一份没有落成文件，没有安装。同一条命令再跑一次。已经对得上的文件会留下。" },
         { q: "红字出现 [R] Run once 和 [V] Never run", a: "这是 Windows 在问要不要运行这一次网上的脚本。按 R 再回车，只放行这一次。不要去改执行策略，也不要关掉安全软件。按 V 会记住，下次不再问。本页不能替你关掉这道确认。" },
         { q: "浏览器把 .msixbundle 或 .ps1 标成已阻止，或 Windows 弹出 Windows protected your PC", a: "这是浏览器或 Windows 安全提示拦下了这份从网页来的文件。停在这里，不要安装，也不要去关安全软件。改用上面那一行命令。命令从本仓库的 GitHub Release 下载，安装包仍由 Microsoft Store 签名。" },
@@ -130,6 +131,8 @@
       downloadLabel: "下载 Muse ",
       downloadSuffix: " 安装包",
       noBundle: "Release 中没有找到 .msixbundle 文件，请检查镜像工作流输出。",
+      emptyBundle: "这一版的主包是 0 字节，按钮没有链接，不会下载。到 Release 页面看 Assets，不要安装 0 字节的文件。",
+      emptyAsset: "0 字节，未提供下载",
       noDeps: "此 Release 未附带依赖包",
       checksum: "SHA-256 校验和",
       ready: "已找到 ",
@@ -228,6 +231,7 @@
         { q: "It says SHA-256 mismatch", a: "One file did not finish downloading. Delete the file named in the message and download it again. The script stops and does not install." },
         { q: "It says Could not download", a: "A package download stopped. The script already tried 6 times, and each try starts over. It does not resume a partial file. Run the same command again. A file that already matches is marked keep and is not downloaded again. The same red text names the curl.exe exit code: exit 22 with 407 above it means this PC's proxy refused the download; exit 22 with 403 or 429 above it means GitHub refused or limited it; exit 60 means the TLS certificate check failed. Stop there. Do not turn certificate checking off, and do not bypass this network's policy." },
         { q: "Red text says Downloaded and a file name, then says the byte count is not what the release lists", a: "That file is shorter or longer than this release, and nothing was installed. Run the same command again. Files that already match stay." },
+        { q: "Red text says a downloaded file is 0 bytes, or the manifest does not list a size", a: "That file is empty, or this release's manifest does not say how big it is, so it cannot be installed. Run the same command again. If it stays that way, download the complete files from the Release page and run Install-Muse.ps1 without -Online. Do not install a 0-byte file." },
         { q: "Red text says Download for and a file name, then says did not produce a file", a: "That download did not land as a file, and nothing was installed. Run the same command again. Files that already match stay." },
         { q: "Red text shows [R] Run once and [V] Never run", a: "Windows is asking whether to run this internet script once. Press R and then Enter. That allows this one time. Do not change the execution policy, and do not turn security software off. Pressing V remembers the choice and skips the question later. This page cannot turn that prompt off for you." },
         { q: "The browser marks .msixbundle or .ps1 as blocked, or Windows says Windows protected your PC", a: "The browser or Windows security stopped this file from the web. Stop there. Do not install it, and do not turn security software off. Use the one-line command above instead. That command downloads from this repository's GitHub Release, and the package is still signed by the Microsoft Store." },
@@ -264,6 +268,8 @@
       downloadLabel: "Download Muse ",
       downloadSuffix: " package",
       noBundle: "This Release has no .msixbundle. Check the mirror workflow output.",
+      emptyBundle: "This version's main package is 0 bytes, so the button has no link and does not download. Open the Release page and look at Assets. Do not install a 0-byte file.",
+      emptyAsset: "0 bytes, no download",
       noDeps: "This Release has no dependency packages",
       checksum: "SHA-256 checksums",
       ready: "Found ",
@@ -314,7 +320,8 @@
   }
 
   function formatBytes(bytes) {
-    if (typeof bytes !== "number" || !isFinite(bytes) || bytes <= 0) return "";
+    if (bytes === 0) return "0 B";
+    if (typeof bytes !== "number" || !isFinite(bytes) || bytes < 0) return "";
     var units = ["B", "KB", "MB", "GB"];
     var value = bytes;
     var index = 0;
@@ -400,17 +407,31 @@
     var mainButton = byId("main-download");
     var mainLabel = byId("main-download-label");
     var mainMeta = byId("main-download-meta");
+    var mainBlocked = false;
     if (mainAsset && mainButton && mainLabel && mainMeta) {
-      mainButton.href = mainAsset.browser_download_url;
-      mainButton.classList.remove("disabled", "is-busy");
-      mainButton.removeAttribute("aria-disabled");
-      mainButton.setAttribute("target", "_blank");
-      mainButton.setAttribute("rel", "noreferrer");
-      mainLabel.textContent = t().downloadLabel + version + t().downloadSuffix;
-      mainMeta.textContent = "";
-      mainMeta.appendChild(document.createTextNode(formatBytes(mainAsset.size) + " · "));
-      mainMeta.appendChild(breakableName(mainAsset.name));
-      fillBreakable(byId("hash-value"), mainAsset.name);
+      var mainSize = typeof mainAsset.size === "number" ? mainAsset.size : -1;
+      mainBlocked = mainSize <= 0;
+      if (mainBlocked) {
+        mainButton.href = "#";
+        mainButton.classList.add("disabled");
+        mainButton.setAttribute("aria-disabled", "true");
+        mainButton.removeAttribute("target");
+        mainLabel.textContent = t().downloadWaiting;
+        mainMeta.textContent = "";
+        mainMeta.appendChild(document.createTextNode(t().emptyAsset + " · "));
+        mainMeta.appendChild(breakableName(mainAsset.name));
+      } else {
+        mainButton.href = mainAsset.browser_download_url;
+        mainButton.classList.remove("disabled", "is-busy");
+        mainButton.removeAttribute("aria-disabled");
+        mainButton.setAttribute("target", "_blank");
+        mainButton.setAttribute("rel", "noreferrer");
+        mainLabel.textContent = t().downloadLabel + version + t().downloadSuffix;
+        mainMeta.textContent = "";
+        mainMeta.appendChild(document.createTextNode(formatBytes(mainSize) + " · "));
+        mainMeta.appendChild(breakableName(mainAsset.name));
+        fillBreakable(byId("hash-value"), mainAsset.name);
+      }
     } else {
       setStatus(t().noBundle, "error");
       return;
@@ -430,8 +451,17 @@
       } else {
         runtimeAssets.forEach(function (asset) {
           var arch = architectureFromName(asset.name);
-          var label = "Windows App Runtime" + (arch ? " (" + arch + ")" : "") + " · " + formatBytes(asset.size);
-          dependencies.appendChild(createAssetLink(asset, label));
+          var sizeLabel = formatBytes(asset.size);
+          if (!sizeLabel) sizeLabel = t().emptyAsset;
+          var label = "Windows App Runtime" + (arch ? " (" + arch + ")" : "") + " · " + sizeLabel;
+          if (typeof asset.size === "number" && asset.size > 0) {
+            dependencies.appendChild(createAssetLink(asset, label));
+          } else {
+            var blocked = document.createElement("span");
+            blocked.className = "muted";
+            blocked.textContent = label;
+            dependencies.appendChild(blocked);
+          }
         });
       }
     }
@@ -465,7 +495,8 @@
       if (page) page.href = release.html_url;
     }
 
-    setStatus(t().ready + version + t().readyMid + assets.length + t().readyEnd, "ok");
+    if (mainBlocked) setStatus(t().emptyBundle, "error");
+    else setStatus(t().ready + version + t().readyMid + assets.length + t().readyEnd, "ok");
     setStructuredVersion(version);
   }
 
@@ -789,7 +820,8 @@
       mainButton.addEventListener("click", function (event) {
         if (mainButton.classList.contains("disabled") || mainButton.getAttribute("aria-disabled") === "true" || mainButton.getAttribute("href") === "#") {
           event.preventDefault();
-          setStatus(t().downloadFail, "error");
+          if (mainButton.classList.contains("disabled") && t().emptyBundle) setStatus(t().emptyBundle, "error");
+          else setStatus(t().downloadFail, "error");
           return;
         }
         mainButton.classList.add("is-busy");
