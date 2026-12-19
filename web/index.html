@@ -169,7 +169,7 @@
           <h3 id="guide-upgrade-title">已经装过，要换新版或卸掉</h3>
           <ol id="guide-upgrade" class="steps">
             <li>本页不会在后台替你更新，也不会在电脑上留下计划任务。页面上方读出数字版本（例如 6.33.100.0）后，那一行才是最新版。正在读取，或写着没读到，都还不是版本号。主按钮下的文件名以 Facebook.Muse_ 加同一串数字开头，才是这一版的包。这个数字比开始菜单里的新，才是有新版。</li>
-            <li>要换成最新一版，把上面那一整行再贴一次，不要加 -ReleaseTag。已经对得上的文件会留下，然后装上最新一版。开始菜单里的版本号会变成新的。旧 Release 仍留在仓库里。要装旧版，先卸掉当前账户里的 Muse，再在同一行末尾加上 -ReleaseTag 和那个旧标签（例如 -ReleaseTag muse-app-6.31.0.0）。电脑上已有更新的版本时，脚本会停，并说不会用旧版本替换，已安装的版本不会被改掉。</li>
+            <li>要换成最新一版，把上面那一整行再贴一次，不要加 -ReleaseTag。已经对得上的文件会留下，然后装上最新一版。开始菜单里的版本号会变成新的。旧 Release 仍留在仓库里。要装旧版，先卸掉当前账户里的 Muse，再在同一行末尾加上 -ReleaseTag 和那个旧标签（例如 -ReleaseTag muse-app-6.31.0.0）。电脑上已有更新的版本时，脚本会停，退出码是 51，并说不会用旧版本替换。红字没有 -ReleaseTag 时，已安装的版本不会被改掉。红字里有 -ReleaseTag 和那个旧标签时，先只卸当前账户里的 Muse，再把带同一个 -ReleaseTag 的那一行再跑一次。</li>
             <li>再跑一次、版本没变、并且 Status 为 Ok 时，绿色的一行是 Muse 版本号 is already installed (Status Ok). Nothing changed.，下一行同样以 Success: 开头。这是成功，不用再装。Status 不是 Ok 的会重新安装。同一个文件夹同时只跑一个窗口。第二个窗口会停，并写 Another install is already using this folder，这一扇没有下载，也没有安装。等第一扇结束，再把同一行命令跑一次。</li>
             <li>只卸当前这个 Windows 账户里的 Muse 时，在同一个窗口粘贴 <code>Get-AppxPackage Facebook.Muse | Remove-AppxPackage</code> 再回车。不要去卸 Windows App Runtime，别的软件也在用它。卸掉的是这个账户里的应用，别的 Windows 账户不受影响。用户文件夹里的 MuseAppMirror 安装包还在。在线安装会留下主包和这一台电脑的运行库，近年主包大约 220 MB，运行库大约 50 MB，两份合计大约 270 MB。下载页上这一版主包旁边的数字才是这一版的大小。装好后可以删掉整个 MuseAppMirror 文件夹，开始菜单里的 Muse 还在。删掉后，下次在线安装会重新下载。下载中断时，半截文件在 Windows 临时文件夹，不在 MuseAppMirror 里；脚本失败后会删掉它，不会接着续传。</li>
           </ol>
@@ -279,7 +279,7 @@
             </details>
             <details>
               <summary>红字 Muse 较高版本 is already installed，并说不会用旧版本替换</summary>
-              <p>这台电脑上的 Muse 比这一份新。想装最新版就不要加 -ReleaseTag。已安装的版本不会被改掉。</p>
+              <p>这台电脑上的 Muse 比这一份新。退出码是 51。红字没有 -ReleaseTag 时，想装最新版就不要加 -ReleaseTag，已安装的版本不会被改掉。红字里有 -ReleaseTag 和那个旧标签时，先只卸当前账户里的 Muse，再把带同一个 -ReleaseTag 的那一行再跑一次。</p>
             </details>
             <details>
               <summary>红字 is registered for this account, not，并说不是这一份登记上的</summary>
@@ -341,6 +341,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=d7e8cb686c19" defer></script>
+  <script src="./app.js?v=ef4e556579d1" defer></script>
 </body>
 </html>
