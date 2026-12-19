@@ -2796,15 +2796,34 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count(first_open_en), 1)
         self.assertLess(self.page.index("第一次会停在欢迎页"), self.page.index(first_open_zh))
 
+        manual_zh = "第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。"
+        manual_en = "The first launch stops on a welcome page and asks you to sign in with your own Meta account (the same kind of account used for Facebook or Instagram)."
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        self.assertEqual(readme_zh.count(manual_zh), 2)
+        self.assertEqual(readme_en.count(manual_en), 2)
+        self.assertEqual(notes.count(manual_zh), 1)
+        self.assertEqual(notes.count(manual_en), 1)
+        self.assertEqual(readme_zh.count(first_open_zh), 1)
+        self.assertEqual(readme_en.count(first_open_en), 1)
+        self.assertEqual(notes.count(first_open_zh), 1)
+        self.assertEqual(notes.count(first_open_en), 1)
+        self.assertLess(
+            readme_zh.index("### 手动下载"),
+            readme_zh.index(manual_zh, readme_zh.index("### 手动下载")),
+        )
+        self.assertLess(
+            readme_zh.index(manual_zh, readme_zh.index("### 手动下载")),
+            readme_zh.index(first_open_zh),
+        )
+
         account_zh = "换一个 Windows 账户要用，就用那个账户自己的窗口再跑一次同一条命令。"
         account_en = "To use it from another Windows account, run the same command again in a window signed in as that account."
         elevated_zh = "右键「以管理员身份运行」也只登记开着这个窗口的那个账户，不是给所有账户安装。"
         elevated_en = "Run as administrator still registers Muse only for the account that opened that window, not for every account."
         other_zh = "别的 Windows 账户不受影响"
         other_en = "Other Windows accounts are left as they are."
-        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
-        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
-        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
         for phrase in (account_zh, elevated_zh, other_zh):
             self.assertEqual(readme_zh.count(phrase), 1)
             self.assertEqual(notes.count(phrase), 1)
