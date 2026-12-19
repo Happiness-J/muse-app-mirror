@@ -19,3 +19,5 @@ Thumbs.db
 *.msixbundle
 *.appx
 *.msix
+tests/store_link_selection/bin/
+tests/store_link_selection/obj/

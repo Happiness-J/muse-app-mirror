@@ -42,7 +42,7 @@ class ProbeReleaseTests(unittest.TestCase):
         self.assertEqual(result["skipReason"], "")
 
     def test_build_probe_result_existing_release(self):
-        main = {"version": "6.22.0.0", "packageMoniker": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt"}
+        main = {"version": "6.22.0.0", "packageMoniker": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt", "bundle": True}
         result = probe_release.build_probe_result(
             "9PPFK9B2FP5M", "Facebook.Muse", main, release_already_exists=True
         )
@@ -50,7 +50,7 @@ class ProbeReleaseTests(unittest.TestCase):
         self.assertIn("already exists", result["skipReason"])
 
     def test_build_probe_result_force(self):
-        main = {"version": "6.22.0.0", "packageMoniker": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt"}
+        main = {"version": "6.22.0.0", "packageMoniker": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt", "bundle": True}
         result = probe_release.build_probe_result(
             "9PPFK9B2FP5M", "Facebook.Muse", main, force=True, release_already_exists=True
         )
@@ -58,7 +58,7 @@ class ProbeReleaseTests(unittest.TestCase):
         self.assertEqual(result["skipReason"], "")
 
     def test_build_probe_result_tag_override(self):
-        main = {"version": "6.22.0.0", "packageMoniker": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt"}
+        main = {"version": "6.22.0.0", "packageMoniker": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt", "bundle": True}
         result = probe_release.build_probe_result(
             "9PPFK9B2FP5M", "Facebook.Muse", main, release_tag_override="muse-app-custom"
         )
@@ -119,6 +119,56 @@ class ProbeReleaseTests(unittest.TestCase):
         self.assertEqual(result["packageMoniker"], moniker)
         self.assertEqual(result["version"], "6.33.100.0")
 
+    def test_probe_stops_on_bad_version_non_bundle_and_missing_fields(self):
+        base = {
+            "version": "6.36.100.0",
+            "packageMoniker": "Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt",
+            "architecture": "neutral",
+            "bundle": True,
+        }
+
+        def resolve_with(main):
+            def resolve(*_args, **_kwargs):
+                return {"main": main}
+
+            return resolve
+
+        def lookup(*_args):
+            raise AssertionError("a rejected store package must not check GitHub")
+
+        for version in ("6.36.100.0-preview", "6.36", "6.36.100.0.1", "06.36.100.0", ""):
+            with self.assertRaises(RuntimeError) as caught:
+                probe_release.probe_release(
+                    product_id="9PPFK9B2FP5M",
+                    package_identity="Facebook.Muse",
+                    repo="Happiness-J/muse-app-mirror",
+                    resolve=resolve_with({**base, "version": version}),
+                    release_lookup=lookup,
+                )
+            self.assertTrue(
+                "not four dotted numbers" in str(caught.exception) or "missing main.version" in str(caught.exception),
+                str(caught.exception),
+            )
+        with self.assertRaisesRegex(RuntimeError, "not a bundle"):
+            probe_release.probe_release(
+                product_id="9PPFK9B2FP5M",
+                package_identity="Facebook.Muse",
+                repo="Happiness-J/muse-app-mirror",
+                resolve=resolve_with({**base, "bundle": False}),
+                release_lookup=lookup,
+            )
+        for field_name in ("version", "packageMoniker"):
+            incomplete = dict(base)
+            del incomplete[field_name]
+            with self.assertRaisesRegex(RuntimeError, f"missing main.{field_name}"):
+                probe_release.probe_release(
+                    product_id="9PPFK9B2FP5M",
+                    package_identity="Facebook.Muse",
+                    repo="Happiness-J/muse-app-mirror",
+                    resolve=resolve_with(incomplete),
+                    release_lookup=lookup,
+                )
+
     def test_github_request_rejects_malformed_json(self):
         class Response:
             status = 200
@@ -135,6 +185,34 @@ class ProbeReleaseTests(unittest.TestCase):
         with mock.patch.object(probe_release.urllib.request, "urlopen", lambda *_args, **_kwargs: Response()):
             with self.assertRaises(RuntimeError):
                 probe_release.release_exists("example/mirror", "muse-app-1", None)
+
+    def test_store_selection_rejects_bad_versions_offline(self):
+        dotnet = os.environ.get("DOTNET_EXE") or shutil.which("dotnet")
+        if not dotnet:
+            self.skipTest("dotnet is not installed")
+        store_project = ROOT / "scripts" / "store-link" / "StoreLink.csproj"
+        selection_project = ROOT / "tests" / "store_link_selection" / "StoreLinkSelection.csproj"
+        build = subprocess.run(
+            [dotnet, "build", str(store_project), "-c", "Release", "--nologo"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+        self.assertEqual(build.returncode, 0, build.stdout + build.stderr)
+        dll = ROOT / "scripts" / "store-link" / "bin" / "Release" / "net10.0" / "StoreLink.dll"
+        self.assertTrue(dll.is_file())
+        run = subprocess.run(
+            [dotnet, "run", "--project", str(selection_project), "-c", "Release", "--", str(dll)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("OK only a bad version selects nothing", run.stdout)
+        self.assertIn("OK bad dependency version is dropped", run.stdout)
+        self.assertNotIn("FAIL ", run.stdout)
 
 
 class MirrorHelperTests(unittest.TestCase):
