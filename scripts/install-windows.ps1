@@ -300,6 +300,12 @@ function Receive-ReleasePackages {
         throw "Repository must look like owner/name. Got: $Repo"
     }
 
+    # A release tag is one name, such as muse-app-6.33.100.0. A space, slash,
+    # or question mark is not a tag. Stop before creating a folder or downloading.
+    if ($Tag -and $Tag -notmatch '^[A-Za-z0-9._-]{1,128}$') {
+        throw "-ReleaseTag $Tag is not a release name. Use the tag from the Release page, for example -ReleaseTag muse-app-6.33.100.0, or run the same command again without -ReleaseTag to install the latest release. Nothing was downloaded and nothing was installed."
+    }
+
     try {
         New-Item -ItemType Directory -Force -Path $TargetDirectory -ErrorAction Stop | Out-Null
     } catch {
