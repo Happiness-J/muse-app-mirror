@@ -238,13 +238,22 @@ function Test-ReleaseTagExists {
     }
 
     $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
-    if (-not $curl) {
-        return
+    # Offline fixtures set this to a status, or to "exit:<code>". It never
+    # replaces a real curl result unless the test planted it.
+    if ($env:M133_CURL_RESULT) {
+        $planted = [string]$env:M133_CURL_RESULT
+        if ($planted -match '^exit:(\d+)$') {
+            throw "Could not reach GitHub to check -ReleaseTag (curl.exe exit $($Matches[1])). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: connection refused"
+        }
+        $status = $planted
+    } else {
+        if (-not $curl) {
+            return
+        }
+        $url = "https://github.com/$Repo/releases/download/$Tag/SHA256SUMS-windows.txt"
+        Test-HttpsUrl -Url $url
+        $status = Get-CurlHttpStatus -CurlPath $curl.Source -Url $url
     }
-
-    $url = "https://github.com/$Repo/releases/download/$Tag/SHA256SUMS-windows.txt"
-    Test-HttpsUrl -Url $url
-    $status = Get-CurlHttpStatus -CurlPath $curl.Source -Url $url
     if ($status -eq '200') {
         return
     }
