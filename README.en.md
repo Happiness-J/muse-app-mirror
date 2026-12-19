@@ -113,7 +113,7 @@ The goal is a **cross-platform archive of official Meta Muse desktop installers*
 | Package identity | `Facebook.Muse` |
 | PackageFamilyName | `Facebook.Muse_8xx8rvfyw5nnt` |
 | Package format | `MsixBundle` (contains `x64` and `arm64`) |
-| Minimum OS | Windows 10 build 19041 / Windows 11 |
+| Minimum OS | The minimum Windows version in this package's manifest. Recent packages say Windows 10 build 19041 / Windows 11. If that line is higher, that line counts |
 | Runtime dependency | `Microsoft.WindowsAppRuntime.2` (current manifest minimum `2.5.1.0`) |
 | Main package size | Changes with the version. Recent packages are about 220 MB. The number next to this version's package on the download page is this version's size |
 
@@ -130,7 +130,7 @@ If macOS or Linux is added later, the Release will gain that platform's original
 
 ## Download and install
 
-64-bit Windows 10 version 19041 or newer, and Windows 11. A normal PC is x64. An ARM PC is arm64. 32-bit Windows cannot install this package. You need a network connection. The app is registered for **the Windows account you are logged in with**, not for every account on the PC. To use it from another Windows account, run the same command again in a window signed in as that account. A normal window is enough; you do not need Run as administrator. Run as administrator still registers Muse only for the account that opened that window, not for every account. Whether Windows in S mode blocks an install from outside the Store is not verified here.
+64-bit Windows 10 and Windows 11. A normal PC is x64. An ARM PC is arm64. 32-bit Windows cannot install this package. The minimum build is the Minimum Windows line in this package's manifest. Recent packages say 19041. If that line is higher, that line counts. You need a network connection. The app is registered for **the Windows account you are logged in with**, not for every account on the PC. To use it from another Windows account, run the same command again in a window signed in as that account. A normal window is enough; you do not need Run as administrator. Run as administrator still registers Muse only for the account that opened that window, not for every account. Whether Windows in S mode blocks an install from outside the Store is not verified here.
 
 Use the one-line command below. If you would rather not paste a command, use the manual download after it. Both install the same official package.
 
