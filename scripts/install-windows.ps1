@@ -80,6 +80,10 @@ if (Get-Variable -Name PSStyle -ErrorAction SilentlyContinue) {
 function Get-NativeArchitecture {
     $processorArchitecture = [string]$env:PROCESSOR_ARCHITECTURE
     $processorArchitectureWow = [string]$env:PROCESSOR_ARCHITEW6432
+    # Offline tests set this. A real install leaves it empty and uses the PC.
+    if ($env:M143_NATIVE_ARCHITECTURE -in @('x86', 'x64', 'arm64')) {
+        return [string]$env:M143_NATIVE_ARCHITECTURE
+    }
     if ($processorArchitecture -eq 'ARM64' -or $processorArchitectureWow -eq 'ARM64') {
         return 'arm64'
     }

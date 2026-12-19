@@ -756,6 +756,7 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("$processorArchitectureWow -ne 'AMD64'", native)
         self.assertLess(native.index("return 'arm64'"), native.index("return 'x86'"))
         self.assertLess(native.index("return 'x86'"), native.index("return 'x64'"))
+        self.assertLess(native.index("M143_NATIVE_ARCHITECTURE"), native.index("return 'arm64'"))
         self.assertIn("if ($native -eq 'x86')", target)
         self.assertLess(
             target.index("This PC is 32-bit (x86)"),
@@ -2836,7 +2837,7 @@ Write-Output 'AGAIN-END'
             self.skipTest("pwsh is not on PATH")
         script = ROOT / "scripts" / "install-windows.ps1"
 
-        def invoke(args, proc="AMD64", packages=None):
+        def invoke(args, proc="AMD64", packages=None, native=""):
             folder = Path(tempfile.mkdtemp())
             self.addCleanup(lambda: __import__("shutil").rmtree(folder, ignore_errors=True))
             lines = ["$ErrorActionPreference = 'Stop'"]
@@ -2851,6 +2852,8 @@ Write-Output 'AGAIN-END'
             env = os.environ.copy()
             env["PROCESSOR_ARCHITECTURE"] = proc
             env["PROCESSOR_ARCHITEW6432"] = ""
+            if native:
+                env["M143_NATIVE_ARCHITECTURE"] = native
             completed = subprocess.run(
                 [pwsh, "-NoProfile", "-File", str(runner_path)],
                 env=env,
@@ -2883,7 +2886,7 @@ Write-Output 'AGAIN-END'
         )
         self.assertEqual(one_line.returncode, 15, one_line.stdout + one_line.stderr)
 
-        code, output, _runner = invoke(f"-VerifyOnly -Destination '{self.root}'", proc="x86")
+        code, output, _runner = invoke(f"-VerifyOnly -Destination '{self.root}'", proc="x86", native="x86")
         self.assertEqual(code, 10, output)
         self.assertIn("This PC is 32-bit (x86).", output)
         self.assertNotIn("Verifying package checksums", output)
