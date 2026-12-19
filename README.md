@@ -247,7 +247,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **红字 `Invalid checksum line`。** 校验清单里有一行不是「64 位哈希、两个空格、一个文件名」，这份清单不能用。在线安装会停在下载安装包之前，离线核对也会停，都不会安装。把同一条命令再跑一次。还是这一行，就从 Release 页重新下载 `SHA256SUMS-windows.txt`，放进同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字 `Checksum entry is not a plain file name`。** 校验清单里的文件名带了路径，不是这个文件夹里的一个文件名，这份清单不能用。在线安装会停在下载安装包之前，离线核对也会停，都不会下载、也不会安装。从 Release 页重新下载 `SHA256SUMS-windows.txt`，放进同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字说校验清单没有点名主包。** 红字是 `SHA256SUMS-windows.txt does not name a`，后面跟着这一版的包名和 `msixbundle`。校验清单里没有点名这一版清单里的主包。主包名字以那个包名加下划线开头，以 `.msixbundle` 结尾。这份清单不能用来安装。核对会停，不会安装。从 Release 页把 `SHA256SUMS-windows.txt`、`release-manifest.json` 和那个主包下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
-- **红字 `SHA-256 mismatch`。** 有个文件下了一半或被改过。删掉这个文件重新下载。脚本不会在核对失败后继续安装。
+- **红字 `SHA-256 mismatch`，或 `Missing file listed` 点出的名字和 Release 页不一样。** 红字会点出文件名。先看这个文件夹里有没有这个原名，以及有没有多出一段、例如浏览器的 `(1)`、或安全软件加上的隔离标记。那不是这份文件。不要去关安全软件，也不要改执行策略。停在这里。从 Release 页把红字点名的那一份按原名重新下载到同一个文件夹，再跑同一条命令。对不上时脚本不会安装。
 - **红字 `Could not download`，并写 `No package was installed`。** 安装包下载中断。脚本已经重试过 6 次，每次都从头下，不会接着半截文件续传。检查网络后再跑同一行命令，已经对得上的文件会写 `keep`，不会重下。同一段红字会点出 `curl.exe` 的退出码：`exit 22` 且上面有 `407`，是这台电脑的代理拒绝了这次下载；`exit 22` 且上面有 `403` 或 `429`，是 GitHub 拒绝或限速；`exit 60` 是 TLS 证书检查没通过。停在这里。不要关掉证书检查，也不要绕过这台网络的策略。`exit 23` 是磁盘写不下这一份。腾出 Muse 主包（近年大约 220 MB）和运行库的空间，再跑同一条命令。
 - **红字 `Downloaded`，并点出文件名，说字节数和 `the release lists` 不一样。** 这一份下短了或下多了，没有安装。同一条命令再跑一次。已经对得上的文件会留下。
 - **红字说 `Downloaded` 的文件 `is 0 bytes`，或 `does not list a size`。** 这一份是空的，或这一版清单没写它有多大，所以不安装。同一条命令再跑一次。还是这样，就到 Release 页面下完整文件，不要加 `-Online`。0 字节的文件不要安装。

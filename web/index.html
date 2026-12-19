@@ -227,8 +227,8 @@
               <p>红字是 SHA256SUMS-windows.txt does not name a，后面跟着这一版的包名和 msixbundle。校验清单里没有点名这一版清单里的主包。主包名字以那个包名加下划线开头，以 .msixbundle 结尾。这份清单不能用来安装。核对会停，不会安装。从 Release 页把 SHA256SUMS-windows.txt、release-manifest.json 和那个主包下到同一个文件夹，运行 Install-Muse.ps1 时不要加 -Online。</p>
             </details>
             <details>
-              <summary>SHA-256 mismatch</summary>
-              <p>有个文件没下完。删掉红字点名的那个文件再下一次。脚本会停，不会安装。</p>
+              <summary>红字 SHA-256 mismatch，或 Missing file listed 点出的名字和 Release 页不一样</summary>
+              <p>红字会点出文件名。先看这个文件夹里有没有这个原名，以及有没有多出一段，例如浏览器的 (1)，或安全软件加上的隔离标记。那不是这份文件。不要去关安全软件，也不要改执行策略。停在这里。从 Release 页把红字点名的那一份按原名重新下载到同一个文件夹，再跑同一条命令。对不上时脚本不会安装。</p>
             </details>
             <details>
               <summary>Could not download</summary>
@@ -347,6 +347,6 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=1d47ec77963d" defer></script>
+  <script src="./app.js?v=5cac93d9a8a5" defer></script>
 </body>
 </html>

@@ -2714,6 +2714,18 @@ class LandingPageStaticTests(unittest.TestCase):
         notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
         self.assertEqual(notes.count(run_once_zh), 3)
         self.assertEqual(notes.count(run_once_en), 3)
+        held_zh = "或安全软件加上的隔离标记。那不是这份文件。不要去关安全软件，也不要改执行策略。停在这里。"
+        held_en = "or a mark added when security software held the file aside. That is not this file. Do not turn security software off, and do not change the execution policy. Stop there."
+        self.assertEqual(readme_zh.count(held_zh), 1)
+        self.assertEqual(readme_en.count(held_en), 1)
+        self.assertEqual(notes.count(held_zh), 1)
+        self.assertEqual(notes.count(held_en), 1)
+        self.assertEqual(self.script.count(held_zh), 1)
+        self.assertEqual(self.script.count(held_en), 1)
+        self.assertEqual(self.page.count(held_zh), 1)
+        install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertEqual(install.count("Missing file listed in SHA256SUMS-windows.txt:"), 1)
+        self.assertEqual(install.count("SHA-256 mismatch for $fileName"), 1)
         self.assertNotIn("输入 `Y`", readme_zh + readme_en + notes)
         self.assertNotIn("type `Y`", readme_zh + readme_en + notes)
         self.assertEqual(readme_en.count(help_en), 1)
@@ -3661,6 +3673,23 @@ function global:Add-AppxPackage {
         code, output, _runner = invoke(f"-VerifyOnly -Destination '{missing}'")
         self.assertEqual(code, 42, output)
         self.assertIn("Missing file listed", output)
+        renamed = missing / "Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle.quarantine"
+        renamed.write_text("held aside\n", encoding="utf-8")
+        self.assertIn("Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle", output)
+        self.assertNotIn("quarantine", output)
+
+        changed = self.root / "changed-hash"
+        changed.mkdir()
+        for name in self.names:
+            (changed / name).write_text("fixture-not-a-package " + name, encoding="utf-8")
+        (changed / "SHA256SUMS-windows.txt").write_text((self.root / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), encoding="utf-8")
+        (changed / "release-manifest.json").write_text((self.root / "release-manifest.json").read_text(encoding="utf-8"), encoding="utf-8")
+        bundle = changed / self.names[0]
+        bundle.write_bytes(bundle.read_bytes() + b"\nheld")
+        code, output, _runner = invoke(f"-VerifyOnly -Destination '{changed}'")
+        self.assertEqual(code, 43, output)
+        self.assertIn(f"SHA-256 mismatch for {self.names[0]}", output)
+        self.assertIn("No package was installed.", output)
 
         empty_file = self.root / "empty-file"
         empty_file.mkdir()
