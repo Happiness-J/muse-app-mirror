@@ -35,6 +35,7 @@
       hashLabel: "主包文件名",
       hashWaiting: "读取 Release 后显示主包文件名。SHA-256 在下方校验文件里，一行一个。",
       title: "Muse for Windows\n直链下载",
+      phoneNote: "这一页只在 Windows 电脑上安装。手机和平板打得开，但不能安装。把链接转到电脑再打开。",
       lead: "原样镜像 Microsoft Store 中的官方安装包，保留原始签名，提供可直接下载的 .msixbundle、依赖包、SHA-256 校验与机器可读版本清单。",
       downloadTitle: "最新版本",
       releasePage: "查看 Release 页面",
@@ -176,6 +177,7 @@
       hashLabel: "Package file name",
       hashWaiting: "The package file name appears after the Release loads. SHA-256 is in the checksum file below, one line per file.",
       title: "Muse for Windows\ndirect download",
+      phoneNote: "This page installs only on a Windows PC. A phone or tablet can open it, but cannot install it. Send the link to the PC, then open it there.",
       lead: "Mirrors the official Microsoft Store package unchanged, keeps the original signature, and offers a direct .msixbundle, dependency packages, SHA-256 checksums, and a machine-readable manifest.",
       downloadTitle: "Latest version",
       releasePage: "View the Release",
@@ -597,9 +599,27 @@
     var description = document.querySelector('meta[name="description"]');
     if (description) {
       description.setAttribute("content", lang === "en"
-        ? "A direct download page for Muse on Windows. The package comes from the Microsoft Store and is not modified. SHA-256 is published. Unofficial, and not affiliated with Meta or Microsoft."
-        : "给 Windows 用户的 Muse 直链下载页。安装包来自 Microsoft Store，字节不改，带 SHA-256。这是非官方镜像，与 Meta、Microsoft 无关。");
+        ? "A direct download page for Muse on a Windows PC. A phone or tablet cannot install it. The package comes from the Microsoft Store and is not modified. SHA-256 is published. Unofficial, and not affiliated with Meta or Microsoft."
+        : "给 Windows 电脑的 Muse 直链下载页。手机和平板不能装。安装包来自 Microsoft Store，字节不改，带 SHA-256。这是非官方镜像，与 Meta、Microsoft 无关。");
     }
+    ["og:title", "twitter:title"].forEach(function (key) {
+      var node = document.querySelector(key.indexOf("og:") === 0
+        ? 'meta[property="' + key + '"]'
+        : 'meta[name="' + key + '"]');
+      if (!node) return;
+      node.setAttribute("content", lang === "en"
+        ? "Muse for Windows PCs, direct download (a phone cannot install it)"
+        : "Muse for Windows 电脑，直链下载（手机不能装）");
+    });
+    ["og:description", "twitter:description"].forEach(function (key) {
+      var node = document.querySelector(key.indexOf("og:") === 0
+        ? 'meta[property="' + key + '"]'
+        : 'meta[name="' + key + '"]');
+      if (!node) return;
+      node.setAttribute("content", lang === "en"
+        ? "Unofficial mirror. Installs only on a Windows PC. A phone or tablet cannot install it. Send the link to the PC, then open it there. The package is the Microsoft Store file unchanged, with SHA-256, and the signature is not modified."
+        : "非官方镜像，只在 Windows 电脑上安装。手机和平板不能装，把链接转到电脑再打开。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。");
+    });
     textOf("repo-link", strings.repo);
     textOf("nav-install", strings.navInstall);
     textOf("nav-verify", strings.navVerify);
@@ -641,6 +661,7 @@
         heroTitle.appendChild(span);
       });
     }
+    textOf("phone-note", strings.phoneNote);
     textOf("hero-lead", strings.lead);
     textOf("download-title", strings.downloadTitle);
     textOf("release-page-link", strings.releasePage);
