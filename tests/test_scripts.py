@@ -350,6 +350,10 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("旧 Release 仍留在仓库里", chinese_upgrade)
         self.assertIn("`-ReleaseTag muse-app-6.31.0.0`", chinese_upgrade)
         self.assertIn("不会用旧版本替换", chinese_upgrade)
+        self.assertIn("退出码是 51", chinese_upgrade)
+        self.assertIn("红字没有 `-ReleaseTag` 时", chinese_upgrade)
+        self.assertIn("红字里有 `-ReleaseTag` 和那个旧标签时", chinese_upgrade)
+        self.assertIn("先只卸当前账户里的 Muse", chinese_upgrade)
         self.assertIn("These notes do not update Muse in the background", english_upgrade)
         self.assertIn("This version is the number in the Asset file name that starts with `Facebook.Muse_` (this Release is `6.27.0.0`).", english_upgrade)
         self.assertNotIn("6.33.100.0", english_upgrade)
@@ -366,6 +370,10 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Older Releases stay in this repository", english_upgrade)
         self.assertIn("`-ReleaseTag muse-app-6.31.0.0`", english_upgrade)
         self.assertIn("will not replace it with an older version", english_upgrade)
+        self.assertIn("exit code 51", english_upgrade)
+        self.assertIn("When the red text has no `-ReleaseTag`", english_upgrade)
+        self.assertIn("When the red text includes `-ReleaseTag` and that older tag", english_upgrade)
+        self.assertIn("remove Muse for this account only", english_upgrade)
         self.assertIn("开始菜单里没有它、但脚本说已安装时，用装的时候同一个 Windows 账户登录。", chinese_check)
         self.assertIn("If Start has no Muse but the script said it installed, sign in with the same Windows account you used for the install.", english_check)
         self.assertIn("%USERPROFILE%\\MuseAppMirror", notes)
@@ -2387,6 +2395,12 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(notes.count("or a Status other than Ok, installs this copy again."), 1)
         self.assertIn("红字停在 Installing Facebook.Muse，并说 Muse was not installed", self.page)
         self.assertIn("红字 Muse 较高版本 is already installed，并说不会用旧版本替换", self.page)
+        self.assertEqual(self.page.count("退出码是 51"), 2)
+        self.assertEqual(self.script.count("退出码是 51"), 2)
+        self.assertEqual(self.script.count("The exit code is 51"), 1)
+        self.assertEqual(self.script.count("exit code is 51"), 1)
+        self.assertIn("红字里有 -ReleaseTag 和那个旧标签时，先只卸当前账户里的 Muse", self.page)
+        self.assertIn("When the red text includes -ReleaseTag and that older tag, remove Muse for this account only", self.script)
         self.assertIn("红字 is registered for this account, not，并说不是这一份登记上的", self.page)
         self.assertIn("还没有 Downloading release files，红字停在 irm", self.page)
         self.assertEqual(self.script.count("复制按钮写着没复制上，或这一行被拆成两行"), 1)
@@ -2642,6 +2656,13 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(readme_en.count("Older Releases stay in this repository"), 1)
         self.assertIn("`-ReleaseTag muse-app-6.31.0.0`", readme_zh)
         self.assertIn("`-ReleaseTag muse-app-6.31.0.0`", readme_en)
+        self.assertEqual(readme_zh.count("退出码是 51"), 2)
+        self.assertEqual(readme_en.count("The exit code is 51"), 1)
+        self.assertEqual(readme_en.count("exit code 51"), 1)
+        self.assertEqual((ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8").count("退出码是 51"), 2)
+        notes_text = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        self.assertEqual(notes_text.count("The exit code is 51"), 1)
+        self.assertEqual(notes_text.count("exit code 51"), 1)
         self.assertEqual(self.script.count("最后一行 Nothing was installed. Run the same command again without -WhatIf."), 1)
         self.assertEqual(self.script.count("The last line is Nothing was installed. Run the same command again without -WhatIf."), 1)
         self.assertIn("refused the write", self.script)
@@ -2800,7 +2821,7 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def run_case(self, packages, accept_names=None):
+    def run_case(self, packages, accept_names=None, release_tag=""):
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
@@ -2838,13 +2859,19 @@ function global:Add-AppxPackage {
     }
     throw "fixture refused $Path"
 }
-& $env:M129_SCRIPT -Destination $env:M129_ROOT -Architecture $native
+if ($env:M160_TAG) {
+    & $env:M129_SCRIPT -Destination $env:M129_ROOT -Architecture $native -ReleaseTag $env:M160_TAG
+} else {
+    & $env:M129_SCRIPT -Destination $env:M129_ROOT -Architecture $native
+}
 """
         env = os.environ.copy()
         env["M129_PACKAGES"] = encoded
         env["M130_ACCEPT"] = accepted
         env["M129_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M129_ROOT"] = str(self.root)
+        if release_tag:
+            env["M160_TAG"] = release_tag
         completed = subprocess.run(
             [pwsh, "-NoProfile", "-Command", runner],
             env=env,
@@ -2859,7 +2886,7 @@ function global:Add-AppxPackage {
                 any(name in refused for name in self.names),
                 refused,
             )
-        elif completed.returncode != 0 and completed.returncode not in (44, 45):
+        elif completed.returncode != 0 and completed.returncode not in (44, 45, 51):
             self.assertIn("fixture accepted", output)
         return completed.returncode, output
 
@@ -3185,6 +3212,25 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         self.assertIn("Muse was not installed", output)
         self.assertNotIn("needs Windows build", output)
 
+    def test_newer_muse_without_a_tag_stops_and_leaves_it(self):
+        code, output = self.run_case([self.runtime("2.8.0.0"), self.muse(version="9.9.10.0", status="Ok")])
+        self.assertEqual(code, 51)
+        self.assertIn("Windows will not replace it with older version 9.9.9.9.", output)
+        self.assertIn("run this command again without -ReleaseTag.", output)
+        self.assertNotIn("from -ReleaseTag", output)
+        self.assertNotIn("remove Muse for this account first", output)
+        self.assertIn("The installed copy was left unchanged.", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
+
+    def test_newer_muse_with_a_tag_names_that_tag_before_removal(self):
+        code, output = self.run_case([self.runtime("2.8.0.0"), self.muse(version="9.9.10.0", status="Ok")], release_tag="muse-app-9.9.9.9")
+        self.assertEqual(code, 51)
+        self.assertIn("from -ReleaseTag muse-app-9.9.9.9.", output)
+        self.assertIn("remove Muse for this account first", output)
+        self.assertIn("then run the same command again with -ReleaseTag muse-app-9.9.9.9.", output)
+        self.assertIn("The installed copy was left unchanged.", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
+
     def test_same_muse_version_with_status_ok_changes_nothing(self):
         code, output = self.run_case([self.runtime("2.8.0.0"), self.muse(version="9.9.9.9", status="Ok")])
         self.assertEqual(code, 0)
@@ -3475,6 +3521,13 @@ function global:Add-AppxPackage {
         code, output, _runner = invoke(f"-Destination '{self.root}'", packages=newer)
         self.assertEqual(code, 51, output)
         self.assertIn("will not replace it with older version", output)
+
+        code, output, _runner = invoke(f"-ReleaseTag muse-app-9.9.9.9 -Destination '{self.root}'", packages=newer)
+        self.assertEqual(code, 51, output)
+        self.assertIn("from -ReleaseTag muse-app-9.9.9.9", output)
+        self.assertIn("remove Muse for this account first", output)
+        self.assertIn("The installed copy was left unchanged.", output)
+        self.assertNotIn("fixture accepted", output)
 
         bad = subprocess.run(
             [pwsh, "-NoProfile", "-File", str(script), "-Architecture", "ppc", "-VerifyOnly", "-Destination", str(empty)],

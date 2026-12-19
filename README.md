@@ -225,7 +225,7 @@ Get-AppxPackage Facebook.Muse | Select-Object Name, Version, Status
 
 镜像不会在后台替你更新。下载页读出数字版本（例如 `6.33.100.0`）后，那一行才是最新版。正在读取，或写着没读到，都还不是版本号。下载按钮或 Release 的 Assets 里，文件名以 `Facebook.Muse_` 加同一串数字开头，才是这一版的包。这个数字比开始菜单里的新，才是有新版。Release 出了新版本后，把「一条命令」再跑一遍即可，不要加 `-ReleaseTag`。已经下过且内容一致的文件会留下，然后覆盖安装，开始菜单里的版本号会变成新的。
 
-旧 Release 仍留在仓库里。要装旧版，先卸掉当前账户里的 Muse，再在同一行末尾加上 `-ReleaseTag` 和那个旧标签，例如 `-ReleaseTag muse-app-6.31.0.0`。电脑上已有更新的版本时，脚本会停，并说不会用旧版本替换。已安装的版本不会被改掉。
+旧 Release 仍留在仓库里。要装旧版，先卸掉当前账户里的 Muse，再在同一行末尾加上 `-ReleaseTag` 和那个旧标签，例如 `-ReleaseTag muse-app-6.31.0.0`。电脑上已有更新的版本时，脚本会停，退出码是 51，并说不会用旧版本替换。红字没有 `-ReleaseTag` 时，已安装的版本不会被改掉。红字里有 `-ReleaseTag` 和那个旧标签时，先只卸当前账户里的 Muse，再把带同一个 `-ReleaseTag` 的那一行再跑一次。
 
 卸掉当前账户里的 Muse（不要去卸 Windows App Runtime，那是别的软件也在用的运行库）：
 
@@ -263,7 +263,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **红字 `This PC is 32-bit (x86)`。** 这台电脑是 32 位 Windows。这一份只有 x64 和 arm64，这里装不了。不写 `-Architecture` 也会停在这句。还没下载，也没安装。
 - **红字 `This PC is x64, so -Architecture arm64 cannot be installed`（或相反）。** 你指定了另一套架构。去掉 `-Architecture` 再跑，脚本会按这台电脑自己选。
 - **最后一行是 `Nothing was installed. Run the same command again without -WhatIf.`** 这是 `-WhatIf` 的预览，只打印会安装什么，没有安装。要装就去掉 `-WhatIf` 再跑。
-- **红字 `Muse <较高版本> is already installed`，并说不会用旧版本替换。** 这台电脑上的 Muse 比你要装的新。想装最新版就不要加 `-ReleaseTag`。已安装的版本不会被改掉。
+- **红字 `Muse <较高版本> is already installed`，并说不会用旧版本替换。** 这台电脑上的 Muse 比你要装的新。退出码是 51。红字没有 `-ReleaseTag` 时，想装最新版就不要加 `-ReleaseTag`，已安装的版本不会被改掉。红字里有 `-ReleaseTag` 和那个旧标签时，先只卸当前账户里的 Muse，再把带同一个 `-ReleaseTag` 的那一行再跑一次。
 - **红字 `Muse was not registered for this account`。** 安装步骤没有在当前账户里登记成功。用同一个 Windows 账户再跑一次。如果 Windows 说被管理员拦住，需要管理员允许来自商店以外的应用。本项目不能绕过这个限制。
 - **红字 `is registered for this account, not`，并说不是这一份登记上的。** 这个账户上登记的 Muse 版本，和这个文件夹里的安装包不是同一个。电脑上原来的应用不改。去掉 `-ReleaseTag` 再跑一次，装最新一版。
 - **窗口提示需要管理员，或公司/学校设备拒绝安装。** 这是这台电脑的管理策略，不是包坏了。需要这台电脑的管理员允许安装来自商店以外的应用。本项目不能绕过这个限制。
