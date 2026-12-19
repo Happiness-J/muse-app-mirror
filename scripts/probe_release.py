@@ -213,29 +213,35 @@ def github_bytes(method: str, url: str, token: str | None) -> tuple[int, bytes]:
         return exc.code, exc.read()
 
 
-def manifest_update_id(manifest: dict | None) -> str:
+def package_sha256(value) -> str:
+    """Return a SHA-256 hex digest, or empty when the value is not one."""
+    text = str(value or "").strip().lower()
+    if len(text) == 64 and all(character in "0123456789abcdef" for character in text):
+        return text
+    return ""
+
+
+def manifest_package_sha256(manifest: dict | None) -> str:
     if not isinstance(manifest, dict):
         return ""
     windows = manifest.get("windows")
     if not isinstance(windows, dict):
         return ""
-    source = windows.get("source")
-    if not isinstance(source, dict):
-        return ""
-    return str(source.get("updateId") or "").strip()
+    return package_sha256(windows.get("sha256"))
 
 
 def same_version_package_changed(main: dict, published_manifest: dict | None) -> bool:
-    """A new update id on the same version is a different package.
+    """The same version is republished only when the package bytes changed.
 
-    A missing manifest, a missing update id, or an unreadable manifest is not
-    treated as a change. The release tag still skips that run.
+    Store update ids can rotate while the bundle bytes stay the same. Compare
+    SHA-256 of the main package, not the update id. A missing digest on either
+    side is not treated as a change, so the existing release tag still skips.
     """
-    current = str(main.get("updateId") or "").strip()
-    published = manifest_update_id(published_manifest)
+    current = package_sha256(main.get("sha256"))
+    published = manifest_package_sha256(published_manifest)
     if not current or not published:
         return False
-    return current.lower() != published.lower()
+    return current != published
 
 
 def write_github_outputs(outputs: dict[str, str]) -> None:
@@ -277,6 +283,38 @@ def build_probe_result(
     }
 
 
+def catalog_package_sha256(product_id: str, main: dict, catalog=None) -> str:
+    """SHA-256 from Display Catalog when it names this exact main package.
+
+    A catalog that names a different package, or has no SHA-256, is not a
+    digest for this package. Callers then keep the existing release.
+    """
+    if catalog is None:
+        from mirror_windows import base64_sha256_to_hex, fetch_display_catalog
+
+        catalog = fetch_display_catalog
+        decode = base64_sha256_to_hex
+    else:
+        from mirror_windows import base64_sha256_to_hex
+
+        decode = base64_sha256_to_hex
+    try:
+        info = catalog(product_id)
+    except Exception as error:
+        print(f"[probe] could not read Display Catalog hash: {error}", file=sys.stderr, flush=True)
+        return ""
+    if not isinstance(info, dict):
+        return ""
+    if info.get("catalogPackageMoniker") != main.get("packageMoniker"):
+        return ""
+    if str(info.get("hashAlgorithm") or "").upper() != "SHA256" or not info.get("hash"):
+        return ""
+    try:
+        return package_sha256(decode(str(info["hash"])))
+    except (ValueError, TypeError):
+        return ""
+
+
 def probe_release(
     *,
     product_id: str,
@@ -288,6 +326,7 @@ def probe_release(
     resolve=resolve_store_packages,
     release_lookup=release_exists,
     manifest_lookup=release_manifest_asset,
+    catalog=None,
 ) -> dict:
     resolved = resolve(product_id, package_identity, architecture="neutral")
     main_package = resolved["main"]
@@ -298,6 +337,9 @@ def probe_release(
         exists = release_lookup(repo, derived_tag, token or None)
         if exists and not force:
             published = manifest_lookup(repo, derived_tag, token or None)
+    if published is not None:
+        main_package = dict(main_package)
+        main_package["sha256"] = catalog_package_sha256(product_id, main_package, catalog=catalog)
     changed = same_version_package_changed(main_package, published)
     return build_probe_result(
         product_id=product_id,

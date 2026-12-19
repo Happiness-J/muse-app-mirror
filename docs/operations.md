@@ -126,7 +126,7 @@ Pages 失败：
 - 本机不带 `GITHUB_TOKEN` 时，`scripts/probe_release.py` 仍会写出 `releaseExists=false`、`shouldRelease=true`。这不是「还没有 Release」。用 `gh release view muse-app-<版本>` 看标签是否已存在、是不是草稿。
 - 只在带了仓库名、并且 GitHub API 返回 200 时，`releaseExists=true` 才表示标签已有 Release。API 不是 200 或 404 时，探测会失败并退出，不会把错误当成「可以发布」。
 - 商店版本和 latest 标签一致、`gh release view` 看得到该标签时，不要因为本机这份 `shouldRelease=true` 去勾 `force_release`，也不要下载或发布。
-- 同版本换包：定时探测在标签已存在时，再读该 Release 的 `release-manifest.json`。清单 `windows.source.updateId` 和这次商店主包的 `updateId` 都有、且不一样，才 `shouldRelease=true`，随后下载校验并替换这个标签的资产。版本号、包名和修订号可以不变。清单没有 `updateId`、这次探测没有 `updateId`，或清单读不到、不是 JSON，不据此重发。依赖的 `updateId` 不参与这个判断。
+- 同版本换包：定时探测在标签已存在时，再读该 Release 的 `release-manifest.json`，并读 Display Catalog 里同一主包名的 SHA-256。清单 `windows.sha256` 和目录哈希都有、且不一样，才 `shouldRelease=true`，随后下载校验并替换这个标签的资产。只换 `updateId`、修订号，或目录哈希与已发布主包相同，不重发。任一边没有 64 位 SHA-256、目录包名对不上、或清单读不到、不是 JSON，不据此重发。依赖包的哈希不参与这个判断。
 
 ## 新版本发布演练
 

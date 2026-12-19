@@ -1251,7 +1251,8 @@ class RecoveryDocTests(unittest.TestCase):
             "`releaseExists=false`、`shouldRelease=true`",
             "不要因为本机这份 `shouldRelease=true` 去勾 `force_release`",
             "同版本换包",
-            "windows.source.updateId",
+            "windows.sha256",
+            "只换 `updateId`",
             "不要为了重跑去登录、刷新 token",
         ):
             self.assertIn(phrase, text)
@@ -1770,13 +1771,47 @@ class OfflinePipelineTests(unittest.TestCase):
         self.assertIn(summary["bundleSha256"], checksums)
         self.assertEqual(manifest["windows"]["dependencies"][0]["version"], self.DEPENDENCY_VERSION)
 
-    def test_same_version_update_id_change_is_published(self):
+    def test_same_version_hash_change_is_published(self):
         files, resolution, catalog = self.fixtures()
-        resolve, _download, _sign, _catalog, release_lookup = self.pipeline(
+        resolve, _download, _sign, catalog_lookup, release_lookup = self.pipeline(
             files, resolution, catalog, release_exists=True
         )
+        published_digest = "a" * 64
+        catalog_digest = hashlib.sha256(files[self.main_moniker()]).hexdigest()
+        published = {"windows": {"sha256": published_digest, "source": {"updateId": resolution["main"]["updateId"]}}}
+
+        def manifest_lookup(_repo, _tag, _token):
+            return published
+
+        probe = probe_release.probe_release(
+            product_id=self.PRODUCT_ID,
+            package_identity=self.IDENTITY,
+            repo="Happiness-J/muse-app-mirror",
+            resolve=resolve,
+            release_lookup=release_lookup,
+            manifest_lookup=manifest_lookup,
+            catalog=catalog_lookup,
+        )
+        self.assertTrue(probe["shouldRelease"])
+        self.assertTrue(probe["releaseExists"])
+        self.assertEqual(probe["skipReason"], "")
+        self.assertNotEqual(catalog_digest, published_digest)
+        self.assertTrue(
+            probe_release.same_version_package_changed(
+                {"sha256": catalog_digest},
+                {"windows": {"sha256": published_digest.upper(), "source": {"updateId": "same"}}},
+            )
+        )
+
+    def test_same_version_update_id_rotation_with_same_hash_is_not_republished(self):
+        files, resolution, catalog = self.fixtures()
+        resolve, _download, _sign, catalog_lookup, release_lookup = self.pipeline(
+            files, resolution, catalog, release_exists=True
+        )
+        digest = hashlib.sha256(files[self.main_moniker()]).hexdigest()
         published = {
             "windows": {
+                "sha256": digest.upper(),
                 "source": {"updateId": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"},
             }
         }
@@ -1791,25 +1826,20 @@ class OfflinePipelineTests(unittest.TestCase):
             resolve=resolve,
             release_lookup=release_lookup,
             manifest_lookup=manifest_lookup,
+            catalog=catalog_lookup,
         )
-        self.assertTrue(probe["shouldRelease"])
-        self.assertTrue(probe["releaseExists"])
-        self.assertEqual(probe["skipReason"], "")
-        self.assertTrue(
-            probe_release.same_version_package_changed(
-                {"updateId": "04c5f038-8643-4793-8e5d-ae545b23a178"},
-                {"windows": {"source": {"updateId": "A8C9C61C-F62B-4A9D-9400-872499B79C15"}}},
-            )
-        )
+        self.assertFalse(probe["shouldRelease"])
+        self.assertEqual(probe["skipReason"], f"release muse-app-{self.VERSION} already exists")
+        self.assertNotEqual(resolution["main"]["updateId"], published["windows"]["source"]["updateId"])
 
-    def test_same_version_without_recorded_update_id_is_not_republished(self):
+    def test_same_version_without_recorded_hash_is_not_republished(self):
         files, resolution, catalog = self.fixtures()
-        resolve, _download, _sign, _catalog, release_lookup = self.pipeline(
+        resolve, _download, _sign, catalog_lookup, release_lookup = self.pipeline(
             files, resolution, catalog, release_exists=True
         )
 
         def manifest_lookup(_repo, _tag, _token):
-            return {"windows": {"source": {}}}
+            return {"windows": {"source": {"updateId": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"}}}
 
         probe = probe_release.probe_release(
             product_id=self.PRODUCT_ID,
@@ -1818,18 +1848,20 @@ class OfflinePipelineTests(unittest.TestCase):
             resolve=resolve,
             release_lookup=release_lookup,
             manifest_lookup=manifest_lookup,
+            catalog=catalog_lookup,
         )
         self.assertFalse(probe["shouldRelease"])
         self.assertEqual(probe["skipReason"], f"release muse-app-{self.VERSION} already exists")
-        current = resolution["main"]["updateId"]
+        digest = hashlib.sha256(files[self.main_moniker()]).hexdigest()
         self.assertFalse(
             probe_release.same_version_package_changed(
-                {"updateId": current},
-                {"windows": {"source": {"updateId": current.upper()}}},
+                {"sha256": digest, "updateId": "new-id"},
+                {"windows": {"source": {"updateId": "old-id"}}},
             )
         )
-        self.assertFalse(probe_release.same_version_package_changed({"updateId": current}, None))
-        self.assertFalse(probe_release.same_version_package_changed({}, {"windows": {"source": {"updateId": current}}}))
+        self.assertFalse(probe_release.same_version_package_changed({"sha256": digest}, None))
+        self.assertFalse(probe_release.same_version_package_changed({}, {"windows": {"sha256": digest}}))
+        self.assertFalse(probe_release.same_version_package_changed({"sha256": "not-a-digest"}, {"windows": {"sha256": digest}}))
 
         def broken_lookup(_repo, _tag, _token):
             return None
@@ -1847,7 +1879,7 @@ class OfflinePipelineTests(unittest.TestCase):
 
     def test_published_version_is_skipped(self):
         files, resolution, catalog = self.fixtures()
-        resolve, _download, _sign, _catalog, release_lookup = self.pipeline(
+        resolve, _download, _sign, catalog_lookup, release_lookup = self.pipeline(
             files, resolution, catalog, release_exists=True
         )
         probe = probe_release.probe_release(
@@ -1856,6 +1888,7 @@ class OfflinePipelineTests(unittest.TestCase):
             repo="Happiness-J/muse-app-mirror",
             resolve=resolve,
             release_lookup=release_lookup,
+            catalog=catalog_lookup,
         )
         self.assertFalse(probe["shouldRelease"])
         self.assertTrue(probe["releaseExists"])
