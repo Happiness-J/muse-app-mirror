@@ -654,7 +654,7 @@ class InstallScriptStaticTests(unittest.TestCase):
         install_at = self.script.index("Add-AppxPackage")
         self.assertLess(checksum_at, install_at)
         self.assertIn("SHA256SUMS-windows.txt", self.script)
-        self.assertIn("Facebook.Muse msixbundle", self.script)
+        self.assertIn("does not name a $packageIdentity msixbundle", self.script)
 
     def test_script_supports_preview_and_verify_only(self):
         self.assertIn("[switch]$VerifyOnly", self.script)
@@ -764,7 +764,7 @@ class InstallScriptStaticTests(unittest.TestCase):
                 if not (
                     name.endswith(".appx")
                     and "__" in name
-                    and not name.startswith("Facebook.Muse_")
+                    and not name.endswith(".msixbundle")
                     and f"_{architecture}__" not in name
                 )
             ]
@@ -774,10 +774,13 @@ class InstallScriptStaticTests(unittest.TestCase):
 
     def test_installs_bundle_named_by_checksums(self):
         self.assertNotIn("Filter 'Facebook.Muse_*.msixbundle'", self.script)
-        self.assertIn("SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle.", self.script)
-        checksum_names = self.script.index(r"Facebook\.Muse_.*\.msixbundle")
+        self.assertIn("SHA256SUMS-windows.txt does not name a $packageIdentity msixbundle.", self.script)
+        self.assertIn("function Get-ManifestPackageIdentity", self.script)
+        self.assertIn("Get-AppxPackage -Name $packageIdentity", self.script)
+        self.assertNotIn("Get-AppxPackage -Name 'Facebook.Muse'", self.script)
+        identity_at = self.script.index("$packageIdentity = Get-ManifestPackageIdentity")
         install_at = self.script.index("Add-AppxPackage -Path $bundle.FullName")
-        self.assertLess(checksum_names, install_at)
+        self.assertLess(identity_at, install_at)
 
     def test_architecture_selection_matches_only_that_dependency(self):
         native = self.script[self.script.index("function Get-NativeArchitecture"):self.script.index("function Get-TargetArchitecture")]
@@ -808,7 +811,7 @@ class InstallScriptStaticTests(unittest.TestCase):
         dependency = self.script[self.script.index("$verifiedNames |"):self.script.index("if ($dependencies.Count -eq 0)")]
         self.assertIn("$_ -like '*.appx'", dependency)
         self.assertIn('$_ -like "*_${architectureName}__*"', dependency)
-        self.assertIn("$_ -notlike 'Facebook.Muse_*'", dependency)
+        self.assertIn("$_ -notlike ($packageIdentity + '_*')", dependency)
         names = [
             "Facebook.Muse_6.31.0.0_neutral_._8xx8rvfyw5nnt.msixbundle",
             "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx",
@@ -824,7 +827,7 @@ class InstallScriptStaticTests(unittest.TestCase):
                 for name in names
                 if name.endswith(".appx")
                 and f"_{architecture}__" in name
-                and not name.startswith("Facebook.Muse_")
+                and not name.endswith(".msixbundle")
             ]
             self.assertEqual(matched, [expected])
 
@@ -935,7 +938,7 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.index("return", verify_line),
         )
         same_version = self.script.index("is already installed (Status Ok). Nothing changed.")
-        self.assertLess(self.script.index("Where-Object { [string]$_.Status -eq 'Ok' }", self.script.index("$installedMuse = Get-AppxPackage -Name 'Facebook.Muse'")), same_version)
+        self.assertLess(self.script.index("Where-Object { [string]$_.Status -eq 'Ok' }", self.script.index("$installedMuse = Get-AppxPackage -Name $packageIdentity")), same_version)
         self.assertLess(same_version, self.script.index("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", same_version))
         self.assertLess(same_version, self.script.index("return", same_version))
         self.assertIn("Delete that file, download it again, and run this script again. No package was installed.", self.script)
@@ -2263,9 +2266,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count("红字 Invalid checksum line"), 1)
         self.assertEqual(self.script.count("Red text Invalid checksum line"), 1)
         self.assertIn("红字 Checksum entry is not a plain file name", self.page)
-        self.assertIn("红字 SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle", self.page)
-        self.assertEqual(self.script.count("红字 SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle"), 1)
-        self.assertEqual(self.script.count("Red text SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle"), 1)
+        self.assertIn("红字说校验清单没有点名主包", self.page)
+        self.assertEqual(self.script.count("红字说校验清单没有点名主包"), 1)
+        self.assertEqual(self.script.count("Red text says the checksum list does not name the main package"), 1)
         self.assertIn("红字 Downloaded，并点出文件名，说字节数和 the release lists 不一样", self.page)
         self.assertEqual(self.script.count("红字 Downloaded，并点出文件名，说字节数和 the release lists 不一样"), 1)
         self.assertEqual(self.script.count("Red text says Downloaded and a file name, then says the byte count is not what the release lists"), 1)
@@ -2296,9 +2299,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(readme_en.count("Red text stops on `Installing Facebook.Muse` and says `Muse was not installed`"), 1)
         self.assertEqual(notes.count("红字停在 `Installing Facebook.Muse`，并说 `Muse was not installed`"), 1)
         self.assertEqual(notes.count("Red text stops on `Installing Facebook.Muse` and says `Muse was not installed`"), 1)
-        self.assertEqual(readme_zh.count("红字 `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`"), 1)
-        self.assertEqual(readme_en.count("Red text `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`"), 1)
-        self.assertEqual(notes.count("`SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`"), 2)
+        self.assertEqual(readme_zh.count("红字说校验清单没有点名主包"), 1)
+        self.assertEqual(readme_en.count("Red text says the checksum list does not name the main package"), 1)
+        self.assertEqual(notes.count("SHA256SUMS-windows.txt does not name a"), 2)
         self.assertEqual(readme_zh.count("看退出码"), 1)
         self.assertEqual(readme_en.count("Read the exit code"), 1)
         self.assertEqual(readme_zh.count("不写 `-Architecture` 也会停在这句"), 1)
@@ -2631,7 +2634,13 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             lines.append(f"{digest}  {name}")
         (self.root / "SHA256SUMS-windows.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        manifest = {"windows": {"minWindowsVersion": "10.0.19041.0"}}
+        manifest = {
+            "product": {"packageIdentity": "Facebook.Muse"},
+            "windows": {
+                "packageMoniker": "Facebook.Muse_9.9.9.9_neutral_~_fixture",
+                "minWindowsVersion": "10.0.19041.0",
+            },
+        }
         (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
 
     def tearDown(self):
@@ -2696,7 +2705,7 @@ function global:Add-AppxPackage {
                 any(name in refused for name in self.names),
                 refused,
             )
-        elif completed.returncode != 0:
+        elif completed.returncode != 0 and completed.returncode not in (44, 45):
             self.assertIn("fixture accepted", output)
         return completed.returncode, output
 
@@ -2710,9 +2719,9 @@ function global:Add-AppxPackage {
     def package_architecture(self, label):
         return "Arm64" if label == "arm64" else "X64"
 
-    def muse(self, version="6.33.100.0", status="Ok"):
+    def muse(self, version="6.33.100.0", status="Ok", name="Facebook.Muse"):
         label = self.target_label()
-        return {"name": "Facebook.Muse", "version": version, "architecture": self.package_architecture(label), "status": status}
+        return {"name": name, "version": version, "architecture": self.package_architecture(label), "status": status}
 
     def runtime(self, version, architecture=None, status="Ok"):
         if architecture is None:
@@ -2802,6 +2811,75 @@ Write-Output 'AGAIN-END'
             self.assertNotIn("Another install is already using this folder.", followed)
             self.assertNotIn("fixture refused", followed)
 
+    def renamed_release(self, identity="Meta.Muse"):
+        old_bundle = self.root / self.names[0]
+        new_name = f"{identity}_9.9.9.9_neutral_._fixture.msixbundle"
+        new_bundle = self.root / new_name
+        old_bundle.rename(new_bundle)
+        self.names[0] = new_name
+        lines = []
+        for name in self.names:
+            digest = hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+            lines.append(f"{digest}  {name}")
+        (self.root / "SHA256SUMS-windows.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        manifest = {
+            "product": {"packageIdentity": identity},
+            "windows": {
+                "packageMoniker": f"{identity}_9.9.9.9_neutral_~_fixture",
+                "minWindowsVersion": "10.0.19041.0",
+            },
+        }
+        (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        return new_name
+
+    def test_renamed_package_installs_the_bundle_named_by_the_manifest(self):
+        bundle_name = self.renamed_release()
+        code, output = self.run_case(
+            [self.runtime("2.8.0.0"), self.muse(name="Meta.Muse", version="1.0.0.0")],
+            accept_names=[bundle_name],
+        )
+        self.assertNotEqual(code, 0)
+        self.assertIn(f"Installing {bundle_name}", output)
+        self.assertIn("fixture accepted", output)
+        self.assertIn("not 9.9.9.9", output)
+        self.assertNotIn("does not name a", output)
+        self.assertNotIn("Nothing changed.", output)
+
+    def test_renamed_package_same_version_changes_nothing(self):
+        self.renamed_release()
+        code, output = self.run_case([
+            self.runtime("2.8.0.0"),
+            self.muse(name="Meta.Muse", version="9.9.9.9", status="Ok"),
+        ])
+        self.assertEqual(code, 0)
+        self.assertIn("Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.", output)
+        self.assertNotIn("Installing Meta.Muse_", output)
+        self.assertNotIn("does not name a", output)
+
+    def test_checksum_without_the_manifest_identity_stops(self):
+        self.renamed_release("Meta.Muse")
+        manifest = {
+            "product": {"packageIdentity": "Facebook.Muse"},
+            "windows": {"minWindowsVersion": "10.0.19041.0"},
+        }
+        (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        code, output = self.run_case([self.runtime("2.8.0.0")])
+        self.assertEqual(code, 44, output)
+        self.assertIn("does not name a Facebook.Muse msixbundle.", output)
+        self.assertIn("No package was installed.", output)
+        self.assertNotIn("Installing ", output)
+        self.assertNotIn("fixture refused", output)
+
+    def test_missing_package_identity_stops_before_install(self):
+        manifest = {"windows": {"minWindowsVersion": "10.0.19041.0"}}
+        (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        code, output = self.run_case([self.runtime("2.8.0.0")])
+        self.assertEqual(code, 45, output)
+        self.assertIn("no usable package identity", output)
+        self.assertIn("Nothing was installed.", output)
+        self.assertNotIn("fixture refused", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
+
     def test_higher_same_architecture_skips_the_runtime(self):
         code, output = self.run_case([self.runtime("2.8.0.0"), self.muse()])
         self.assertNotEqual(code, 0)
@@ -2861,6 +2939,7 @@ Write-Output 'AGAIN-END'
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
         manifest = {
+            "product": {"packageIdentity": "Facebook.Muse"},
             "windows": {"minWindowsVersion": "10.0.22000.0"},
         }
         (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
@@ -2912,8 +2991,9 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
             timeout=60,
         )
         output = completed.stdout + completed.stderr
-        self.assertEqual(completed.returncode, 17, output)
+        self.assertEqual(completed.returncode, 45, output)
         self.assertIn("Could not read release-manifest.json", output)
+        self.assertIn("which .msixbundle is Muse", output)
         self.assertIn("Nothing was installed.", output)
         self.assertNotIn("fixture refused", output)
         self.assertNotIn("Installing Facebook.Muse_", output)
@@ -2923,6 +3003,7 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
         manifest = {
+            "product": {"packageIdentity": "Facebook.Muse"},
             "windows": {"minWindowsVersion": "10.0.19041.0"},
         }
         (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
@@ -3187,8 +3268,8 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         self.assertEqual(notes.count("Invalid checksum line"), 2)
         self.assertIn("`Checksum entry is not a plain file name`", notes)
         self.assertEqual(notes.count("Checksum entry is not a plain file name"), 2)
-        self.assertIn("`SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`", notes)
-        self.assertEqual(notes.count("SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle"), 2)
+        self.assertIn("Red text says the checksum list does not name the main package", notes)
+        self.assertEqual(notes.count("SHA256SUMS-windows.txt does not name a"), 2)
 
     def test_bad_release_tag_stops_before_download(self):
         pwsh = shutil.which("pwsh")
