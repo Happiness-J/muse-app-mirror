@@ -246,6 +246,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **红字 `SHA-256 mismatch`。** 有个文件下了一半或被改过。删掉这个文件重新下载。脚本不会在核对失败后继续安装。
 - **红字 `Could not download`，并写 `No package was installed`。** 安装包下载中断。脚本已经重试过 6 次，每次都从头下，不会接着半截文件续传。检查网络后再跑同一行命令，已经对得上的文件会写 `keep`，不会重下。同一段红字会点出 `curl.exe` 的退出码：`exit 22` 且上面有 `407`，是这台电脑的代理拒绝了这次下载；`exit 22` 且上面有 `403` 或 `429`，是 GitHub 拒绝或限速；`exit 60` 是 TLS 证书检查没通过。停在这里。不要关掉证书检查，也不要绕过这台网络的策略。
 - **红字 `Downloaded`，并点出文件名，说字节数和 `the release lists` 不一样。** 这一份下短了或下多了，没有安装。同一条命令再跑一次。已经对得上的文件会留下。
+- **红字说 `Downloaded` 的文件 `is 0 bytes`，或 `does not list a size`。** 这一份是空的，或这一版清单没写它有多大，所以不安装。同一条命令再跑一次。还是这样，就到 Release 页面下完整文件，不要加 `-Online`。0 字节的文件不要安装。
 - **红字 `Download for`，并点出文件名，说 `did not produce a file`。** 这一份没有落成文件，没有安装。同一条命令再跑一次。已经对得上的文件会留下。
 - **红字出现 `[R] Run once` 和 `[V] Never run`。** 这是 Windows 在问要不要运行这一次网上的脚本。按 `R` 再回车，只放行这一次。不要去改执行策略，也不要关掉安全软件。按 `V` 会记住，下次不再问。本页不能替你关掉这道确认。
 - **浏览器把 `.msixbundle` 或 `.ps1` 标成已阻止，或 Windows 弹出 `Windows protected your PC`。** 这是浏览器或 Windows 安全提示拦下了这份从网页来的文件。停在这里，不要安装，也不要去关安全软件。改用上面那一行命令。命令从本仓库的 GitHub Release 下载，安装包仍由 Microsoft Store 签名。
