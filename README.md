@@ -130,7 +130,7 @@ Muse 是跨平台产品，不同系统的官方分发方式也不一样：
 
 ## 下载与安装
 
-只支持 64 位的 Windows 10 和 Windows 11，普通电脑是 x64，ARM 电脑是 arm64。32 位 Windows 装不了。最低内部版本看这一版主包清单里的「最低 Windows」，近年是 19041；那一行更高时，以那一行为准。需要能上网。安装只登记在**当前登录的这个 Windows 账户**里，不是给这台电脑上的每个账户一起装。换一个 Windows 账户要用，就用那个账户自己的窗口再跑一次同一条命令。普通窗口就够，不必用管理员。右键「以管理员身份运行」也只登记开着这个窗口的那个账户，不是给所有账户安装。Windows 的 S 模式会不会拦住商店以外的安装，本页没有验证过。
+只支持 64 位的 Windows 10 和 Windows 11，普通电脑是 x64，ARM 电脑是 arm64。32 位 Windows 装不了。最低内部版本看这一版主包清单里的「最低 Windows」，近年是 19041；那一行更高时，以那一行为准。低于那一行时脚本会停，退出码是 16，文件已经在文件夹里，但不会安装。清单缺失、读不了，或没有可用的最低 Windows 时，退出码是 17，这一次没有拿来比较。需要能上网。安装只登记在**当前登录的这个 Windows 账户**里，不是给这台电脑上的每个账户一起装。换一个 Windows 账户要用，就用那个账户自己的窗口再跑一次同一条命令。普通窗口就够，不必用管理员。右键「以管理员身份运行」也只登记开着这个窗口的那个账户，不是给所有账户安装。Windows 的 S 模式会不会拦住商店以外的安装，本页没有验证过。
 
 推荐用下面的「一条命令」。不想复制命令的话，用后面的「手动下载」。两种都会装同一份官方安装包。
 
@@ -235,7 +235,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 
 卸掉的是这个账户里的应用，别的 Windows 账户不受影响。同一个文件夹同时只跑一个窗口。第二个窗口会停，并写 Another install is already using this folder.，这一扇没有下载，也没有安装。等第一扇结束，再把同一行命令跑一次。用户文件夹里的 `MuseAppMirror` 安装包还在。在线安装会留下主包和这一台电脑的运行库，近年主包大约 220 MB，运行库大约 50 MB，两份合计大约 270 MB。下载页上这一版主包旁边的数字才是这一版的大小。装好后可以删掉整个 `MuseAppMirror` 文件夹，开始菜单里的 Muse 还在。删掉后，下次在线安装会重新下载。下载中断时，半截文件在 Windows 临时文件夹，不在 `MuseAppMirror` 里；脚本失败后会删掉它，不会接着续传。
 
-- **看退出码。** 窗口最后是 `Success:` 时，进程退出码是 0。这包括装好、已经是同一版且 Status 为 Ok，以及 `-VerifyOnly` 核对通过。`-WhatIf` 只预览、没有安装，最后一行是 `Nothing was installed. Run the same command again without -WhatIf.`，退出码也是 0。红字停住时退出码不是 0，不同原因用不同数字，看红字仍以这一节为准：10 是 32 位 Windows；11 是指定了另一套架构；12 是下载地址不是 https，或仓库名不像 owner/name；13 是 `-ReleaseTag` 不是发布名称；14 是同一个文件夹已有另一个窗口；15 是找不到 `SHA256SUMS-windows.txt`；20 是查标签时连不上 GitHub；21 是没有这个标签；22 是代理拒绝（HTTP 407）；23 是 GitHub 拒绝或限速（HTTP 403 或 429）；24 是查标签得到其他 HTTP 状态；30 是安装包下载中断；31 是下到的字节数和清单不一致；32 是下载没有落成文件；33 是文件夹拒绝写入；34 是磁盘已满；35 是保存或建文件夹的其他失败；36 是剩余空间不足 700 MB；37 是读不到 `release-manifest.json`；40 是校验行格式不对；41 是校验文件名带了路径；42 是清单点名的文件缺失；43 是 SHA-256 对不上；44 是校验清单没有点名 Muse 主包；50 是运行库没装上；51 是电脑上的 Muse 更新，不会用旧版替换；52 是主包没装上；53 是没有登记到这个账户；54 是登记上的不是这一份。参数写错（例如 `-Architecture` 不在 auto、x64、arm64 里）由 PowerShell 拦下，退出码是 1，还没进入上面这些数字。
+- **看退出码。** 窗口最后是 `Success:` 时，进程退出码是 0。这包括装好、已经是同一版且 Status 为 Ok，以及 `-VerifyOnly` 核对通过。`-WhatIf` 只预览、没有安装，最后一行是 `Nothing was installed. Run the same command again without -WhatIf.`，退出码也是 0。红字停住时退出码不是 0，不同原因用不同数字，看红字仍以这一节为准：10 是 32 位 Windows；11 是指定了另一套架构；12 是下载地址不是 https，或仓库名不像 owner/name；13 是 `-ReleaseTag` 不是发布名称；14 是同一个文件夹已有另一个窗口；15 是找不到 `SHA256SUMS-windows.txt`；16 是这台电脑的内部版本低于这一版清单里的最低 Windows，文件已在，但不会安装；17 是清单缺失、读不了，或没有可用的最低 Windows，所以没有拿来比较；20 是查标签时连不上 GitHub；21 是没有这个标签；22 是代理拒绝（HTTP 407）；23 是 GitHub 拒绝或限速（HTTP 403 或 429）；24 是查标签得到其他 HTTP 状态；30 是安装包下载中断；31 是下到的字节数和清单不一致；32 是下载没有落成文件；33 是文件夹拒绝写入；34 是磁盘已满；35 是保存或建文件夹的其他失败；36 是剩余空间不足 700 MB；37 是读不到 `release-manifest.json`；40 是校验行格式不对；41 是校验文件名带了路径；42 是清单点名的文件缺失；43 是 SHA-256 对不上；44 是校验清单没有点名 Muse 主包；50 是运行库没装上；51 是电脑上的 Muse 更新，不会用旧版替换；52 是主包没装上；53 是没有登记到这个账户；54 是登记上的不是这一份。参数写错（例如 `-Architecture` 不在 auto、x64、arm64 里）由 PowerShell 拦下，退出码是 1，还没进入上面这些数字。
 
 ### 常见报错
 
@@ -260,6 +260,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **红字 `Could not save` 或 `Could not create the download folder`，并说这个文件夹拒绝写入。** 当前账户写不了那个目录。换一个你能写入的文件夹再跑，或在命令末尾加上 `-Destination` 并写上那个文件夹。本项目不能绕过文件夹权限。
 - **红字 `-ReleaseTag` 后面不是发布名称。** 标签要和 Release 页上的一样，例如 `-ReleaseTag muse-app-6.33.100.0`。带空格、斜杠或问号的不是标签。脚本会停，还没下载，也没安装。要装最新版就去掉 `-ReleaseTag` 再跑。
 - **红字 `-ReleaseTag` 并写 `was not found`。** 名字是标签的样子，但这个仓库没有这一版。还没下载，也没安装。到 Release 页对一下标签，例如 `-ReleaseTag muse-app-6.33.100.0`，或去掉 `-ReleaseTag` 装最新版。红字是 `does not mean the tag is missing` 时，是网络、代理或 GitHub 限速，标签不一定不存在，过一会儿再跑同一条命令。
+- **红字 `This PC is Windows build`，并说 `needs Windows build`。** 这台电脑的内部版本低于这一版清单里的最低 Windows。退出码是 16。文件已经在文件夹里，但不会安装，电脑上原来的应用也不改。换一台达到那一行的电脑再跑。清单缺失、读不了，或没有可用的最低 Windows 时，退出码是 17，这一次没有拿来比较，同样不会安装。
 - **红字 `This PC is 32-bit (x86)`。** 这台电脑是 32 位 Windows。这一份只有 x64 和 arm64，这里装不了。不写 `-Architecture` 也会停在这句。还没下载，也没安装。
 - **红字 `This PC is x64, so -Architecture arm64 cannot be installed`（或相反）。** 你指定了另一套架构。去掉 `-Architecture` 再跑，脚本会按这台电脑自己选。
 - **最后一行是 `Nothing was installed. Run the same command again without -WhatIf.`** 这是 `-WhatIf` 的预览，只打印会安装什么，没有安装。要装就去掉 `-WhatIf` 再跑。
