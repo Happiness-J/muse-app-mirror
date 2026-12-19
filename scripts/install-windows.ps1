@@ -181,6 +181,62 @@ function Test-HttpsUrl {
     }
 }
 
+function Get-CurlHttpStatus {
+    param(
+        [string]$CurlPath,
+        [string]$Url
+    )
+
+    # Ask only for the status. --retry is off so a missing tag is one 404,
+    # and a proxy or rate limit stays that status instead of looking missing.
+    $raw = & $CurlPath --silent --show-error --location --proto-redir =https --output NUL --write-out '%{http_code}' $Url 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        $detail = (($raw | Out-String).Trim())
+        if ($detail.Length -gt 300) {
+            $detail = $detail.Substring(0, 300)
+        }
+        throw "Could not reach GitHub to check -ReleaseTag (curl.exe exit $LASTEXITCODE). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: $detail"
+    }
+    $status = ([string]$raw).Trim()
+    if ($status -notmatch '^[0-9]{3}$') {
+        throw "Could not read the GitHub response for -ReleaseTag. This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: $status"
+    }
+    return $status
+}
+
+function Test-ReleaseTagExists {
+    param(
+        [string]$Repo,
+        [string]$Tag
+    )
+
+    if (-not $Tag) {
+        return
+    }
+
+    $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+    if (-not $curl) {
+        return
+    }
+
+    $url = "https://github.com/$Repo/releases/download/$Tag/SHA256SUMS-windows.txt"
+    Test-HttpsUrl -Url $url
+    $status = Get-CurlHttpStatus -CurlPath $curl.Source -Url $url
+    if ($status -eq '200') {
+        return
+    }
+    if ($status -eq '404') {
+        throw "-ReleaseTag $Tag was not found. The name is allowed, but this repository has no release with that tag. Nothing was downloaded and nothing was installed. Use the tag from the Release page, for example -ReleaseTag muse-app-6.33.100.0, or run the same command again without -ReleaseTag to install the latest release."
+    }
+    if ($status -eq '407') {
+        throw "Could not check -ReleaseTag $Tag because this PC's proxy refused the request (HTTP 407). This does not mean the tag is missing. Nothing was downloaded and nothing was installed."
+    }
+    if ($status -eq '403' -or $status -eq '429') {
+        throw "Could not check -ReleaseTag $Tag because GitHub refused or limited the request (HTTP $status). This does not mean the tag is missing. Wait, then run the same command again. Nothing was downloaded and nothing was installed."
+    }
+    throw "Could not check -ReleaseTag $Tag (HTTP $status). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed."
+}
+
 function Save-ReleaseFile {
     param(
         [string]$Url,
@@ -305,6 +361,10 @@ function Receive-ReleasePackages {
     if ($Tag -and $Tag -notmatch '^[A-Za-z0-9._-]{1,128}$') {
         throw "-ReleaseTag $Tag is not a release name. Use the tag from the Release page, for example -ReleaseTag muse-app-6.33.100.0, or run the same command again without -ReleaseTag to install the latest release. Nothing was downloaded and nothing was installed."
     }
+
+    # A well-formed tag can still be absent. A 404 stops here. A proxy,
+    # rate limit, or connection failure says so, and is not reported as a missing tag.
+    Test-ReleaseTagExists -Repo $Repo -Tag $Tag
 
     try {
         New-Item -ItemType Directory -Force -Path $TargetDirectory -ErrorAction Stop | Out-Null

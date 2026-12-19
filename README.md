@@ -255,6 +255,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **红字 `Not enough free disk space`，或说磁盘满了、`Could not save` 并提到 space。** Muse 主包大约 212 MB，还要加上运行库。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下。没有任何包被安装。
 - **红字 `Could not save` 或 `Could not create the download folder`，并说这个文件夹拒绝写入。** 当前账户写不了那个目录。换一个你能写入的文件夹再跑，或在命令末尾加上 `-Destination` 并写上那个文件夹。本项目不能绕过文件夹权限。
 - **红字 `-ReleaseTag` 后面不是发布名称。** 标签要和 Release 页上的一样，例如 `-ReleaseTag muse-app-6.33.100.0`。带空格、斜杠或问号的不是标签。脚本会停，还没下载，也没安装。要装最新版就去掉 `-ReleaseTag` 再跑。
+- **红字 `-ReleaseTag` 并写 `was not found`。** 名字是标签的样子，但这个仓库没有这一版。还没下载，也没安装。到 Release 页对一下标签，例如 `-ReleaseTag muse-app-6.33.100.0`，或去掉 `-ReleaseTag` 装最新版。红字是 `does not mean the tag is missing` 时，是网络、代理或 GitHub 限速，标签不一定不存在，过一会儿再跑同一条命令。
 - **红字 `This PC is 32-bit (x86)`。** 这台电脑是 32 位 Windows。这一份只有 x64 和 arm64，这里装不了。还没下载，也没安装。
 - **红字 `This PC is x64, so -Architecture arm64 cannot be installed`（或相反）。** 你指定了另一套架构。去掉 `-Architecture` 再跑，脚本会按这台电脑自己选。
 - **最后一行是 `Nothing was installed. Run the same command again without -WhatIf.`** 这是 `-WhatIf` 的预览，只打印会安装什么，没有安装。要装就去掉 `-WhatIf` 再跑。
