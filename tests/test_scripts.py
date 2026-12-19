@@ -4325,6 +4325,20 @@ class DocumentLinkTests(unittest.TestCase):
         for href in re.findall(r"href=\"(#[^\"]+)\"", page):
             self.assertIn(href[1:], ids)
 
+    def test_nominal_schedule_is_not_a_freshness_promise(self):
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn("GitHub 定时档可能迟到，这不是承诺几小时内跟上。", page)
+        self.assertEqual(script.count("GitHub 定时档可能迟到，这不是承诺几小时内跟上。"), 1)
+        self.assertIn(">每 3 小时跟新版<", page)
+        self.assertEqual(script.count('feat3: "每 3 小时跟新版"'), 1)
+        self.assertEqual(script.count('feat3: "Checked every 3 hours"'), 1)
+        self.assertEqual(script.count("A GitHub scheduled run can arrive late. That is not a promise to publish within a set number of hours."), 1)
+        self.assertEqual(readme_zh.count("GitHub 的定时档可能迟到，这不是承诺几小时内跟上。"), 1)
+        self.assertEqual(readme_en.count("A GitHub scheduled run can arrive late. That is not a promise to publish within a set number of hours."), 1)
+
     def test_architecture_names_the_current_download(self):
         text = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         download = text.split("## 下载页", 1)[1]
