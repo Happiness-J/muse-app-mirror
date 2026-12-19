@@ -759,8 +759,13 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("if ($native -eq 'x86')", target)
         self.assertLess(
             target.index("This PC is 32-bit (x86)"),
+            target.index("if ($Requested -eq 'auto')"),
+        )
+        self.assertLess(
+            target.index("if ($Requested -eq 'auto')"),
             target.index("if ($Requested -ne $native)"),
         )
+        self.assertIn("Stop-Install -Code 10 -Message", target)
         self.assertIn("Nothing was downloaded and nothing was installed.", target)
         self.assertIn("if ($Requested -ne $native)", target)
         self.assertLess(
@@ -2089,6 +2094,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("拒绝写入", faq)
         self.assertIn("-Architecture arm64", faq)
         self.assertIn("This PC is 32-bit (x86)", faq)
+        self.assertIn("看退出码", faq)
+        self.assertIn("不写 -Architecture 也会停在这句", faq)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertLess(self.page.index('id="guide-errors"'), self.page.index("app.js?"))
 
@@ -2221,6 +2228,18 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(readme_zh.count("红字 `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`"), 1)
         self.assertEqual(readme_en.count("Red text `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`"), 1)
         self.assertEqual(notes.count("`SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`"), 2)
+        self.assertEqual(readme_zh.count("看退出码"), 1)
+        self.assertEqual(readme_en.count("Read the exit code"), 1)
+        self.assertEqual(readme_zh.count("不写 `-Architecture` 也会停在这句"), 1)
+        self.assertEqual(readme_en.count("Leaving off `-Architecture` stops on this same line."), 1)
+        self.assertEqual(notes.count("- 退出码："), 1)
+        self.assertEqual(notes.count("- Exit code:"), 1)
+        self.assertEqual(notes.count("`This PC is 32-bit (x86)`："), 1)
+        self.assertEqual(notes.count("`This PC is 32-bit (x86)`:"), 1)
+        install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertIn("function Stop-Install", install)
+        self.assertIn("exit $Code", install)
+        self.assertIn("$Host.SetShouldExit($Code)", install)
         self.assertEqual(self.script.count("红字 Checksum entry is not a plain file name"), 1)
         self.assertEqual(self.script.count("Red text Checksum entry is not a plain file name"), 1)
         online = self.page.split('id="steps-online"', 1)[1].split("</ol>", 1)[0]
@@ -2435,6 +2454,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.page.count(account_en), 0)
 
         self.assertEqual(self.script.count("Red text This PC is 32-bit (x86)"), 1)
+        self.assertEqual(self.script.count("看退出码"), 1)
+        self.assertEqual(self.script.count("Read the exit code"), 1)
         self.assertIn("64 位 Windows 10 19041+", self.script)
         self.assertIn("64-bit Windows 10 19041+", self.script)
         self.assertEqual(self.script.count("下载还没准备好。请点「查看 Release 页面」"), 1)
@@ -2651,16 +2672,9 @@ $held = [System.IO.File]::Open(
     [System.IO.FileShare]::None
 )
 function Invoke-Install {
-    $output = ""
-    $previous = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'
-    try {
-        & $env:M131_SCRIPT -Destination $env:M131_ROOT -Architecture $env:M131_ARCH -VerifyOnly *>&1 | ForEach-Object { $output += ($_ | Out-String) }
-    } catch {
-        $output += $_.Exception.Message
-    } finally {
-        $ErrorActionPreference = $previous
-    }
+    # A failed install exits the script process. Run it in its own process so
+    # this window can try again after the lock is released.
+    $output = & pwsh -NoProfile -File $env:M131_SCRIPT -Destination $env:M131_ROOT -Architecture $env:M131_ARCH -VerifyOnly *>&1 | Out-String
     return $output
 }
 $blocked = Invoke-Install
@@ -2696,7 +2710,8 @@ Write-Output 'AGAIN-END'
         after = output.split("AFTER-BEGIN", 1)[1].split("AFTER-END", 1)[0]
         again = output.split("AGAIN-BEGIN", 1)[1].split("AGAIN-END", 1)[0]
         self.assertIn("Another install is already using this folder.", blocked)
-        self.assertIn("This window did not download or install anything.", blocked)
+        self.assertIn("This window did not download or", blocked)
+        self.assertIn("install anything.", blocked)
         self.assertNotIn("Verified", blocked)
         self.assertNotIn("fixture refused", blocked)
         for followed in (after, again):
@@ -2814,6 +2829,126 @@ Write-Output 'AGAIN-END'
         self.assertIn("registered.", output)
         self.assertNotIn("Nothing changed.", output)
         self.assertNotIn("Status Ok). Launch it from the Start menu.", output)
+
+    def test_exit_codes_distinguish_offline_failures(self):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        script = ROOT / "scripts" / "install-windows.ps1"
+
+        def invoke(args, proc="AMD64", packages=None):
+            folder = Path(tempfile.mkdtemp())
+            self.addCleanup(lambda: __import__("shutil").rmtree(folder, ignore_errors=True))
+            lines = ["$ErrorActionPreference = 'Stop'"]
+            if packages is not None:
+                encoded = base64.b64encode(json.dumps(packages).encode("utf-8")).decode("ascii")
+                lines.append("$packages = ConvertFrom-Json -InputObject ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('%s')))" % encoded)
+                lines.append("function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) foreach ($package in @($packages)) { if ($package.name -eq $Name) { [pscustomobject]@{ Name = $package.name; Version = [version]$package.version; Architecture = $package.architecture; Status = $package.status } } } }")
+                lines.append('function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }')
+            lines.append("& '%s' %s" % (script, args))
+            runner_path = folder / "runner.ps1"
+            runner_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            env = os.environ.copy()
+            env["PROCESSOR_ARCHITECTURE"] = proc
+            env["PROCESSOR_ARCHITEW6432"] = ""
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-File", str(runner_path)],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+            return completed.returncode, completed.stdout + completed.stderr, runner_path
+
+        code, output, runner = invoke(f"-VerifyOnly -Destination '{self.root}'")
+        self.assertEqual(code, 0, output)
+        self.assertIn("Success: the files in this folder match this release.", output)
+
+        empty = self.root / "empty-checksum"
+        empty.mkdir()
+        code, output, runner = invoke(f"-VerifyOnly -Destination '{empty}'")
+        self.assertEqual(code, 15, output)
+        self.assertIn("SHA256SUMS-windows.txt was not found", output)
+        one_line = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", "& ([scriptblock]::Create((Get-Content -Raw $env:M143_RUNNER)))"],
+            env={
+                **os.environ,
+                "M143_RUNNER": str(runner),
+                "PROCESSOR_ARCHITECTURE": "AMD64",
+                "PROCESSOR_ARCHITEW6432": "",
+            },
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        self.assertEqual(one_line.returncode, 15, one_line.stdout + one_line.stderr)
+
+        code, output, _runner = invoke(f"-VerifyOnly -Destination '{self.root}'", proc="x86")
+        self.assertEqual(code, 10, output)
+        self.assertIn("This PC is 32-bit (x86).", output)
+        self.assertNotIn("Verifying package checksums", output)
+
+        code, output, _runner = invoke(f"-Architecture arm64 -VerifyOnly -Destination '{self.root}'")
+        self.assertEqual(code, 11, output)
+        self.assertIn("so -Architecture arm64 cannot be installed.", output)
+
+        bad_line = self.root / "bad-line"
+        bad_line.mkdir()
+        (bad_line / "SHA256SUMS-windows.txt").write_text("not a checksum\n", encoding="utf-8")
+        code, output, _runner = invoke(f"-VerifyOnly -Destination '{bad_line}'")
+        self.assertEqual(code, 40, output)
+        self.assertIn("Invalid checksum line", output)
+
+        missing = self.root / "missing-bundle"
+        missing.mkdir()
+        (missing / "SHA256SUMS-windows.txt").write_text((self.root / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), encoding="utf-8")
+        code, output, _runner = invoke(f"-VerifyOnly -Destination '{missing}'")
+        self.assertEqual(code, 42, output)
+        self.assertIn("Missing file listed", output)
+
+        code, output, _runner = invoke(f"-Online -ReleaseTag 'muse app?' -VerifyOnly -Destination '{empty}'")
+        self.assertEqual(code, 13, output)
+        self.assertIn("is not a release name.", output)
+        self.assertNotIn("Downloading release files", output)
+
+        code, output = self.run_tag_lookup("muse-app-0.0.0.1", "404")
+        self.assertEqual(code, 21, output)
+        code, output = self.run_tag_lookup("muse-app-0.0.0.1", "407")
+        self.assertEqual(code, 22, output)
+        code, output = self.run_tag_lookup("muse-app-0.0.0.1", "429")
+        self.assertEqual(code, 23, output)
+        code, output = self.run_tag_lookup("muse-app-0.0.0.1", "exit:6")
+        self.assertEqual(code, 20, output)
+
+        same = [
+            {"name": "Facebook.Muse", "version": "9.9.9.9", "architecture": "X64", "status": "Ok"},
+            {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": "X64", "status": "Ok"},
+        ]
+        code, output, _runner = invoke(f"-Destination '{self.root}'", packages=same)
+        self.assertEqual(code, 0, output)
+        self.assertIn("Nothing changed.", output)
+        self.assertIn("Success: this account can now open Muse.", output)
+
+        code, output, _runner = invoke(f"-WhatIf -Destination '{self.root}'", packages=same)
+        self.assertEqual(code, 0, output)
+        self.assertIn("Nothing was installed. Run the same command again without -WhatIf.", output)
+
+        newer = [
+            {"name": "Facebook.Muse", "version": "9.9.10.0", "architecture": "X64", "status": "Ok"},
+            {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": "X64", "status": "Ok"},
+        ]
+        code, output, _runner = invoke(f"-Destination '{self.root}'", packages=newer)
+        self.assertEqual(code, 51, output)
+        self.assertIn("will not replace it with older version", output)
+
+        bad = subprocess.run(
+            [pwsh, "-NoProfile", "-File", str(script), "-Architecture", "ppc", "-VerifyOnly", "-Destination", str(empty)],
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
+        self.assertIn("Cannot validate argument on parameter 'Architecture'", bad.stdout + bad.stderr)
 
     def test_notes_include_each_dependency_sha256(self):
         dependency_digest = "c" * 64
