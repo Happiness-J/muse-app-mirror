@@ -46,6 +46,6 @@ DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `
 
 ## 下载页
 
-`web/` 是静态页。打开后由 `app.js` 请求 `https://api.github.com/repos/Happiness-J/muse-app-mirror/releases/latest`，把返回的 `tag_name` 和 `browser_download_url` 填进页面。版本号不是构建时写进 HTML 的。2026-12-18 再打开 `https://happiness-j.github.io/muse-app-mirror/`，页面只出现 latest `6.33.100.0`。主按钮指向 `releases/download/muse-app-6.33.100.0/Facebook.Muse_6.33.100.0_neutral_._8xx8rvfyw5nnt.msixbundle`，不再指向旧的 latest。`styles.css`、`config.js` 和 `app.js` 的 `?v=` 是该文件 SHA-256 的前 12 位。改了文件却不改这一段，浏览器会继续用旧副本；单测会比对这两边。
+`web/` 是静态页。打开后由 `app.js` 请求 `https://api.github.com/repos/Happiness-J/muse-app-mirror/releases/latest`，把返回的 `tag_name` 和 `browser_download_url` 填进页面。版本号不是构建时写进 HTML 的。2026-12-18 再打开 `https://happiness-j.github.io/muse-app-mirror/`，页面只出现 latest `6.33.100.0`。主按钮指向 `releases/download/muse-app-6.33.100.0/Facebook.Muse_6.33.100.0_neutral_._8xx8rvfyw5nnt.msixbundle`，不再指向旧的 latest。`styles.css`、`config.js` 和 `app.js` 的 `?v=` 是该文件 SHA-256 的前 12 位。`config.js` 和 `app.js` 都带 `defer`，先解析完页面再按这个顺序执行。改了文件却不改这一段，浏览器会继续用旧副本；单测会比对这两边。
 
 `pages.yml` 分成 `build` 和 `deploy` 两个 job。`build` 用 `actions/upload-pages-artifact` 上传 `web/`，`deploy` 等它结束后再用 `actions/deploy-pages`。并发组仍是 `pages`，`cancel-in-progress: false`：正在部署的运行不取消，后来的运行排队。2026-12-18 两次失败都出在同一个 job 里先上传再立刻部署：run `50101186599` 上传成功后部署查到 0 份 `github-pages`；重跑失败步骤又上传一份，run `50120400502` 查到 2 份后拒绝部署。`deploy-pages` 只按固定名字查找，不接受 artifact id。分开 job 是为了让上传先结束再查找，不是给 artifact 加锁。

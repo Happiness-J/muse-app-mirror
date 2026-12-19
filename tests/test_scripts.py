@@ -2455,6 +2455,12 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assert_asset_query_matches_file("app.js")
         self.assert_asset_query_matches_file("config.js")
 
+        config_tag = self.page.split('src="./config.js?', 1)[1].split(">", 1)[0]
+        app_tag = self.page.split('src="./app.js?', 1)[1].split(">", 1)[0]
+        self.assertIn("defer", config_tag)
+        self.assertIn("defer", app_tag)
+        self.assertLess(self.page.index('src="./config.js?'), self.page.index('src="./app.js?'))
+
     def test_print_keeps_the_install_command_and_hides_screen_controls(self):
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
         self.assertEqual(css.count("@media print"), 1)
