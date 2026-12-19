@@ -2805,8 +2805,22 @@ class LandingPageStaticTests(unittest.TestCase):
         copy_fn = self.script.split("function copyText", 1)[1].split("function bindHashCopy", 1)[0]
         self.assertIn('area.style.left = "0"', copy_fn)
         self.assertNotIn('area.style.left = "-999px"', copy_fn)
-        self.assertIn('area.focus()', copy_fn)
+        self.assertNotIn("area.focus()", copy_fn)
+        self.assertIn('setAttribute("aria-hidden", "true")', copy_fn)
+        self.assertIn("button.focus()", copy_fn)
+        self.assertIn('byId("copy-status")', copy_fn)
+        self.assertIn('setAttribute("aria-label", message)', copy_fn)
         self.assertIn("execCommand", copy_fn)
+        self.assertIn('id="copy-status"', self.page)
+        self.assertIn('role="status"', self.page.split('id="copy-status"', 1)[1].split(">", 1)[0])
+        self.assertIn('aria-live="polite"', self.page.split('id="copy-status"', 1)[1].split(">", 1)[0])
+        self.assertIn('aria-describedby="copy-status"', self.page)
+        self.assertEqual(self.page.count('aria-describedby="copy-status"'), 2)
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn("summary:focus-visible", css)
+        summary_focus = css.split("summary:focus-visible", 1)[1].split("}", 1)[0]
+        self.assertIn("outline: 2px solid var(--accent)", summary_focus)
+        self.assertIn(".visually-hidden", css)
 
     def assert_asset_query_matches_file(self, filename):
         import hashlib

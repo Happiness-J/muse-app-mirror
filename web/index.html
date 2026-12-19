@@ -52,7 +52,7 @@
   <meta name="twitter:description" content="非官方镜像。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。">
   <meta name="twitter:image" content="https://happiness-j.github.io/muse-app-mirror/og.png">
   <meta name="twitter:image:alt" content="Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。">
-  <link rel="stylesheet" href="./styles.css?v=2a4a8d884fd2">
+  <link rel="stylesheet" href="./styles.css?v=3fdae6106de2">
 </head>
 <body>
   <header class="site-header">
@@ -130,8 +130,9 @@
       <div class="command-block">
         <div class="command-head">
           <span id="command-label">一行安装（Windows PowerShell）</span>
-          <button id="copy-command" type="button" aria-label="复制安装命令">复制</button>
+          <button id="copy-command" type="button" aria-label="复制安装命令" aria-describedby="copy-status">复制</button>
         </div>
+        <div id="copy-status" class="visually-hidden" role="status" aria-live="polite"></div>
         <pre><code id="install-command" data-copy="line">&amp; ([scriptblock]::Create((irm https://github.com/<wbr>Happiness-J/<wbr>muse-app-mirror/<wbr>releases/<wbr>latest/<wbr>download/<wbr>Install-Muse.ps1))) -Online</code></pre>
         <p id="command-note" class="muted small">粘贴到 Windows PowerShell 后回车。这一行从本仓库的 GitHub Release 下载 Install-Muse.ps1，不是从商店直接下。脚本再从同一个 Release 下载安装包，按 SHA256SUMS-windows.txt 核对每个文件，对不上就不安装。文件放在你的用户文件夹里的 MuseAppMirror。安装包本身仍由 Microsoft Store 签名，签发者是 Microsoft Marketplace CA，状态应为 Valid。本仓库的脚本没有那份签名。绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头。这是非官方镜像，不修改官方包。不想跑脚本时，用下面的手动下载，顺序一样：先核对，再装运行库，最后装主包。</p>
       </div>
@@ -320,7 +321,7 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
         <div class="hash-box">
           <div class="command-head">
             <span id="hash-label">主包文件名</span>
-            <button id="copy-hash" type="button" aria-label="复制主包文件名">复制</button>
+            <button id="copy-hash" type="button" aria-label="复制主包文件名" aria-describedby="copy-status">复制</button>
           </div>
           <p id="hash-value" class="filename">读取 Release 后显示主包文件名。SHA-256 在下方校验文件里，一行一个。</p>
         </div>
@@ -345,6 +346,6 @@ Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle</code></pre>
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=c35098ce7904" defer></script>
+  <script src="./app.js?v=56c1757f7cdb" defer></script>
 </body>
 </html>

@@ -730,27 +730,35 @@
 
   function copyText(text, button) {
     var flash = function (message, ok) {
+      var restore = button.getAttribute("aria-label") || "";
       button.textContent = message;
       button.classList.toggle("is-copied", !!ok);
+      button.setAttribute("aria-label", message);
+      var live = byId("copy-status");
+      if (live) live.textContent = message;
       window.setTimeout(function () {
         button.textContent = t().copy;
         button.classList.remove("is-copied");
+        if (restore) button.setAttribute("aria-label", restore);
+        if (live && live.textContent === message) live.textContent = "";
       }, 1600);
     };
     var fallback = function () {
       var area = document.createElement("textarea");
       area.value = text;
       area.setAttribute("readonly", "");
+      area.setAttribute("aria-hidden", "true");
+      area.tabIndex = -1;
       area.style.position = "fixed";
       area.style.top = "0";
       area.style.left = "0";
       area.style.opacity = "0";
       document.body.appendChild(area);
-      area.focus();
       area.select();
       var ok = false;
       try { ok = document.execCommand("copy"); } catch (error) { ok = false; }
       document.body.removeChild(area);
+      if (document.activeElement !== button) button.focus();
       flash(ok ? t().copied : t().copyFailed, ok);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
