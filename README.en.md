@@ -184,11 +184,13 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
 Use this if you do not want to paste the command, or if you need to copy the files to a PC that is offline.
 
 1. Open the latest Release: <https://github.com/Happiness-J/muse-app-mirror/releases/latest>.
-2. Scroll to **Assets** and download these four files into **one new folder** (any name, for example `Muse`):
+2. Scroll to **Assets** and download these files into **one new folder** (any name, for example `Muse`):
    - The file whose name starts with `Facebook.Muse_` and ends with `.msixbundle`. Recent packages are about 220 MB. The number next to this version on the download page is this version's size. That is Muse itself, and it contains both ordinary 64-bit and ARM builds.
    - Both files whose names start with `Microsoft.WindowsAppRuntime.2_` and end with `.appx`. One name contains `_x64_`, the other `_arm64_`. Download both. A normal PC uses the x64 one. Only an ARM PC (some Surface models) uses the arm64 one. If you are not sure, keep both; the install script picks the right one.
    - `SHA256SUMS-windows.txt`. This is the list used to check that the downloads are complete.
-   - Optional: `Install-Muse.ps1`. Step 4 uses it.
+   - `release-manifest.json`. The script uses it to tell which `.msixbundle` is this version of Muse. Without it, the script stops and does not install when you do not add `-Online`.
+   - `Install-Muse.ps1`. Step 4 uses it. If the browser saved it as `Install-Muse (1).ps1`, rename it back to `Install-Muse.ps1`.
+   - You do not need `release-notes.md`.
 3. All of those files have to sit in the same folder. Do not download only the main package.
 4. Click the address bar of that folder, type `powershell`, and press Enter. A window opens already inside that folder. Paste this line and press Enter:
 
@@ -206,6 +208,8 @@ To click through the installers yourself, the order matters:
 3. Open Muse from the Start menu.
 
 Double-clicking only the main package, without the runtime first, makes Windows refuse the install and say a component is missing.
+
+Double-clicking `Install-Muse.ps1` does not start the install. The window flashes closed, or the file opens in Notepad. Use the line in step 4. If the file name is `Install-Muse (1).ps1`, rename it back to `Install-Muse.ps1`, then run that line.
 
 ### How to tell it installed
 
@@ -239,7 +243,7 @@ This removes the app for this account. Other Windows accounts are left as they a
 
 ### Common errors
 
-- **Red text says `SHA256SUMS-windows.txt` was not found, or `Missing file listed`.** For a manual install, a file named by the checksum list is not in the same folder as the script. Download the main package, both `.appx` files, and `SHA256SUMS-windows.txt` from the Release page, then run the command again.
+- **Red text says `SHA256SUMS-windows.txt` was not found, or `Missing file listed`.** For a manual install, a file named by the checksum list is not in the same folder as the script. Download the main package, both `.appx` files, `SHA256SUMS-windows.txt`, and `release-manifest.json` from the Release page, then run the command again and do not add `-Online`.
 - **Red text `Invalid checksum line`.** One line in the checksum list is not a 64-character hash, two spaces, and one file name, so this list cannot be used. An online install stops before it downloads the packages. An offline check stops too. Nothing is installed. Run the same command again. If the same red line comes back, download `SHA256SUMS-windows.txt` from the Release page into the same folder and run `Install-Muse.ps1` without `-Online`.
 - **Red text `Checksum entry is not a plain file name`.** A file name in the checksum list includes a path, instead of naming one file in this folder, so this list cannot be used. An online install stops before it downloads the packages. An offline check stops too. Nothing is downloaded and nothing is installed. Download `SHA256SUMS-windows.txt` from the Release page into the same folder and run `Install-Muse.ps1` without `-Online`.
 - **Red text says the checksum list does not name the main package.** The red text is `SHA256SUMS-windows.txt does not name a`, then this release's package name and `msixbundle`. The checksum list does not name this release's main package. That file name starts with the package name and an underscore, and ends with `.msixbundle`. This list cannot be used to install. The check stops and nothing is installed. Download `SHA256SUMS-windows.txt`, `release-manifest.json`, and that main package from the Release page into the same folder, and run `Install-Muse.ps1` without `-Online`.
