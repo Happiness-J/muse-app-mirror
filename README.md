@@ -278,21 +278,25 @@ x64 的在线安装已在 Windows 11 虚拟机上跑通过。ARM 电脑上，CI 
 ## 校验安装包
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Facebook.Muse_*.msixbundle
-Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle |
-  Format-List Status, StatusMessage, SignerCertificate
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle
+Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle |
+  Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
 ```
 
-- 把 `SHA256SUMS-windows.txt` 和安装包放在同一目录后，也可以一次对完：
+把文件名换成你要核对的那一份。不要用 `Facebook.Muse_*.msixbundle`：同一个文件夹里若还有旧版，通配符会把它们一起算进去。`-LiteralPath` 把名字里的方括号当普通字符。
+
+- `Get-FileHash` 先打表头 `Algorithm`、`Hash`、`Path`，下一行才是 `SHA256`、64 位哈希和完整路径。拿这一行的 `Hash` 去对 `SHA256SUMS-windows.txt` 里该文件名那一行。清单是小写，命令打出大写，大小写不同仍算相同。对不上就不要安装：删掉这一份，再从同一 Release 下载。安装脚本发现任一文件不符会直接退出，不会调用安装。
+- 把 `SHA256SUMS-windows.txt` 和要核对的安装包放在同一目录后，也可以一次对完。运行库同样写出完整文件名，不要用通配符：
 
   ```powershell
-  Get-FileHash -Algorithm SHA256 .\Facebook.Muse_*.msixbundle, .\Microsoft.WindowsAppRuntime.2_*.appx
-  Get-Content .\SHA256SUMS-windows.txt
+  Get-FileHash -Algorithm SHA256 -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle, .\Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx, .\Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe.appx
+  Get-Content -LiteralPath .\SHA256SUMS-windows.txt
   ```
 
-  左边两列是 64 位十六进制哈希，右边是文件名（中间两个空格）。哈希必须逐字相同；安装脚本发现任一文件不符会直接退出，不会调用安装。
+  清单每一行是 64 位十六进制哈希、两个空格、文件名。哈希必须和上面的 `Hash` 逐字相同（忽略大小写）。
 - 计算出的 SHA-256 应与 `SHA256SUMS-windows.txt` 和 `release-manifest.json` 中一致。
-- 签名 `Status` 应为 `Valid`。Muse 主包使用 Microsoft Store 签名证书（证书 Subject 为 GUID 形式的 `CN=...`，与包清单 Publisher 一致，签发者为 `Microsoft Marketplace CA`），并带时间戳。
+- `Get-AuthenticodeSignature` 不加 `Format-List` 时，默认表的列是 `SignerCertificate`（指纹）、`Status`、`Path`，不是单独一行 `Status`。加上面的 `Format-List` 后才看这些字段：`Status` 应为 `Valid`，`StatusMessage` 应为 `Signature verified.`。`SignerCertificate` 的 `[Issuer]` 应以 `CN=Microsoft Marketplace CA` 开头。Muse 主包的 `[Subject]` 是 GUID 形式的 `CN=...`，与包清单 Publisher 一致。还要有 `TimeStamperCertificate`，主体是 `CN=Microsoft Time-Stamp Service`。
+- `[Not After]` 早于今天，只说明这张叶子证书过期，不是叫你关掉证书检查。商店叶子大约三天有效。有时间戳副署、并且 `Status` 仍是 `Valid` 时，签名仍然有效。2026-12-20 在 Windows 11 x64 虚拟机上，`6.27.0.0` 主包叶子已于 `2026-12-19T17:18:58Z` 过期，x64 运行库叶子已于 `2026-12-11T17:07:59Z` 过期；`Format-List` 仍是 `Status : Valid`、`StatusMessage : Signature verified.`，并且 `TimeStamperCertificate` 还在。
 - 工作流发布前会自动验证：文件长度、SHA-256、Authenticode 签名、发布者匹配、bundle 版本、内部 `.msix` 架构，以及 `Microsoft.WindowsAppRuntime.2` 依赖版本是否满足内部清单声明。
 
 ## macOS

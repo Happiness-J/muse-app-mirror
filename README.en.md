@@ -278,21 +278,25 @@ Online install on x64 has been run on a Windows 11 virtual machine. On ARM, CI r
 ## Verifying the packages
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Facebook.Muse_*.msixbundle
-Get-AuthenticodeSignature .\Facebook.Muse_*.msixbundle |
-  Format-List Status, StatusMessage, SignerCertificate
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle
+Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle |
+  Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
 ```
 
-- With `SHA256SUMS-windows.txt` and the packages in the same directory, you can also compare them together:
+Replace the file name with the package you are checking. Do not use `Facebook.Muse_*.msixbundle`. A wildcard also includes older packages in the same folder. `-LiteralPath` treats brackets in the name as ordinary characters.
+
+- `Get-FileHash` prints a header, `Algorithm`, `Hash`, and `Path`, then one row: `SHA256`, the 64-character hash, and the full path. Compare that `Hash` with the line for that file name in `SHA256SUMS-windows.txt`. The list is lowercase and the command prints uppercase. Different case still matches. If it does not match, do not install. Delete that file and download it again from the same Release. The install script exits without calling the installer if any file does not match.
+- With `SHA256SUMS-windows.txt` and the packages in the same directory, you can also compare them together. Name each runtime file. Do not use a wildcard:
 
   ```powershell
-  Get-FileHash -Algorithm SHA256 .\Facebook.Muse_*.msixbundle, .\Microsoft.WindowsAppRuntime.2_*.appx
-  Get-Content .\SHA256SUMS-windows.txt
+  Get-FileHash -Algorithm SHA256 -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle, .\Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx, .\Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe.appx
+  Get-Content -LiteralPath .\SHA256SUMS-windows.txt
   ```
 
-  The left field is a 64-character hex hash and the right field is the file name, separated by two spaces. The hash must match character for character. The install script exits without calling the installer if any file does not match.
+  Each checksum line is a 64-character hex hash, two spaces, and a file name. The hash must match the `Hash` above, ignoring case.
 - The computed SHA-256 must match `SHA256SUMS-windows.txt` and `release-manifest.json`.
-- Signature `Status` must be `Valid`. The Muse package uses a Microsoft Store signing certificate (Subject is a GUID-shaped `CN=...`, matching the package Publisher, issued by `Microsoft Marketplace CA`) and is timestamped.
+- Without `Format-List`, `Get-AuthenticodeSignature` prints a table whose columns are `SignerCertificate` (the thumbprint), `Status`, and `Path`. That is not a line that only says `Status`. With the `Format-List` above, `Status` must be `Valid` and `StatusMessage` must be `Signature verified.` The `SignerCertificate` `[Issuer]` must start with `CN=Microsoft Marketplace CA`. The Muse package `[Subject]` is a GUID-shaped `CN=...` and matches the package Publisher. `TimeStamperCertificate` must be present, with subject `CN=Microsoft Time-Stamp Service`.
+- A `[Not After]` date before today only means that leaf certificate expired. It is not a reason to turn certificate checks off. Store leaf certificates last about three days. With a timestamp countersignature and `Status` still `Valid`, the signature is still good. On 2026-12-20, on a Windows 11 x64 virtual machine, the `6.27.0.0` package leaf had expired at `2026-12-19T17:18:58Z`, and the x64 runtime leaf had expired at `2026-12-11T17:07:59Z`. `Format-List` still showed `Status : Valid`, `StatusMessage : Signature verified.`, and `TimeStamperCertificate` was still there.
 - Before publishing, the workflow checks file length, SHA-256, the Authenticode signature, publisher match, bundle version, inner `.msix` architectures, and that the `Microsoft.WindowsAppRuntime.2` dependency version meets the inner manifest.
 
 ## macOS
