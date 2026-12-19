@@ -1423,6 +1423,7 @@ class RecoveryDocTests(unittest.TestCase):
         self.assertIn("exit code 0", readme_en)
         self.assertIn("Status Ok", readme_en)
         self.assertIn("not a promise for later versions", readme_en)
+        self.assertIn("这是这一版的结果，不是对以后版本的承诺。", readme)
         self.assertIn("主包 `Add-AppxPackage` 成功", operations)
         self.assertNotIn("所有未来版本", readme)
         self.assertNotIn("所有已发布", operations)

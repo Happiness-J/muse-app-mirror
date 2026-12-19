@@ -462,7 +462,7 @@ MSI 重打包会修改或重新封装官方安装包，导致原始签名失效�
 
 ### 签名证书只有几天，过期后还能安装吗？
 
-`signerNotAfter` 不是安装截止日期。商店叶子证书大约三天有效，所以 `release-manifest.json` 里的这个日期会早于你下载的日子。这三个已发布的包都有 RFC 3161 时间戳副署（`AppxSignature.p7x` 未认证属性 `1.3.6.1.4.1.311.3.3.1`）。2026-12-17 在 Windows 11 虚拟机上，叶子证书已于 2026-12-11 过期的两个 Windows App Runtime 依赖，`Get-AuthenticodeSignature` 仍是 `Status=Valid`，并且有 `TimeStamperCertificate`。主包叶子证书在 2026-12-19T17:18:58Z 过期。过期之后，2026-12-20 在同一台 Windows 11 x64 虚拟机上，用镜像脚本把 `6.27.0.0` 装上了，退出码 0，Status Ok；当时签名检查仍是 `Valid`。字段见 [docs/operations.md](docs/operations.md)。
+`signerNotAfter` 不是安装截止日期。商店叶子证书大约三天有效，所以 `release-manifest.json` 里的这个日期会早于你下载的日子。这三个已发布的包都有 RFC 3161 时间戳副署（`AppxSignature.p7x` 未认证属性 `1.3.6.1.4.1.311.3.3.1`）。2026-12-17 在 Windows 11 虚拟机上，叶子证书已于 2026-12-11 过期的两个 Windows App Runtime 依赖，`Get-AuthenticodeSignature` 仍是 `Status=Valid`，并且有 `TimeStamperCertificate`。主包叶子证书在 2026-12-19T17:18:58Z 过期。过期之后，2026-12-20 在同一台 Windows 11 x64 虚拟机上，用镜像脚本把 `6.27.0.0` 装上了，退出码 0，Status Ok；当时签名检查仍是 `Valid`。这是这一版的结果，不是对以后版本的承诺。字段见 [docs/operations.md](docs/operations.md)。
 
 ## 安全、合规与非目标
 
