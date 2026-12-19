@@ -1407,6 +1407,32 @@ class DiscoverabilityTests(unittest.TestCase):
             self.assertIn('viewBox="0 0 1200 380"', wide)
             self.assertNotEqual(narrow, wide)
 
+    def test_banner_probe_cadence_matches_the_schedule(self):
+        banners = {
+            "mirror-banner.svg": "名义每 3 小时，定时可能迟到",
+            "mirror-banner-narrow.svg": "名义每 3 小时，定时可能迟到",
+            "mirror-banner.en.svg": "Nominal every 3 hours; a run can arrive late",
+            "mirror-banner-narrow.en.svg": "Nominal every 3 hours; a run can arrive late",
+        }
+        for name, chip in banners.items():
+            text = (ROOT / "assets" / name).read_text(encoding="utf-8")
+            self.assertEqual(text.count(chip), 1)
+            self.assertIn(
+                "The probe is nominal every 3 hours. A scheduled run can arrive late.",
+                text,
+            )
+            self.assertNotIn("每 3 小时自动探测新版", text)
+            self.assertNotIn("Probed every 3 hours", text)
+            self.assertNotIn("probed every 3 hours", text)
+        alt = (
+            "probed on a nominal 3-hour schedule. "
+            "A scheduled run can arrive late."
+        )
+        for name in ("README.md", "README.en.md"):
+            readme = (ROOT / name).read_text(encoding="utf-8")
+            self.assertIn(alt, readme)
+            self.assertNotIn("checked every 3 hours", readme)
+
     def test_future_release_title_names_windows_and_stays_unofficial(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         title = 'Muse for Windows $env:VERSION (unofficial mirror)'
