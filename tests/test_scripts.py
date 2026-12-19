@@ -963,6 +963,7 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("Could not download $FileName after 6 attempts", self.script)
         self.assertIn("exit 22 with 407 means this PC's proxy refused the download", self.script)
         self.assertIn("exit 60 means the TLS certificate check failed", self.script)
+        self.assertIn("Exit 23 means the download could not be written because the disk is full.", self.script)
         self.assertIn("Do not turn certificate checking off", self.script)
         save = self.script.split("function Save-ReleaseFile", 1)[1].split("function Save-ReleaseFileUnlessCurrent", 1)[0]
         self.assertNotIn(" -k ", save)
@@ -2501,6 +2502,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(notes_copy.count("The copy button says it was not copied, or the line was split in two"), 1)
         self.assertIn("exit 22 且上面有 407", self.page)
         self.assertIn("exit 60 是 TLS 证书检查没通过", self.page)
+        self.assertIn("exit 23 是磁盘写不下这一份", self.page)
+        self.assertIn("Exit 23 means the download could not be written because the disk is full.", self.script)
         self.assertIn("不要关掉证书检查，也不要绕过这台网络的策略", self.page)
         self.assertIn("exit 22 with 407 above it", self.script)
         self.assertIn("Do not turn certificate checking off, and do not bypass this network's policy.", self.script)
@@ -3816,6 +3819,20 @@ $ErrorActionPreference = 'Stop'
         self.assertNotIn("was not found", output)
         self.assertNotIn("Downloading release files", output)
 
+
+
+    def test_curl_exit_23_names_a_full_disk(self):
+        """curl exit 23 is a full disk while writing. A failed download removes the partial file."""
+        install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        save = install.split("function Save-ReleaseFile", 1)[1].split("function Save-ReleaseFileUnlessCurrent", 1)[0]
+        self.assertIn("--retry 5 --retry-all-errors", save)
+        self.assertNotIn("--continue-at", save)
+        self.assertIn("if ($LASTEXITCODE -ne 0)", save)
+        self.assertIn("Exit 23 means the download could not be written because the disk is full.", save)
+        self.assertLess(save.index("if ($LASTEXITCODE -ne 0)"), save.index("Exit 23 means the download"))
+        finally_at = save.index("} finally {")
+        self.assertLess(save.index("if ($LASTEXITCODE -ne 0)"), finally_at)
+        self.assertIn("Remove-Item -LiteralPath $partPath -Force", save[finally_at:])
 
 class ReleaseReplacementSimulationTests(unittest.TestCase):
     def files_for(self, root):

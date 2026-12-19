@@ -380,7 +380,7 @@ function Save-ReleaseFile {
             # --silent would leave a slow download of a few hundred MB looking frozen.
             & $curl.Source --fail --location --proto-redir =https --progress-bar --show-error --retry 5 --retry-all-errors --retry-delay 2 --output $partPath $Url
             if ($LASTEXITCODE -ne 0) {
-                Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit $LASTEXITCODE). Check the network connection and run the same command again. Files that already match are kept. No package was installed. The lines above from curl.exe name the failure: exit 22 with 407 means this PC's proxy refused the download; exit 22 with 403 or 429 means GitHub refused or limited it; exit 60 means the TLS certificate check failed. Stop there. Do not turn certificate checking off, and do not bypass this network's policy."
+                Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit $LASTEXITCODE). Check the network connection and run the same command again. Files that already match are kept. No package was installed. The lines above from curl.exe name the failure: exit 22 with 407 means this PC's proxy refused the download; exit 22 with 403 or 429 means GitHub refused or limited it; exit 60 means the TLS certificate check failed. Stop there. Do not turn certificate checking off, and do not bypass this network's policy. Exit 23 means the download could not be written because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again."
             }
         } else {
             Invoke-WebRequest -Uri $Url -OutFile $partPath -UseBasicParsing
