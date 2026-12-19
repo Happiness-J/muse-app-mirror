@@ -821,7 +821,16 @@ def write_checksums(out_dir: Path, entries: list[tuple[str, str]]) -> None:
 
 
 def format_byte_size(content_length) -> str:
-    """Show a package size people can read, and keep the exact byte count."""
+    """Chinese size label: readable amount plus the exact byte count."""
+    return _format_byte_size(content_length, "约 {amount} MB（{size} bytes）", "约 {amount} KB（{size} bytes）")
+
+
+def format_byte_size_english(content_length) -> str:
+    """English size label. Do not reuse the Chinese 约 prefix."""
+    return _format_byte_size(content_length, "about {amount} MB ({size} bytes)", "about {amount} KB ({size} bytes)")
+
+
+def _format_byte_size(content_length, mebibyte_template: str, kibibyte_template: str) -> str:
     try:
         size = int(content_length)
     except (TypeError, ValueError):
@@ -831,10 +840,10 @@ def format_byte_size(content_length) -> str:
     mebibyte = 1024 * 1024
     if size >= mebibyte:
         amount = f"{size / mebibyte:.1f}"
-        return f"约 {amount} MB（{size} bytes）"
+        return mebibyte_template.format(amount=amount, size=size)
     if size >= 1024:
         amount = f"{size / 1024:.1f}"
-        return f"约 {amount} KB（{size} bytes）"
+        return kibibyte_template.format(amount=amount, size=size)
     return f"{size} bytes"
 
 
@@ -849,6 +858,7 @@ def render_release_notes(manifest: dict) -> str:
     filename = windows["fileName"]
     sha256 = windows["sha256"]
     size_label = format_byte_size(windows["contentLength"])
+    english_size_label = format_byte_size_english(windows["contentLength"])
     dependencies = windows.get("dependencies") or []
     file_lines = [f"- `{note_code(filename)}`（Muse 主安装包）", f"  SHA-256：`{note_code(sha256)}`"]
     english_file_lines = [f"- `{note_code(filename)}` (Muse package)", f"  SHA-256: `{note_code(sha256)}`"]
@@ -1024,7 +1034,7 @@ def render_release_notes(manifest: dict) -> str:
         "",
         "## English",
         "",
-        f"Download first. **Assets** on this page has 7 files, sorted by file name, so the Muse package is not the first one ({note_code(filename)}, {size_label}).",
+        f"Download first. **Assets** on this page has 7 files, sorted by file name, so the Muse package is not the first one ({note_code(filename)}, {english_size_label}).",
         "The package to install is the one whose name starts with `Facebook.Muse_` and ends with `.msixbundle`.",
         "The runtimes are the `.appx` files whose names start with `Microsoft.WindowsAppRuntime.2_`. A normal 64-bit PC installs only the name that contains `_x64_`. An ARM PC installs only the name that contains `_arm64_`. Leave the other one uninstalled.",
         "Checking and installing also need `SHA256SUMS-windows.txt` and `Install-Muse.ps1`. You do not need `release-manifest.json` or `release-notes.md`.",
@@ -1064,7 +1074,7 @@ def render_release_notes(manifest: dict) -> str:
         "```",
         "",
         "3. Click the window. Before you paste, the cursor should sit after a `PS C:\\...>` prompt. If red text shows `[R] Run once` and `[V] Never run`, press `R` and then Enter. Do not change the execution policy, and do not turn security software off.",
-        f"4. The window continues on its own. It prints `Downloading release files from Happiness-J/muse-app-mirror (latest)...`. The next line is `This step saves the checksum list, then each package. A finished file that already matches is kept.` That line means it saves the checksum list first, then each package, and keeps a file that already matches. Then it prints `download` and a file name. The next line is `Still working on <file name>. A slow connection can sit here for several minutes. This is not stuck, and nothing is installed yet.` That line means this file is downloading. On a slow connection it can stay there for several minutes. That is not stuck, and nothing is installed yet. A progress line underneath moves forward while bytes are still arriving. Files are saved in `MuseAppMirror` inside your user folder (type `%USERPROFILE%\\MuseAppMirror` in the address bar to open it; the Muse package is {size_label}). When the other architecture's runtime is not already in that folder, it first prints `skip  <file name> (this PC is x64 or arm64, so that runtime is not downloaded)`. That is not a failure, and that file is not downloaded. A file that already matches is marked `keep  <file name> (already matches this release)`. A file already in the folder that does not match prints `replace  <file name> (the copy here does not match this release, so it will be downloaded again)`, then downloads again. This step ends with the green line `Downloaded packages for release latest. Next: checksums.`",
+        f"4. The window continues on its own. It prints `Downloading release files from Happiness-J/muse-app-mirror (latest)...`. The next line is `This step saves the checksum list, then each package. A finished file that already matches is kept.` That line means it saves the checksum list first, then each package, and keeps a file that already matches. Then it prints `download` and a file name. The next line is `Still working on <file name>. A slow connection can sit here for several minutes. This is not stuck, and nothing is installed yet.` That line means this file is downloading. On a slow connection it can stay there for several minutes. That is not stuck, and nothing is installed yet. A progress line underneath moves forward while bytes are still arriving. Files are saved in `MuseAppMirror` inside your user folder (type `%USERPROFILE%\\MuseAppMirror` in the address bar to open it; the Muse package is {english_size_label}). When the other architecture's runtime is not already in that folder, it first prints `skip  <file name> (this PC is x64 or arm64, so that runtime is not downloaded)`. That is not a failure, and that file is not downloaded. A file that already matches is marked `keep  <file name> (already matches this release)`. A file already in the folder that does not match prints `replace  <file name> (the copy here does not match this release, so it will be downloaded again)`, then downloads again. This step ends with the green line `Downloaded packages for release latest. Next: checksums.`",
         "5. Then it prints `Verifying package checksums...`. Each downloaded file gets one `OK`. The other architecture's runtime prints `skip`, and that is not a failure. If a file does not match, it stops and does not install. A yellow warning says this is an unofficial mirror. It prints `Installing dependency ...` when this PC has no same-architecture runtime with Status Ok, or the installed copy is older, then `Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.` That line is the runtime, not Muse. Allow the prompt if Windows shows one. Only the same architecture, with Status Ok, and the same version or a newer one, prints `<runtime name> <version> (x64 or arm64, matching this PC) is already installed. Skipping that runtime.` A newer runtime of the other architecture does not count. A copy whose Status is not Ok is installed again.",
         "6. It then prints `Installing Facebook.Muse_...`. The script reads the registered package again. On success the green line is `Muse <version> is installed for this account (Status Ok). Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.` Open Start, search for `Muse`, and open it. If this version is already installed with Status Ok, it prints `Nothing changed`, which is also success. A registered copy whose Status is not Ok is installed again. With `-VerifyOnly`, the green line still says the checksums match, and the next line is `Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.` That is not an install.",
         "",
