@@ -2139,6 +2139,7 @@ class LandingPageStaticTests(unittest.TestCase):
             data["downloadUrl"],
             "https://github.com/Happiness-J/muse-app-mirror/releases/latest",
         )
+        self.assertEqual(data["fileFormat"], ".msixbundle")
         self.assertIn("Not affiliated with Meta or Microsoft", data["description"])
         self.assertIn("非官方镜像", data["description"])
         self.assertRegex(data["softwareVersion"], r"^\d+\.\d+\.\d+\.\d+$")
