@@ -2995,6 +2995,31 @@ class LandingPageStaticTests(unittest.TestCase):
 
 
 
+
+    def test_phone_cannot_install_and_share_preview_says_so(self):
+        self.assertIn('id="phone-note"', self.page)
+        self.assertLess(self.page.index('id="phone-note"'), self.page.index('id="hero-lead"'))
+        self.assertIn("这一页只在 Windows 电脑上安装。手机和平板打得开，但不能安装。把链接转到电脑再打开。", self.page)
+        self.assertEqual(self.script.count("phoneNote:"), 2)
+        self.assertIn("这一页只在 Windows 电脑上安装。手机和平板打得开，但不能安装。把链接转到电脑再打开。", self.script)
+        self.assertIn("This page installs only on a Windows PC. A phone or tablet can open it, but cannot install it. Send the link to the PC, then open it there.", self.script)
+        self.assertIn('textOf("phone-note", strings.phoneNote)', self.script)
+        self.assertIn('content="Muse for Windows 电脑，直链下载（手机不能装）"', self.page)
+        self.assertEqual(self.page.count('content="Muse for Windows 电脑，直链下载（手机不能装）"'), 2)
+        self.assertIn("手机和平板不能装，把链接转到电脑再打开。", self.page)
+        self.assertEqual(self.page.count("手机和平板不能装，把链接转到电脑再打开。"), 2)
+        self.assertIn("给 Windows 电脑的 Muse 直链下载页。手机和平板不能装。", self.page)
+        self.assertIn('meta property="og:title"', self.page)
+        self.assertIn('meta name="twitter:title"', self.page)
+        self.assertIn('meta property="og:description"', self.page)
+        self.assertIn('meta name="twitter:description"', self.page)
+        self.assertIn("Muse for Windows PCs, direct download (a phone cannot install it)", self.script)
+        self.assertIn("Unofficial mirror. Installs only on a Windows PC. A phone or tablet cannot install it. Send the link to the PC, then open it there.", self.script)
+        self.assertIn("A direct download page for Muse on a Windows PC. A phone or tablet cannot install it.", self.script)
+        self.assertIn(".phone-note", (ROOT / "web" / "styles.css").read_text(encoding="utf-8"))
+        for name in ("og:title", "og:description", "twitter:title", "twitter:description"):
+            self.assertIn(name, self.script)
+
 class RuntimeRegistrationFixtureTests(unittest.TestCase):
     """Offline packages plus stand-in Get-AppxPackage results. Nothing is installed."""
 
