@@ -554,6 +554,8 @@ class ManifestAndSignatureTests(unittest.TestCase):
             payload = directory / "payload.bin"
             signature = directory / "signature.p7x"
             payload.write_bytes(b"offline-signature-fixture")
+            # Bound both openssl calls. A prompt or a stuck child used to wait
+            # until the 20 minute Windows job limit.
             subprocess.run(
                 [
                     openssl, "req", "-x509", "-newkey", "rsa:2048",
@@ -562,6 +564,7 @@ class ManifestAndSignatureTests(unittest.TestCase):
                 ],
                 check=True,
                 capture_output=True,
+                timeout=30,
             )
             subprocess.run(
                 [
@@ -571,6 +574,7 @@ class ManifestAndSignatureTests(unittest.TestCase):
                 ],
                 check=True,
                 capture_output=True,
+                timeout=30,
             )
             certificate = mirror_windows.verify_extracted_pkcs7(signature)
         self.assertTrue(mirror_windows.issuer_is_microsoft_marketplace(certificate["issuer"]))
