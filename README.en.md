@@ -5,7 +5,7 @@ Muse for Windows download and install: an unofficial mirror of the official `.ms
 <p align="center">
   <picture>
     <source media="(max-width: 640px)" srcset="./assets/mirror-banner-narrow.en.svg">
-    <img src="./assets/mirror-banner.en.svg" alt="Muse App Mirror: unofficial mirror. The official Microsoft Store package is checked every 6 hours, then published to a GitHub Release. Not affiliated with Meta or Microsoft." width="100%">
+    <img src="./assets/mirror-banner.en.svg" alt="Muse App Mirror: unofficial mirror. The official Microsoft Store package is checked every 3 hours, then published to a GitHub Release. Not affiliated with Meta or Microsoft." width="100%">
   </picture>
 </p>
 
@@ -314,7 +314,7 @@ If Meta publishes an official Linux desktop client, it will be mirrored the same
 1. **Resolve the official URL**: `scripts/store-link` (C# / .NET 10) reads `WuCategoryId` from Microsoft DisplayCatalog, then calls FE3 `SyncUpdates` and `GetExtendedUpdateInfo2` to get the unmodified `.msixbundle` and dependency URLs on the Microsoft CDN.
 2. **Probe the version**: `scripts/probe_release.py` reads the latest main-package version and builds a `muse-app-<version>` tag. An existing Release is skipped. `--force` is supported.
 3. **Download and verify**: `scripts/mirror_windows.py` downloads the main package and dependencies, computes SHA-256, and on Windows calls `Get-AuthenticodeSignature`. On Linux, if `osslsigncode` is present, it checks PKCS#7 structure and that the signer is Microsoft Marketplace. That is not a full trust chain. It then parses `AppxBundleManifest.xml` and the inner `AppxManifest.xml`, checks version, publisher, architecture, and dependencies, and writes `release-manifest.json`, checksums, `release-notes.md`, and `Install-Muse.ps1`.
-4. **Publish**: `.github/workflows/mirror.yml` probes every 6 hours and can also be started manually. A new version becomes a GitHub Release with the assets uploaded.
+4. **Publish**: `.github/workflows/mirror.yml` probes every 3 hours and can also be started manually. A new version becomes a GitHub Release with the assets uploaded.
 5. **Download page**: the static `web/` page reads the latest GitHub Release and shows direct links, checksum files, and release info.
 
 > The version is whatever latest Store package FE3 resolves. DisplayCatalog can lag (on 2026-12-17 the catalog still said `6.27.0.0` while FE3 already returned `6.31.0.0`). The manifest records both.

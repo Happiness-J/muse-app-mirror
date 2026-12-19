@@ -38,7 +38,7 @@ DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `
 
 ## 定时与失败
 
-定时是 `23 */6 * * *`。也可以手动 `workflow_dispatch`。`concurrency.group` 是 `muse-app-mirror`，`cancel-in-progress: false`，后来的运行排队，不取消正在发布的运行。
+定时是 `23 */3 * * *`（UTC 每 3 小时的第 23 分）。也可以手动 `workflow_dispatch`。`concurrency.group` 是 `muse-app-mirror`，`cancel-in-progress: false`，后来的运行排队，不取消正在发布的运行。
 
 任一步失败时，`scripts/report_workflow.py failure` 开一个标题固定为 `Mirror workflow failed` 的 Issue，正文含 run 链接、workflow、event、ref、sha 和失败步骤名。已有同名 open issue 就评论，不新建。整次运行成功时 `success` 评论并关闭该 issue；没有这个 issue 时打印 `none` 并退出 0。
 
