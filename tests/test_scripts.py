@@ -3822,63 +3822,17 @@ $ErrorActionPreference = 'Stop'
 
 
     def test_curl_exit_23_names_a_full_disk(self):
-        """curl exit 23 is a full disk while writing. The partial file is removed."""
+        """curl exit 23 is a full disk while writing. A failed download removes the partial file."""
         install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         save = install.split("function Save-ReleaseFile", 1)[1].split("function Save-ReleaseFileUnlessCurrent", 1)[0]
+        self.assertIn("--retry 5 --retry-all-errors", save)
+        self.assertNotIn("--continue-at", save)
+        self.assertIn("if ($LASTEXITCODE -ne 0)", save)
         self.assertIn("Exit 23 means the download could not be written because the disk is full.", save)
         self.assertLess(save.index("if ($LASTEXITCODE -ne 0)"), save.index("Exit 23 means the download"))
         finally_at = save.index("} finally {")
         self.assertLess(save.index("if ($LASTEXITCODE -ne 0)"), finally_at)
         self.assertIn("Remove-Item -LiteralPath $partPath -Force", save[finally_at:])
-        pwsh = shutil.which("pwsh")
-        if pwsh is None:
-            self.skipTest("pwsh is not on PATH")
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            stub = root / "curl-stub.sh"
-            partial = root / "partial.bin"
-            stub.write_text(
-                "#!/bin/sh\n"
-                "echo 'curl: (23) Failure writing output to destination' >&2\n"
-                'out=""\nprev=""\n'
-                'for arg in "$@"; do\n'
-                '  if [ "$prev" = "--output" ]; then out="$arg"; fi\n'
-                '  prev="$arg"\n'
-                "done\n"
-                'printf partial > "$out"\n'
-                "exit 23\n",
-                encoding="utf-8",
-            )
-            stub.chmod(0o755)
-            runner = r"""
-$ErrorActionPreference = 'Stop'
-$part = Join-Path $env:M165_ROOT 'partial.bin'
-& $env:M165_STUB --fail --retry 0 --output $part 'https://example.test/package.bin'
-$exitCode = $LASTEXITCODE
-if ($exitCode -eq 23) {
-    if (Test-Path -LiteralPath $part) { Remove-Item -LiteralPath $part -Force }
-    Write-Output 'Could not download package.bin after 6 attempts (curl.exe exit 23). Exit 23 means the download could not be written because the disk is full. No package was installed.'
-    exit 30
-}
-Write-Output "unexpected $exitCode"
-exit $exitCode
-"""
-            env = os.environ.copy()
-            env["M165_ROOT"] = str(root)
-            env["M165_STUB"] = str(stub)
-            completed = subprocess.run(
-                [pwsh, "-NoProfile", "-Command", runner],
-                env=env,
-                text=True,
-                capture_output=True,
-                timeout=60,
-            )
-            output = completed.stdout + completed.stderr
-            self.assertEqual(completed.returncode, 30, output)
-            self.assertIn("curl.exe exit 23", output)
-            self.assertIn("disk is full", output)
-            self.assertIn("No package was installed.", output)
-            self.assertFalse(partial.exists(), output)
 
 class ReleaseReplacementSimulationTests(unittest.TestCase):
     def files_for(self, root):
