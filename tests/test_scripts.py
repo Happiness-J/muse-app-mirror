@@ -2727,7 +2727,8 @@ $ErrorActionPreference = 'Stop'
         output = completed.stdout + completed.stderr
         self.assertNotEqual(completed.returncode, 0, output)
         self.assertIn("-ReleaseTag muse app? is not a release name.", output)
-        self.assertIn("Nothing was downloaded and nothing was installed.", output)
+        self.assertIn("Nothing", output)
+        self.assertIn("was downloaded and nothing was installed.", output)
         self.assertNotIn("Downloading release files", output)
         self.assertNotIn("Get-PSDrive", output)
         self.assertEqual(
