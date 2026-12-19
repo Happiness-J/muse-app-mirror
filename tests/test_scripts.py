@@ -2399,6 +2399,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count("退出码是 51"), 2)
         self.assertEqual(self.script.count("The exit code is 51"), 1)
         self.assertEqual(self.script.count("exit code is 51"), 1)
+        self.assertEqual(self.script.count("stops with exit code 51"), 1)
         self.assertIn("红字里有 -ReleaseTag 和那个旧标签时，先只卸当前账户里的 Muse", self.page)
         self.assertIn("When the red text includes -ReleaseTag and that older tag, remove Muse for this account only", self.script)
         self.assertIn("红字 is registered for this account, not，并说不是这一份登记上的", self.page)
