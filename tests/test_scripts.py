@@ -1387,6 +1387,26 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("up to Meta's own pages", quote_en)
         self.assertIn("does not add links for those", quote_en)
 
+    def test_readme_banner_uses_the_narrow_picture_on_a_phone_width(self):
+        pairs = (
+            (ROOT / "README.md", "mirror-banner-narrow.svg", "mirror-banner.svg"),
+            (ROOT / "README.en.md", "mirror-banner-narrow.en.svg", "mirror-banner.en.svg"),
+        )
+        for path, narrow_name, wide_name in pairs:
+            text = path.read_text(encoding="utf-8")
+            start = text.index("<picture>")
+            end = text.index("</picture>", start)
+            picture = text[start:end]
+            self.assertIn('media="(max-width: 640px)"', picture)
+            self.assertIn(f'srcset="./assets/{narrow_name}"', picture)
+            self.assertLess(picture.index("<source"), picture.index("<img"))
+            self.assertIn(f'src="./assets/{wide_name}"', picture)
+            narrow = (ROOT / "assets" / narrow_name).read_text(encoding="utf-8")
+            wide = (ROOT / "assets" / wide_name).read_text(encoding="utf-8")
+            self.assertIn('viewBox="0 0 720 500"', narrow)
+            self.assertIn('viewBox="0 0 1200 380"', wide)
+            self.assertNotEqual(narrow, wide)
+
     def test_future_release_title_names_windows_and_stays_unofficial(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         title = 'Muse for Windows $env:VERSION (unofficial mirror)'
