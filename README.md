@@ -253,8 +253,8 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **还没有出现 `Downloading release files`，红字停在 `irm`。** 安装脚本这一步就没下下来，后面的安装还没开始。检查网络后，把同一整行再贴一次。仍然停在这里，就改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字说 `Could not read release-manifest.json`，并写 `No package was installed`。** 连不上这一版的文件清单。稍后把同一行命令再跑一次，或改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **黄色提醒 `No dependency packages for architecture`。** 核对已经通过，但这个文件夹里没有和这台电脑匹配的运行库（名字里要有 `_x64_` 或 `_arm64_`）。这条黄字不是失败，脚本没有停，接着会装主包。只留下主包时，Windows 随后会说缺少组件。从 Release 页把对应的 `.appx` 下到同一个文件夹，再跑一次，不要加 `-Online`。
-- **红字停在 `Installing dependency`，并说运行库没有装上。** Muse 还没开始装，电脑上原来的应用也不改。管理员拦住时要管理员允许，本镜像不能绕过。否则同一条命令再跑一次。同架构、状态为 Ok、并且是同一版或更新的，才会跳过这一步。只有另一套架构，或状态不是 Ok，都会重新安装这一份。
-- **红字停在 `Installing Facebook.Muse`，并说 `Muse was not installed`。** 主包这一步没有装上，电脑上原来的 Muse 也不改。管理员拦住时要管理员允许，本镜像不能绕过。否则先把名字里带这台电脑架构的 `.appx` 装上，再跑同一条命令。
+- **红字停在 `Installing dependency`，并说运行库没有装上。** Muse 还没开始装，电脑上原来的应用也不改。管理员拦住时要管理员允许，本镜像不能绕过。否则同一条命令再跑一次。同架构、状态为 Ok、并且是同一版或更新的，才会跳过这一步。只有另一套架构，或状态不是 Ok，都会重新安装这一份。红字里有 `HRESULT 0x80070005` 或 `PackagesInUseClosed` 时，是 Muse 还开着，或 Windows 的部署服务正忙，不是缺组件。关掉 Muse，等一会儿，再跑同一条命令。还不行就重启电脑后再跑同一条命令。不要关掉安全软件，也不要关掉证书检查。原始 HRESULT 留在红字里。
+- **红字停在 `Installing Facebook.Muse`，并说 `Muse was not installed`。** 主包这一步没有装上，电脑上原来的 Muse 也不改。管理员拦住时要管理员允许，本镜像不能绕过。否则先把名字里带这台电脑架构的 `.appx` 装上，再跑同一条命令。红字里有 `HRESULT 0x80070005` 或 `PackagesInUseClosed` 时，是 Muse 还开着，或 Windows 的部署服务正忙。关掉 Muse，等一会儿，再跑同一条命令。还不行就重启电脑后再跑同一条命令。不要关掉安全软件，也不要关掉证书检查。原始 HRESULT 留在红字里。
 - **红字 `Not enough free disk space`，或说磁盘满了、`Could not save` 并提到 space。** Muse 主包近年大约 220 MB，还要加上大约 50 MB 的运行库。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下。没有任何包被安装。
 - **红字 `Could not save` 或 `Could not create the download folder`，并说这个文件夹拒绝写入。** 当前账户写不了那个目录。换一个你能写入的文件夹再跑，或在命令末尾加上 `-Destination` 并写上那个文件夹。本项目不能绕过文件夹权限。
 - **红字 `-ReleaseTag` 后面不是发布名称。** 标签要和 Release 页上的一样，例如 `-ReleaseTag muse-app-6.33.100.0`。带空格、斜杠或问号的不是标签。脚本会停，还没下载，也没安装。要装最新版就去掉 `-ReleaseTag` 再跑。
