@@ -2062,6 +2062,7 @@ class LandingPageStaticTests(unittest.TestCase):
         )
         self.assertIn("Not affiliated with Meta or Microsoft", data["description"])
         self.assertIn("非官方镜像", data["description"])
+        self.assertRegex(data["softwareVersion"], r"^\d+\.\d+\.\d+\.\d+$")
         self.assertTrue(data["isAccessibleForFree"])
         self.assertEqual(data["offers"]["price"], "0")
         self.assertLess(self.page.index("application/ld+json"), self.page.index("<body"))
@@ -2074,6 +2075,11 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertLess(bind.index("languageFromLocation()"), bind.index('getItem("muse-mirror-lang")'))
         self.assertIn("lang = fromLink", bind)
         self.assertIn('hourCycle: "h23"', self.script.split("function formatDate", 1)[1].split("function createAssetLink", 1)[0])
+        structured = self.script.split("function setStructuredVersion", 1)[1].split("function fillList", 1)[0]
+        self.assertIn('script[type="application/ld+json"]', structured)
+        self.assertIn('data["@type"] !== "SoftwareApplication"', structured)
+        self.assertIn("data.softwareVersion = version", structured)
+        self.assertIn("setStructuredVersion(version)", self.script.split("function renderRelease", 1)[1].split("function setStructuredVersion", 1)[0])
 
 
     def test_faq_is_readable_without_javascript(self):

@@ -464,6 +464,23 @@
     }
 
     setStatus(t().ready + version + t().readyMid + assets.length + t().readyEnd, "ok");
+    setStructuredVersion(version);
+  }
+
+  function setStructuredVersion(version) {
+    var blocks = document.querySelectorAll('script[type="application/ld+json"]');
+    Array.prototype.forEach.call(blocks, function (block) {
+      var data;
+      try {
+        data = JSON.parse(block.textContent || "");
+      } catch (error) {
+        return;
+      }
+      if (!data || data["@type"] !== "SoftwareApplication") return;
+      if (!version || version === "unknown") return;
+      data.softwareVersion = version;
+      block.textContent = JSON.stringify(data, null, 2);
+    });
   }
 
 
