@@ -62,7 +62,11 @@ $cert = $sig.SignerCertificate
 
 
 def version_tuple(value: str) -> tuple[int, ...]:
-    """Compare dotted numeric versions. Missing segments are zero, so 2.7 is older than 2.7.2.0."""
+    """Compare dotted numeric versions the way the installer does.
+
+    Missing segments are zero, and the result is always four parts.
+    2.7 is older than 2.7.2.0, while 2.8, 2.8.0, and 2.8.0.0 are the same.
+    """
     text = str(value).strip()
     if not text:
         raise ValueError("version is empty")
@@ -71,6 +75,9 @@ def version_tuple(value: str) -> tuple[int, ...]:
         if not part.isdigit():
             raise ValueError(f"version {value!r} is not dotted decimal")
         parts.append(int(part))
+    if len(parts) > 4:
+        raise ValueError(f"version {value!r} has more than four parts")
+    parts.extend([0] * (4 - len(parts)))
     return tuple(parts)
 
 

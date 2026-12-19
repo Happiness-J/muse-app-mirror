@@ -143,6 +143,12 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertEqual(mirror_windows.version_tuple("2.7.2.0"), (2, 7, 2, 0))
         self.assertGreater(mirror_windows.version_tuple("2.7.2.0"), mirror_windows.version_tuple("2.5.1.0"))
         self.assertGreater(mirror_windows.version_tuple("2.7.2.0"), mirror_windows.version_tuple("2.7"))
+        self.assertEqual(mirror_windows.version_tuple("2.8"), mirror_windows.version_tuple("2.8.0.0"))
+        self.assertEqual(mirror_windows.version_tuple("2.8.0"), mirror_windows.version_tuple("2.8.0.0"))
+        self.assertGreater(mirror_windows.version_tuple("2.8.0.0"), mirror_windows.version_tuple("2.7.2.0"))
+        self.assertGreater(mirror_windows.version_tuple("2.10"), mirror_windows.version_tuple("2.8.0.0"))
+        with self.assertRaises(ValueError):
+            mirror_windows.version_tuple("2.8.0.0.1")
         self.assertGreater(mirror_windows.version_tuple("6.31.0.0"), mirror_windows.version_tuple("6.27.0.0"))
         self.assertLess(mirror_windows.version_tuple("10.0.0.0"), mirror_windows.version_tuple("10.0.0.1"))
         for bad in ("", "2.7.2.0-preview", "v2.7", "2..7"):
@@ -508,6 +514,28 @@ class ManifestAndSignatureTests(unittest.TestCase):
             mirror_windows.verify_declared_dependencies(bundle, short)
         equal = [{"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": "x64"}]
         mirror_windows.verify_declared_dependencies(bundle, equal)
+        newer_bundle = {
+            "architectures": ["x64", "arm64"],
+            "declaredDependencies": [
+                {
+                    "name": "Microsoft.WindowsAppRuntime.2",
+                    "minVersion": "2.8.0.0",
+                    "type": "package",
+                    "optional": False,
+                }
+            ],
+        }
+        short_runtime = [
+            {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.8", "architecture": "x64"},
+            {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.8.0", "architecture": "arm64"},
+        ]
+        mirror_windows.verify_declared_dependencies(newer_bundle, short_runtime)
+        still_old = [
+            {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": "x64"},
+            {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": "arm64"},
+        ]
+        with self.assertRaisesRegex(RuntimeError, "2.8.0.0"):
+            mirror_windows.verify_declared_dependencies(newer_bundle, still_old)
 
     def test_release_stops_when_probe_version_differs_from_package(self):
         with self.assertRaises(RuntimeError) as caught:
@@ -1629,16 +1657,17 @@ class OfflinePipelineTests(unittest.TestCase):
     def dependency_moniker(self, version=None, architecture="x64"):
         return f"{self.DEPENDENCY}_{version or self.DEPENDENCY_VERSION}_{architecture}__8wekyb3d8bbwe"
 
-    def package_bytes(self, version=None, dependency_version=None):
+    def package_bytes(self, version=None, dependency_version=None, dependency_min_version=None):
         version = version or self.VERSION
         dependency_version = dependency_version or self.DEPENDENCY_VERSION
+        dependency_min_version = dependency_min_version or "2.5.1.0"
         inner_manifest = (
             '<?xml version="1.0" encoding="utf-8"?>\n'
             '<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">\n'
             f'  <Identity Name="{self.IDENTITY}" Publisher="{self.PUBLISHER}" Version="{version}" ProcessorArchitecture="x64" />\n'
             "  <Dependencies>\n"
             '    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />\n'
-            f'    <PackageDependency Name="{self.DEPENDENCY}" MinVersion="2.5.1.0" Publisher="CN=Microsoft Corporation" />\n'
+            f'    <PackageDependency Name="{self.DEPENDENCY}" MinVersion="{dependency_min_version}" Publisher="CN=Microsoft Corporation" />\n'
             "  </Dependencies>\n"
             "</Package>"
         )
@@ -2012,6 +2041,42 @@ class OfflinePipelineTests(unittest.TestCase):
                     sleep=lambda _seconds: None,
                 )
             self.assertFalse((Path(temp_dir) / "dist" / "release-manifest.json").exists())
+
+    def test_runtime_2_8_with_short_version_is_published(self):
+        files, resolution, catalog = self.fixtures(dependency_version="2.8.0.0")
+        main_bytes = self.package_bytes(dependency_version="2.8.0.0", dependency_min_version="2.8")
+        files[self.main_moniker()] = main_bytes
+        catalog["hash"] = base64.b64encode(hashlib.sha256(main_bytes).digest()).decode("ascii")
+        catalog["maxDownloadSizeInBytes"] = len(main_bytes)
+        resolve, download, sign, catalog_lookup, release_lookup = self.pipeline(files, resolution, catalog)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            probe = probe_release.probe_release(
+                product_id=self.PRODUCT_ID,
+                package_identity=self.IDENTITY,
+                repo="Happiness-J/muse-app-mirror",
+                resolve=resolve,
+                release_lookup=release_lookup,
+            )
+            summary = mirror_windows.mirror_packages(
+                product_id=self.PRODUCT_ID,
+                package_identity=self.IDENTITY,
+                out_dir=root / "dist",
+                release_tag=probe["releaseTag"],
+                expected_version=probe["version"],
+                attempts=1,
+                resolve=resolve,
+                download=download,
+                sign=sign,
+                catalog=catalog_lookup,
+                sleep=lambda _seconds: None,
+            )
+            manifest = json.loads((root / "dist" / "release-manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(summary["version"], self.VERSION)
+        self.assertEqual(manifest["windows"]["dependencies"][0]["version"], "2.8.0.0")
+        declared = manifest["windows"]["declaredDependencies"][0]
+        self.assertEqual(declared["minVersion"], "2.8")
+        self.assertEqual(declared["name"], self.DEPENDENCY)
 
     def test_missing_and_older_dependency_stop(self):
         files, resolution, catalog = self.fixtures()
