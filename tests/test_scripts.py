@@ -329,7 +329,8 @@ class MirrorHelperTests(unittest.TestCase):
         chinese_upgrade = chinese.split("### 已经装过：换新版、再跑一次、卸掉", 1)[1].split("### 手动下载这一版", 1)[0]
         english_upgrade = english.split("### Already installed: a newer version, running it again, or removing it", 1)[1].split("### Download this version yourself", 1)[0]
         self.assertIn("不会在后台替你更新", chinese_upgrade)
-        self.assertIn("这一版就是 Assets 里以 `Facebook.Muse_` 开头的文件名中的数字（例如 `6.33.100.0`）。", chinese_upgrade)
+        self.assertIn("这一版就是 Assets 里以 `Facebook.Muse_` 开头的文件名中的数字（这一版是 `6.27.0.0`）。", chinese_upgrade)
+        self.assertNotIn("6.33.100.0", chinese_upgrade)
         self.assertIn("正在读取，或写着没读到，都还不是版本号。", chinese_upgrade)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", chinese_upgrade)
         self.assertIn("用户文件夹里的 `MuseAppMirror` 安装包还在", chinese_upgrade)
@@ -342,7 +343,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("`-ReleaseTag muse-app-6.31.0.0`", chinese_upgrade)
         self.assertIn("不会用旧版本替换", chinese_upgrade)
         self.assertIn("These notes do not update Muse in the background", english_upgrade)
-        self.assertIn("This version is the number in the Asset file name that starts with `Facebook.Muse_` (for example `6.33.100.0`).", english_upgrade)
+        self.assertIn("This version is the number in the Asset file name that starts with `Facebook.Muse_` (this Release is `6.27.0.0`).", english_upgrade)
+        self.assertNotIn("6.33.100.0", english_upgrade)
         self.assertIn("A line that is still reading, or that says it did not load, is not a version yet.", english_upgrade)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", english_upgrade)
         self.assertIn("The `MuseAppMirror` packages in your user folder stay.", english_upgrade)
