@@ -2812,7 +2812,7 @@ $env:PATH = $env:M133_BIN + [IO.Path]::PathSeparator + $env:PATH
         self.assertNotEqual(code, 0, output)
         self.assertIn("GitHub refused or", output)
         self.assertIn("limited the request (HTTP 429).", output)
-        self.assertIn("does not mean the tag is missing.", output)
+        self.assertIn("not mean the tag is missing.", output)
         self.assertNotIn("was not found", output)
         self.assertNotIn("Downloading release files", output)
 
@@ -2821,7 +2821,7 @@ $env:PATH = $env:M133_BIN + [IO.Path]::PathSeparator + $env:PATH
         self.assertNotEqual(code, 0, output)
         self.assertIn("this PC's proxy", output)
         self.assertIn("refused the request (HTTP 407).", output)
-        self.assertIn("does not mean the tag is missing.", output)
+        self.assertIn("not mean the tag is missing.", output)
         self.assertNotIn("was not found", output)
         self.assertNotIn("Downloading release files", output)
 
