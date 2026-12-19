@@ -254,6 +254,19 @@ def write_github_outputs(outputs: dict[str, str]) -> None:
             handle.write(f"{key}={text}\n")
 
 
+def require_package_version(version: str) -> str:
+    """A publishable Muse version is four dotted numbers, like 6.36.100.0.
+
+    A suffix, a short version, a fifth part, or a leading zero is not a
+    version this mirror can tag. Callers stop instead of publishing it.
+    """
+    text = str(version).strip()
+    parts = text.split(".")
+    if len(parts) != 4 or any(not part.isdigit() or (len(part) > 1 and part.startswith("0")) for part in parts):
+        raise RuntimeError(f"package version is not four dotted numbers: {version}")
+    return text
+
+
 def build_probe_result(
     product_id: str,
     package_identity: str,
@@ -263,7 +276,11 @@ def build_probe_result(
     release_already_exists: bool = False,
     package_changed: bool = False,
 ) -> dict:
-    version = str(main["version"])
+    version = require_package_version(str(main["version"]))
+    if not bool(main.get("bundle")):
+        raise RuntimeError(
+            f"package {main.get('packageMoniker', '')} is not a bundle; refusing to publish a non-bundle package"
+        )
     release_tag = release_tag_override.strip() or release_tag_for(version)
     should_release = bool(force or not release_already_exists or package_changed)
     skip_reason = "" if should_release else f"release {release_tag} already exists"
@@ -330,7 +347,17 @@ def probe_release(
 ) -> dict:
     resolved = resolve(product_id, package_identity, architecture="neutral")
     main_package = resolved["main"]
-    derived_tag = release_tag.strip() or release_tag_for(str(main_package["version"]))
+    if not isinstance(main_package, dict):
+        raise RuntimeError("StoreLink response main package is not an object.")
+    for field_name in ("version", "packageMoniker"):
+        if field_name not in main_package or str(main_package.get(field_name) or "").strip() == "":
+            raise RuntimeError(f"StoreLink response is missing main.{field_name}.")
+    version = require_package_version(str(main_package["version"]))
+    if not bool(main_package.get("bundle")):
+        raise RuntimeError(
+            f"package {main_package.get('packageMoniker', '')} is not a bundle; refusing to publish a non-bundle package"
+        )
+    derived_tag = release_tag.strip() or release_tag_for(version)
     exists = False
     published = None
     if repo:

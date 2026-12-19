@@ -223,11 +223,13 @@ internal static class Program
 
         var neutral = matching
             .Where(p => IsNeutralBundle(p.PackageMoniker))
+            .Where(p => TryParsePackageVersion(p.PackageMoniker, out _))
             .OrderByDescending(p => ExtractVersion(p.PackageMoniker))
             .ToList();
         var architectureMatches = matching
             .Where(p => architecture is "x64" or "arm64"
                 && p.PackageMoniker.Contains($"_{architecture}__", StringComparison.OrdinalIgnoreCase))
+            .Where(p => TryParsePackageVersion(p.PackageMoniker, out _))
             .OrderByDescending(p => ExtractVersion(p.PackageMoniker))
             .ToList();
 
@@ -236,15 +238,19 @@ internal static class Program
             return architectureMatches.FirstOrDefault() ?? neutral.FirstOrDefault();
         }
 
+        var versioned = matching
+            .Where(p => TryParsePackageVersion(p.PackageMoniker, out _))
+            .OrderByDescending(p => ExtractVersion(p.PackageMoniker))
+            .ToList();
+
         if (architecture is "all" or "neutral")
         {
-            return neutral.FirstOrDefault()
-                ?? matching.OrderByDescending(p => ExtractVersion(p.PackageMoniker)).FirstOrDefault();
+            return neutral.FirstOrDefault() ?? versioned.FirstOrDefault();
         }
 
         return architectureMatches.FirstOrDefault()
             ?? neutral.FirstOrDefault()
-            ?? matching.OrderByDescending(p => ExtractVersion(p.PackageMoniker)).FirstOrDefault();
+            ?? versioned.FirstOrDefault();
     }
 
     private static IReadOnlyList<PackageCandidate> SelectDependencies(
@@ -265,7 +271,12 @@ internal static class Program
                 Identity = GetIdentity(p.PackageMoniker),
                 Architecture = GetArchitecture(p.PackageMoniker) ?? string.Empty,
             })
-            .Select(group => group.OrderByDescending(p => ExtractVersion(p.PackageMoniker)).First())
+            .Select(group => group
+                .Where(p => TryParsePackageVersion(p.PackageMoniker, out _))
+                .OrderByDescending(p => ExtractVersion(p.PackageMoniker))
+                .FirstOrDefault())
+            .Where(candidate => candidate is not null)
+            .Select(candidate => candidate!)
             .OrderBy(p => p.PackageMoniker, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
@@ -275,7 +286,9 @@ internal static class Program
         return new ResolvedPackage(
             candidate.PackageMoniker,
             candidate.PackageType,
-            ExtractVersion(candidate.PackageMoniker).ToString(),
+            TryParsePackageVersion(candidate.PackageMoniker, out var packageVersion)
+                ? packageVersion.ToString()
+                : throw new InvalidOperationException($"Package version is not four dotted numbers: {candidate.PackageMoniker}"),
             GetArchitecture(candidate.PackageMoniker) ?? "unknown",
             IsNeutralBundle(candidate.PackageMoniker),
             candidate.UpdateId,
@@ -677,15 +690,45 @@ internal static class Program
         return string.Concat((value ?? string.Empty).Where(c => !char.IsWhiteSpace(c) && c != ':'));
     }
 
-    private static Version ExtractVersion(string packageMoniker)
+    private static bool TryParsePackageVersion(string packageMoniker, out Version version)
     {
+        version = new Version(0, 0, 0, 0);
         var parts = packageMoniker.Split('_');
-        if (parts.Length > 1 && Version.TryParse(parts[1], out var version))
+        if (parts.Length < 2)
         {
-            return version;
+            return false;
         }
 
-        return new Version(0, 0, 0, 0);
+        var segments = parts[1].Split('.');
+        if (segments.Length != 4)
+        {
+            return false;
+        }
+
+        var numbers = new int[4];
+        for (var index = 0; index < segments.Length; index++)
+        {
+            var segment = segments[index];
+            if (segment.Length == 0 || segment.Length > 1 && segment[0] == '0' || !segment.All(char.IsAsciiDigit))
+            {
+                return false;
+            }
+
+            if (!int.TryParse(segment, NumberStyles.None, CultureInfo.InvariantCulture, out numbers[index]))
+            {
+                return false;
+            }
+        }
+
+        version = new Version(numbers[0], numbers[1], numbers[2], numbers[3]);
+        return true;
+    }
+
+    private static Version ExtractVersion(string packageMoniker)
+    {
+        return TryParsePackageVersion(packageMoniker, out var version)
+            ? version
+            : new Version(0, 0, 0, 0);
     }
 
     private static bool MatchesPackageIdentity(string packageMoniker, string expectedIdentity)
