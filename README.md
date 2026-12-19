@@ -275,7 +275,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **装完能打开窗口，里面却是一片白。** 在只有虚拟显卡的虚拟机里见过；换成本机或正常显卡后，同一个已安装的包能显示欢迎页。安装本身已经完成。
 - **开始菜单里没有 Muse，但脚本说已安装。** 用装的时候同一个 Windows 账户登录。这个安装只对当前账户有效。
 
-上面这些对不上、窗口停住，或红字不在上面时：打开本仓库的 [Issues](https://github.com/Happiness-J/muse-app-mirror/issues/new/choose)，选 **Bug report**。写上这一版的版本号（例如 `muse-app-6.33.100.0`）、红字原句，以及这台电脑是 x64 还是 arm64。不要贴账号、密码、聊天记录，也不要贴用户文件夹的完整路径。登录、账号和订阅问题不在这里处理。
+上面这些对不上、窗口停住，或红字不在上面时：打开本仓库的 [Issues](https://github.com/Happiness-J/muse-app-mirror/issues/new/choose)，选 **Bug report**。写上这一版的版本号（例如 `muse-app-6.33.100.0`）、窗口退出码、红字原句、Windows 版本，以及这台电脑是 x64 还是 arm64。不要贴账号、密码、令牌、聊天记录，也不要贴用户文件夹的完整路径。登录、账号和订阅问题不在这里处理。这里不承诺回复时间。
 
 x64 的在线安装已在 Windows 11 虚拟机上跑通过。ARM 电脑上，CI 的 Windows ARM64 运行器跑过测试，并用占位文件核对了脚本会选 arm64 运行库、不会选 x64。**没有在 ARM 电脑上用 `Add-AppxPackage` 安装过官方包。**
 
