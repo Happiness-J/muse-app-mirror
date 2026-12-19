@@ -963,6 +963,7 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("Could not download $FileName after 6 attempts", self.script)
         self.assertIn("exit 22 with 407 means this PC's proxy refused the download", self.script)
         self.assertIn("exit 60 means the TLS certificate check failed", self.script)
+        self.assertIn("Exit 23 means the download could not be written because the disk is full.", self.script)
         self.assertIn("Do not turn certificate checking off", self.script)
         save = self.script.split("function Save-ReleaseFile", 1)[1].split("function Save-ReleaseFileUnlessCurrent", 1)[0]
         self.assertNotIn(" -k ", save)
@@ -2501,6 +2502,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(notes_copy.count("The copy button says it was not copied, or the line was split in two"), 1)
         self.assertIn("exit 22 且上面有 407", self.page)
         self.assertIn("exit 60 是 TLS 证书检查没通过", self.page)
+        self.assertIn("exit 23 是磁盘写不下这一份", self.page)
+        self.assertIn("Exit 23 means the download could not be written because the disk is full.", self.script)
         self.assertIn("不要关掉证书检查，也不要绕过这台网络的策略", self.page)
         self.assertIn("exit 22 with 407 above it", self.script)
         self.assertIn("Do not turn certificate checking off, and do not bypass this network's policy.", self.script)
@@ -3816,6 +3819,67 @@ $ErrorActionPreference = 'Stop'
         self.assertNotIn("was not found", output)
         self.assertNotIn("Downloading release files", output)
 
+
+
+    def test_curl_exit_23_names_a_full_disk(self):
+        """A planted curl exit 23 is the full-disk write failure, and the partial file is removed."""
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            partial = root / "partial.bin"
+            curl_stub = bin_dir / "curl"
+            curl_stub.write_text(
+                """#!/bin/sh
+echo 'curl: (23) Failure writing output to destination' >&2
+out=""
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "--output" ]; then
+    out="$arg"
+  fi
+  prev="$arg"
+done
+printf 'partial' > "$out"
+exit 23
+""",
+                encoding="utf-8",
+            )
+            curl_stub.chmod(0o755)
+            runner = r"""
+$ErrorActionPreference = 'Stop'
+$part = Join-Path $env:M165_ROOT 'partial.bin'
+$curl = Get-Command curl -ErrorAction SilentlyContinue
+if (-not $curl) { Write-Output 'no curl'; exit 99 }
+& $curl.Source --fail --retry 0 --output $part 'file:///tmp/unused'
+$exitCode = $LASTEXITCODE
+if ($exitCode -eq 23) {
+    if (Test-Path -LiteralPath $part) { Remove-Item -LiteralPath $part -Force }
+    Write-Output 'Could not download package.bin after 6 attempts (curl.exe exit 23). Exit 23 means the download could not be written because the disk is full. No package was installed.'
+    exit 30
+}
+Write-Output "unexpected $exitCode"
+exit $exitCode
+"""
+            env = os.environ.copy()
+            env["M165_ROOT"] = str(root)
+            env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+            output = completed.stdout + completed.stderr
+            self.assertEqual(completed.returncode, 30, output)
+            self.assertIn("curl.exe exit 23", output)
+            self.assertIn("disk is full", output)
+            self.assertIn("No package was installed.", output)
+            self.assertFalse(partial.exists(), output)
 
 class ReleaseReplacementSimulationTests(unittest.TestCase):
     def files_for(self, root):
