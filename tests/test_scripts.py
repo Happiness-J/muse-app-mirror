@@ -1942,21 +1942,107 @@ class OfflinePipelineTests(unittest.TestCase):
         self.assertEqual(skipped["skipReason"], f"release muse-app-{self.VERSION} already exists")
 
     def test_published_version_is_skipped(self):
+        """A published tag is skipped from fixtures. This must not call GitHub."""
         files, resolution, catalog = self.fixtures()
         resolve, _download, _sign, catalog_lookup, release_lookup = self.pipeline(
             files, resolution, catalog, release_exists=True
         )
-        probe = probe_release.probe_release(
-            product_id=self.PRODUCT_ID,
-            package_identity=self.IDENTITY,
-            repo="Happiness-J/muse-app-mirror",
-            resolve=resolve,
-            release_lookup=release_lookup,
-            catalog=catalog_lookup,
-        )
+        published_digest = hashlib.sha256(files[self.main_moniker()]).hexdigest()
+
+        def manifest_lookup(_repo, _tag, _token):
+            return {"windows": {"sha256": published_digest}}
+
+        def refuse_network(*_args, **_kwargs):
+            raise AssertionError("published-version skip must not open a network connection")
+
+        with mock.patch.object(probe_release.urllib.request, "urlopen", refuse_network):
+            probe = probe_release.probe_release(
+                product_id=self.PRODUCT_ID,
+                package_identity=self.IDENTITY,
+                repo="Happiness-J/muse-app-mirror",
+                resolve=resolve,
+                release_lookup=release_lookup,
+                manifest_lookup=manifest_lookup,
+                catalog=catalog_lookup,
+            )
         self.assertFalse(probe["shouldRelease"])
         self.assertTrue(probe["releaseExists"])
         self.assertEqual(probe["skipReason"], f"release muse-app-{self.VERSION} already exists")
+
+    def test_release_api_fixtures_cover_published_missing_and_rate_limit(self):
+        """Canned GitHub bodies cover skip, 404, and 403. None of them dial out."""
+        seen = []
+        published = {
+            "assets": [
+                {
+                    "name": "release-manifest.json",
+                    "browser_download_url": "https://example.test/release-manifest.json",
+                }
+            ]
+        }
+        manifest = {"windows": {"sha256": "ab" * 32}}
+
+        def canned(request, timeout=30):
+            seen.append(request.full_url)
+            self.assertEqual(timeout, 30)
+            self.assertEqual(request.get_method(), "GET")
+            if request.full_url.startswith("https://example.test/"):
+                code, payload = 200, manifest
+            else:
+                code, payload = canned.response
+            raw = json.dumps(payload).encode("utf-8")
+            if code != 200:
+                error = urllib.error.HTTPError(
+                    request.full_url, code, "error", hdrs=None, fp=io.BytesIO(raw)
+                )
+                original_read = error.read
+
+                def read_and_close():
+                    try:
+                        return original_read()
+                    finally:
+                        error.close()
+
+                error.read = read_and_close
+                raise error
+
+            class Response:
+                status = 200
+
+                def read(self_response):
+                    return raw
+
+                def __enter__(self_response):
+                    return self_response
+
+                def __exit__(self_response, *_args):
+                    return False
+
+            return Response()
+
+        with mock.patch.object(probe_release.urllib.request, "urlopen", canned):
+            canned.response = (200, published)
+            self.assertTrue(probe_release.release_exists("example/mirror", "muse-app-1", None))
+            self.assertEqual(
+                probe_release.release_manifest_asset("example/mirror", "muse-app-1", None),
+                manifest,
+            )
+            canned.response = (404, {"message": "Not Found"})
+            self.assertFalse(probe_release.release_exists("example/mirror", "muse-app-1", None))
+            self.assertIsNone(probe_release.release_manifest_asset("example/mirror", "muse-app-1", None))
+            canned.response = (403, {"message": "API rate limit exceeded"})
+            with self.assertRaisesRegex(RuntimeError, "HTTP 403 API rate limit exceeded"):
+                probe_release.release_exists("example/mirror", "muse-app-1", None)
+            with self.assertRaisesRegex(RuntimeError, "HTTP 403 API rate limit exceeded"):
+                probe_release.release_manifest_asset("example/mirror", "muse-app-1", None)
+        self.assertTrue(seen)
+        self.assertTrue(
+            all(
+                url.startswith("https://api.github.com/repos/example/") or url.startswith("https://example.test/")
+                for url in seen
+            )
+        )
+        self.assertFalse(any("Happiness-J" in url or "muse-app-mirror" in url for url in seen))
 
     def test_probe_and_package_version_mismatch_stops(self):
         files, resolution, catalog = self.fixtures()
