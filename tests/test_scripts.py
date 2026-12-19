@@ -3117,6 +3117,114 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         self.assertNotIn("Nothing changed.", output)
         self.assertNotIn("Status Ok). Launch it from the Start menu.", output)
 
+    def test_packages_in_use_on_the_main_package_says_close_muse(self):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
+function global:Add-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Path)
+    $fileName = Split-Path -Leaf $Path
+    if ($fileName -like '*.appx') { return }
+    throw "Deployment failed with HRESULT: 0x80070005. Failed to reach state PackagesInUseClosed."
+}
+& $env:M153_SCRIPT -Destination $env:M153_ROOT
+"""
+        env = os.environ.copy()
+        env["M153_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M153_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 52, output)
+        self.assertIn("Installing Facebook.Muse_", output)
+        self.assertIn("Muse was not installed, and the copy already on this PC was left unchanged.", output)
+        self.assertIn("Muse is still open, or the deployment service is busy", output)
+        self.assertIn("HRESULT 0x80070005, PackagesInUseClosed", output)
+        self.assertIn("Close Muse, wait a moment, and run the same command again.", output)
+        self.assertIn("restart this PC and run the same command again.", output)
+        self.assertIn("Do not turn security software off, and do not turn certificate checking off.", output)
+        self.assertIn("Windows reported: Deployment failed with HRESULT: 0x80070005.", output)
+        self.assertIn("Failed to reach state PackagesInUseClosed.", output)
+        self.assertNotIn("install the matching runtime .appx first", output)
+
+    def test_packages_in_use_on_the_runtime_keeps_exit_50(self):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
+function global:Add-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Path)
+    throw "Deployment failed with HRESULT: 0x80070005. Failed to reach state PackagesInUseClosed."
+}
+& $env:M153_SCRIPT -Destination $env:M153_ROOT
+"""
+        env = os.environ.copy()
+        env["M153_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M153_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 50, output)
+        self.assertIn("Installing dependency", output)
+        self.assertIn("The runtime was not installed, so Muse was not installed either.", output)
+        self.assertIn("Muse is still open, or the deployment service is busy", output)
+        self.assertIn("HRESULT 0x80070005, PackagesInUseClosed", output)
+        self.assertIn("Close Muse, wait a moment, and run the same command again.", output)
+        self.assertIn("restart this PC and run the same command again.", output)
+        self.assertIn("Do not turn security software off, and do not turn certificate checking off.", output)
+        self.assertIn("Windows reported: Deployment failed with HRESULT: 0x80070005.", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
+        self.assertNotIn("an administrator has to allow", output)
+
+    def test_other_add_appx_failure_keeps_the_generic_next_step(self):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
+function global:Add-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Path)
+    $fileName = Split-Path -Leaf $Path
+    if ($fileName -like '*.appx') { return }
+    throw "fixture refused $Path"
+}
+& $env:M153_SCRIPT -Destination $env:M153_ROOT
+"""
+        env = os.environ.copy()
+        env["M153_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M153_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 52, output)
+        self.assertIn("install the matching runtime .appx first", output)
+        self.assertNotIn("deployment service is busy", output)
+        self.assertNotIn("Close Muse", output)
+
     def test_exit_codes_distinguish_offline_failures(self):
         pwsh = shutil.which("pwsh")
         if pwsh is None:

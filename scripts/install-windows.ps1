@@ -1,5 +1,5 @@
 # muse-app-mirror Install-Muse.ps1
-# ScriptVersion: 2026-12-19
+# ScriptVersion: 2026-12-20
 # The package version comes from the Release SHA256SUMS, not from this comment.
 #Requires -Version 5.1
 <#
@@ -751,7 +751,11 @@ try {
                     try {
                         Add-AppxPackage -Path $dependency.FullName -ErrorAction Stop
                     } catch {
-                        Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise run the same command again. Windows reported: $($_.Exception.Message)"
+                        $reason = $_.Exception.Message
+                        if ($reason -match '0x80070005|PackagesInUseClosed') {
+                            Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. Windows could not finish because Muse is still open, or the deployment service is busy (HRESULT 0x80070005, PackagesInUseClosed). Close Muse, wait a moment, and run the same command again. If it still fails, restart this PC and run the same command again. Do not turn security software off, and do not turn certificate checking off. Windows reported: $reason"
+                        }
+                        Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise run the same command again. Windows reported: $reason"
                     }
                 }
             } else {
@@ -792,7 +796,11 @@ try {
         try {
             Add-AppxPackage -Path $bundle.FullName -ErrorAction Stop
         } catch {
-            Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise install the matching runtime .appx first, then run this script again. Windows reported: $($_.Exception.Message)"
+            $reason = $_.Exception.Message
+            if ($reason -match '0x80070005|PackagesInUseClosed') {
+                Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. Windows could not finish because Muse is still open, or the deployment service is busy (HRESULT 0x80070005, PackagesInUseClosed). Close Muse, wait a moment, and run the same command again. If it still fails, restart this PC and run the same command again. Do not turn security software off, and do not turn certificate checking off. Windows reported: $reason"
+            }
+            Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise install the matching runtime .appx first, then run this script again. Windows reported: $reason"
         }
         $registeredPackages = @(Get-AppxPackage -Name $packageIdentity -ErrorAction SilentlyContinue)
         $registeredMuse = $registeredPackages |
