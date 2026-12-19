@@ -1365,6 +1365,20 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("direct link", opening_en)
         self.assertIn("unofficial", opening_en)
 
+    def test_readme_says_mac_and_linux_cannot_install_this_windows_package(self):
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        quote_zh = readme_zh.split("> Windows 先行", 1)[1].split("面向不习惯", 1)[0]
+        quote_en = readme_en.split("> Windows first.", 1)[1].split("This is for people", 1)[0]
+        self.assertIn("Mac 和 Linux 装不了这一份", quote_zh)
+        self.assertIn("不要下载 `.msixbundle` 再硬装", quote_zh)
+        self.assertIn("以 Meta 官方为准", quote_zh)
+        self.assertIn("这里不写那些入口的链接", quote_zh)
+        self.assertIn("A Mac or a Linux machine cannot install it.", quote_en)
+        self.assertIn("Do not download the `.msixbundle` and try to force it on.", quote_en)
+        self.assertIn("up to Meta's own pages", quote_en)
+        self.assertIn("does not add links for those", quote_en)
+
     def test_future_release_title_names_windows_and_stays_unofficial(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         title = 'Muse for Windows $env:VERSION (unofficial mirror)'
