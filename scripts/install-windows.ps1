@@ -668,7 +668,7 @@ try {
 
     $manifestPath = Join-Path $packageDir 'release-manifest.json'
     if (-not (Test-Path -LiteralPath $manifestPath)) {
-        Stop-Install -Code 45 -Message "release-manifest.json was not found next to the packages, so this script cannot tell which .msixbundle is Muse. Nothing was installed. Download that file into the same folder, then run the command again. The copy already on this PC was left unchanged."
+        Stop-Install -Code 45 -Message "release-manifest.json was not found next to the packages, so this script cannot tell which .msixbundle is Muse. Nothing was installed. Download release-manifest.json from the Release page into this same folder, then run Install-Muse.ps1 again. Do not add -Online. The copy already on this PC was left unchanged."
     }
     $packageManifest = $null
     try {

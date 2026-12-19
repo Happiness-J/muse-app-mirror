@@ -184,12 +184,14 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
 适合不想粘贴命令、或者准备拷到另一台暂时不能上网的电脑上装。
 
 1. 打开最新一版的 Release 页：<https://github.com/Happiness-J/muse-app-mirror/releases/latest>。
-2. 拉到页面下方的 **Assets**，下载这 4 个文件，放进**同一个新文件夹**（名字随意，例如 `Muse`）：
+2. 拉到页面下方的 **Assets**，把这些文件下到**同一个新文件夹**（名字随意，例如 `Muse`）：
    - 名字以 `Facebook.Muse_` 开头、以 `.msixbundle` 结尾的那个。近年大约 220 MB，下载页上这一版旁边的数字才是这一版的大小。这是 Muse 本体，里面同时有普通 64 位和 ARM 两种。
    - 两个名字以 `Microsoft.WindowsAppRuntime.2_` 开头、以 `.appx` 结尾的文件。一个名字里有 `_x64_`，一个有 `_arm64_`。两个都下。普通电脑用 x64 那个；只有 ARM 电脑（例如部分 Surface）才用 arm64 那个。不确定就两个都留下，安装脚本会自己挑。
    - `SHA256SUMS-windows.txt`。这是核对文件有没有下完整的清单。
-   - 可选：`Install-Muse.ps1`。下面第 4 步用得到。
-3. 四个文件必须在同一个文件夹。不要只下主包。
+   - `release-manifest.json`。脚本靠它认出哪一个 `.msixbundle` 是这一版的 Muse。没有它，不加 `-Online` 时脚本会停，不会安装。
+   - `Install-Muse.ps1`。下面第 4 步用得到。浏览器如果把它存成 `Install-Muse (1).ps1`，先改回 `Install-Muse.ps1`。
+   - `release-notes.md` 不用下。
+3. 上面这些文件必须在同一个文件夹。不要只下主包。
 4. 在那个文件夹的地址栏输入 `powershell` 然后回车，会打开一个已经停在这个文件夹里的窗口。粘贴下面这一行并回车：
 
 ```powershell
@@ -206,6 +208,8 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1
 3. 装好后从开始菜单打开 Muse。
 
 只双击主包、不先装运行库，Windows 会说缺组件并拒绝安装。
+
+双击 `Install-Muse.ps1` 不会开始安装：窗口一闪就关，或者用记事本打开。用上面第 4 步那一行。文件名如果是 `Install-Muse (1).ps1`，先改回 `Install-Muse.ps1`，再跑那一行。
 
 ### 怎么确认装好了
 
@@ -239,7 +243,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 
 ### 常见报错
 
-- **红字说找不到 `SHA256SUMS-windows.txt`，或 `Missing file listed`。** 手动安装时，清单里点名的文件没有全部放在脚本同一个文件夹。回到 Release 页把主包、两个 `.appx` 和 `SHA256SUMS-windows.txt` 下全，再跑一次。
+- **红字说找不到 `SHA256SUMS-windows.txt`，或 `Missing file listed`。** 手动安装时，清单里点名的文件没有全部放在脚本同一个文件夹。回到 Release 页把主包、两个 `.appx`、`SHA256SUMS-windows.txt` 和 `release-manifest.json` 下全，再跑一次，不要加 `-Online`。
 - **红字 `Invalid checksum line`。** 校验清单里有一行不是「64 位哈希、两个空格、一个文件名」，这份清单不能用。在线安装会停在下载安装包之前，离线核对也会停，都不会安装。把同一条命令再跑一次。还是这一行，就从 Release 页重新下载 `SHA256SUMS-windows.txt`，放进同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字 `Checksum entry is not a plain file name`。** 校验清单里的文件名带了路径，不是这个文件夹里的一个文件名，这份清单不能用。在线安装会停在下载安装包之前，离线核对也会停，都不会下载、也不会安装。从 Release 页重新下载 `SHA256SUMS-windows.txt`，放进同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
 - **红字说校验清单没有点名主包。** 红字是 `SHA256SUMS-windows.txt does not name a`，后面跟着这一版的包名和 `msixbundle`。校验清单里没有点名这一版清单里的主包。主包名字以那个包名加下划线开头，以 `.msixbundle` 结尾。这份清单不能用来安装。核对会停，不会安装。从 Release 页把 `SHA256SUMS-windows.txt`、`release-manifest.json` 和那个主包下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。

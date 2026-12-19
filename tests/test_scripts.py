@@ -347,7 +347,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Assets** 有 7 个文件，按文件名排序，主包不在最上面", notes)
         self.assertNotIn("主包在本页 **Assets** 最上方", notes)
         self.assertIn("普通 64 位电脑只装名字里有 `_x64_` 的", notes)
-        self.assertIn("`release-manifest.json` 和 `release-notes.md` 不用下", notes)
+        self.assertIn("`SHA256SUMS-windows.txt`、`release-manifest.json` 和 `Install-Muse.ps1`。`release-notes.md` 不用下", notes)
+        self.assertNotIn("`release-manifest.json` 和 `release-notes.md` 不用下", notes)
         self.assertLess(notes.index("```powershell\nGet-FileHash"), notes.index("## 这一版"))
         self.assertEqual(notes.count("约 212.0 MB（222307897 bytes）"), 3)
         self.assertEqual(notes.count("about 212.0 MB (222307897 bytes)"), 2)
@@ -362,7 +363,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertTrue(english.lstrip().startswith("Download first."))
         self.assertIn("has 7 files, sorted by file name, so the Muse package is not the first one", english)
         self.assertIn("A normal 64-bit PC installs only the name that contains `_x64_`", english)
-        self.assertIn("You do not need `release-manifest.json` or `release-notes.md`.", english)
+        self.assertIn("You do not need `release-notes.md`.", english)
+        self.assertNotIn("You do not need `release-manifest.json`", english)
         self.assertIn("Unofficial mirror of Muse for Windows 6.27.0.0", notes)
         self.assertIn("SHA-256: `" + ("b" * 64) + "`", notes)
         self.assertIn("SHA-256：`" + ("b" * 64) + "`", notes)
@@ -3222,6 +3224,20 @@ Write-Output 'AGAIN-END'
         self.assertIn("No package was installed.", output)
         self.assertNotIn("Installing ", output)
         self.assertNotIn("fixture refused", output)
+
+    def test_manual_folder_without_manifest_names_that_file(self):
+        # The manual steps say not to add -Online. A folder that has the
+        # packages and checksums, but not release-manifest.json, must stop
+        # before Add-AppxPackage and name that file.
+        (self.root / "release-manifest.json").unlink()
+        code, output = self.run_case([self.runtime("2.8.0.0"), self.muse()])
+        self.assertEqual(code, 45, output)
+        self.assertIn("release-manifest.json was not found next to the packages", output)
+        self.assertIn("Download release-manifest.json from the Release page into this same folder", output)
+        self.assertIn("Do not add -Online.", output)
+        self.assertNotIn("Installing ", output)
+        self.assertNotIn("fixture refused", output)
+        self.assertNotIn("fixture accepted", output)
 
     def test_missing_package_identity_stops_before_install(self):
         manifest = {"windows": {"minWindowsVersion": "10.0.19041.0"}}
