@@ -181,6 +181,94 @@ function Test-HttpsUrl {
     }
 }
 
+function Get-CurlHttpStatus {
+    param(
+        [string]$CurlPath,
+        [string]$Url
+    )
+
+    # Ask only for the status. --retry is off so a missing tag is one 404,
+    # and a proxy or rate limit stays that status instead of looking missing.
+    # Write to files. Assigning native output with 2>&1 fails on Windows
+    # PowerShell 7 before curl.exe can run.
+    $statusFile = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
+    $errorFile = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
+    $nativePreference = $null
+    if (Get-Variable -Name PSNativeCommandUseErrorActionPreference -ErrorAction SilentlyContinue) {
+        $nativePreference = $PSNativeCommandUseErrorActionPreference
+        $PSNativeCommandUseErrorActionPreference = $false
+    }
+    try {
+        & $CurlPath --silent --show-error --location --proto-redir =https --output NUL --write-out '%{http_code}' $Url 1> $statusFile 2> $errorFile
+        $exitCode = $LASTEXITCODE
+        $status = ''
+        if (Test-Path -LiteralPath $statusFile) {
+            $status = ([System.IO.File]::ReadAllText($statusFile)).Trim()
+        }
+        $detail = ''
+        if (Test-Path -LiteralPath $errorFile) {
+            $detail = ([System.IO.File]::ReadAllText($errorFile)).Trim()
+        }
+    } finally {
+        if ($null -ne $nativePreference) {
+            $PSNativeCommandUseErrorActionPreference = $nativePreference
+        }
+        Remove-Item -LiteralPath $statusFile, $errorFile -Force -ErrorAction SilentlyContinue
+    }
+    if ($exitCode -ne 0) {
+        if ($detail.Length -gt 300) {
+            $detail = $detail.Substring(0, 300)
+        }
+        throw "Could not reach GitHub to check -ReleaseTag (curl.exe exit $exitCode). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: $detail"
+    }
+    if ($status -notmatch '^[0-9]{3}$') {
+        throw "Could not read the GitHub response for -ReleaseTag. This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: $status"
+    }
+    return $status
+}
+
+function Test-ReleaseTagExists {
+    param(
+        [string]$Repo,
+        [string]$Tag
+    )
+
+    if (-not $Tag) {
+        return
+    }
+
+    $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+    # Offline fixtures set this to a status, or to "exit:<code>". It never
+    # replaces a real curl result unless the test planted it.
+    if ($env:M133_CURL_RESULT) {
+        $planted = [string]$env:M133_CURL_RESULT
+        if ($planted -match '^exit:(\d+)$') {
+            throw "Could not reach GitHub to check -ReleaseTag (curl.exe exit $($Matches[1])). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: connection refused"
+        }
+        $status = $planted
+    } else {
+        if (-not $curl) {
+            return
+        }
+        $url = "https://github.com/$Repo/releases/download/$Tag/SHA256SUMS-windows.txt"
+        Test-HttpsUrl -Url $url
+        $status = Get-CurlHttpStatus -CurlPath $curl.Source -Url $url
+    }
+    if ($status -eq '200') {
+        return
+    }
+    if ($status -eq '404') {
+        throw "-ReleaseTag $Tag was not found. The name is allowed, but this repository has no release with that tag. Nothing was downloaded and nothing was installed. Use the tag from the Release page, for example -ReleaseTag muse-app-6.33.100.0, or run the same command again without -ReleaseTag to install the latest release."
+    }
+    if ($status -eq '407') {
+        throw "Could not check -ReleaseTag $Tag because this PC's proxy refused the request (HTTP 407). This does not mean the tag is missing. Nothing was downloaded and nothing was installed."
+    }
+    if ($status -eq '403' -or $status -eq '429') {
+        throw "Could not check -ReleaseTag $Tag because GitHub refused or limited the request (HTTP $status). This does not mean the tag is missing. Wait, then run the same command again. Nothing was downloaded and nothing was installed."
+    }
+    throw "Could not check -ReleaseTag $Tag (HTTP $status). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed."
+}
+
 function Save-ReleaseFile {
     param(
         [string]$Url,
@@ -305,6 +393,10 @@ function Receive-ReleasePackages {
     if ($Tag -and $Tag -notmatch '^[A-Za-z0-9._-]{1,128}$') {
         throw "-ReleaseTag $Tag is not a release name. Use the tag from the Release page, for example -ReleaseTag muse-app-6.33.100.0, or run the same command again without -ReleaseTag to install the latest release. Nothing was downloaded and nothing was installed."
     }
+
+    # A well-formed tag can still be absent. A 404 stops here. A proxy,
+    # rate limit, or connection failure says so, and is not reported as a missing tag.
+    Test-ReleaseTagExists -Repo $Repo -Tag $Tag
 
     try {
         New-Item -ItemType Directory -Force -Path $TargetDirectory -ErrorAction Stop | Out-Null

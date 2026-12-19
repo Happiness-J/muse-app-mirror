@@ -300,6 +300,9 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("stops on `irm` before `Downloading release files`", notes)
         self.assertIn("-ReleaseTag` 后面不是发布名称", notes)
         self.assertIn("`-ReleaseTag` is not a release name", notes)
+        self.assertIn("`-ReleaseTag` 名字对，但仓库里没有这个标签", notes)
+        self.assertIn("`-ReleaseTag` and `was not found`", notes)
+        self.assertIn("does not mean the tag is missing", notes)
         self.assertIn("Nothing was downloaded and nothing was installed. To install the latest, run the same command again without `-ReleaseTag`.", notes)
         self.assertIn("Not enough free disk space", notes)
         self.assertIn("Could not create the download folder", notes)
@@ -833,9 +836,23 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.index("No package was installed.", self.script.index("the release lists $ExpectedSize")),
         )
         self.assertIn("-ReleaseTag $Tag is not a release name.", self.script)
+        self.assertIn("-ReleaseTag $Tag was not found.", self.script)
+        self.assertIn("This does not mean the tag is missing.", self.script)
         self.assertLess(
             self.script.index("-ReleaseTag $Tag is not a release name."),
+            self.script.index("Test-ReleaseTagExists -Repo $Repo -Tag $Tag"),
+        )
+        self.assertLess(
+            self.script.index("Test-ReleaseTagExists -Repo $Repo -Tag $Tag"),
             self.script.index("New-Item -ItemType Directory -Force -Path $TargetDirectory"),
+        )
+        self.assertLess(
+            self.script.index("if ($env:M133_CURL_RESULT)"),
+            self.script.index("Get-CurlHttpStatus -CurlPath $curl.Source"),
+        )
+        self.assertLess(
+            self.script.index("-ReleaseTag $Tag was not found."),
+            self.script.index("Downloading release files from $Repo"),
         )
         self.assertLess(
             self.script.index("Nothing was downloaded and nothing was installed.", self.script.index("-ReleaseTag $Tag is not a release name.")),
@@ -1170,6 +1187,8 @@ class DiscoverabilityTests(unittest.TestCase):
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
         self.assertEqual(readme_zh.count("红字 `-ReleaseTag` 后面不是发布名称"), 1)
         self.assertEqual(readme_en.count("Red text says `-ReleaseTag` is not a release name"), 1)
+        self.assertEqual(readme_zh.count("红字 `-ReleaseTag` 并写 `was not found`"), 1)
+        self.assertEqual(readme_en.count("Red text says `-ReleaseTag` and `was not found`"), 1)
         opening_zh = readme_zh.split("[English](README.en.md)", 1)[0]
         opening_en = readme_en.split("<p align=\"center\">", 1)[0]
         self.assertTrue(readme_zh.startswith("# muse-app-mirror\n"))
@@ -2254,6 +2273,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count("-Architecture arm64"), 2)
         self.assertEqual(self.script.count("红字 -ReleaseTag 后面不是发布名称"), 1)
         self.assertEqual(self.script.count("Red text says -ReleaseTag is not a release name"), 1)
+        self.assertEqual(self.script.count("红字 -ReleaseTag 并写 was not found"), 1)
+        self.assertEqual(self.script.count("Red text says -ReleaseTag and was not found"), 1)
         self.assertEqual(self.script.count("红字 This PC is 32-bit (x86)"), 1)
         self.assertEqual(self.script.count("这一行从本仓库的 GitHub Release 下载 Install-Muse.ps1，不是从商店直接下。"), 1)
         self.assertEqual(self.script.count("That line downloads Install-Muse.ps1 from this repository's GitHub Release, not from the Store."), 1)
@@ -2728,13 +2749,78 @@ $ErrorActionPreference = 'Stop'
         self.assertNotEqual(completed.returncode, 0, output)
         self.assertIn("-ReleaseTag muse app? is not a release name.", output)
         self.assertIn("Nothing", output)
-        self.assertIn("was downloaded and nothing was installed.", output)
+        self.assertIn("nothing was installed.", output)
         self.assertNotIn("Downloading release files", output)
         self.assertNotIn("Get-PSDrive", output)
         self.assertEqual(
             sorted(path.name for path in self.root.iterdir()),
             sorted(self.names + ["SHA256SUMS-windows.txt"]),
         )
+
+    def run_tag_lookup(self, tag, result):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        # Do not run a stand-in curl.exe. Windows SmartScreen can hold that
+        # process. The script reads this planted result only when the test sets it.
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+& $env:M133_SCRIPT -Online -ReleaseTag $env:M133_TAG -VerifyOnly -Destination $env:M133_ROOT
+"""
+        env = os.environ.copy()
+        env["M133_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M133_ROOT"] = str(self.root)
+        env["M133_TAG"] = tag
+        env["M133_CURL_RESULT"] = result
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        return completed.returncode, completed.stdout + completed.stderr
+
+    def test_missing_release_tag_stops_before_download(self):
+        code, output = self.run_tag_lookup("muse-app-0.0.0.1", "404")
+        self.assertNotEqual(code, 0, output)
+        self.assertIn("-ReleaseTag muse-app-0.0.0.1 was not found.", output)
+        self.assertIn("Nothing", output)
+        self.assertIn("nothing was installed.", output)
+        self.assertNotIn("does not mean the tag is missing", output)
+        self.assertNotIn("Downloading release files", output)
+        self.assertNotIn("Could not download", output)
+        self.assertEqual(
+            sorted(path.name for path in self.root.iterdir()),
+            sorted(self.names + ["SHA256SUMS-windows.txt"]),
+        )
+
+    def test_rate_limit_is_not_a_missing_release_tag(self):
+        code, output = self.run_tag_lookup("muse-app-0.0.0.1", "429")
+        self.assertNotEqual(code, 0, output)
+        self.assertIn("GitHub refused or", output)
+        self.assertIn("limited the request (HTTP 429).", output)
+        self.assertIn("not mean the tag is missing.", output)
+        self.assertNotIn("was not found", output)
+        self.assertNotIn("Downloading release files", output)
+
+    def test_proxy_refusal_is_not_a_missing_release_tag(self):
+        code, output = self.run_tag_lookup("muse-app-0.0.0.1", "407")
+        self.assertNotEqual(code, 0, output)
+        self.assertIn("this PC's proxy", output)
+        self.assertIn("refused the request (HTTP 407).", output)
+        self.assertIn("not mean the tag is missing.", output)
+        self.assertNotIn("was not found", output)
+        self.assertNotIn("Downloading release files", output)
+
+    def test_lookup_failure_is_not_a_missing_release_tag(self):
+        code, output = self.run_tag_lookup("muse-app-0.0.0.1", "exit:6")
+        self.assertNotEqual(code, 0, output)
+        self.assertIn("Could not reach GitHub to check -ReleaseTag", output)
+        self.assertIn("This does", output)
+        self.assertIn("not mean the tag is missing.", output)
+        self.assertNotIn("was not found", output)
+        self.assertNotIn("Downloading release files", output)
 
 
 class ReleaseReplacementSimulationTests(unittest.TestCase):
