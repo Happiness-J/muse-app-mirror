@@ -1301,6 +1301,25 @@ class RecoveryDocTests(unittest.TestCase):
         ):
             self.assertIn(phrase, text)
 
+    def test_expired_leaf_install_is_one_build_not_a_promise(self):
+        operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        for text in (operations, readme, readme_en):
+            self.assertIn("6.27.0.0", text)
+            self.assertIn("2026-12-19T17:18:58Z", text)
+            self.assertIn("Valid", text)
+            self.assertNotIn("过期之后没有再执行", text)
+            self.assertNotIn("was not run again after that", text)
+        self.assertIn("退出码 0", readme)
+        self.assertIn("Status Ok", readme)
+        self.assertIn("exit code 0", readme_en)
+        self.assertIn("Status Ok", readme_en)
+        self.assertIn("not a promise for later versions", readme_en)
+        self.assertIn("主包 `Add-AppxPackage` 成功", operations)
+        self.assertNotIn("所有未来版本", readme)
+        self.assertNotIn("所有已发布", operations)
+
 
 class RetryTests(unittest.TestCase):
     def test_store_link_retries_then_succeeds(self):
