@@ -137,6 +137,26 @@ function Get-WindowsBuild {
     return [int][Environment]::OSVersion.Version.Build
 }
 
+function Get-ManifestPackageIdentity {
+    param($Manifest)
+
+    $identity = ""
+    if ($null -ne $Manifest -and $null -ne $Manifest.product) {
+        $identity = ([string]$Manifest.product.packageIdentity).Trim()
+    }
+    if (-not $identity -and $null -ne $Manifest -and $null -ne $Manifest.windows) {
+        $moniker = ([string]$Manifest.windows.packageMoniker).Trim()
+        $separator = $moniker.IndexOf("_")
+        if ($separator -gt 0) {
+            $identity = $moniker.Substring(0, $separator)
+        }
+    }
+    if ($identity -notmatch '^[A-Za-z0-9][A-Za-z0-9.]{0,63}$') {
+        return $null
+    }
+    return $identity
+}
+
 function Test-MinimumWindowsBuild {
     param([string]$PackageDirectory)
 
@@ -535,7 +555,7 @@ function Receive-ReleasePackages {
         # The checksum list names both runtime architectures. Online install
         # only needs the one this PC can register. A file already here is still
         # checked, so a bad copy is not left behind for the offline verify.
-        $otherRuntime = $fileName -like '*.appx' -and $fileName -like '*_*__*' -and $fileName -notlike 'Facebook.Muse_*' -and $fileName -notlike "*_${architectureName}__*"
+        $otherRuntime = $fileName -like '*.appx' -and $fileName -like '*_*__*' -and $fileName -notlike '*.msixbundle' -and $fileName -notlike "*_${architectureName}__*"
         if ($otherRuntime -and -not (Test-Path -LiteralPath $filePath)) {
             Write-Host "  skip  $fileName (this PC is $architectureName, so that runtime is not downloaded)"
             continue
@@ -618,7 +638,7 @@ try {
         if (-not (Test-Path -LiteralPath $filePath)) {
             # Online mode does not download the other architecture. A folder that
             # already has every file, including a manual download, still checks all of them.
-            $otherRuntime = ($Online -or $invokedFromRelease) -and $fileName -like '*.appx' -and $fileName -like '*_*__*' -and $fileName -notlike 'Facebook.Muse_*' -and $fileName -notlike "*_${architectureName}__*"
+            $otherRuntime = ($Online -or $invokedFromRelease) -and $fileName -like '*.appx' -and $fileName -like '*_*__*' -and $fileName -notlike '*.msixbundle' -and $fileName -notlike "*_${architectureName}__*"
             if ($otherRuntime) {
                 Write-Host "  skip  $fileName (not downloaded; this PC is $architectureName)"
                 continue
@@ -636,18 +656,33 @@ try {
         $verifiedNames += $fileName
     }
 
+    $manifestPath = Join-Path $packageDir 'release-manifest.json'
+    if (-not (Test-Path -LiteralPath $manifestPath)) {
+        Stop-Install -Code 45 -Message "release-manifest.json was not found next to the packages, so this script cannot tell which .msixbundle is Muse. Nothing was installed. Download that file into the same folder, then run the command again. The copy already on this PC was left unchanged."
+    }
+    $packageManifest = $null
+    try {
+        $packageManifest = Get-Content -LiteralPath $manifestPath -Raw -ErrorAction Stop | ConvertFrom-Json
+    } catch {
+        Stop-Install -Code 45 -Message "Could not read release-manifest.json, so this script cannot tell which .msixbundle is Muse. Nothing was installed. Download that file again into the same folder, then run the command again. The copy already on this PC was left unchanged. Windows reported: $($_.Exception.Message)"
+    }
+    $packageIdentity = Get-ManifestPackageIdentity -Manifest $packageManifest
+    if (-not $packageIdentity) {
+        Stop-Install -Code 45 -Message "release-manifest.json has no usable package identity, so this script cannot tell which .msixbundle is Muse. Nothing was installed. Download that file again into the same folder, then run the command again. The copy already on this PC was left unchanged."
+    }
+    $bundlePattern = '^([0-9a-fA-F]{64})\s{2}(' + [regex]::Escape($packageIdentity) + '_.*\.msixbundle)$'
     $bundleName = @(
         Get-Content -LiteralPath $checksumFile |
             ForEach-Object { $_.Trim() } |
-            Where-Object { $_ -match '^([0-9a-fA-F]{64})\s{2}(Facebook\.Muse_.*\.msixbundle)$' } |
+            Where-Object { $_ -match $bundlePattern } |
             ForEach-Object { $Matches[2] }
     ) | Select-Object -First 1
     if (-not $bundleName) {
-        Stop-Install -Code 44 -Message "SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle. Download the file whose name starts with Facebook.Muse_ and ends with .msixbundle into this folder, then run the script again. No package was installed."
+        Stop-Install -Code 44 -Message "SHA256SUMS-windows.txt does not name a $packageIdentity msixbundle. Download the file whose name starts with ${packageIdentity}_ and ends with .msixbundle into this folder, then run the script again. No package was installed."
     }
     $bundle = Get-Item -LiteralPath (Join-Path $packageDir $bundleName)
     if ($null -eq $bundle) {
-        Stop-Install -Code 44 -Message "No Facebook.Muse msixbundle named by SHA256SUMS-windows.txt was found in $packageDir."
+        Stop-Install -Code 44 -Message "No $packageIdentity msixbundle named by SHA256SUMS-windows.txt was found in $packageDir."
     }
 
     if ($VerifyOnly) {
@@ -666,7 +701,7 @@ try {
             $verifiedNames |
                 Where-Object { $_ -like '*.appx' } |
                 Where-Object { $_ -like "*_${architectureName}__*" } |
-                Where-Object { $_ -notlike 'Facebook.Muse_*' } |
+                Where-Object { $_ -notlike ($packageIdentity + '_*') } |
                 ForEach-Object { Get-Item -LiteralPath (Join-Path $packageDir $_) }
         )
 
@@ -719,11 +754,12 @@ try {
         Write-Host "WhatIf: would install $($bundle.Name)." -ForegroundColor DarkYellow
         Write-Host 'Nothing was installed. Run the same command again without -WhatIf.'
     } else {
-        $installedMuse = Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue |
+        $installedMuse = Get-AppxPackage -Name $packageIdentity -ErrorAction SilentlyContinue |
             Where-Object { [string]$_.Status -eq 'Ok' } |
             Sort-Object Version -Descending |
             Select-Object -First 1
-        if ($bundle.Name -match '^Facebook\.Muse_(\d+(?:\.\d+){1,3})_') {
+        $bundleVersionPattern = '^' + [regex]::Escape($packageIdentity) + '_(\d+(?:\.\d+){1,3})_'
+        if ($bundle.Name -match $bundleVersionPattern) {
             $bundleVersion = ConvertTo-DottedVersion -Text $Matches[1]
             $installedMuseVersion = $null
             if ($null -ne $installedMuse) {
@@ -748,7 +784,7 @@ try {
         } catch {
             Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise install the matching runtime .appx first, then run this script again. Windows reported: $($_.Exception.Message)"
         }
-        $registeredPackages = @(Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue)
+        $registeredPackages = @(Get-AppxPackage -Name $packageIdentity -ErrorAction SilentlyContinue)
         $registeredMuse = $registeredPackages |
             Where-Object { [string]$_.Status -eq 'Ok' } |
             Sort-Object Version -Descending |
@@ -760,7 +796,7 @@ try {
         }
         $registeredMuseVersion = ConvertTo-DottedVersion -Text ([string]$registeredMuse.Version)
         $namedBundleVersion = $null
-        if ($bundle.Name -match '^Facebook\.Muse_(\d+(?:\.\d+){1,3})_') {
+        if ($bundle.Name -match $bundleVersionPattern) {
             $namedBundleVersion = ConvertTo-DottedVersion -Text $Matches[1]
         }
         if ($null -ne $namedBundleVersion -and $null -ne $registeredMuseVersion -and $registeredMuseVersion -ne $namedBundleVersion) {
