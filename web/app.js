@@ -41,6 +41,7 @@
       loadingFailed: "版本号没读到，下面还不是某一版的文件清单。上面的按钮仍打开最新 Release，安装命令也还在这一页。",
       downloadWaiting: "下载 Muse 安装包",
       waitingMeta: "没有脚本时，这一钮打开最新 Release。有脚本时会换成这一版主包的直链。",
+      missingBundleMeta: "这一版没有主包，这一钮不会下载。请用下面的「查看 Release 页面」。",
       depLabel: "安装依赖：",
       verifyLabel: "校验与脚本：",
       commandLabel: "一行安装（Windows PowerShell）",
@@ -130,7 +131,7 @@
       published: "发布于 ",
       downloadLabel: "下载 Muse ",
       downloadSuffix: " 安装包",
-      noBundle: "Release 中没有找到 .msixbundle 文件，请检查镜像工作流输出。",
+      noBundle: "这一版的 Release 里没有 .msixbundle 主包，按钮打不开安装包。请点「查看 Release 页面」看 Assets。",
       emptyBundle: "这一版的主包是 0 字节，按钮没有链接，不会下载。到 Release 页面看 Assets，不要安装 0 字节的文件。",
       emptyAsset: "0 字节，未提供下载",
       noDeps: "此 Release 未附带依赖包",
@@ -178,6 +179,7 @@
       loadingFailed: "The version did not load, so this is not that version's file list yet. The button above still opens the latest Release, and the install command is still on this page.",
       downloadWaiting: "Download the Muse package",
       waitingMeta: "Without a script, this button opens the latest Release. With a script, it becomes the direct link for this version's main package.",
+      missingBundleMeta: "This version has no main package, so this button does not download. Use View the Release below.",
       depLabel: "Dependencies:",
       verifyLabel: "Checksums and script:",
       commandLabel: "One-line install (Windows PowerShell)",
@@ -267,7 +269,7 @@
       published: "Published ",
       downloadLabel: "Download Muse ",
       downloadSuffix: " package",
-      noBundle: "This Release has no .msixbundle. Check the mirror workflow output.",
+      noBundle: "This Release has no .msixbundle main package, so the button does not open an installer. Use View the Release and look at Assets.",
       emptyBundle: "This version's main package is 0 bytes, so the button has no link and does not download. Open the Release page and look at Assets. Do not install a 0-byte file.",
       emptyAsset: "0 bytes, no download",
       noDeps: "This Release has no dependency packages",
@@ -432,6 +434,14 @@
         mainMeta.appendChild(breakableName(mainAsset.name));
         fillBreakable(byId("hash-value"), mainAsset.name);
       }
+    } else if (mainButton && mainLabel && mainMeta) {
+      mainBlocked = true;
+      mainButton.href = "#";
+      mainButton.classList.add("disabled");
+      mainButton.setAttribute("aria-disabled", "true");
+      mainButton.removeAttribute("target");
+      mainLabel.textContent = t().downloadWaiting;
+      mainMeta.textContent = t().missingBundleMeta;
     } else {
       setStatus(t().noBundle, "error");
       return;
@@ -489,13 +499,12 @@
     }
 
     var releaseLink = byId("release-page-link");
-    if (releaseLink) releaseLink.href = "https://github.com/" + repo + "/releases/tag/" + encodeURIComponent(release.tag_name || "");
-    if (release.html_url) {
-      var page = byId("release-page-link");
-      if (page) page.href = release.html_url;
+    if (releaseLink && release.tag_name) {
+      releaseLink.href = "https://github.com/" + repo + "/releases/tag/" + encodeURIComponent(release.tag_name);
     }
 
-    if (mainBlocked) setStatus(t().emptyBundle, "error");
+    if (!mainAsset) setStatus(t().noBundle, "error");
+    else if (mainBlocked) setStatus(t().emptyBundle, "error");
     else setStatus(t().ready + version + t().readyMid + assets.length + t().readyEnd, "ok");
     setStructuredVersion(version);
   }
