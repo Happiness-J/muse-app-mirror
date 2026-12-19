@@ -81,6 +81,7 @@
       errors: [
         { q: "提示磁盘空间不够，或 Not enough free disk space", a: "Muse 主包大约 212 MB，还要加上运行库。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下。没有任何包被安装。" },
         { q: "提示这个文件夹拒绝写入", a: "当前账户写不了下载目录。换一个你能写入的文件夹，或在命令末尾加上 -Destination 并写上那个文件夹。本页不能绕过文件夹权限。" },
+        { q: "红字 -ReleaseTag 后面不是发布名称", a: "标签要和 Release 页上的一样，例如 -ReleaseTag muse-app-6.33.100.0。带空格、斜杠或问号的不是标签。脚本会停，还没下载，也没安装。要装最新版就去掉 -ReleaseTag 再跑。" },
         { q: "红字 This PC is 32-bit (x86)", a: "这台电脑是 32 位 Windows。这一份只有 x64 和 arm64，这里装不了。还没下载，也没安装。" },
         { q: "提示 This PC is x64, so -Architecture arm64 cannot be installed（或相反）", a: "你指定了另一套架构。去掉 -Architecture 再跑，脚本会按这台电脑自己选。" },
         { q: "最后一行 Nothing was installed. Run the same command again without -WhatIf.", a: "这是 -WhatIf 的预览，只打印会安装什么，没有安装。要装就去掉 -WhatIf 再跑。" },
@@ -212,6 +213,7 @@
       errors: [
         { q: "It says Not enough free disk space", a: "The Muse package is about 212 MB, plus the runtime packages. Free at least 700 MB, then run the same command again. Files that already matched stay. Nothing was installed." },
         { q: "It says this folder refused the write", a: "This account cannot write the download folder. Use a folder you can write, or add -Destination and name that folder. This page cannot bypass folder permissions." },
+        { q: "Red text says -ReleaseTag is not a release name", a: "The tag has to match the Release page, for example -ReleaseTag muse-app-6.33.100.0. A space, slash, or question mark is not a tag. The script stops. Nothing was downloaded and nothing was installed. To install the latest, run the same command again without -ReleaseTag." },
         { q: "Red text This PC is 32-bit (x86)", a: "This PC is 32-bit Windows. This package only has x64 and arm64, so it cannot be installed here. Nothing was downloaded and nothing was installed." },
         { q: "It says This PC is x64, so -Architecture arm64 cannot be installed (or the reverse)", a: "You named the other architecture. Run the command again without -Architecture. The script picks from this PC." },
         { q: "The last line is Nothing was installed. Run the same command again without -WhatIf.", a: "That was a -WhatIf preview. It only printed what would be installed. Nothing was installed. Run the same command again without -WhatIf." },

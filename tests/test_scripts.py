@@ -298,6 +298,9 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("stops on `Installing dependency` and says the runtime was not installed", notes)
         self.assertIn("红字停在 `irm`", notes)
         self.assertIn("stops on `irm` before `Downloading release files`", notes)
+        self.assertIn("-ReleaseTag` 后面不是发布名称", notes)
+        self.assertIn("`-ReleaseTag` is not a release name", notes)
+        self.assertIn("Nothing was downloaded and nothing was installed. To install the latest, run the same command again without `-ReleaseTag`.", notes)
         self.assertIn("Not enough free disk space", notes)
         self.assertIn("Could not create the download folder", notes)
         self.assertNotIn("Could not read the GitHub release list", notes)
@@ -829,6 +832,15 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.index("the release lists $ExpectedSize"),
             self.script.index("No package was installed.", self.script.index("the release lists $ExpectedSize")),
         )
+        self.assertIn("-ReleaseTag $Tag is not a release name.", self.script)
+        self.assertLess(
+            self.script.index("-ReleaseTag $Tag is not a release name."),
+            self.script.index("New-Item -ItemType Directory -Force -Path $TargetDirectory"),
+        )
+        self.assertLess(
+            self.script.index("Nothing was downloaded and nothing was installed.", self.script.index("-ReleaseTag $Tag is not a release name.")),
+            self.script.index('"$downloadBase/SHA256SUMS-windows.txt"'),
+        )
         self.assertIn("Not enough free disk space to download Muse and its runtimes", self.script)
         self.assertIn("Free at least 700 MB", self.script)
         self.assertIn("this folder refused the write", self.script)
@@ -1156,6 +1168,8 @@ class DiscoverabilityTests(unittest.TestCase):
     def test_readme_openings_name_the_windows_package(self):
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertEqual(readme_zh.count("红字 `-ReleaseTag` 后面不是发布名称"), 1)
+        self.assertEqual(readme_en.count("Red text says `-ReleaseTag` is not a release name"), 1)
         opening_zh = readme_zh.split("[English](README.en.md)", 1)[0]
         opening_en = readme_en.split("<p align=\"center\">", 1)[0]
         self.assertTrue(readme_zh.startswith("# muse-app-mirror\n"))
@@ -2238,6 +2252,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("refused the write", self.script)
         self.assertIn("拒绝写入", self.script)
         self.assertEqual(self.script.count("-Architecture arm64"), 2)
+        self.assertEqual(self.script.count("红字 -ReleaseTag 后面不是发布名称"), 1)
+        self.assertEqual(self.script.count("Red text says -ReleaseTag is not a release name"), 1)
         self.assertEqual(self.script.count("红字 This PC is 32-bit (x86)"), 1)
         self.assertEqual(self.script.count("这一行从本仓库的 GitHub Release 下载 Install-Muse.ps1，不是从商店直接下。"), 1)
         self.assertEqual(self.script.count("That line downloads Install-Muse.ps1 from this repository's GitHub Release, not from the Store."), 1)
@@ -2688,6 +2704,38 @@ Write-Output 'AGAIN-END'
         self.assertEqual(notes.count("Checksum entry is not a plain file name"), 2)
         self.assertIn("`SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`", notes)
         self.assertEqual(notes.count("SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle"), 2)
+
+    def test_bad_release_tag_stops_before_download(self):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+& $env:M132_SCRIPT -Online -ReleaseTag $env:M132_TAG -VerifyOnly -Destination $env:M132_ROOT
+"""
+        env = os.environ.copy()
+        env["M132_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M132_ROOT"] = str(self.root)
+        env["M132_TAG"] = "muse app?"
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertNotEqual(completed.returncode, 0, output)
+        self.assertIn("-ReleaseTag muse app? is not a release name.", output)
+        self.assertIn("Nothing", output)
+        self.assertIn("was downloaded and nothing was installed.", output)
+        self.assertNotIn("Downloading release files", output)
+        self.assertNotIn("Get-PSDrive", output)
+        self.assertEqual(
+            sorted(path.name for path in self.root.iterdir()),
+            sorted(self.names + ["SHA256SUMS-windows.txt"]),
+        )
+
 
 class ReleaseReplacementSimulationTests(unittest.TestCase):
     def files_for(self, root):
