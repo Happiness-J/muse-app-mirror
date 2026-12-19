@@ -1,6 +1,6 @@
 # muse-app-mirror
 
-Muse for Windows download and install: an unofficial mirror of the official `.msixbundle`, with a direct link.
+Muse for Windows download and install: an unofficial mirror. One PowerShell command installs the official `.msixbundle`, unchanged. The latest version is the [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest). A phone, Mac, or Linux machine cannot install it.
 
 <p align="center">
   <picture>
@@ -15,7 +15,7 @@ Muse for Windows download and install: an unofficial mirror of the official `.ms
 [![mirror](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/mirror.yml?label=mirror)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/mirror.yml)
 [![release](https://img.shields.io/github/v/release/Happiness-J/muse-app-mirror?display_name=tag&label=release)](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
 [![download](https://img.shields.io/badge/download-GitHub%20Pages-5b6cff)](https://happiness-j.github.io/muse-app-mirror/)
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20planned%20%7C%20Linux%20tracking-2ea44f)
+![Platform](https://img.shields.io/badge/platform-Windows%20only%3B%20phone%2C%20Mac%2C%20Linux%20cannot%20install-2ea44f)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 > Mirror the official **Muse desktop installer** from Meta onto GitHub Releases, unchanged, verifiable, and traceable.  
