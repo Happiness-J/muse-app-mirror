@@ -451,7 +451,7 @@ On the test VM, with a virtio GPU and only the Microsoft Basic Display Adapter, 
 
 ### Windows says an administrator has blocked it.
 
-That is usually enterprise or school sideloading policy, an App Installer restriction, or managed-device policy. An elevated terminal running `Add-AppxPackage` can show the specific error. A managed device needs an administrator to allow it. This project will not and cannot bypass those limits.
+That is usually enterprise or school sideloading policy, an App Installer restriction, or managed-device policy. Stop at the red text the script already printed, and give that line to this PC's administrator. Do not open another window with Run as administrator and run `Add-AppxPackage` there. That still registers Muse only for the account that opened that window, and it is not a way around the policy. A managed device needs an administrator to allow an app from outside the Store. This project will not and cannot bypass those limits.
 
 ### How do I know the package was not tampered with?
 

@@ -771,6 +771,13 @@ class InstallScriptStaticTests(unittest.TestCase):
         lowered = self.script.lower()
         self.assertNotIn("bypassgrouppolicy", lowered)
         self.assertNotIn("-allowunsigned", lowered)
+        self.assertNotIn("-allusers", lowered)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn("不要再开一个「以管理员身份运行」的窗口去跑 `Add-AppxPackage`", readme)
+        self.assertNotIn("在管理员终端中运行 `Add-AppxPackage`", readme)
+        self.assertIn("Do not open another window with Run as administrator and run `Add-AppxPackage`", readme_en)
+        self.assertNotIn("An elevated terminal running `Add-AppxPackage`", readme_en)
 
     def test_online_mode_downloads_before_checksums(self):
         self.assertIn("[switch]$Online", self.script)
