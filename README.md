@@ -1,6 +1,6 @@
 # muse-app-mirror
 
-Muse Windows 下载与安装：非官方镜像，原样提供官方 `.msixbundle` 和直链。
+Muse Windows 下载与安装：非官方镜像。一条 PowerShell 命令安装官方 `.msixbundle`，字节不改。最新版在 [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)。手机、Mac 和 Linux 装不了这一份。
 
 [English](README.en.md)
 
@@ -15,7 +15,7 @@ Muse Windows 下载与安装：非官方镜像，原样提供官方 `.msixbundle
 [![mirror](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/mirror.yml?label=mirror)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/mirror.yml)
 [![release](https://img.shields.io/github/v/release/Happiness-J/muse-app-mirror?display_name=tag&label=release)](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
 [![download](https://img.shields.io/badge/download-GitHub%20Pages-5b6cff)](https://happiness-j.github.io/muse-app-mirror/)
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20planned%20%7C%20Linux%20tracking-2ea44f)
+![Platform](https://img.shields.io/badge/platform-Windows%20only%3B%20phone%2C%20Mac%2C%20Linux%20cannot%20install-2ea44f)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 > 把 Meta 的 **Muse 桌面端官方安装包**原样、可校验、可追溯地镜像到 GitHub Release。  
