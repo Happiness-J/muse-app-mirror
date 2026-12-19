@@ -2891,9 +2891,10 @@ Write-Output 'AGAIN-END'
         self.assertIn("This PC is 32-bit (x86).", output)
         self.assertNotIn("Verifying package checksums", output)
 
-        code, output, _runner = invoke(f"-Architecture arm64 -VerifyOnly -Destination '{self.root}'")
+        other = "arm64" if self.target_label() == "x64" else "x64"
+        code, output, _runner = invoke(f"-Architecture {other} -VerifyOnly -Destination '{self.root}'")
         self.assertEqual(code, 11, output)
-        self.assertIn("so -Architecture arm64 cannot be installed.", output)
+        self.assertIn(f"so -Architecture {other} cannot be installed.", output)
 
         bad_line = self.root / "bad-line"
         bad_line.mkdir()
