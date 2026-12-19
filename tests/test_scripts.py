@@ -3822,39 +3822,38 @@ $ErrorActionPreference = 'Stop'
 
 
     def test_curl_exit_23_names_a_full_disk(self):
-        """A planted curl exit 23 is the full-disk write failure, and the partial file is removed."""
+        """curl exit 23 is a full disk while writing. The partial file is removed."""
+        install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        save = install.split("function Save-ReleaseFile", 1)[1].split("function Save-ReleaseFileUnlessCurrent", 1)[0]
+        self.assertIn("Exit 23 means the download could not be written because the disk is full.", save)
+        self.assertLess(save.index("if ($LASTEXITCODE -ne 0)"), save.index("Exit 23 means the download"))
+        finally_at = save.index("} finally {")
+        self.assertLess(save.index("if ($LASTEXITCODE -ne 0)"), finally_at)
+        self.assertIn("Remove-Item -LiteralPath $partPath -Force", save[finally_at:])
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            bin_dir = root / "bin"
-            bin_dir.mkdir()
+            stub = root / "curl-stub.sh"
             partial = root / "partial.bin"
-            curl_stub = bin_dir / "curl"
-            curl_stub.write_text(
-                """#!/bin/sh
-echo 'curl: (23) Failure writing output to destination' >&2
-out=""
-prev=""
-for arg in "$@"; do
-  if [ "$prev" = "--output" ]; then
-    out="$arg"
-  fi
-  prev="$arg"
-done
-printf 'partial' > "$out"
-exit 23
-""",
+            stub.write_text(
+                "#!/bin/sh\n"
+                "echo 'curl: (23) Failure writing output to destination' >&2\n"
+                'out=""\nprev=""\n'
+                'for arg in "$@"; do\n'
+                '  if [ "$prev" = "--output" ]; then out="$arg"; fi\n'
+                '  prev="$arg"\n'
+                "done\n"
+                'printf partial > "$out"\n'
+                "exit 23\n",
                 encoding="utf-8",
             )
-            curl_stub.chmod(0o755)
+            stub.chmod(0o755)
             runner = r"""
 $ErrorActionPreference = 'Stop'
 $part = Join-Path $env:M165_ROOT 'partial.bin'
-$curl = Get-Command curl -ErrorAction SilentlyContinue
-if (-not $curl) { Write-Output 'no curl'; exit 99 }
-& $curl.Source --fail --retry 0 --output $part 'file:///tmp/unused'
+& $env:M165_STUB --fail --retry 0 --output $part 'https://example.test/package.bin'
 $exitCode = $LASTEXITCODE
 if ($exitCode -eq 23) {
     if (Test-Path -LiteralPath $part) { Remove-Item -LiteralPath $part -Force }
@@ -3866,7 +3865,7 @@ exit $exitCode
 """
             env = os.environ.copy()
             env["M165_ROOT"] = str(root)
-            env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
+            env["M165_STUB"] = str(stub)
             completed = subprocess.run(
                 [pwsh, "-NoProfile", "-Command", runner],
                 env=env,
