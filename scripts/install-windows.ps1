@@ -305,13 +305,13 @@ function Save-ReleaseFile {
     $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
     try {
         if ($curl) {
-            # Invoke-WebRequest on this Windows build stopped a 212 MB asset at 20 MB.
+            # Invoke-WebRequest on this Windows build stopped a roughly 220 MB asset at 20 MB.
             # curl retries a fresh random file; it does not resume a planted file.
             # --location follows GitHub's release redirect, but only to https.
             # A redirect to file, http, or another scheme is refused.
             Write-Host "  Still working on $FileName. A slow connection can sit here for several minutes. This is not stuck, and nothing is installed yet."
             # --progress-bar is the only output while a large file is moving.
-            # --silent would leave a slow 212 MB download looking frozen.
+            # --silent would leave a slow download of a few hundred MB looking frozen.
             & $curl.Source --fail --location --proto-redir =https --progress-bar --show-error --retry 5 --retry-all-errors --retry-delay 2 --output $partPath $Url
             if ($LASTEXITCODE -ne 0) {
                 Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit $LASTEXITCODE). Check the network connection and run the same command again. Files that already match are kept. No package was installed. The lines above from curl.exe name the failure: exit 22 with 407 means this PC's proxy refused the download; exit 22 with 403 or 429 means GitHub refused or limited it; exit 60 means the TLS certificate check failed. Stop there. Do not turn certificate checking off, and do not bypass this network's policy."
@@ -336,7 +336,7 @@ function Save-ReleaseFile {
                 Stop-Install -Code 33 -Message "Could not save $FileName because this folder refused the write. Run the command again from a folder you can write, or add -Destination and name that folder. No package was installed. Windows reported: $reason"
             }
             if ($reason -match 'disk|space|空间不足|0x80070070') {
-                Stop-Install -Code 34 -Message "Could not save $FileName because the disk is full. Free space for the 212 MB package and its runtimes, then run the same command again. No package was installed. Windows reported: $reason"
+                Stop-Install -Code 34 -Message "Could not save $FileName because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. No package was installed. Windows reported: $reason"
             }
             Stop-Install -Code 35 -Message "Could not save $FileName into this folder. No package was installed. Windows reported: $reason"
         }
@@ -385,7 +385,7 @@ function Save-ReleaseFileUnlessCurrent {
                 Stop-Install -Code 33 -Message "Could not save $FileName because this folder refused the write. Run the command again from a folder you can write, or add -Destination and name that folder. No package was installed. Windows reported: $reason"
             }
             if ($reason -match 'disk|space|空间不足|0x80070070') {
-                Stop-Install -Code 34 -Message "Could not save $FileName because the disk is full. Free space for the 212 MB package and its runtimes, then run the same command again. No package was installed. Windows reported: $reason"
+                Stop-Install -Code 34 -Message "Could not save $FileName because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. No package was installed. Windows reported: $reason"
             }
             Stop-Install -Code 35 -Message "Could not save $FileName into this folder. No package was installed. Windows reported: $reason"
         }
@@ -425,7 +425,7 @@ function Receive-ReleasePackages {
             Stop-Install -Code 33 -Message "Could not create the download folder because this account cannot write there. Pick a folder you can write, or add -Destination and name that folder. No package was installed. Windows reported: $reason"
         }
         if ($reason -match 'disk|space|空间不足|0x80070070') {
-            Stop-Install -Code 34 -Message "Could not create the download folder because the disk is full. Free space for the 212 MB package and its runtimes, then run the same command again. No package was installed. Windows reported: $reason"
+            Stop-Install -Code 34 -Message "Could not create the download folder because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. No package was installed. Windows reported: $reason"
         }
         Stop-Install -Code 35 -Message "Could not create the download folder. No package was installed. Windows reported: $reason"
     }
@@ -436,7 +436,7 @@ function Receive-ReleasePackages {
     }
     $drive = Get-PSDrive -Name $driveName -ErrorAction SilentlyContinue
     if ($null -ne $drive -and $null -ne $drive.Free -and $drive.Free -lt 700MB) {
-        Stop-Install -Code 36 -Message "Not enough free disk space to download Muse and its runtimes (about 212 MB for Muse, plus the runtime packages). Free at least 700 MB on $folderRoot, then run the same command again. No package was installed."
+        Stop-Install -Code 36 -Message "Not enough free disk space to download Muse and its runtime (about 220 MB for Muse in recent releases, plus about 50 MB for the runtime). Free at least 700 MB on $folderRoot, then run the same command again. No package was installed."
     }
 
     $downloadBase = Get-ReleaseDownloadBase -Repo $Repo -Tag $Tag
