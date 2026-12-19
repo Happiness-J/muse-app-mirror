@@ -107,6 +107,7 @@ jobs:
             $sums.Add("$hash  $name")
           }
           [IO.File]::WriteAllLines((Join-Path $root 'SHA256SUMS-windows.txt'), $sums)
+          [IO.File]::WriteAllText((Join-Path $root 'release-manifest.json'), '{"windows":{"minWindowsVersion":"10.0.19041.0"}}')
           $log = Join-Path $env:RUNNER_TEMP 'arm64-whatif.txt'
           Start-Transcript -LiteralPath $log -Force | Out-Null
           try {

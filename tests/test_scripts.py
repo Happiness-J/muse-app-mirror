@@ -2534,8 +2534,10 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count("Red text This PC is 32-bit (x86)"), 1)
         self.assertEqual(self.script.count("看退出码"), 1)
         self.assertEqual(self.script.count("Read the exit code"), 1)
-        self.assertIn("64 位 Windows 10 19041+", self.script)
-        self.assertIn("64-bit Windows 10 19041+", self.script)
+        self.assertIn("最低内部版本看这一版主包清单里的「最低 Windows」，近年是 19041", self.script)
+        self.assertIn("The minimum build is the Minimum Windows line in this package's manifest. Recent packages say 19041.", self.script)
+        self.assertNotIn("64 位 Windows 10 19041+", self.script)
+        self.assertNotIn("64-bit Windows 10 19041+", self.script)
         self.assertEqual(self.script.count("下载还没准备好。请点「查看 Release 页面」"), 1)
         self.assertEqual(self.script.count("The download is not ready yet. Open View the Release"), 1)
         self.assertEqual(self.script.count('downloadSuffix: " package"'), 1)
@@ -2629,6 +2631,8 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             lines.append(f"{digest}  {name}")
         (self.root / "SHA256SUMS-windows.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        manifest = {"windows": {"minWindowsVersion": "10.0.19041.0"}}
+        (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
 
     def tearDown(self):
         self.temp.cleanup()
@@ -2852,6 +2856,100 @@ Write-Output 'AGAIN-END'
         self.assertNotIn("Skipping that runtime.", output)
         self.assertNotIn("Installing Facebook.Muse_", output)
 
+    def test_older_windows_build_stops_before_install(self):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        manifest = {
+            "windows": {"minWindowsVersion": "10.0.22000.0"},
+        }
+        (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+$env:M146_WINDOWS_BUILD = '19041'
+function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
+function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
+& $env:M146_SCRIPT -Destination $env:M146_ROOT
+"""
+        env = os.environ.copy()
+        env["M146_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M146_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 16, output)
+        self.assertIn("This PC is Windows build 19041.", output)
+        self.assertIn("needs Windows build 22000 or newer.", output)
+        self.assertIn("Nothing was installed.", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
+        self.assertNotIn("fixture refused", output)
+
+    def test_unreadable_windows_requirement_stops_before_install(self):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        (self.root / "release-manifest.json").write_text("{", encoding="utf-8")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+$env:M146_WINDOWS_BUILD = '26100'
+function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
+function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
+& $env:M146_SCRIPT -Destination $env:M146_ROOT
+"""
+        env = os.environ.copy()
+        env["M146_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M146_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 17, output)
+        self.assertIn("Could not read release-manifest.json", output)
+        self.assertIn("Nothing was installed.", output)
+        self.assertNotIn("fixture refused", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
+
+    def test_matching_windows_build_still_reaches_install(self):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        manifest = {
+            "windows": {"minWindowsVersion": "10.0.19041.0"},
+        }
+        (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+$env:M146_WINDOWS_BUILD = '19041'
+function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
+function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
+& $env:M146_SCRIPT -Destination $env:M146_ROOT
+"""
+        env = os.environ.copy()
+        env["M146_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M146_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertNotEqual(completed.returncode, 0, output)
+        self.assertNotEqual(completed.returncode, 16, output)
+        self.assertIn("fixture refused", output)
+        self.assertIn("Muse was not installed", output)
+        self.assertNotIn("needs Windows build", output)
+
     def test_same_muse_version_with_status_ok_changes_nothing(self):
         code, output = self.run_case([self.runtime("2.8.0.0"), self.muse(version="9.9.9.9", status="Ok")])
         self.assertEqual(code, 0)
@@ -3032,6 +3130,27 @@ Write-Output 'AGAIN-END'
         self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
         self.assertIn("Cannot validate argument on parameter 'Architecture'", bad.stdout + bad.stderr)
 
+    def test_release_notes_follow_a_higher_minimum_windows_version(self):
+        notes = mirror_windows.render_release_notes(
+            {
+                "product": {"storeProductId": "9PPFK9B2FP5M"},
+                "windows": {
+                    "version": "6.40.0.0",
+                    "packageMoniker": "Facebook.Muse_6.40.0.0_neutral_~_fixture",
+                    "architectures": ["x64"],
+                    "minWindowsVersion": "10.0.22000.0",
+                    "contentLength": 12,
+                    "sha256": "e" * 64,
+                    "fileName": "Facebook.Muse_6.40.0.0_neutral_~_fixture.msixbundle",
+                    "dependencies": [],
+                },
+            }
+        )
+        self.assertIn("- 最低 Windows：10.0.22000.0", notes)
+        self.assertIn("内部版本 10.0.22000.0 或更新", notes)
+        self.assertIn("version 10.0.22000.0 or newer", notes)
+        self.assertNotIn("19041", notes)
+
     def test_notes_include_each_dependency_sha256(self):
         dependency_digest = "c" * 64
         manifest = {
@@ -3099,7 +3218,7 @@ $ErrorActionPreference = 'Stop'
         self.assertNotIn("Get-PSDrive", output)
         self.assertEqual(
             sorted(path.name for path in self.root.iterdir()),
-            sorted(self.names + ["SHA256SUMS-windows.txt"]),
+            sorted(self.names + ["SHA256SUMS-windows.txt", "release-manifest.json"]),
         )
 
     def run_tag_lookup(self, tag, result):
@@ -3137,7 +3256,7 @@ $ErrorActionPreference = 'Stop'
         self.assertNotIn("Could not download", output)
         self.assertEqual(
             sorted(path.name for path in self.root.iterdir()),
-            sorted(self.names + ["SHA256SUMS-windows.txt"]),
+            sorted(self.names + ["SHA256SUMS-windows.txt", "release-manifest.json"]),
         )
 
     def test_rate_limit_is_not_a_missing_release_tag(self):

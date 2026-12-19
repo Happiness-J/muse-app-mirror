@@ -116,6 +116,52 @@ function Get-TargetArchitecture {
     return $Requested
 }
 
+function Get-WindowsBuild {
+    # Offline tests set this. A real install leaves it empty and reads this PC.
+    # A value of 0 means the test did not choose a build, so the check is skipped.
+    if ($env:M146_WINDOWS_BUILD -eq '0') {
+        return 0
+    }
+    if ($env:M146_WINDOWS_BUILD -match '^[0-9]+$') {
+        return [int]$env:M146_WINDOWS_BUILD
+    }
+    $current = $null
+    try {
+        $current = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop
+    } catch {
+        $current = $null
+    }
+    if ($null -ne $current -and [string]$current.CurrentBuildNumber -match '^[0-9]+$') {
+        return [int]$current.CurrentBuildNumber
+    }
+    return [int][Environment]::OSVersion.Version.Build
+}
+
+function Test-MinimumWindowsBuild {
+    param([string]$PackageDirectory)
+
+    $manifestPath = Join-Path $PackageDirectory 'release-manifest.json'
+    if (-not (Test-Path -LiteralPath $manifestPath)) {
+        Stop-Install -Code 17 -Message "release-manifest.json was not found next to the packages, so this PC's Windows build was not compared with this package. Nothing was installed. Download that file into the same folder, then run the command again. The copy already on this PC was left unchanged."
+    }
+    $manifest = $null
+    try {
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw -ErrorAction Stop | ConvertFrom-Json
+    } catch {
+        Stop-Install -Code 17 -Message "Could not read release-manifest.json, so this PC's Windows build was not compared with this package. Nothing was installed. Download that file again into the same folder, then run the command again. The copy already on this PC was left unchanged. Windows reported: $($_.Exception.Message)"
+    }
+    $declared = [string]$manifest.windows.minWindowsVersion
+    $required = ConvertTo-DottedVersion -Text $declared
+    if ($null -eq $required -or $required.Build -le 0) {
+        Stop-Install -Code 17 -Message "release-manifest.json has no usable minimum Windows version, so this PC's Windows build was not compared with this package. Nothing was installed. Download that file again into the same folder, then run the command again. The copy already on this PC was left unchanged."
+    }
+    $build = Get-WindowsBuild
+    if ($build -le 0 -or $build -ge $required.Build) {
+        return
+    }
+    Stop-Install -Code 16 -Message "This PC is Windows build $build. This Muse package needs Windows build $($required.Build) or newer. Nothing was installed. The copy already on this PC was left unchanged."
+}
+
 function ConvertTo-DottedVersion {
     param([string]$Text)
 
@@ -609,6 +655,8 @@ try {
         Write-Host 'Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.'
         return
     }
+
+    Test-MinimumWindowsBuild -PackageDirectory $packageDir
 
     Write-Warning 'This is an unofficial mirror. Muse accounts, features and service availability are controlled by Meta.'
     Write-Host "Detected architecture: $architectureName"
