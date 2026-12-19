@@ -2924,9 +2924,10 @@ Write-Output 'AGAIN-END'
         code, output = self.run_tag_lookup("muse-app-0.0.0.1", "exit:6")
         self.assertEqual(code, 20, output)
 
+        arch = self.package_architecture(self.target_label())
         same = [
-            {"name": "Facebook.Muse", "version": "9.9.9.9", "architecture": "X64", "status": "Ok"},
-            {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": "X64", "status": "Ok"},
+            {"name": "Facebook.Muse", "version": "9.9.9.9", "architecture": arch, "status": "Ok"},
+            {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": arch, "status": "Ok"},
         ]
         code, output, _runner = invoke(f"-Destination '{self.root}'", packages=same)
         self.assertEqual(code, 0, output)
@@ -2938,8 +2939,8 @@ Write-Output 'AGAIN-END'
         self.assertIn("Nothing was installed. Run the same command again without -WhatIf.", output)
 
         newer = [
-            {"name": "Facebook.Muse", "version": "9.9.10.0", "architecture": "X64", "status": "Ok"},
-            {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": "X64", "status": "Ok"},
+            {"name": "Facebook.Muse", "version": "9.9.10.0", "architecture": arch, "status": "Ok"},
+            {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": arch, "status": "Ok"},
         ]
         code, output, _runner = invoke(f"-Destination '{self.root}'", packages=newer)
         self.assertEqual(code, 51, output)
