@@ -13,7 +13,10 @@ on:
         required: false
         type: string
   schedule:
-    - cron: "23 */6 * * *"
+    # UTC minute 23, every 3 hours. GitHub may start these late or drop one
+    # during high load. A dropped slot is not retried. The next slot still
+    # probes. Same-version releases stay skipped unless the package hash changed.
+    - cron: "23 */3 * * *"
 
 permissions:
   contents: write
