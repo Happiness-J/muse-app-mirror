@@ -2753,13 +2753,23 @@ $ErrorActionPreference = 'Stop'
             sorted(self.names + ["SHA256SUMS-windows.txt"]),
         )
 
-    def run_tag_lookup(self, tag, curl_script):
+    def run_tag_lookup(self, tag, body, status):
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
-        curl = self.root / "curl.exe"
-        curl.write_text(curl_script, encoding="utf-8")
-        curl.chmod(0o755)
+        # A shell script named curl.exe is not a program on Windows. Python is
+        # already running this test on both hosts, so the stand-in is that same
+        # interpreter. Windows needs PATHEXT=.PY before Get-Command finds it.
+        source = (
+            "import os, sys\n"
+            "sys.stderr.write(os.environ.get('M133_CURL_BODY', '') + '\\n')\n"
+            "sys.stdout.write(os.environ.get('M133_CURL_STATUS', '') + '\\n')\n"
+            "raise SystemExit(int(os.environ.get('M133_CURL_EXIT', '0')))\n"
+        )
+        curl = self.root / ("curl.exe.py" if os.name == "nt" else "curl.exe")
+        curl.write_text(("#!/usr/bin/env python3\n" if os.name != "nt" else "") + source, encoding="ascii")
+        if os.name != "nt":
+            curl.chmod(0o755)
         runner = r"""
 $ErrorActionPreference = 'Stop'
 $env:PATH = $env:M133_BIN + [IO.Path]::PathSeparator + $env:PATH
@@ -2770,6 +2780,10 @@ $env:PATH = $env:M133_BIN + [IO.Path]::PathSeparator + $env:PATH
         env["M133_ROOT"] = str(self.root)
         env["M133_TAG"] = tag
         env["M133_BIN"] = str(self.root)
+        env["M133_CURL_BODY"] = body
+        env["M133_CURL_STATUS"] = status
+        env["M133_CURL_EXIT"] = "0" if status else "6"
+        env["PATHEXT"] = ".PY" + os.pathsep + env.get("PATHEXT", "")
         completed = subprocess.run(
             [pwsh, "-NoProfile", "-Command", runner],
             env=env,
@@ -2780,10 +2794,7 @@ $env:PATH = $env:M133_BIN + [IO.Path]::PathSeparator + $env:PATH
         return completed.returncode, completed.stdout + completed.stderr
 
     def test_missing_release_tag_stops_before_download(self):
-        code, output = self.run_tag_lookup(
-            "muse-app-0.0.0.1",
-            "#!/bin/sh\nprintf '%s\\n' '404'\nexit 0\n",
-        )
+        code, output = self.run_tag_lookup("muse-app-0.0.0.1", "missing", "404")
         self.assertNotEqual(code, 0, output)
         self.assertIn("-ReleaseTag muse-app-0.0.0.1 was not found.", output)
         self.assertIn("Nothing", output)
@@ -2793,14 +2804,11 @@ $env:PATH = $env:M133_BIN + [IO.Path]::PathSeparator + $env:PATH
         self.assertNotIn("Could not download", output)
         self.assertEqual(
             sorted(path.name for path in self.root.iterdir()),
-            sorted(self.names + ["SHA256SUMS-windows.txt", "curl.exe"]),
+            sorted(self.names + ["SHA256SUMS-windows.txt", "curl.exe.py" if os.name == "nt" else "curl.exe"]),
         )
 
     def test_rate_limit_is_not_a_missing_release_tag(self):
-        code, output = self.run_tag_lookup(
-            "muse-app-0.0.0.1",
-            "#!/bin/sh\nprintf '%s\\n' '429'\nexit 0\n",
-        )
+        code, output = self.run_tag_lookup("muse-app-0.0.0.1", "limited", "429")
         self.assertNotEqual(code, 0, output)
         self.assertIn("GitHub refused or", output)
         self.assertIn("limited the request (HTTP 429).", output)
@@ -2809,10 +2817,7 @@ $env:PATH = $env:M133_BIN + [IO.Path]::PathSeparator + $env:PATH
         self.assertNotIn("Downloading release files", output)
 
     def test_proxy_refusal_is_not_a_missing_release_tag(self):
-        code, output = self.run_tag_lookup(
-            "muse-app-0.0.0.1",
-            "#!/bin/sh\nprintf '%s\\n' '407'\nexit 0\n",
-        )
+        code, output = self.run_tag_lookup("muse-app-0.0.0.1", "proxy", "407")
         self.assertNotEqual(code, 0, output)
         self.assertIn("this PC's proxy", output)
         self.assertIn("refused the request (HTTP 407).", output)
@@ -2821,10 +2826,7 @@ $env:PATH = $env:M133_BIN + [IO.Path]::PathSeparator + $env:PATH
         self.assertNotIn("Downloading release files", output)
 
     def test_lookup_failure_is_not_a_missing_release_tag(self):
-        code, output = self.run_tag_lookup(
-            "muse-app-0.0.0.1",
-            "#!/bin/sh\nprintf '%s\\n' 'connection refused' >&2\nexit 6\n",
-        )
+        code, output = self.run_tag_lookup("muse-app-0.0.0.1", "connection refused", "")
         self.assertNotEqual(code, 0, output)
         self.assertIn("Could not reach GitHub to check -ReleaseTag", output)
         self.assertIn("This does", output)

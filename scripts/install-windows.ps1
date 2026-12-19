@@ -189,15 +189,38 @@ function Get-CurlHttpStatus {
 
     # Ask only for the status. --retry is off so a missing tag is one 404,
     # and a proxy or rate limit stays that status instead of looking missing.
-    $raw = & $CurlPath --silent --show-error --location --proto-redir =https --output NUL --write-out '%{http_code}' $Url 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        $detail = (($raw | Out-String).Trim())
+    # Write to files. Assigning native output with 2>&1 fails on Windows
+    # PowerShell 7 before curl.exe can run.
+    $statusFile = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
+    $errorFile = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
+    $nativePreference = $null
+    if (Get-Variable -Name PSNativeCommandUseErrorActionPreference -ErrorAction SilentlyContinue) {
+        $nativePreference = $PSNativeCommandUseErrorActionPreference
+        $PSNativeCommandUseErrorActionPreference = $false
+    }
+    try {
+        & $CurlPath --silent --show-error --location --proto-redir =https --output NUL --write-out '%{http_code}' $Url 1> $statusFile 2> $errorFile
+        $exitCode = $LASTEXITCODE
+        $status = ''
+        if (Test-Path -LiteralPath $statusFile) {
+            $status = ([System.IO.File]::ReadAllText($statusFile)).Trim()
+        }
+        $detail = ''
+        if (Test-Path -LiteralPath $errorFile) {
+            $detail = ([System.IO.File]::ReadAllText($errorFile)).Trim()
+        }
+    } finally {
+        if ($null -ne $nativePreference) {
+            $PSNativeCommandUseErrorActionPreference = $nativePreference
+        }
+        Remove-Item -LiteralPath $statusFile, $errorFile -Force -ErrorAction SilentlyContinue
+    }
+    if ($exitCode -ne 0) {
         if ($detail.Length -gt 300) {
             $detail = $detail.Substring(0, 300)
         }
-        throw "Could not reach GitHub to check -ReleaseTag (curl.exe exit $LASTEXITCODE). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: $detail"
+        throw "Could not reach GitHub to check -ReleaseTag (curl.exe exit $exitCode). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: $detail"
     }
-    $status = ([string]$raw).Trim()
     if ($status -notmatch '^[0-9]{3}$') {
         throw "Could not read the GitHub response for -ReleaseTag. This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: $status"
     }
