@@ -41,6 +41,7 @@
       loadingFailed: "版本号没读到，下面还不是某一版的文件清单。上面的按钮仍打开最新 Release，安装命令也还在这一页。",
       downloadWaiting: "下载 Muse 安装包",
       waitingMeta: "没有脚本时，这一钮打开最新 Release。有脚本时会换成这一版主包的直链。",
+      neutralNote: "文件名里的 neutral 不是第三种电脑：这一份主包同时装着 x64 和 arm64。普通电脑还要装下面名字里带 x64 的运行库；ARM 电脑改用带 arm64 的那一个。一条命令会按这台电脑自己选，不必自己指定架构。",
       missingBundleMeta: "这一版没有主包，这一钮不会下载。请用下面的「查看 Release 页面」。",
       depLabel: "安装依赖：",
       verifyLabel: "校验与脚本：",
@@ -114,7 +115,7 @@
       infoTitle: "安装包信息",
       factId: "包标识",
       factArchLabel: "架构",
-      factArch: "x64 / ARM64",
+      factArch: "主包是 neutral，里面同时有 x64 和 arm64。ARM 电脑另装名字里带 arm64 的运行库。",
       factOsLabel: "系统要求",
       factOs: "64 位 Windows 10 / Windows 11。最低内部版本看这一版清单，近年是 19041",
       factDep: "依赖",
@@ -179,6 +180,7 @@
       loadingFailed: "The version did not load, so this is not that version's file list yet. The button above still opens the latest Release, and the install command is still on this page.",
       downloadWaiting: "Download the Muse package",
       waitingMeta: "Without a script, this button opens the latest Release. With a script, it becomes the direct link for this version's main package.",
+      neutralNote: "neutral in the file name is not a third kind of PC. This one main package contains both x64 and arm64. A normal PC also installs the runtime below whose name contains x64. An ARM PC uses the one whose name contains arm64. The one-line command picks that from this PC. You do not name the architecture yourself.",
       missingBundleMeta: "This version has no main package, so this button does not download. Use View the Release below.",
       depLabel: "Dependencies:",
       verifyLabel: "Checksums and script:",
@@ -252,7 +254,7 @@
       infoTitle: "Package",
       factId: "Identity",
       factArchLabel: "Architecture",
-      factArch: "x64 / ARM64",
+      factArch: "The main package is neutral and contains both x64 and arm64. An ARM PC also installs the runtime whose name contains arm64.",
       factOsLabel: "Requires",
       factOs: "64-bit Windows 10 / Windows 11. The minimum build is this package's manifest; recent packages say 19041",
       factDep: "Dependency",
@@ -432,6 +434,10 @@
         mainMeta.textContent = "";
         mainMeta.appendChild(document.createTextNode(formatBytes(mainSize) + " · "));
         mainMeta.appendChild(breakableName(mainAsset.name));
+        var archNote = document.createElement("span");
+        archNote.className = "arch-note";
+        archNote.textContent = t().neutralNote;
+        mainMeta.appendChild(archNote);
         fillBreakable(byId("hash-value"), mainAsset.name);
       }
     } else if (mainButton && mainLabel && mainMeta) {

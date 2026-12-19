@@ -299,6 +299,7 @@ h2 { letter-spacing: -0.2px; }
   word-break: normal;
 }
 .filename { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; color: var(--text); }
+.arch-note { display: block; margin-top: 6px; }
 .button.primary:hover { color: #fff; background: #3b4de0; transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 14px 28px rgba(49, 67, 214, 0.32); text-decoration: none; }
 .button.primary:active { transform: translateY(0); background: #2a3bc4; }
 .button.primary.disabled, .button.primary.is-busy { box-shadow: none; }
