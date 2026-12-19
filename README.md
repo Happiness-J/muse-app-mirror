@@ -197,7 +197,7 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1
 ```
 
    这里**不要**加 `-Online`。脚本只检查这个文件夹里的文件：先按 `SHA256SUMS-windows.txt` 逐个核对，有一个对不上就停、不安装；然后只装和这台电脑匹配的那个运行库（同架构、状态为 Ok、并且是相同或更新的版本才跳过；另一套架构不算，状态不是 Ok 的会重新安装）；最后装 Muse。成功时绿色的一行是 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
-5. 开始菜单里能搜到 `Muse` 并打开，即安装完成。
+5. 开始菜单里能搜到 `Muse` 并打开，即安装完成。第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。登录失败、地区限制、窗口一片白，或开始菜单找不到，都是官方应用或这台 Windows 的行为，这个镜像改不了，也不能绕过。
 
 不想用脚本、要自己点安装时，顺序不能反：
 

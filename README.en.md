@@ -197,7 +197,7 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1
 ```
 
    Do **not** add `-Online`. The script only looks at this folder: it checks every file against `SHA256SUMS-windows.txt` and stops without installing if any file does not match; it installs only the runtime that matches this PC (and skips it only when that same architecture is already Status Ok at the same or a newer version; the other architecture does not count, and a copy whose Status is not Ok is installed again); then it installs Muse. On success the green line is `Muse <version> is installed for this account (Status Ok). Launch it from the Start menu.` The next line is `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
-5. If Start search finds `Muse` and it opens, installation is done.
+5. If Start search finds `Muse` and it opens, installation is done. The first launch stops on a welcome page and asks you to sign in with your own Meta account (the same kind of account used for Facebook or Instagram). A failed sign-in, a region limit, a white window, or Muse missing from the Start menu is the official app or this Windows install. This mirror cannot change that, and it cannot bypass it.
 
 To click through the installers yourself, the order matters:
 
