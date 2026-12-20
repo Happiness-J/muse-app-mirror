@@ -336,7 +336,7 @@ If Meta publishes an official Linux desktop client, it will be mirrored the same
 
 ## Version and release rules
 
-- The current Windows Release tag is `muse-app-<version>`. On 2026-12-18, latest is `muse-app-6.33.100.0`; `muse-app-6.31.0.0`, `muse-app-6.27.0.0`, and `muse-app-6.25.0.0` are still kept.
+- The current Windows Release tag is `muse-app-<version>`. On 2026-12-20, latest is `muse-app-6.36.100.0` (published `2026-12-19T01:48:20Z`). `muse-app-6.33.100.0`, `muse-app-6.31.0.0`, `muse-app-6.27.0.0`, and `muse-app-6.25.0.0` are still kept, but they are not latest.
 - The Release title, body, `release-manifest.json`, and `SHA256SUMS-windows.txt` match that package version. The install script chooses the package from that checksum list; its header comment does not name a package version.
 - If a probe finds that the Release already exists, it is skipped so assets are not uploaded twice. Republishing uses `force_release`.
 - Future platform versions may diverge. Record the real version per platform. Use a platform-prefixed tag when needed, or state each platform's version and status in one Release.

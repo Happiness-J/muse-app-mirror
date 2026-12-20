@@ -336,7 +336,7 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
 
 ## 版本与发布规则
 
-- 当前 Windows Release 使用 `muse-app-<version>` 作为 tag。2026-12-18 的 latest 是 `muse-app-6.33.100.0`，`muse-app-6.31.0.0`、`muse-app-6.27.0.0` 与 `muse-app-6.25.0.0` 仍保留。
+- 当前 Windows Release 使用 `muse-app-<version>` 作为 tag。2026-12-20 的 latest 是 `muse-app-6.36.100.0`（published `2026-12-19T01:48:20Z`）。`muse-app-6.33.100.0`、`muse-app-6.31.0.0`、`muse-app-6.27.0.0` 与 `muse-app-6.25.0.0` 仍保留，但已不是 latest。
 - Release 标题、body、`release-manifest.json` 和 `SHA256SUMS-windows.txt` 与该次包版本一致。安装脚本按这份校验清单决定装哪个包，脚本头注释不写包版本。
 - 如果某次探测发现 Release 已经存在，默认跳过，避免重复上传；需要重发时可使用 `force_release`。
 - 未来多平台版本号可能不同步：优先按平台记录真实版本，必要时采用平台前缀 tag，或在同一 Release 中标注各平台的实际版本与状态。
