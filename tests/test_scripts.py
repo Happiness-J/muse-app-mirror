@@ -2473,6 +2473,9 @@ class LandingPageStaticTests(unittest.TestCase):
         )
         self.assertNotIn('href="#"', hero)
         self.assertNotIn("disabled", hero)
+        for asset_name in ("styles.css", "app.js", "config.js"):
+            digest = hashlib.sha256((ROOT / "web" / asset_name).read_bytes()).hexdigest()[:12]
+            self.assertIn(f"{asset_name}?v={digest}", self.page)
         self.assertNotIn("aria-disabled", hero)
         release = self.page.split('id="release-page-link"', 1)[1].split(">", 1)[0]
         self.assertIn(
@@ -2507,6 +2510,23 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertLess(shown.index("breakableName(mainAsset.name)"), shown.index("t().neutralNote"))
         self.assertIn("上面的按钮仍打开最新 Release，安装命令也还在这一页。", self.script)
         self.assertIn("The button above still opens the latest Release, and the install command is still on this page.", self.script)
+        self.assertEqual(self.script.count("正在读取这一版"), 1)
+        self.assertEqual(self.script.count("Reading this version"), 1)
+        self.assertEqual(self.script.count("这一钮先等版本号，读到之后才换成这一版主包的直链。"), 1)
+        self.assertEqual(self.script.count("This button waits for the version, then becomes this version's package link."), 1)
+        self.assertIn("pendingMeta", self.script.split("function load()", 1)[1].split("fetch(", 1)[0])
+        self.assertIn("is-pending", self.script)
+        self.assertIn('setAttribute("aria-busy", "true")', self.script)
+        load = self.script.split("function load()", 1)[1]
+        self.assertLess(load.index('classList.add("is-pending")'), load.index("fetch("))
+        self.assertIn('classList.contains("is-pending")', load)
+        render = self.script.split("function renderRelease", 1)[1].split("function setStructuredVersion", 1)[0]
+        self.assertIn('classList.remove("disabled", "is-busy", "is-pending")', render)
+        self.assertIn('removeAttribute("aria-busy")', render)
+        failed = self.script.split("function showLoadError", 1)[1].split("function load()", 1)[0]
+        self.assertIn('classList.remove("is-pending", "is-busy")', failed)
+        styles = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn(".button.primary.is-pending", styles)
         self.assertIn("loadingFailed", self.script)
         self.assertEqual(self.script.count("这一版没有主包，这一钮不会下载。"), 1)
         self.assertEqual(self.script.count("This version has no main package, so this button does not download."), 1)
