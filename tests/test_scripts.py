@@ -2691,6 +2691,28 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(readme_zh.count("红字说校验清单没有点名主包"), 1)
         self.assertEqual(readme_en.count("Red text says the checksum list does not name the main package"), 1)
         self.assertEqual(notes.count("SHA256SUMS-windows.txt does not name a"), 2)
+        
+        exit_45_zh = "45 是清单缺失、读不了，或没有可用的包名，所以分不出哪个是主包"
+        exit_45_en = "45 is the manifest is missing, unreadable, or has no usable package name, so this script cannot tell which file is the main package"
+        exit_45_readme = "45 是清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包"
+        exit_45_readme_en = "45 is the manifest is missing, unreadable, or has no usable package name, so this script cannot tell which file is the Muse package"
+        self.assertEqual(self.page.count(exit_45_zh), 1)
+        self.assertEqual(self.script.count(exit_45_zh), 1)
+        self.assertEqual(self.script.count(exit_45_en), 1)
+        self.assertEqual(readme_zh.count(exit_45_readme), 1)
+        self.assertEqual(readme_en.count(exit_45_readme_en), 1)
+        self.assertEqual(notes.count(exit_45_zh), 1)
+        self.assertEqual(notes.count(exit_45_en), 1)
+        self.assertIn("44 是清单没有点名主包；" + exit_45_zh, self.page)
+        self.assertIn("44 is a checksum list that does not name the Muse package; " + exit_45_readme_en, readme_en)
+        operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        table = operations.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
+        self.assertIn("| 45 | 清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包 |", table)
+        self.assertIn("不要加 `-Online`", table)
+        for code in ("10", "11", "12", "13", "14", "15", "16", "17", "20", "21", "22", "23", "24", "30", "31", "32", "33", "34", "35", "36", "37", "40", "41", "42", "43", "44", "45", "50", "51", "52", "53", "54"):
+            self.assertIn("| " + code + " |", table)
+        self.assertEqual(install.count("Stop-Install -Code 45"), 3)
+
         self.assertEqual(readme_zh.count("看退出码"), 1)
         self.assertEqual(readme_en.count("Read the exit code"), 1)
         self.assertEqual(readme_zh.count("不写 `-Architecture` 也会停在这句"), 1)
