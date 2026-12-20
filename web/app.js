@@ -78,13 +78,14 @@
       done: "三条都满足才算装好：绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头；已经是同一版、并且 Status 为 Ok 时则是 Muse <版本号> is already installed (Status Ok). Nothing changed.，下一行同样以 Success: 开头；Status 不是 Ok 的会重新安装；按 Windows 键能搜到 Muse 并打开；在同一个窗口输入 Get-AppxPackage Facebook.Muse 后回车，Status 是 Ok。只跑了 -VerifyOnly 时，下一行是 Success: the files in this folder match this release. Nothing was installed. 这只说明文件对得上，还没装。装好只对你刚才使用的这个 Windows 账户有效。换一个 Windows 账户要用，就用那个账户自己的窗口再跑一次同一条命令。右键「以管理员身份运行」也只登记开着这个窗口的那个账户，不是给所有账户安装。",
       upgradeTitle: "已经装过，要换新版或卸掉",
       upgrade: [
-        "本页不会在后台替你更新，也不会在电脑上留下计划任务。页面上方读出数字版本（例如 6.33.100.0）后，那一行才是最新版。正在读取，或写着没读到，都还不是版本号。主按钮下的文件名以 Facebook.Muse_ 加同一串数字开头，才是这一版的包。这个数字比开始菜单里的新，才是有新版。",
+        "本页不会在后台替你更新，也不会在电脑上留下计划任务。页面上方读出数字版本（例如 6.33.100.0）后，那一行才是最新版。正在读取，或写着没读到，都还不是版本号。主按钮下的文件名以 Facebook.Muse_ 加同一串数字开头，才是这一版的包。这个数字比开始菜单里的新，才是有新版。要卸掉，用上面「常见问题」里的「怎么卸载」。",
         "要换成最新一版，把上面那一整行再贴一次，不要加 -ReleaseTag。已经对得上的文件会留下，然后装上最新一版。开始菜单里的版本号会变成新的。旧 Release 仍留在仓库里。那些旧标签的 Assets 按文件名排序，主包不在最上面。有的旧说明写着只下四个文件，或写着清单不用下；按那个说明下，脚本会停，不会安装。旧标签也要下 release-manifest.json，和主包、两个运行库、SHA256SUMS-windows.txt、Install-Muse.ps1 放在同一个文件夹。release-notes.md 不用下。要装旧版，先卸掉当前账户里的 Muse，再在同一行末尾加上 -ReleaseTag 和那个旧标签（例如 -ReleaseTag muse-app-6.31.0.0）。电脑上已有更新的版本时，脚本会停，退出码是 51，并说不会用旧版本替换。红字没有 -ReleaseTag 时，已安装的版本不会被改掉。红字里有 -ReleaseTag 和那个旧标签时，先只卸当前账户里的 Muse，再把带同一个 -ReleaseTag 的那一行再跑一次。",
         "再跑一次、版本没变、并且 Status 为 Ok 时，绿色的一行是 Muse <版本号> is already installed (Status Ok). Nothing changed.，下一行同样以 Success: 开头。这是成功，不用再装。Status 不是 Ok 的会重新安装。同一个文件夹同时只跑一个窗口。第二个窗口会停，并写 Another install is already using this folder，这一扇没有下载，也没有安装。等第一扇结束，再把同一行命令跑一次。",
-        "只卸当前这个 Windows 账户里的 Muse 时，在同一个窗口粘贴 Get-AppxPackage Facebook.Muse | Remove-AppxPackage 再回车。不要去卸 Windows App Runtime，别的软件也在用它。卸掉的是这个账户里的应用，别的 Windows 账户不受影响。用户文件夹里的 MuseAppMirror 安装包还在。在线安装会留下主包和这一台电脑的运行库，近年主包大约 220 MB，运行库大约 50 MB，两份合计大约 270 MB。下载页上这一版主包旁边的数字才是这一版的大小。装好后可以删掉整个 MuseAppMirror 文件夹，开始菜单里的 Muse 还在。删掉后，下次在线安装会重新下载。下载中断时，半截文件在 Windows 临时文件夹，不在 MuseAppMirror 里；脚本失败后会删掉它，不会接着续传。"
+        "要卸掉，打开上面「常见问题」里的「怎么卸载」。卸载命令写在那一条里。"
       ],
       errorsTitle: "常见报错",
       errors: [
+        { id: "faq-uninstall", q: "怎么卸载", a: "只卸当前这个 Windows 账户里的 Muse 时，在同一个窗口粘贴 Get-AppxPackage Facebook.Muse | Remove-AppxPackage 再回车。不要去卸 Windows App Runtime，别的软件也在用它。卸掉的是这个账户里的应用，别的 Windows 账户不受影响。用户文件夹里的 MuseAppMirror 安装包还在。在线安装会留下主包和这一台电脑的运行库，近年主包大约 220 MB，运行库大约 50 MB，两份合计大约 270 MB。下载页上这一版主包旁边的数字才是这一版的大小。装好后可以删掉整个 MuseAppMirror 文件夹，开始菜单里的 Muse 还在。删掉后，下次在线安装会重新下载。下载中断时，半截文件在 Windows 临时文件夹，不在 MuseAppMirror 里；脚本失败后会删掉它，不会接着续传。" },
         { q: "提示磁盘空间不够，或 Not enough free disk space", a: "Muse 主包近年大约 220 MB，还要加上大约 50 MB 的运行库。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下。没有任何包被安装。" },
         { q: "提示这个文件夹拒绝写入", a: "当前账户写不了下载目录。换一个你能写入的文件夹，或在命令末尾加上 -Destination 并写上那个文件夹。本页不能绕过文件夹权限。" },
         { q: "红字 -ReleaseTag 后面不是发布名称", a: "标签要和 Release 页上的一样，例如 -ReleaseTag muse-app-6.33.100.0。带空格、斜杠或问号的不是标签。脚本会停，还没下载，也没安装。要装最新版就去掉 -ReleaseTag 再跑。" },
@@ -222,13 +223,14 @@
       done: "All three mean it installed: the green line is Muse <version> is installed for this account (Status Ok). Launch it from the Start menu., and the next line starts with Success:; if this same version is already installed with Status Ok, the green line is Muse <version> is already installed (Status Ok). Nothing changed., and the next line also starts with Success:; a registered copy whose Status is not Ok is installed again; the Windows key finds Muse and it opens; in the same window, Get-AppxPackage Facebook.Muse shows Status Ok. If you only ran -VerifyOnly, the next line is Success: the files in this folder match this release. Nothing was installed. That means the files match, and Muse is not installed yet. The install applies only to the Windows account you just used. To use it from another Windows account, run the same command again in a window signed in as that account. Run as administrator still registers Muse only for the account that opened that window, not for every account.",
       upgradeTitle: "Already installed: a newer version, or removing it",
       upgrade: [
-        "This page does not update Muse in the background, and it does not leave a scheduled task on your PC. The line above is the latest version only after it shows a numeric version (for example 6.33.100.0). Still reading, or a line that says it did not load, is not a version yet. The file name under the main button starts with Facebook.Muse_ and that same number only for this version's package. There is a newer version only when that number is higher than the one in the Start menu.",
+        "This page does not update Muse in the background, and it does not leave a scheduled task on your PC. The line above is the latest version only after it shows a numeric version (for example 6.33.100.0). Still reading, or a line that says it did not load, is not a version yet. The file name under the main button starts with Facebook.Muse_ and that same number only for this version's package. There is a newer version only when that number is higher than the one in the Start menu. To remove it, use How to uninstall under FAQ above.",
         "To switch to the latest version, paste the same whole line again and do not add -ReleaseTag. Files that already match stay, then the latest version is installed. The Start menu version changes. Older Releases stay in this repository. Assets on those older tags are sorted by file name, so the Muse package is not the first one. Some older notes say to download only four files, or that the manifest is not needed. Following that stops the script, and nothing is installed. An older tag also needs release-manifest.json in the same folder as the main package, both runtimes, SHA256SUMS-windows.txt, and Install-Muse.ps1. You do not need release-notes.md. To install an older one, remove Muse for this account first, then add -ReleaseTag and that older tag at the end of the same line (for example -ReleaseTag muse-app-6.31.0.0). If this PC already has a newer Muse, the script stops with exit code 51 and says it will not replace it with an older version. When the red text has no -ReleaseTag, the installed copy is left as it is. When the red text includes -ReleaseTag and that older tag, remove Muse for this account only, then run the same line again with that same -ReleaseTag.",
         "Run it again on the same version with Status Ok and the green line is Muse <version> is already installed (Status Ok). Nothing changed. The next line also starts with Success:. That is success. Do not install again. A registered copy whose Status is not Ok is installed again. Run only one window for the same folder at a time. A second window stops and says Another install is already using this folder. That window did not download or install anything. Wait until the first window finishes, then run the same command again.",
-        "To remove Muse for this Windows account only, paste Get-AppxPackage Facebook.Muse | Remove-AppxPackage in the same window and press Enter. Do not remove Windows App Runtime. Other apps use it. This removes the app for this account. Other Windows accounts are left as they are. The MuseAppMirror packages in your user folder stay. An online install leaves the Muse package and this PC's runtime. Recent Muse packages are about 220 MB, and one runtime is about 50 MB, so the two together are about 270 MB. The number next to this version's package on the download page is this version's size. After Muse is installed, you can delete the whole MuseAppMirror folder. Muse in the Start menu stays. The next online install downloads the files again. A stopped download leaves its partial file in the Windows temp folder, not in MuseAppMirror. The script deletes that partial file when it fails, and it does not resume it."
+        "To remove it, open How to uninstall under FAQ above. The uninstall command is in that entry."
       ],
       errorsTitle: "Common errors",
       errors: [
+        { id: "faq-uninstall", q: "How to uninstall", a: "To remove Muse for this Windows account only, paste Get-AppxPackage Facebook.Muse | Remove-AppxPackage in the same window and press Enter. Do not remove Windows App Runtime. Other apps use it. This removes the app for this account. Other Windows accounts are left as they are. The MuseAppMirror packages in your user folder stay. An online install leaves the Muse package and this PC's runtime. Recent Muse packages are about 220 MB, and one runtime is about 50 MB, so the two together are about 270 MB. The number next to this version's package on the download page is this version's size. After Muse is installed, you can delete the whole MuseAppMirror folder. Muse in the Start menu stays. The next online install downloads the files again. A stopped download leaves its partial file in the Windows temp folder, not in MuseAppMirror. The script deletes that partial file when it fails, and it does not resume it." },
         { q: "It says Not enough free disk space", a: "Recent Muse packages are about 220 MB, plus a runtime of about 50 MB. Free at least 700 MB, then run the same command again. Files that already matched stay. Nothing was installed." },
         { q: "It says this folder refused the write", a: "This account cannot write the download folder. Use a folder you can write, or add -Destination and name that folder. This page cannot bypass folder permissions." },
         { q: "Red text says -ReleaseTag is not a release name", a: "The tag has to match the Release page, for example -ReleaseTag muse-app-6.33.100.0. A space, slash, or question mark is not a tag. The script stops. Nothing was downloaded and nothing was installed. To install the latest, run the same command again without -ReleaseTag." },
@@ -582,10 +584,24 @@
     clearElement(list);
     items.forEach(function (item) {
       var details = document.createElement("details");
+      if (item.id) {
+        details.id = item.id;
+        details.open = true;
+      }
       var summary = document.createElement("summary");
       summary.textContent = item.q;
       var body = document.createElement("p");
-      body.textContent = item.a;
+      var command = "Get-AppxPackage Facebook.Muse | Remove-AppxPackage";
+      var at = item.a.indexOf(command);
+      if (at === -1) {
+        body.textContent = item.a;
+      } else {
+        body.appendChild(document.createTextNode(item.a.slice(0, at)));
+        var code = document.createElement("code");
+        code.textContent = command;
+        body.appendChild(code);
+        body.appendChild(document.createTextNode(item.a.slice(at + command.length)));
+      }
       details.appendChild(summary);
       details.appendChild(body);
       list.appendChild(details);
