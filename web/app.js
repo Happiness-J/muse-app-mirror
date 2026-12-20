@@ -553,8 +553,11 @@
         return;
       }
       if (!data || data["@type"] !== "SoftwareApplication") return;
-      if (!version || version === "unknown") return;
-      data.softwareVersion = version;
+      if (!version || version === "unknown") {
+        delete data.softwareVersion;
+      } else {
+        data.softwareVersion = version;
+      }
       block.textContent = JSON.stringify(data, null, 2);
     });
   }
@@ -929,6 +932,7 @@
     if (failedMeta) failedMeta.textContent = t().waitingMeta;
     var meta = byId("release-meta");
     if (meta) meta.textContent = t().loadingFailed;
+    setStructuredVersion("");
   }
 
   function load() {
