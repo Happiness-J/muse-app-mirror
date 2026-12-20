@@ -678,3 +678,21 @@ Dependabot：原来的 `.github/dependabot.yml` 已覆盖 github-actions，每�
 PR #240（`dad4407`，合并 `e2d72ef`）给浅色环用 `#141828`、深色环用 `#f4f7ff`，主按钮单独用 3px、偏移 2px。修完后键盘焦点的计算样式是 `3px solid`，浅色环对按钮大约 8.3:1，深色环对按钮大约 6.4:1，截图里两边都能看见。390 宽以及 720 CSS 像素（1440 的 200%）下，上述链接的高度都是 44px，仍无横向溢出。样式查询串换成 `5dda15334359`。测试断言焦点环用 `--focus-ring`，并断言窄屏这几条链接有 `min-height: 44px`。本地 `python3 -m unittest discover -s tests` 是 171 项通过、1 项跳过。PR 与推送的 `test`、`test-arm64`、`test-linux` 都通过后才合并。已发布资产没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。
+
+## M217（2026-12-21，中英 parity）
+
+只读探测（`2026-12-20T19:14:55Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都在。
+
+新 cron `23 * * * *` 的 `2026-12-20T18:23:00Z` 与 `2026-12-20T19:23:00Z` 两档，到 `2026-12-20T19:22:20Z` 都没有 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。`18:23Z` 记为迟到未触发，当时已晚约 59 分，不是脚本跳过。`19:23Z` 到这次记录时还没到点。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
+
+中英对照：
+
+- 下载页 `web/app.js` 的 `copy.zh` 与 `copy.en` 都是 94 个键，顺序相同，没有只在一边的键。FAQ 两边都是 33 条。版本例 `6.31.0.0`、`6.33.100.0`，以及 `19041`、`220`、`50`、`270`、`256`、`403`、`407`、`429`、`700` 两边一致。安装命令原文一致：`& ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online`，以及 `powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1`。
+- README 去掉中文末尾的 `## English` 指针后，两边都是 41 个标题，层级一一对应。版本表 `6.36.100.0` / `6.33.100.0` / `6.31.0.0` / `6.27.0.0` / `6.25.0.0` 的发布时间和字节数相同。校验命令都是 `Get-FileHash` 与 `Get-AuthenticodeSignature` 指向 `Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle`。项目结构树的差异只是注释语言，以及英文树多一行 `README.en.md`。
+- `scripts/install-windows.ps1` 的 `Write-Host` 是英文。中文只出现在错误码注释里的「拒绝访问」「空间不足」，不是另一套用户输出。
+
+缺口：`render_release_notes` 的中文有 `## 这一版`、`## 文件`、`## 校验`、`## 声明`。英文在 `## English` 之后只有安装步骤，没有这四个对应标题。英文文件列表也没有 `SHA256SUMS-windows.txt`、`release-manifest.json`、`Install-Muse.ps1` 这三行，并且没有商店产品号和架构列表。PowerShell 代码块两边已经相同。
+
+PR #242（`d8554e5`，合并 `07dd350`）补上 `## This release`、`## Files`、`## Verify`、`## Notice`。这一版列出商店产品号、包标识、架构、最低 Windows、大小和 SHA-256。文件节补上校验清单、manifest 和安装脚本。校验节使用与中文相同的两条命令。声明节写明账号、地区和功能由 Meta 决定。已有 Release 的 `release-notes.md` 不改，要等下一次发版才写进资产。测试把英文大小出现次数从 2 改成 3，两条校验命令从 3 改成 4，并断言这四个标题只在英文半边、顺序在安装步骤之后。本地 `python3 -m unittest discover -s tests` 是 171 项通过、1 项跳过。PR 与推送的 `test`、`test-arm64`、`test-linux` 都通过后才合并。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。
