@@ -1341,6 +1341,77 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertEqual(report_workflow.close_failure("example/repo", "https://example/run", fake), "none")
         self.assertEqual(len(calls), 1)
 
+    def test_step_failure_comments_on_open_issue(self):
+        calls, fake = self.gh(
+            [
+                ('[{"number":4,"title":"Mirror workflow failed"}]\n', 0),
+                ("", 0),
+            ]
+        )
+        result = report_workflow.report_step_failure("example/repo", "https://example/run", "step broke\n", fake)
+        self.assertEqual(result, "commented:4")
+        self.assertEqual(calls[1][0:3], ["issue", "comment", "4"])
+
+    def test_step_failure_reopens_closed_issue(self):
+        calls, fake = self.gh(
+            [
+                ("[]\n", 0),
+                ('[{"number":9,"title":"Mirror workflow failed"}]\n', 0),
+                ("", 0),
+                ("", 0),
+            ]
+        )
+        result = report_workflow.report_step_failure("example/repo", "https://example/run", "step broke\n", fake)
+        self.assertEqual(result, "reopened:9")
+        self.assertEqual(calls[1][0:4], ["issue", "list", "--repo", "example/repo"])
+        self.assertIn("closed", calls[1])
+        self.assertEqual(calls[2][0:3], ["issue", "reopen", "9"])
+        self.assertEqual(calls[3][0:3], ["issue", "comment", "9"])
+        self.assertIn("step broke\n", calls[3])
+
+    def test_step_failure_creates_when_no_issue_exists(self):
+        calls, fake = self.gh(
+            [
+                ("[]\n", 0),
+                ("[]\n", 0),
+                ("https://github.com/example/repo/issues/11\n", 0),
+            ]
+        )
+        result = report_workflow.report_step_failure("example/repo", "https://example/run", "step broke\n", fake)
+        self.assertEqual(result, "created:https://github.com/example/repo/issues/11")
+        self.assertEqual(calls[-1][0:2], ["issue", "create"])
+        self.assertIn("step broke\n", calls[-1])
+
+    def test_failed_step_lookup_uses_explicit_get(self):
+        calls, fake = self.gh([("[]\n", 0)])
+        self.assertEqual(report_workflow.failed_step_names("example/repo", "99", fake), [])
+        self.assertEqual(calls[0][0:3], ["api", "--method", "GET"])
+        self.assertIn("repos/example/repo/actions/runs/99/jobs", calls[0])
+
+    def test_operations_names_how_a_maintainer_sees_a_failure(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        for phrase in (
+            "维护者怎么知道这次失败",
+            "Participating",
+            "连续失败留在同一条 open issue 上",
+            "step-failure",
+            "重开最近一条已关闭的 **Mirror workflow failed**",
+            "被取消的运行不会开这条 issue",
+            "定时档没触发也没有失败结论",
+            "**Deploy Download Page** 失败不会开 **Mirror workflow failed**",
+        ):
+            self.assertIn(phrase, text)
+        self.assertIn("python scripts/report_workflow.py step-failure", workflow)
+        self.assertEqual(workflow.count("steps.report_failure.conclusion == 'failure'"), 1)
+        self.assertEqual(workflow.count("steps.close_failure.conclusion == 'failure'"), 1)
+        self.assertIn("Mirror workflow failed", readme)
+        self.assertIn("Mirror workflow failed", readme_en)
+        self.assertIn("docs/operations.md", readme)
+        self.assertIn("docs/operations.md", readme_en)
+
 
 class DiscoverabilityTests(unittest.TestCase):
     def test_readme_openings_name_the_windows_package(self):
