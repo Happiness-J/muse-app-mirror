@@ -1773,6 +1773,103 @@ class RetryTests(unittest.TestCase):
             )
         self.assertEqual(calls["run"], 2)
 
+    def test_store_link_faults_stop_without_a_package(self):
+        cases = {
+            "empty": subprocess.CompletedProcess(["store-link"], 0, "", ""),
+            "bad-json": subprocess.CompletedProcess(["store-link"], 0, "{", ""),
+            "not-object": subprocess.CompletedProcess(["store-link"], 0, "[]", ""),
+            "missing-main": subprocess.CompletedProcess(["store-link"], 0, "{}", ""),
+            "rate-limit": subprocess.CompletedProcess(["store-link"], 1, "", "HTTP 429"),
+        }
+
+        def attempt(completed, *, raises=None):
+            calls = {"n": 0, "sleep": []}
+
+            def run(*_args, **kwargs):
+                calls["n"] += 1
+                self.assertEqual(kwargs["timeout"], 4)
+                if raises is not None:
+                    raise raises
+                return completed
+
+            return calls, run
+
+        original = probe_release.resolve_dotnet
+        probe_release.resolve_dotnet = lambda: "dotnet"
+        self.addCleanup(lambda: setattr(probe_release, "resolve_dotnet", original))
+        for name, completed in cases.items():
+            calls, run = attempt(completed)
+            with self.subTest(name=name):
+                with self.assertRaises(RuntimeError):
+                    probe_release.resolve_store_packages(
+                        "pid",
+                        "Facebook.Muse",
+                        attempts=3,
+                        timeout_seconds=4,
+                        sleep=calls["sleep"].append,
+                        run=run,
+                    )
+                self.assertEqual(calls["n"], 3)
+                self.assertEqual(calls["sleep"], [5, 10])
+
+        calls, run = attempt(None, raises=FileNotFoundError("dotnet"))
+        with self.assertRaisesRegex(RuntimeError, "resolver missing"):
+            probe_release.resolve_store_packages(
+                "pid",
+                "Facebook.Muse",
+                attempts=3,
+                timeout_seconds=4,
+                sleep=calls["sleep"].append,
+                run=run,
+            )
+        self.assertEqual(calls["n"], 1)
+        self.assertEqual(calls["sleep"], [])
+
+    def test_probe_faults_stop_before_should_release(self):
+        def resolve_bad_version(*_args, **_kwargs):
+            return {"main": {"version": "6.36.100.0-preview", "packageMoniker": "Facebook.Muse_6.36.100.0-preview_neutral_~_x", "bundle": True}}
+
+        def resolve_non_bundle(*_args, **_kwargs):
+            return {"main": {"version": "6.37.0.0", "packageMoniker": "Facebook.Muse_6.37.0.0_x64__x", "bundle": False}}
+
+        def resolve_empty(*_args, **_kwargs):
+            raise RuntimeError("StoreLink failed after 3 attempts: invalid JSON: Expecting value")
+
+        lookups = {"release": 0}
+
+        def release_lookup(*_args, **_kwargs):
+            lookups["release"] += 1
+            return False
+
+        for resolve in (resolve_bad_version, resolve_non_bundle, resolve_empty):
+            lookups["release"] = 0
+            with self.assertRaises(RuntimeError):
+                probe_release.probe_release(
+                    product_id="pid",
+                    package_identity="Facebook.Muse",
+                    repo="Happiness-J/muse-app-mirror",
+                    resolve=resolve,
+                    release_lookup=release_lookup,
+                )
+            self.assertEqual(lookups["release"], 0)
+
+        self.assertEqual(probe_release.classify_store_link_failure(subprocess.TimeoutExpired("store-link", 1)), "network-timeout")
+        self.assertEqual(probe_release.classify_store_link_failure(FileNotFoundError("dotnet")), "dependency-missing")
+        self.assertEqual(
+            probe_release.classify_store_link_failure(RuntimeError("package version is not four dotted numbers: 6.36")),
+            "version-invalid",
+        )
+        self.assertEqual(
+            probe_release.classify_store_link_failure(RuntimeError("StoreLink response is missing 'main'.")),
+            "format-changed",
+        )
+        self.assertEqual(
+            probe_release.classify_store_link_failure(
+                RuntimeError("StoreLink failed after 3 attempts: invalid JSON: Expecting value")
+            ),
+            "format-changed",
+        )
+
     def test_download_retries_then_saves(self):
         calls = {"n": 0, "sleep": []}
 
