@@ -21,6 +21,18 @@ GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**�
 
 不要为同一次失败再手工开一个同名 issue，脚本会把后续失败评论到已有的那条上。
 
+维护者怎么知道这次失败：
+
+- 打开或评论这条 issue 时，GitHub 会给正在 Watching 这个仓库的维护者发 Actions 之外的 issue 通知。只盯 Actions 邮件、而仓库通知设成 Participating 时，定时失败不会另发一封「workflow failed」邮件。
+- README 上的 mirror 徽章跟最近一次运行走。失败时徽章变红，点进去就是 Actions 里的这次 run。成功后徽章恢复，所以连续失败不能只看徽章。
+- 连续失败留在同一条 open issue 上：第二次及以后只追加评论，不新开。这条 issue 还开着，就表示最近一次报告过的失败还没被一次成功运行关掉。
+- 关掉它的只有「Close workflow failure issue」这一步，并且整次 mirror 运行得是成功。探测被跳过但运行成功，也会关掉；那表示流水线恢复了，不是表示发布了新版本。
+- 若「Report workflow failure」自己失败，同一次运行里的下一步改走 `step-failure`：没有 open issue 就重开最近一条已关闭的 **Mirror workflow failed** 再评论；没有关闭过的同名 issue 才新开。重开之后，下一次整次成功仍会关掉它。
+- 「Close workflow failure issue」自己失败时，同一次运行不会被记成成功，下一步同样走 `step-failure`，不把这次失败留成静默。不要为了这一步再手工开同名 issue。
+- 被取消的运行不会开这条 issue。Actions 里结论是 `cancelled`，issue 列表不会出现它。连续取消要看 Actions 列表，不能只看 issue 还关着。
+- 定时档没触发也没有失败结论，issue 和徽章都不变。那是迟到未触发，入口仍是下面「故障时怎么判断、怎么重试」，不是这条 issue。
+- **Deploy Download Page** 失败不会开 **Mirror workflow failed**。入口是 Actions 里的 **Deploy Download Page** 和 mirror 旁边的 CI 徽章不管它。页面失败按同一节的 Pages 段落重跑。
+
 ## 虚拟机真测
 
 安装验证用本机已有的 Windows 11 虚拟机 `muse-mirror-win`，不要再下载 ESD。镜像文件是本机的 Windows 11 Pro China Only ISO（build 26300.9457，zh-CN）。虚拟机使用 4 vCPU、8 GB 内存、64 GB 磁盘、UEFI、TPM，以及名为 `muse-nat` 的 NAT 网络。
@@ -143,7 +155,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 
 - cron 是 `23 */3 * * *`（UTC）。某一档到点后 Actions 里没有 `event=schedule` 的新 run，是迟到未触发，不是脚本跳过。workflow `456781084` 仍要是 `active`。GitHub 可能晚几分钟到几小时才补跑，错过的档不会因为改分钟就补上。间隔从 6 小时改成 3 小时，是为了让下一档更早探到新版；同版本标签已在、包哈希没变时仍跳过下载和发布。
 - 已经有同版本 Release 时，迟到的那一档即使后来跑起来，也应 `shouldRelease=false`，下载和发布都跳过。不要为了「这一档没出现」去手动 `workflow_dispatch`。
-- 定时 run 是 `failure` 时，打开 **Mirror workflow failed** 里的 run 链接。标签还不存在、商店确实有新版，才用不勾选 `force_release`、不填 `release_tag` 的手动运行再探一次。不要勾 `force_release` 去补一次本来只该探测的档。
+- 定时 run 是 `failure` 时，打开 **Mirror workflow failed** 里的 run 链接。这条 issue 还开着，就是还没被一次成功运行关掉；连续失败是评论，不是新 issue。标签还不存在、商店确实有新版，才用不勾选 `force_release`、不填 `release_tag` 的手动运行再探一次。不要勾 `force_release` 去补一次本来只该探测的档。
 
 发布中途失败：
 

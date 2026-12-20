@@ -187,18 +187,34 @@ jobs:
           }
 
       - name: Report workflow failure
+        id: report_failure
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: python scripts/report_workflow.py failure
 
+      - name: Report a failed report step
+        if: failure() && steps.report_failure.conclusion == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python scripts/report_workflow.py step-failure
+
       - name: Close workflow failure issue
+        id: close_failure
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: python scripts/report_workflow.py success
+
+      - name: Report a failed close step
+        if: failure() && steps.close_failure.conclusion == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python scripts/report_workflow.py step-failure
 
       - name: Write job summary
         shell: pwsh

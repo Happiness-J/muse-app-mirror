@@ -55,6 +55,12 @@ def failed_step_names(repo: str, run_id: str, gh=run_gh) -> list[str]:
     completed = gh(
         [
             "api",
+            "--method",
+            "GET",
+            "-H",
+            "Accept: application/vnd.github+json",
+            "-H",
+            "X-GitHub-Api-Version: 2022-11-28",
             f"repos/{repo}/actions/runs/{run_id}/jobs",
             "--jq",
             ".jobs[] | {name, steps: [.steps[] | select(.conclusion == \"failure\") | .name]}",
@@ -102,6 +108,68 @@ def report_failure(repo: str, run_url: str, body: str, gh=run_gh) -> str:
     return "created:" + (completed.stdout or "").strip()
 
 
+def reopen_failure(repo: str, number: str, gh=run_gh) -> None:
+    completed = gh(
+        [
+            "issue",
+            "reopen",
+            number,
+            "--repo",
+            repo,
+            "--comment",
+            "Reopened because the mirror workflow failed again.",
+        ]
+    )
+    if completed.returncode != 0:
+        raise RuntimeError((completed.stderr or completed.stdout).strip())
+
+
+def report_step_failure(repo: str, run_url: str, body: str, gh=run_gh) -> str:
+    """Record a failed report or close step without hiding the original run."""
+    existing = open_failure_issue(repo, gh)
+    if existing:
+        number = str(existing["number"])
+        completed = gh(["issue", "comment", number, "--repo", repo, "--body", body])
+        if completed.returncode != 0:
+            raise RuntimeError((completed.stderr or completed.stdout).strip())
+        return f"commented:{number}"
+    completed = gh(
+        [
+            "issue",
+            "list",
+            "--repo",
+            repo,
+            "--state",
+            "closed",
+            "--search",
+            f"in:title {FAILURE_TITLE}",
+            "--json",
+            "number,title",
+            "--limit",
+            "20",
+        ]
+    )
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout).strip()
+        raise RuntimeError(f"gh issue list failed: {detail}")
+    matches = [
+        issue
+        for issue in json.loads(completed.stdout or "[]")
+        if issue.get("title") == FAILURE_TITLE
+    ]
+    if matches:
+        number = str(matches[0]["number"])
+        reopen_failure(repo, number, gh)
+        commented = gh(["issue", "comment", number, "--repo", repo, "--body", body])
+        if commented.returncode != 0:
+            raise RuntimeError((commented.stderr or commented.stdout).strip())
+        return f"reopened:{number}"
+    created = gh(["issue", "create", "--repo", repo, "--title", FAILURE_TITLE, "--body", body])
+    if created.returncode != 0:
+        raise RuntimeError((created.stderr or created.stdout).strip())
+    return "created:" + (created.stdout or "").strip()
+
+
 def close_failure(repo: str, run_url: str, gh=run_gh) -> str:
     existing = open_failure_issue(repo, gh)
     if not existing:
@@ -140,7 +208,7 @@ def close_failure(repo: str, run_url: str, gh=run_gh) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("failure", "success"))
+    parser.add_argument("action", choices=("failure", "success", "step-failure"))
     parser.add_argument("--repo", default=os.environ.get("GH_REPO", ""))
     parser.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID", ""))
     parser.add_argument("--run-url", default="")
@@ -158,6 +226,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     steps = failed_step_names(args.repo, args.run_id) if args.run_id else []
     body = failure_body(run_url, steps, args.workflow, args.event, args.ref, args.sha)
+    if args.action == "step-failure":
+        print(report_step_failure(args.repo, run_url, body))
+        return 0
     print(report_failure(args.repo, run_url, body))
     return 0
 
