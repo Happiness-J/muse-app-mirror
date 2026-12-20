@@ -894,6 +894,14 @@ def render_release_notes(manifest: dict) -> str:
             f"- `{INSTALL_SCRIPT_NAME}`（可选的校验与安装脚本）",
         ]
     )
+    english_file_lines.extend(
+        [
+            "- `SHA256SUMS-windows.txt` (checksums for every package)",
+            "- `release-manifest.json` (machine-readable metadata, signature, and version)",
+            f"- `{INSTALL_SCRIPT_NAME}` (optional verify and install script)",
+        ]
+    )
+    architecture_list = ", ".join(note_code(item) for item in windows["architectures"])
     lines = [
         f"# Muse for Windows {version}（非官方镜像）",
         "",
@@ -1054,7 +1062,16 @@ def render_release_notes(manifest: dict) -> str:
         "",
         f"SHA-256: `{note_code(sha256)}`",
         "",
-        "Package SHA-256 values:",
+        "## This release",
+        "",
+        f"- Source: Microsoft Store (`{note_code(product['storeProductId'])}`), unmodified mirror",
+        f"- Package identity: `{note_code(windows['packageMoniker'])}`",
+        f"- Architectures: {architecture_list}",
+        f"- Minimum Windows: `{note_code(windows['minWindowsVersion'])}`",
+        f"- Package size: {english_size_label}",
+        f"- SHA-256: `{note_code(sha256)}`",
+        "",
+        "## Files",
         "",
         *english_file_lines,
         "",
@@ -1063,10 +1080,6 @@ def render_release_notes(manifest: dict) -> str:
         "This project is not affiliated with Meta or Microsoft. "
         "It does not bypass account, region, license, or organization policy. "
         "If the Microsoft Store is available, use that instead.",
-        "",
-        f"- Version: `{note_code(version)}`",
-        f"- Package: `{note_code(windows['packageMoniker'])}`",
-        f"- SHA-256: `{note_code(sha256)}`",
         "",
         f"64-bit Windows 10 version {note_code(windows['minWindowsVersion'])} or newer, and Windows 11. A normal PC is x64. An ARM PC is arm64. 32-bit Windows cannot install this package. The minimum Windows version in this package's manifest is the one that counts. Below that line, the script stops with exit code 16. The files are already in the folder, and nothing is installed. If the manifest is missing, unreadable, or has no usable minimum Windows version, the exit code is 17 and this run did not compare the build. The install applies only to the Windows account you are using. To use it from another Windows account, run the same command again in a window signed in as that account. A normal window is enough; administrator is not required. Run as administrator still registers Muse only for the account that opened that window, not for every account.",
         "",
@@ -1160,8 +1173,22 @@ def render_release_notes(manifest: dict) -> str:
         "",
         "If none of the notes above match, the window stays still, or the red text is not listed: open <https://github.com/Happiness-J/muse-app-mirror/issues/new/choose> and choose **Bug report**. Include this release version (for example `muse-app-6.33.100.0`), the window exit code, the red text as printed, the Windows version, and whether this PC is x64 or arm64. Do not include an account, a password, a token, chat history, or the full path of your user folder. Sign-in, account, and subscription questions are not handled here. This page does not promise a reply time.",
         "",
+        "## Verify",
+        "",
+        "Open PowerShell in a folder that contains only this main package, then paste both lines. Do not use a wildcard. A wildcard also includes an older package in the same folder:",
+        "",
+        "```powershell",
+        f"Get-FileHash -Algorithm SHA256 -LiteralPath .\\{note_code(filename)}",
+        f"Get-AuthenticodeSignature -LiteralPath .\\{note_code(filename)} | Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate",
+        "```",
+        "",
+        f"The first line's `Hash` must equal `{note_code(sha256)}`. Upper and lower case still match. With `Format-List`, `Status` must be `Valid`, `StatusMessage` must be `Signature verified.`, the `SignerCertificate` `[Issuer]` must start with `CN=Microsoft Marketplace CA`, and `TimeStamperCertificate` must be present. A leaf `[Not After]` date may be before today. With a timestamp and `Status` still `Valid`, the signature is still good. Do not turn certificate checks off. If the hash does not match, do not install. The package is signed by the Microsoft Store. This repository does not modify the original binary.",
+        "",
+        "## Notice",
+        "",
         "This project is not affiliated with Meta or Microsoft. "
-        "It does not bypass account, region, license, or organization policy. "
+        "Muse accounts, service regions, and feature availability are decided by Meta. "
+        "This mirror does not bypass account, region, license, or organization policy. "
         "If the Microsoft Store is available, use that instead.",
         "",
     ]

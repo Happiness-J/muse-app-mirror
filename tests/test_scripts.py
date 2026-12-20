@@ -351,7 +351,7 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertNotIn("`release-manifest.json` 和 `release-notes.md` 不用下", notes)
         self.assertLess(notes.index("```powershell\nGet-FileHash"), notes.index("## 这一版"))
         self.assertEqual(notes.count("约 212.0 MB（222307897 bytes）"), 3)
-        self.assertEqual(notes.count("about 212.0 MB (222307897 bytes)"), 2)
+        self.assertEqual(notes.count("about 212.0 MB (222307897 bytes)"), 3)
         self.assertNotIn("大约 212 MB", notes)
         self.assertNotIn("about 212 MB,", notes)
         self.assertNotIn("约 212.0 MB（222307897 bytes）).", notes)
@@ -368,8 +368,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Unofficial mirror of Muse for Windows 6.27.0.0", notes)
         self.assertIn("SHA-256: `" + ("b" * 64) + "`", notes)
         self.assertIn("SHA-256：`" + ("b" * 64) + "`", notes)
-        self.assertEqual(notes.count("Get-FileHash -Algorithm SHA256 -LiteralPath"), 3)
-        self.assertEqual(notes.count("Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate"), 3)
+        self.assertEqual(notes.count("Get-FileHash -Algorithm SHA256 -LiteralPath"), 4)
+        self.assertEqual(notes.count("Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate"), 4)
         self.assertNotIn("Facebook.Muse_*.msixbundle", notes)
         self.assertIn("不要用通配符", notes)
         self.assertIn("Do not use a wildcard", notes)
@@ -493,6 +493,31 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn(help_en, english_help)
         self.assertIn("muse-app-6.33.100.0", chinese_help)
         self.assertIn("x64 or arm64", english_help)
+        self.assertLess(english.index("## This release"), english.index("## Files"))
+        self.assertLess(english.index("## Files"), english.index("### Recommended: one command"))
+        self.assertLess(english.index("### Common errors"), english.index("## Verify"))
+        self.assertLess(english.index("## Verify"), english.index("## Notice"))
+        self.assertIn("- Source: Microsoft Store (`9PPFK9B2FP5M`), unmodified mirror", english)
+        self.assertIn("- Package identity: `Facebook.Muse_6.27.0.0_neutral_~_8xx8rvfyw5nnt`", english)
+        self.assertIn("- Architectures: x64, arm64", english)
+        self.assertIn("- Minimum Windows: `10.0.19041.0`", english)
+        self.assertIn("- Package size: about 212.0 MB (222307897 bytes)", english)
+        self.assertIn("- `SHA256SUMS-windows.txt` (checksums for every package)", english)
+        self.assertIn("- `release-manifest.json` (machine-readable metadata, signature, and version)", english)
+        self.assertIn("- `Install-Muse.ps1` (optional verify and install script)", english)
+        self.assertEqual(english.count("## This release"), 1)
+        self.assertEqual(english.count("## Files"), 1)
+        self.assertEqual(english.count("## Verify"), 1)
+        self.assertEqual(english.count("## Notice"), 1)
+        self.assertNotIn("## This release", chinese)
+        self.assertNotIn("## Notice", chinese)
+        english_verify = english.split("## Verify", 1)[1].split("## Notice", 1)[0]
+        self.assertEqual(english_verify.count("Get-FileHash -Algorithm SHA256 -LiteralPath"), 1)
+        self.assertEqual(
+            english_verify.count("Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate"),
+            1,
+        )
+        self.assertIn("Muse accounts, service regions, and feature availability are decided by Meta.", english)
 
     def test_release_notes_keep_backticks_inside_code_spans(self):
         notes = mirror_windows.render_release_notes(
