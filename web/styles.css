@@ -435,6 +435,8 @@ h2 { letter-spacing: -0.2px; }
   .hero { margin-top: 20px; }
   .download-card, .step-card, .info-card, .feature { padding: 18px; }
   h1 { letter-spacing: -0.6px; }
+  html { scroll-padding-top: 176px; }
+  #install, #verify, #faq, #faq-uninstall, .guide, .download-card { scroll-margin-top: 176px; }
 }
 
 .command-inline { display: block; margin-top: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; }
