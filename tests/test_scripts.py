@@ -1537,6 +1537,19 @@ class ContributorEntryTests(unittest.TestCase):
         self.assertIn("浅色和深色都看过", pull)
         self.assertIn("没有账户、密码、地址、令牌、cookie", pull)
 
+    def test_security_policy_names_a_private_channel(self):
+        policy = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+        contributing = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+        self.assertIn("https://github.com/Happiness-J/muse-app-mirror/security/advisories/new", policy)
+        self.assertIn("不要开公开 Issue", policy)
+        self.assertIn("令牌", policy)
+        self.assertIn("本机路径", policy)
+        self.assertIn("找官方", policy)
+        self.assertIn("不承诺回复时间", policy)
+        self.assertIn("[SECURITY.md](SECURITY.md)", contributing)
+        for name in ("README.md", "README.en.md"):
+            self.assertIn("SECURITY.md", (ROOT / name).read_text(encoding="utf-8"))
+
 
 class PagesPermissionTests(unittest.TestCase):
     def test_pages_build_cannot_deploy(self):
@@ -4660,6 +4673,7 @@ class DocumentLinkTests(unittest.TestCase):
                 ROOT / "DISCLAIMER.md",
                 ROOT / "THIRD_PARTY_NOTICES.md",
                 ROOT / "CONTRIBUTING.md",
+                ROOT / "SECURITY.md",
                 ROOT / "docs" / "architecture.md",
                 ROOT / "docs" / "operations.md",
                 ROOT / "docs" / "distribution-channels.md",
