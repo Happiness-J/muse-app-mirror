@@ -52,7 +52,7 @@
   <meta name="twitter:description" content="非官方镜像，只在 Windows 电脑上安装。手机和平板不能装，把链接转到电脑再打开。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。">
   <meta name="twitter:image" content="https://happiness-j.github.io/muse-app-mirror/og.png">
   <meta name="twitter:image:alt" content="Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。">
-  <link rel="stylesheet" href="./styles.css?v=eef8aa9d4859">
+  <link rel="stylesheet" href="./styles.css?v=008a3acb0e4b">
 </head>
 <body>
   <header class="site-header">
@@ -95,10 +95,10 @@
       </div>
       <aside class="hero-panel card">
         <p id="release-meta" class="version-line">还没有读到版本号。正在读取 GitHub Release，读到之前这不是某一版。</p>
-        <a id="main-download" class="button primary" href="https://github.com/Happiness-J/muse-app-mirror/releases/latest" aria-describedby="main-download-meta">
-          <span id="main-download-label">下载 Muse 安装包</span>
+        <a id="main-download" class="button primary is-pending" href="https://github.com/Happiness-J/muse-app-mirror/releases/latest" aria-describedby="main-download-meta" aria-disabled="true">
+          <span id="main-download-label">正在读取这一版</span>
         </a>
-        <p id="main-download-meta" class="file-meta">没有脚本时，这一钮打开最新 Release。有脚本时会换成这一版主包的直链。</p>
+        <p id="main-download-meta" class="file-meta">这一钮还没有这一版的直链。没有脚本时，它打开最新 Release 页面，不是安装包。要先看文件，用下面的「查看 Release 页面」。</p>
         <div id="status" class="status" role="status" aria-live="polite">正在读取 GitHub Release…</div>
         <a id="release-page-link" class="text-link" href="https://github.com/Happiness-J/muse-app-mirror/releases/latest" target="_blank" rel="noreferrer">查看 Release 页面</a>
       </aside>
@@ -181,7 +181,7 @@
           <div id="guide-errors" class="faq-list">
             <details open>
               <summary>没有 JavaScript 时，下载和安装说明仍在这一页</summary>
-              <p>版本号和主按钮要等脚本读到 GitHub Release。没有脚本时，打开本页的 GitHub 仓库，进入最新 Release 的 Assets，下载 Facebook.Muse 开头的 .msixbundle、两个 Windows App Runtime（x64 与 arm64）、SHA256SUMS-windows.txt 和 Install-Muse.ps1，放进同一个文件夹。在该文件夹地址栏输入 powershell 后回车，粘贴 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1，不要加 -Online。</p>
+              <p>没有脚本时，主按钮写着正在读取这一版，点它不会下载安装包。版本号也要等脚本读到 GitHub Release。要先看文件，打开本页的 GitHub 仓库，进入最新 Release 的 Assets，下载 Facebook.Muse 开头的 .msixbundle、两个 Windows App Runtime（x64 与 arm64）、SHA256SUMS-windows.txt 和 Install-Muse.ps1，放进同一个文件夹。在该文件夹地址栏输入 powershell 后回车，粘贴 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1，不要加 -Online。</p>
             </details>
             <details>
               <summary>红字说磁盘空间不够，或 Not enough free disk space</summary>
@@ -348,6 +348,6 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=433ef8ffd3eb" defer></script>
+  <script src="./app.js?v=dc34115e82cd" defer></script>
 </body>
 </html>
