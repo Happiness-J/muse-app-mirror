@@ -4714,6 +4714,34 @@ class DocumentLinkTests(unittest.TestCase):
         for href in re.findall(r"href=\"(#[^\"]+)\"", page):
             self.assertIn(href[1:], ids)
 
+    def test_version_history_lists_publish_time_and_keeps_older_tags(self):
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        section_zh = readme_zh.split("## 版本与发布规则", 1)[1].split("\n## ", 1)[0]
+        section_en = readme_en.split("## Version and release rules", 1)[1].split("\n## ", 1)[0]
+        rows = (
+            ("6.36.100.0", "2026-12-19T01:48:20Z", "222633742"),
+            ("6.33.100.0", "2026-12-18T01:50:11Z", "222408499"),
+            ("6.31.0.0", "2026-12-17T01:18:08Z", "222340482"),
+            ("6.27.0.0", "2026-12-16T19:02:00Z", "222307897"),
+            ("6.25.0.0", "2026-12-16T16:31:28Z", "222129201"),
+        )
+        for section in (section_zh, section_en):
+            cursor = 0
+            for version, published, size in rows:
+                version_at = section.index(version, cursor)
+                published_at = section.index(published, version_at)
+                size_at = section.index(size, published_at)
+                cursor = size_at
+        self.assertIn("不带 `-ReleaseTag` 的一行命令和下载页都只跟 latest", section_zh)
+        self.assertIn("旧标签还在，不会被新版本清掉", section_zh)
+        self.assertIn("本仓库没有 Muse 应用的更新日志", section_zh)
+        self.assertIn("The one-line command without `-ReleaseTag`, and the download page, follow latest only", section_en)
+        self.assertIn("a newer version does not remove them", section_en)
+        self.assertIn("This repository has no Muse app changelog", section_en)
+        self.assertLess(section_zh.index("6.36.100.0"), section_zh.index("6.25.0.0"))
+        self.assertLess(section_en.index("6.36.100.0"), section_en.index("6.25.0.0"))
+
     def test_nominal_schedule_is_not_a_freshness_promise(self):
         page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
