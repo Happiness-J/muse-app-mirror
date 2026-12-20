@@ -716,3 +716,22 @@ PR #242（`d8554e5`，合并 `07dd350`）补上 `## This release`、`## Files`�
 PR #244（`fe57868`，合并 `65d3cae`）只改探测失败分类和测试。本地 `python3 -m unittest discover -s tests` 是 173 项通过、1 项跳过。PR 与推送的 `test`、`test-arm64`、`test-linux` 都通过后才合并。已发布资产没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。
+
+## M219（2026-12-21，仓库安装脚本离线真测）
+
+只读探测（`2026-12-20T19:38:22Z`，`DOTNET_EXE` 指向已安装的 .NET，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。探测和虚拟机用的离线包是两次下载：探测没有下包体；离线包是 latest 的主包、两份运行库、校验清单和 `release-manifest.json`，本机 `sha256sum -c` 三条都是 OK，随后删除了这三份包体。
+
+新 cron `23 * * * *` 的 `2026-12-20T18:23:00Z`、`19:23:00Z`、`20:23:00Z` 三档，到 `2026-12-20T19:44:56Z` 都没有 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。`18:23Z` 记为迟到未触发，当时已晚约 1 小时 21 分。`19:23Z` 记为迟到未触发，当时已晚约 21 分。`20:23Z` 到这次记录时还没到点。workflow `456781084` 仍是 `active`。没有手动触发 mirror。这是 GitHub 调度延迟，不是脚本跳过。
+
+虚拟机 `muse-mirror-win` 仍是 Windows 11 Pro China Only，登记 `ProductName=Windows 10 Pro China Only`，`DisplayVersion=26H2`，`Build=26300.10251`，x64。已发布的 `Install-Muse.ps1` 是 36900 字节，`ScriptVersion: 2026-12-19`。本轮装的是仓库 `scripts/install-windows.ps1`（LF 45340 字节，拷进虚拟机后是 CRLF 46168 字节，`ScriptVersion: 2026-12-20`），不是 Release 资产。官方包原样，没有改注册表，没有卸系统运行库。
+
+一次性本地用户视角：安装前 `Microsoft.WindowsAppRuntime.2` 计数 0，`Facebook.Muse` 计数 0。该用户原先没有批处理登录权，补上后计划任务才能以该用户运行。测完已收回。
+
+- 首次离线安装：开始 `2026-12-21T03:42:58+08:00`，结束 `03:43:05+08:00`。三条校验 `OK`。`Detected architecture: x64`。日志有 `Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx...`，没有 `already installed` 跳过。随后安装主包。退出码 0。装后该用户 x86 与 x64 运行库都是 `2.7.2.0` Status Ok，`Facebook.Muse_6.36.100.0_x64__8xx8rvfyw5nnt` Status Ok。最后两行是 `Muse 6.36.100.0 is installed for this account (Status Ok). Launch it from the Start menu.` 和 `Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.`
+- 同版重跑：同一文件夹再跑一次，退出码 0。运行库一行是 `Microsoft.WindowsAppRuntime.2 2.7.2.0 (x64) is already installed. Skipping that runtime.` 主包一行是 `Muse 6.36.100.0 is already installed (Status Ok). Nothing changed.` 然后仍是同一句 Success。版本仍是 `6.36.100.0` Status Ok。
+- 缺清单：另放一份没有 `release-manifest.json` 的目录，不加 `-Online`。三条校验仍是 `OK`，然后红字 `release-manifest.json was not found next to the packages`，并写 `Do not add -Online.` 退出码 45。该用户 Muse 仍是 `6.36.100.0` Status Ok。
+- 缺校验清单：另放一份没有 `SHA256SUMS-windows.txt` 的目录，不加 `-Online`。红字 `SHA256SUMS-windows.txt was not found next to this script`，并写可以再跑时加 `-Online`。退出码 15。该用户 Muse 仍是 `6.36.100.0` Status Ok。
+
+恢复：计划任务已删。该用户的 Muse 登记已按用户移除。本地用户已删除，批处理登录权已收回。测试目录和临时脚本已删。配置文件目录仍被系统占用，用户已不存在，没有改注册表去强删。原账号仍是 Muse `6.36.100.0` Status Ok，x86 与 x64 运行库 `2.7.2.0` Status Ok。Muse 进程 0。`virsh shutdown` 后 `domstate` 为 shut off。
+
+没有脚本缺口。没有新的代码 PR。已发布资产没有改。没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。
