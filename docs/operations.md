@@ -838,3 +838,19 @@ PR #253 的 `test`、`test-arm64`、`test-linux` 仍全部通过，`mergeable` �
 cron `47 * * * *` 从合并 `7367c8e`（`2026-12-20T20:24:19Z`）起在默认分支生效。到 `2026-12-20T20:54:24Z`，`2026-12-20T20:47:00Z` 这一档没有 schedule run。最近一次仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。mirror workflow `456781084` 仍是 `active`。没有手动触发 mirror。这一档记为刚过点仍无，晚了约 7 分，不是脚本跳过。丢掉的档不会补跑。
 
 文档缺口：`docs/architecture.md` 写成页头 `softwareVersion` 是发布页时写上的。`mirror.yml` 只发 GitHub Release，不改 `web/`。新版发布后，有脚本的浏览器会改写成 latest；没有脚本的客户端仍读到仓库里那一份，直到另一次提交改 `web/` 并经 Pages 部署。本轮把这句话改成跟 latest 的仓库提交写上，并写明发布流程不改下载页。测试钉住这句，并拒绝旧的「发布页时写上」。本地 `python3 -m unittest discover -s tests` 是 175 项通过、1 项跳过。已发布的 Release 资产没有改。非官方声明原文没有改。
+
+## M225（2026-12-21，README 首屏安装命令）
+
+只读探测（`2026-12-20T21:16:49Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+
+cron `47 * * * *` 从合并 `7367c8e`（`2026-12-20T20:24:19Z`）起在默认分支生效。到 `2026-12-20T21:18:27Z`，`2026-12-20T20:47:00Z` 这一档没有 schedule run。最近一次仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。mirror workflow `456781084` 仍是 `active`。没有手动触发 mirror。这一档记为丢掉，晚了约 31 分仍无，不是脚本跳过。丢掉的档不会补跑。`2026-12-20T21:47:00Z` 当时还没到点。
+
+中英 README 首屏按 GitHub 渲染看过，截图在本机 `/tmp/m225`，没有放进仓库。桌面按约 1440 宽，手机按 390 宽。仓库首页本身停在文件列表，README 从标题到安装命令要往下滚；本轮看的是 README 正文开头这一屏，不是仓库文件列表。
+
+- 桌面浅色中文、英文，以及深色中文、英文：横幅完整，窄图没有被选中。徽章是 CI passing、mirror passing、release `muse-app-6.36.100.0`、download GitHub Pages、platform 写着 Windows only 且 phone、Mac、Linux cannot install、license 写着 MIT for this repository。第一段写清了 Windows 官方 `.msixbundle`、一条命令、最新 Release、手机 Mac Linux 装不了、非官方。安装命令在这一屏里，没有被裁。
+- 390 宽浅色中文、英文，以及深色中文、英文：窄横幅完整，芯片没有裁字。六枚徽章各自成行，文字没有被截断。第一段同样说清下载什么、装不了的平台和非官方。
+- 缺口在 390 宽的安装命令。原来的围栏代码块不换行，可见文字停在 `irm ht`，复制按钮压在行尾。横滑才能看到后面的 URL。桌面宽则能看全。
+
+PR #255（`d2782fb`，合并 `1db3a56`，`2026-12-20T21:17:37Z`）只改中英 README 开头那一条命令，以及钉住它的测试。命令改成普通段落，网址在斜杠后插入 `<wbr>`。复制时仍是一行，中间没有换行。后面「要整行一次贴完」那一块围栏代码块没改。本地 `python3 -m unittest discover -s tests` 是 176 项通过、1 项跳过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。合并后 main 上 390 宽中文和英文都能看全这条命令，包括 `Install-Muse.ps1))) -Online`。已发布的 Release 资产没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明原文没有改。

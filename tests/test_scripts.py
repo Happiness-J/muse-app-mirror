@@ -5222,6 +5222,17 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("GitHub 没有列出资产，或清单地址不是 https，探测停，不发。", probe)
         self.assertNotIn("或清单读不到，仍跳过。", probe)
 
+    def test_operations_records_the_readme_opening_command_wrap(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M225（2026-12-21，README 首屏安装命令）", 1)[1]
+        self.assertIn("可见文字停在 `irm ht`", section)
+        self.assertIn("PR #255", section)
+        self.assertIn("合并 `1db3a56`", section)
+        self.assertIn("Install-Muse.ps1))) -Online", section)
+        self.assertIn("已发布的 Release 资产没有改", section)
+        self.assertIn("2026-12-20T20:47:00Z", section)
+        self.assertIn("这一档记为丢掉", section)
+
     def _check_documents(self, paths):
         checked = 0
         for path in paths:
