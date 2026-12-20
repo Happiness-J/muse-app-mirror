@@ -5185,7 +5185,9 @@ class DocumentLinkTests(unittest.TestCase):
         text = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         download = text.split("## 下载页", 1)[1]
         self.assertIn("latest `6.36.100.0`", download)
-        self.assertIn("页头 JSON-LD 的 `softwareVersion` 是发布页时写上的当前版", download)
+        self.assertIn("页头 JSON-LD 的 `softwareVersion` 是跟 latest 的仓库提交写上的当前版", download)
+        self.assertIn("`mirror.yml` 只发 GitHub Release，不改 `web/`", download)
+        self.assertNotIn("是发布页时写上的当前版", download)
         self.assertIn("GitHub API 失败或离线时删掉它", download)
         self.assertNotIn("版本号不是构建时写进 HTML 的", download)
         self.assertIn(
