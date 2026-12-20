@@ -1,8 +1,8 @@
 # Windows 分发渠道调研
 
-调研日期：2026-12-17，2026-12-18 只改了下面过期的包版本。只核实公开来源，没有向 winget-pkgs、Scoop 或 Chocolatey 提交 Issue 或 Pull Request，也没有新建包。这不是接入承诺。
+调研日期：2026-12-17。2026-12-18 只改过当时过期的包版本，2026-12-20 只改了下面这一段里已经不是 latest 的版本号。只核实公开来源，没有向 winget-pkgs、Scoop 或 Chocolatey 提交 Issue 或 Pull Request，也没有新建包。这不是接入承诺。
 
-对象是本仓库镜像的 Windows 官方原包。2026-12-18 的 latest 是 Release `muse-app-6.31.0.0` 里的 `Facebook.Muse_6.31.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`（222,340,482 字节），以及同一次发布里的 Windows App Runtime 2.7.2.0 x64 / arm64 `.appx`。包清单声明的运行时最低版本是 `Microsoft.WindowsAppRuntime.2` `2.5.1.0`，最低系统版本是 `10.0.19041.0`。上一版 `muse-app-6.27.0.0` 的主包是 222,307,897 字节，SHA-256 `b31d43d9f9c8e096c0092ce47765fa519f7c189fc017c689da6bea572ca8ea85`；渠道结论不随这个版本号变化。
+对象是本仓库镜像的 Windows 官方原包。2026-12-20 的 latest 是 Release `muse-app-6.36.100.0`（published `2026-12-19T01:48:20Z`）里的 `Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle`（222,633,742 字节），以及同一次发布里的 Windows App Runtime 2.7.2.0 x64 / arm64 `.appx`。`muse-app-6.31.0.0` 的主包是 222,340,482 字节，仍保留，但已不是 latest。包清单声明的运行时最低版本是 `Microsoft.WindowsAppRuntime.2` `2.5.1.0`，最低系统版本是 `10.0.19041.0`。更早的 `muse-app-6.27.0.0` 主包是 222,307,897 字节，SHA-256 `b31d43d9f9c8e096c0092ce47765fa519f7c189fc017c689da6bea572ca8ea85`。渠道结论不随这个版本号变化：三个包管理渠道当前都不提交。
 
 ## 结论
 

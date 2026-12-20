@@ -4796,6 +4796,15 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertEqual(readme_zh.count("GitHub 的定时档可能迟到，这不是承诺几小时内跟上。"), 1)
         self.assertEqual(readme_en.count("A GitHub scheduled run can arrive late. That is not a promise to publish within a set number of hours."), 1)
 
+    def test_distribution_channels_do_not_call_an_older_release_latest(self):
+        text = (ROOT / "docs" / "distribution-channels.md").read_text(encoding="utf-8")
+        self.assertIn("2026-12-20 的 latest 是 Release `muse-app-6.36.100.0`", text)
+        self.assertIn("222,633,742 字节", text)
+        self.assertIn("`muse-app-6.31.0.0` 的主包是 222,340,482 字节，仍保留，但已不是 latest", text)
+        self.assertNotIn("2026-12-18 的 latest 是 Release `muse-app-6.31.0.0`", text)
+        self.assertIn("三个包管理渠道当前都不提交", text)
+        self.assertIn("没有向 winget-pkgs、Scoop 或 Chocolatey 提交", text)
+
     def test_architecture_names_the_current_download(self):
         text = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         download = text.split("## 下载页", 1)[1]
