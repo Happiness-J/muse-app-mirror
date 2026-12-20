@@ -3374,6 +3374,14 @@ class LandingPageStaticTests(unittest.TestCase):
         summary_focus = css.split("summary:focus-visible", 1)[1].split("}", 1)[0]
         self.assertIn("outline: 2px solid var(--accent)", summary_focus)
         self.assertIn(".visually-hidden", css)
+        narrow = css.split("@media (max-width: 720px)", 1)[1].split("@media", 1)[0]
+        self.assertIn("html { scroll-padding-top: 176px; }", narrow)
+        self.assertIn("#faq-uninstall", narrow)
+        self.assertIn("scroll-margin-top: 176px", narrow)
+        self.assertGreater(
+            narrow.index("scroll-margin-top: 176px"),
+            narrow.index(".nav a, .lang-switch button, .command-head button, #theme-toggle { min-height: 44px; }"),
+        )
 
     def assert_asset_query_matches_file(self, filename):
         import hashlib
