@@ -3045,6 +3045,12 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn('content: " (" attr(href) ")"', printed)
         self.assertIn("color-scheme: light", printed)
         self.assertIn("details:not([open])", printed)
+        asset_list = printed.split(".asset-list", 1)[1].split("}", 1)[0]
+        self.assertIn("display: block", asset_list)
+        asset_link = printed.split(".asset-link {", 1)[1].split("}", 1)[0]
+        self.assertIn("display: block", asset_link)
+        asset_after = printed.split(".asset-link::after", 1)[1].split("}", 1)[0]
+        self.assertIn("display: block", asset_after)
         command = self.page.split('id="install-command"', 1)[1].split("</code>", 1)[0]
         self.assertIn("releases/<wbr>latest/<wbr>download/<wbr>Install-Muse.ps1", command)
         self.assertTrue(command.endswith("-Online"))
