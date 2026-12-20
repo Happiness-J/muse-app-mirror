@@ -52,7 +52,7 @@
   <meta name="twitter:description" content="非官方镜像，只在 Windows 电脑上安装。手机和平板不能装，把链接转到电脑再打开。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。">
   <meta name="twitter:image" content="https://happiness-j.github.io/muse-app-mirror/og.png">
   <meta name="twitter:image:alt" content="Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。">
-  <link rel="stylesheet" href="./styles.css?v=c2131274a65b">
+  <link rel="stylesheet" href="./styles.css?v=4e9787aba7d0">
 </head>
 <body>
   <header class="site-header">
@@ -64,7 +64,7 @@
       <nav class="nav" id="site-nav" aria-label="页内导航">
         <a id="nav-install" href="#install">安装</a>
         <a id="nav-verify" href="#verify">校验</a>
-        <a id="nav-faq" href="#faq">常见问题</a>
+        <a id="nav-faq" href="#faq-uninstall">常见问题</a>
         <a id="repo-link" href="https://github.com/Happiness-J/muse-app-mirror" target="_blank" rel="noreferrer">GitHub 仓库</a>
         <a id="nav-store" href="https://apps.microsoft.com/detail/9PPFK9B2FP5M" target="_blank" rel="noreferrer">Microsoft Store</a>
         <span class="lang-switch" role="group" aria-label="语言">
@@ -170,15 +170,18 @@
         <article class="card step-card">
           <h3 id="guide-upgrade-title">已经装过，要换新版或卸掉</h3>
           <ol id="guide-upgrade" class="steps">
-            <li>本页不会在后台替你更新，也不会在电脑上留下计划任务。页面上方读出数字版本（例如 6.33.100.0）后，那一行才是最新版。正在读取，或写着没读到，都还不是版本号。主按钮下的文件名以 Facebook.Muse_ 加同一串数字开头，才是这一版的包。这个数字比开始菜单里的新，才是有新版。</li>
+            <li>本页不会在后台替你更新，也不会在电脑上留下计划任务。页面上方读出数字版本（例如 6.33.100.0）后，那一行才是最新版。正在读取，或写着没读到，都还不是版本号。主按钮下的文件名以 Facebook.Muse_ 加同一串数字开头，才是这一版的包。这个数字比开始菜单里的新，才是有新版。要卸掉，用下面「常见问题」里的<a href="#faq-uninstall">怎么卸载</a>。</li>
             <li>要换成最新一版，把上面那一整行再贴一次，不要加 -ReleaseTag。已经对得上的文件会留下，然后装上最新一版。开始菜单里的版本号会变成新的。旧 Release 仍留在仓库里。那些旧标签的 Assets 按文件名排序，主包不在最上面。有的旧说明写着只下四个文件，或写着清单不用下；按那个说明下，脚本会停，不会安装。旧标签也要下 release-manifest.json，和主包、两个运行库、SHA256SUMS-windows.txt、Install-Muse.ps1 放在同一个文件夹。release-notes.md 不用下。要装旧版，先卸掉当前账户里的 Muse，再在同一行末尾加上 -ReleaseTag 和那个旧标签（例如 -ReleaseTag muse-app-6.31.0.0）。电脑上已有更新的版本时，脚本会停，退出码是 51，并说不会用旧版本替换。红字没有 -ReleaseTag 时，已安装的版本不会被改掉。红字里有 -ReleaseTag 和那个旧标签时，先只卸当前账户里的 Muse，再把带同一个 -ReleaseTag 的那一行再跑一次。</li>
             <li>再跑一次、版本没变、并且 Status 为 Ok 时，绿色的一行是 Muse 版本号 is already installed (Status Ok). Nothing changed.，下一行同样以 Success: 开头。这是成功，不用再装。Status 不是 Ok 的会重新安装。同一个文件夹同时只跑一个窗口。第二个窗口会停，并写 Another install is already using this folder，这一扇没有下载，也没有安装。等第一扇结束，再把同一行命令跑一次。</li>
-            <li>只卸当前这个 Windows 账户里的 Muse 时，在同一个窗口粘贴 <code>Get-AppxPackage Facebook.Muse | Remove-AppxPackage</code> 再回车。不要去卸 Windows App Runtime，别的软件也在用它。卸掉的是这个账户里的应用，别的 Windows 账户不受影响。用户文件夹里的 MuseAppMirror 安装包还在。在线安装会留下主包和这一台电脑的运行库，近年主包大约 220 MB，运行库大约 50 MB，两份合计大约 270 MB。下载页上这一版主包旁边的数字才是这一版的大小。装好后可以删掉整个 MuseAppMirror 文件夹，开始菜单里的 Muse 还在。删掉后，下次在线安装会重新下载。下载中断时，半截文件在 Windows 临时文件夹，不在 MuseAppMirror 里；脚本失败后会删掉它，不会接着续传。</li>
           </ol>
         </article>
         <article class="card step-card" id="faq">
           <h3 id="guide-errors-title">常见报错</h3>
           <div id="guide-errors" class="faq-list">
+            <details id="faq-uninstall" open>
+              <summary>怎么卸载</summary>
+              <p>只卸当前这个 Windows 账户里的 Muse 时，在同一个窗口粘贴 <code>Get-AppxPackage Facebook.Muse | Remove-AppxPackage</code> 再回车。不要去卸 Windows App Runtime，别的软件也在用它。卸掉的是这个账户里的应用，别的 Windows 账户不受影响。用户文件夹里的 MuseAppMirror 安装包还在。在线安装会留下主包和这一台电脑的运行库，近年主包大约 220 MB，运行库大约 50 MB，两份合计大约 270 MB。下载页上这一版主包旁边的数字才是这一版的大小。装好后可以删掉整个 MuseAppMirror 文件夹，开始菜单里的 Muse 还在。删掉后，下次在线安装会重新下载。下载中断时，半截文件在 Windows 临时文件夹，不在 MuseAppMirror 里；脚本失败后会删掉它，不会接着续传。</p>
+            </details>
             <details open>
               <summary>没有 JavaScript 时，下载和安装说明仍在这一页</summary>
               <p>没有脚本时，主按钮写着正在读取这一版，点它不会下载安装包。版本号也要等脚本读到 GitHub Release。要先看文件，打开本页的 GitHub 仓库，进入最新 Release 的 Assets，下载 Facebook.Muse 开头的 .msixbundle、两个 Windows App Runtime（x64 与 arm64）、SHA256SUMS-windows.txt 和 Install-Muse.ps1，放进同一个文件夹。在该文件夹地址栏输入 powershell 后回车，粘贴 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1，不要加 -Online。</p>
@@ -348,6 +351,6 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=987de8d0af77" defer></script>
+  <script src="./app.js?v=da9fcd495fc7" defer></script>
 </body>
 </html>

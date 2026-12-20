@@ -2527,6 +2527,8 @@ class LandingPageStaticTests(unittest.TestCase):
     def test_faq_is_readable_without_javascript(self):
         faq = self.page.split('id="guide-errors"', 1)[1].split("</div>", 1)[0]
         self.assertGreaterEqual(faq.count("<details"), 8)
+        self.assertLess(faq.index('id="faq-uninstall"'), faq.index("Not enough free disk space"))
+        self.assertLess(faq.index(">怎么卸载</summary>"), faq.index("Not enough free disk space"))
         self.assertIn("Not enough free disk space", faq)
         self.assertIn("拒绝写入", faq)
         self.assertIn("-Architecture arm64", faq)
@@ -2953,7 +2955,14 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("这里不承诺回复时间", readme_zh)
         self.assertIn("does not promise a reply time", readme_en)
         self.assertIn('id="guide-upgrade"', self.page)
-        self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", self.page)
+        self.assertIn('href="#faq-uninstall"', self.page)
+        self.assertEqual(self.page.count('id="faq-uninstall"'), 1)
+        self.assertLess(self.page.index('id="nav-faq"'), self.page.index('href="#faq-uninstall">常见问题'))
+        self.assertIn('href="#faq-uninstall"', self.page.split('id="nav-faq"', 1)[1].split(">", 1)[0])
+        upgrade = self.page.split('id="guide-upgrade"', 1)[1].split("</ol>", 1)[0]
+        self.assertLess(upgrade.index("怎么卸载"), upgrade.index("要换成最新一版"))
+        self.assertNotIn("<li>只卸当前这个 Windows 账户里的 Muse 时", upgrade)
+        self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", self.page.split('id="faq-uninstall"', 1)[1].split("</details>", 1)[0])
         self.assertIn("不会在后台替你更新", self.page)
         self.assertIn("页面上方读出数字版本（例如 6.33.100.0）后，那一行才是最新版。", self.page)
         self.assertIn("还没有读到版本号。正在读取 GitHub Release，读到之前这不是某一版。", self.page)
@@ -2972,7 +2981,18 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("The version did not load, so this is not that version's file list yet.", self.script)
         self.assertEqual(self.script.count('upgradeTitle: "已经装过，要换新版或卸掉"'), 1)
         self.assertEqual(self.script.count('upgradeTitle: "Already installed: a newer version, or removing it"'), 1)
-        self.assertEqual(self.script.count("Get-AppxPackage Facebook.Muse | Remove-AppxPackage"), 2)
+        self.assertEqual(self.script.count("Get-AppxPackage Facebook.Muse | Remove-AppxPackage"), 3)
+        self.assertEqual(self.script.count('id: "faq-uninstall"'), 2)
+        self.assertEqual(self.script.count('q: "怎么卸载"'), 1)
+        self.assertEqual(self.script.count('q: "How to uninstall"'), 1)
+        self.assertLess(self.script.index('q: "怎么卸载"'), self.script.index("提示磁盘空间不够"))
+        self.assertLess(self.script.index('q: "How to uninstall"'), self.script.index("It says Not enough free disk space"))
+        self.assertIn("if (item.id) {", self.script)
+        self.assertIn("details.id = item.id;", self.script)
+        self.assertIn("details.open = true;", self.script)
+        self.assertIn('document.createElement("code")', self.script.split("function fillFaq", 1)[1].split("function fillSteps", 1)[0])
+        self.assertEqual(self.script.count("要卸掉，用上面「常见问题」里的「怎么卸载」。"), 1)
+        self.assertEqual(self.script.count("To remove it, use How to uninstall under FAQ above."), 1)
         self.assertEqual(self.script.count("同一个文件夹同时只跑一个窗口"), 1)
         self.assertEqual(self.script.count("Run only one window for the same folder at a time."), 1)
         self.assertIn("The MuseAppMirror packages in your user folder stay.", self.script)
@@ -3071,15 +3091,22 @@ class LandingPageStaticTests(unittest.TestCase):
         elevated_en = "Run as administrator still registers Muse only for the account that opened that window, not for every account."
         other_zh = "别的 Windows 账户不受影响"
         other_en = "Other Windows accounts are left as they are."
-        for phrase in (account_zh, elevated_zh, other_zh):
+        for phrase in (account_zh, elevated_zh):
             self.assertEqual(readme_zh.count(phrase), 1)
             self.assertEqual(notes.count(phrase), 1)
             self.assertEqual(self.script.count(phrase), 1)
             self.assertEqual(self.page.count(phrase), 1)
-        for phrase in (account_en, elevated_en, other_en):
+        self.assertEqual(readme_zh.count(other_zh), 1)
+        self.assertEqual(notes.count(other_zh), 1)
+        self.assertEqual(self.script.count(other_zh), 1)
+        self.assertEqual(self.page.count(other_zh), 1)
+        for phrase in (account_en, elevated_en):
             self.assertEqual(readme_en.count(phrase), 1)
             self.assertEqual(notes.count(phrase), 1)
             self.assertEqual(self.script.count(phrase), 1)
+        self.assertEqual(readme_en.count(other_en), 1)
+        self.assertEqual(notes.count(other_en), 1)
+        self.assertEqual(self.script.count(other_en), 1)
         self.assertEqual(self.page.count(account_en), 0)
 
         self.assertEqual(self.script.count("Red text This PC is 32-bit (x86)"), 1)
