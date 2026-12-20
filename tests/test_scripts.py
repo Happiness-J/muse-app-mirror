@@ -746,6 +746,8 @@ class ManifestAndSignatureTests(unittest.TestCase):
         self.assertIn(windows, workflow)
         self.assertIn(arm, workflow)
         self.assertIn(linux, workflow)
+        self.assertEqual(workflow.count("persist-credentials: false"), 3)
+        self.assertNotIn("persist-credentials: true", workflow)
 
     def test_arm64_real_install_is_manual_only(self):
         workflow = (ROOT / ".github" / "workflows" / "arm64-install.yml").read_text(encoding="utf-8")
@@ -4903,6 +4905,9 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("3-hour", script)
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         self.assertIn('- cron: "23 * * * *"', workflow)
+        self.assertIn("persist-credentials: false", workflow)
+        self.assertIn("contents: write", workflow)
+        self.assertIn("issues: write", workflow)
         self.assertNotIn("*/3", workflow)
         self.assertEqual(script.count("A GitHub scheduled run can arrive late. That is not a promise to publish within a set number of hours."), 1)
         self.assertEqual(readme_zh.count("GitHub 的定时档可能迟到，这不是承诺几小时内跟上。"), 1)
