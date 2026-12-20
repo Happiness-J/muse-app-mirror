@@ -159,6 +159,39 @@ def download_to_file(
     raise RuntimeError(f"download failed for {label} after {attempts} attempts: {last_error}")
 
 
+
+def _write_download(response, partial: Path, destination: Path, label: str) -> int:
+    with partial.open("wb") as handle:
+        length_header = response.headers.get("Content-Length")
+        expected_length = int(length_header) if length_header and length_header.isdigit() else 0
+        total = 0
+        last_reported = -1
+        while True:
+            chunk = response.read(1024 * 1024)
+            if not chunk:
+                break
+            handle.write(chunk)
+            total += len(chunk)
+            if expected_length and total > expected_length:
+                raise RuntimeError(
+                    f"size mismatch for {label}: expected {expected_length}, got at least {total}"
+                )
+            if expected_length:
+                percent = min(100, int(total * 100 / expected_length))
+                if percent >= last_reported + 25:
+                    report_download(
+                        f"[download] {destination.name}: {percent}% ({total}/{expected_length} bytes)"
+                    )
+                    last_reported = percent
+    if expected_length and total != expected_length:
+        raise RuntimeError(f"size mismatch for {label}: expected {expected_length}, got {total}")
+    if total == 0:
+        raise RuntimeError(f"downloaded an empty file for {label}")
+    partial.replace(destination)
+    report_download(f"[download] saved {destination.name} ({total} bytes)")
+    return total
+
+
 def download_once(url: str, destination: Path, partial: Path, label: str, timeout: int) -> int:
     require_package_download_url(url)
     request = urllib.request.Request(
@@ -166,35 +199,8 @@ def download_once(url: str, destination: Path, partial: Path, label: str, timeou
         headers={"User-Agent": "muse-app-mirror/1.0", "Accept-Encoding": "identity"},
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response, partial.open("wb") as handle:
-            length_header = response.headers.get("Content-Length")
-            expected_length = int(length_header) if length_header and length_header.isdigit() else 0
-            total = 0
-            last_reported = -1
-            while True:
-                chunk = response.read(1024 * 1024)
-                if not chunk:
-                    break
-                handle.write(chunk)
-                total += len(chunk)
-                if expected_length and total > expected_length:
-                    raise RuntimeError(
-                        f"size mismatch for {label}: expected {expected_length}, got at least {total}"
-                    )
-                if expected_length:
-                    percent = min(100, int(total * 100 / expected_length))
-                    if percent >= last_reported + 25:
-                        report_download(
-                        f"[download] {destination.name}: {percent}% ({total}/{expected_length} bytes)"
-                    )
-                        last_reported = percent
-        if expected_length and total != expected_length:
-            raise RuntimeError(f"size mismatch for {label}: expected {expected_length}, got {total}")
-        if total == 0:
-            raise RuntimeError(f"downloaded an empty file for {label}")
-        partial.replace(destination)
-        report_download(f"[download] saved {destination.name} ({total} bytes)")
-        return total
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return _write_download(response, partial, destination, label)
     except Exception:
         if partial.exists():
             partial.unlink()
