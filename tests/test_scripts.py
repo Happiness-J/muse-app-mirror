@@ -1515,8 +1515,8 @@ class DiscoverabilityTests(unittest.TestCase):
         for name in ("README.md", "README.en.md"):
             text = (ROOT / name).read_text(encoding="utf-8")
             opening, later = text.split("## ", 1)
-            block = opening.split("<pre><code>", 1)[1].split("</code></pre>", 1)[0]
-            self.assertEqual(block, command)
+            self.assertEqual(opening.count(command), 1)
+            self.assertNotIn("<pre>", opening)
             self.assertNotIn("```powershell", opening)
             self.assertIn(one_line, later)
             self.assertEqual(later.count(one_line), 1)
