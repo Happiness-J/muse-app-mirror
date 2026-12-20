@@ -58,6 +58,31 @@ def store_link_command() -> list[str]:
 STORE_LINK_TIMEOUT_SECONDS = 180
 
 
+def classify_store_link_failure(error: BaseException) -> str:
+    """Name the failure without turning it into a package.
+
+    A timeout, a missing resolver, a non-zero exit, or a body that is not a
+    package object all stop the probe. None of them is a version to publish.
+    """
+    if isinstance(error, subprocess.TimeoutExpired):
+        return "network-timeout"
+    if isinstance(error, FileNotFoundError):
+        return "dependency-missing"
+    if isinstance(error, json.JSONDecodeError):
+        return "format-changed"
+    if isinstance(error, RuntimeError):
+        message = str(error)
+        if "invalid JSON" in message or message.startswith("StoreLink returned invalid JSON"):
+            return "format-changed"
+        if "missing 'main'" in message or "main package is not an object" in message or "not an object" in message:
+            return "format-changed"
+        if "not four dotted numbers" in message:
+            return "version-invalid"
+        if "not a bundle" in message:
+            return "version-invalid"
+    return "resolver-failed"
+
+
 def resolve_store_packages(
     product_id: str,
     package_identity: str,
@@ -92,21 +117,44 @@ def resolve_store_packages(
             )
         except subprocess.TimeoutExpired:
             last_error = f"timed out after {timeout_seconds}s"
-            print(f"[store-link] failed: {last_error}", file=sys.stderr, flush=True)
+            print(f"[store-link] failed: network-timeout: {last_error}", file=sys.stderr, flush=True)
             if attempt < attempts:
                 sleep(5 * attempt)
             continue
+        except FileNotFoundError as exc:
+            last_error = f"resolver missing: {exc}"
+            print(f"[store-link] failed: dependency-missing: {last_error}", file=sys.stderr, flush=True)
+            raise RuntimeError(
+                f"StoreLink failed after {attempt} attempts: {last_error}"
+            ) from exc
         if completed.returncode == 0:
             try:
                 data = json.loads(completed.stdout)
             except json.JSONDecodeError as exc:
-                raise RuntimeError(f"StoreLink returned invalid JSON: {exc}") from exc
-            if "main" not in data:
-                raise RuntimeError("StoreLink response is missing 'main'.")
+                last_error = f"invalid JSON: {exc}"
+                print(
+                    f"[store-link] failed: {classify_store_link_failure(exc)}: {last_error}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                if attempt < attempts:
+                    sleep(5 * attempt)
+                continue
+            if not isinstance(data, dict) or "main" not in data:
+                last_error = "response is missing 'main'"
+                print(
+                    f"[store-link] failed: format-changed: {last_error}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                if attempt < attempts:
+                    sleep(5 * attempt)
+                continue
             return data
 
         last_error = f"exit={completed.returncode}: {completed.stderr.strip()[-2000:]}"
-        print(f"[store-link] failed: {last_error}", file=sys.stderr, flush=True)
+        kind = "rate-limit" if "429" in last_error else "resolver-failed"
+        print(f"[store-link] failed: {kind}: {last_error}", file=sys.stderr, flush=True)
         if attempt < attempts:
             sleep(5 * attempt)
 
@@ -345,8 +393,15 @@ def probe_release(
     manifest_lookup=release_manifest_asset,
     catalog=None,
 ) -> dict:
-    resolved = resolve(product_id, package_identity, architecture="neutral")
-    main_package = resolved["main"]
+    try:
+        resolved = resolve(product_id, package_identity, architecture="neutral")
+    except Exception as error:
+        kind = classify_store_link_failure(error)
+        print(f"[probe] stopped: {kind}: {error}", file=sys.stderr, flush=True)
+        raise
+    if not isinstance(resolved, dict):
+        raise RuntimeError("StoreLink response is not an object.")
+    main_package = resolved.get("main")
     if not isinstance(main_package, dict):
         raise RuntimeError("StoreLink response main package is not an object.")
     for field_name in ("version", "packageMoniker"):
