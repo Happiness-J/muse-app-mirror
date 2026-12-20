@@ -1506,29 +1506,31 @@ class DiscoverabilityTests(unittest.TestCase):
 
     def test_banner_probe_cadence_matches_the_schedule(self):
         banners = {
-            "mirror-banner.svg": "名义每 3 小时，定时可能迟到",
-            "mirror-banner-narrow.svg": "名义每 3 小时，定时可能迟到",
-            "mirror-banner.en.svg": "Nominal every 3 hours; a run can arrive late",
-            "mirror-banner-narrow.en.svg": "Nominal every 3 hours; a run can arrive late",
+            "mirror-banner.svg": "名义每小时，定时可能迟到",
+            "mirror-banner-narrow.svg": "名义每小时，定时可能迟到",
+            "mirror-banner.en.svg": "Nominal hourly; a run can arrive late",
+            "mirror-banner-narrow.en.svg": "Nominal hourly; a run can arrive late",
         }
         for name, chip in banners.items():
             text = (ROOT / "assets" / name).read_text(encoding="utf-8")
             self.assertEqual(text.count(chip), 1)
             self.assertIn(
-                "The probe is nominal every 3 hours. A scheduled run can arrive late.",
+                "The probe is nominal hourly. A scheduled run can arrive late.",
                 text,
             )
             self.assertNotIn("每 3 小时自动探测新版", text)
             self.assertNotIn("Probed every 3 hours", text)
             self.assertNotIn("probed every 3 hours", text)
+            self.assertNotIn("every 3 hours", text)
         alt = (
-            "probed on a nominal 3-hour schedule. "
+            "probed on a nominal hourly schedule. "
             "A scheduled run can arrive late."
         )
         for name in ("README.md", "README.en.md"):
             readme = (ROOT / name).read_text(encoding="utf-8")
             self.assertIn(alt, readme)
             self.assertNotIn("checked every 3 hours", readme)
+            self.assertNotIn("3-hour schedule", readme)
 
     def test_future_release_title_names_windows_and_stays_unofficial(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
@@ -4882,9 +4884,15 @@ class DocumentLinkTests(unittest.TestCase):
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
         self.assertIn("GitHub 定时档可能迟到，这不是承诺几小时内跟上。", page)
         self.assertEqual(script.count("GitHub 定时档可能迟到，这不是承诺几小时内跟上。"), 1)
-        self.assertIn(">每 3 小时跟新版<", page)
-        self.assertEqual(script.count('feat3: "每 3 小时跟新版"'), 1)
-        self.assertEqual(script.count('feat3: "Checked every 3 hours"'), 1)
+        self.assertIn(">每小时跟新版<", page)
+        self.assertEqual(script.count('feat3: "每小时跟新版"'), 1)
+        self.assertEqual(script.count('feat3: "Checked hourly"'), 1)
+        self.assertNotIn("每 3 小时", page)
+        self.assertNotIn("every 3 hours", script)
+        self.assertNotIn("3-hour", script)
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        self.assertIn('- cron: "23 * * * *"', workflow)
+        self.assertNotIn("*/3", workflow)
         self.assertEqual(script.count("A GitHub scheduled run can arrive late. That is not a promise to publish within a set number of hours."), 1)
         self.assertEqual(readme_zh.count("GitHub 的定时档可能迟到，这不是承诺几小时内跟上。"), 1)
         self.assertEqual(readme_en.count("A GitHub scheduled run can arrive late. That is not a promise to publish within a set number of hours."), 1)

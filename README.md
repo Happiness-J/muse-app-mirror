@@ -7,7 +7,7 @@ Muse Windows 下载与安装：非官方镜像。一条 PowerShell 命令安装�
 <p align="center">
   <picture>
     <source media="(max-width: 640px)" srcset="./assets/mirror-banner-narrow.svg">
-    <img src="./assets/mirror-banner.svg" alt="Muse App Mirror: unofficial mirror. The official Microsoft Store package is probed on a nominal 3-hour schedule. A scheduled run can arrive late. A new package is then published to a GitHub Release. Not affiliated with Meta or Microsoft." width="100%">
+    <img src="./assets/mirror-banner.svg" alt="Muse App Mirror: unofficial mirror. The official Microsoft Store package is probed on a nominal hourly schedule. A scheduled run can arrive late. A new package is then published to a GitHub Release. Not affiliated with Meta or Microsoft." width="100%">
   </picture>
 </p>
 
@@ -329,7 +329,7 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
 1. **解析官方直链**：`scripts/store-link`（C# / .NET 10）通过 Microsoft DisplayCatalog 获取 `WuCategoryId`，再调用 FE3 `SyncUpdates` 与 `GetExtendedUpdateInfo2`，取得 Microsoft CDN 上未经修改的 `.msixbundle` 与依赖包下载地址。
 2. **版本探测**：`scripts/probe_release.py` 解析最新主包版本并生成 `muse-app-<version>` 标签；如果该 Release 已存在则跳过，也支持 `--force`。
 3. **下载与验证**：`scripts/mirror_windows.py` 下载主包和依赖包，计算 SHA-256，在 Windows 上调用 `Get-AuthenticodeSignature` 验证 Authenticode；在 Linux 上若存在 `osslsigncode`，则做 PKCS#7 结构与 Microsoft Marketplace 签发者检查（不是完整信任链）。随后解析 `AppxBundleManifest.xml` 和内部 `AppxManifest.xml`，校验版本、发布者、架构与依赖，生成 `release-manifest.json`、校验和、`release-notes.md` 和 `Install-Muse.ps1`。
-4. **自动发布**：`.github/workflows/mirror.yml` 的定时表达式是名义每 3 小时探测一次，也支持手动触发。GitHub 的定时档可能迟到，这不是承诺几小时内跟上。发现新版本后发布 GitHub Release 并上传资产。定时或手动运行失败时，会打开或评论 [Mirror workflow failed](https://github.com/Happiness-J/muse-app-mirror/issues?q=is%3Aissue+Mirror+workflow+failed)；上方 mirror 徽章同时变红。连续失败留在同一条还开着的 issue 里。排查入口在 [运维手册](docs/operations.md) 的「失败 Issue」和「故障时怎么判断、怎么重试」。
+4. **自动发布**：`.github/workflows/mirror.yml` 的定时表达式是名义每小时探测一次，也支持手动触发。GitHub 的定时档可能迟到，这不是承诺几小时内跟上。发现新版本后发布 GitHub Release 并上传资产。定时或手动运行失败时，会打开或评论 [Mirror workflow failed](https://github.com/Happiness-J/muse-app-mirror/issues?q=is%3Aissue+Mirror+workflow+failed)；上方 mirror 徽章同时变红。连续失败留在同一条还开着的 issue 里。排查入口在 [运维手册](docs/operations.md) 的「失败 Issue」和「故障时怎么判断、怎么重试」。
 5. **下载页**：`web/` 静态页面读取最新 GitHub Release，展示直链、校验文件与发布信息。
 
 > 版本号以 FE3 解析到的最新商店包为准。DisplayCatalog 可能短暂滞后（2026-12-17 目录仍是 `6.27.0.0`，FE3 已是 `6.31.0.0`）；manifest 会记录两者状态。
