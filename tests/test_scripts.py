@@ -745,6 +745,26 @@ class ManifestAndSignatureTests(unittest.TestCase):
         self.assertIn(arm, workflow)
         self.assertIn(linux, workflow)
 
+    def test_arm64_real_install_is_manual_only(self):
+        workflow = (ROOT / ".github" / "workflows" / "arm64-install.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertNotIn("pull_request:", workflow)
+        self.assertNotIn("push:", workflow)
+        self.assertIn("runs-on: windows-11-arm", workflow)
+        self.assertIn("timeout-minutes: 45", workflow)
+        self.assertIn("permissions:", workflow)
+        self.assertIn("contents: read", workflow)
+        self.assertIn("PROCESSOR_ARCHITECTURE", workflow)
+        self.assertIn("gh release download", workflow)
+        self.assertIn("Install-Muse.ps1", workflow)
+        self.assertNotIn("-Online", workflow)
+        self.assertNotIn("-WhatIf", workflow)
+        self.assertIn("Facebook.Muse", workflow)
+        self.assertIn("Microsoft.WindowsAppRuntime.2", workflow)
+        self.assertIn("Arm64", workflow)
+        self.assertIn("SHA256SUMS-windows.txt", workflow)
+        self.assertIn("Expected 3 checksum lines", workflow)
+
     def test_verify_extracted_pkcs7_rejects_garbage(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             signature = Path(temp_dir) / "bad.p7x"
