@@ -762,3 +762,32 @@ PR #244（`fe57868`，合并 `65d3cae`）只改探测失败分类和测试。本
 PR #247（`717f0e9`，合并 `06face6`）只换 `web/og.png`，并让测试读图里的探测说明。新图是「名义每小时，定时可能迟到」，另有 `UNOFFICIAL MIRROR` 和「非官方镜像 · 与 Meta、Microsoft 无隶属关系」。本地 `python3 -m unittest discover -s tests` 是 174 项通过、1 项跳过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。`2026-12-20T20:01:19Z` 线上 `https://happiness-j.github.io/muse-app-mirror/og.png` 已是这张，115715 字节，和仓库文件一致。已发布的 Release 资产没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明原文没有改。
+
+## M221（2026-12-21，用户求助通道）
+
+只读探测（`2026-12-20T20:06:42Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+
+新 cron `23 * * * *` 从 `2026-12-20T18:23:00Z` 起，到 `2026-12-20T20:11:11Z` 没有新的 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
+
+| 档（UTC） | 到 `20:11:11Z` | 迟到 |
+| --- | --- | --- |
+| 12-20 18:23 | 无 | 迟到未触发，约 1 小时 48 分 |
+| 12-20 19:23 | 无 | 迟到未触发，约 48 分 |
+| 12-20 20:23 | 未到点 | 不是迟到 |
+
+这是 GitHub 调度延迟，不是脚本跳过。丢掉的档不会补跑。公开说法仍是名义每小时，不是保证到点就跑。
+
+用户装不上时要填的公开信息：版本、Windows 版本、架构、退出码、报错原文，以及商店页面打不开。不要贴令牌、路径或密码。
+
+通道核对，只读，没有改仓库设置，也没有开 Discussions：
+
+- Issues 开着。空白 issue 仍是 `blank_issues_enabled: false`，入口是 `issues/new/choose`，只能选模板。
+- Bug report 和 Feature request 都在。标签 `bug`、`enhancement` 都在。下载页「本仓库的 Issues」指向 `issues/new?template=bug_report.yml`，中英文 README 指向 `issues/new/choose`。两条都进 Bug report，没有指错模板。
+- `config.yml` 的联系链接是 `https://muse.ai/support`，说明登录、账户、订阅和 Muse 功能找官方。该地址本轮返回 200。
+- SECURITY 把仓库自身的问题指向 `security/advisories/new`，并写明不要开公开 Issue。安装包、登录、账户、订阅找官方。Discussions 仍是关闭（接口 410）。本轮不开启。
+
+缺口：下载页和 README 已经要求窗口退出码，Bug report 却没有单独一栏，退出码只藏在「脚本输出」里。普通用户可以不填退出码就提交。商店打不开也没有单独提示。
+
+PR #249（`74066d6`，合并 `2f126ec`）只改 Bug report、CONTRIBUTING 和测试。必填现在是版本、Windows 版本、架构（x64 / arm64 / 不确定）、退出码、执行的命令、报错原文、预期结果。商店打不开写在退出码说明里。模板开头写明不要粘贴令牌、密钥、cookie、密码、账户、本机路径或 WinRM 地址。本地 `python3 -m unittest discover -s tests` 是 174 项通过、1 项跳过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。已发布的 Release 资产没有改。非官方声明原文没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。
