@@ -905,10 +905,15 @@
     if (mainLabel) mainLabel.textContent = t().downloadWaiting;
     var failedButton = byId("main-download");
     if (failedButton) {
-      failedButton.classList.remove("is-pending", "is-busy");
+      failedButton.classList.remove("is-pending", "is-busy", "disabled");
       failedButton.removeAttribute("aria-busy");
       failedButton.removeAttribute("aria-disabled");
+      failedButton.href = fallback;
+      failedButton.setAttribute("target", "_blank");
+      failedButton.setAttribute("rel", "noreferrer");
     }
+    var failedMeta = byId("main-download-meta");
+    if (failedMeta) failedMeta.textContent = t().waitingMeta;
     var meta = byId("release-meta");
     if (meta) meta.textContent = t().loadingFailed;
   }

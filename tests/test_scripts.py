@@ -2464,6 +2464,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("删掉中间那个换行，拼回一行再贴", faq)
         self.assertIn("Windows PowerShell 或 PowerShell 7", faq)
         self.assertLess(self.page.index('id="guide-errors"'), self.page.index("app.js?"))
+        self.assertIn("没有脚本时，主按钮写着正在读取这一版，点它不会下载安装包。", faq)
+        self.assertNotIn("版本号和主按钮要等脚本读到 GitHub Release。", faq)
 
     def test_download_and_command_work_before_javascript(self):
         hero = self.page.split('id="main-download"', 1)[1].split("</a>", 1)[0]
@@ -2472,11 +2474,16 @@ class LandingPageStaticTests(unittest.TestCase):
             hero,
         )
         self.assertNotIn('href="#"', hero)
-        self.assertNotIn("disabled", hero)
+        self.assertNotIn(" disabled", hero)
+        self.assertIn("is-pending", hero)
+        self.assertIn('aria-disabled="true"', hero)
+        self.assertIn("正在读取这一版", hero)
+        self.assertNotIn("下载 Muse 安装包", hero)
+        self.assertIn("这一钮还没有这一版的直链。没有脚本时，它打开最新 Release 页面，不是安装包。", self.page)
+        self.assertNotIn("没有脚本时，这一钮打开最新 Release。有脚本时会换成这一版主包的直链。", self.page)
         for asset_name in ("styles.css", "app.js", "config.js"):
             digest = hashlib.sha256((ROOT / "web" / asset_name).read_bytes()).hexdigest()[:12]
             self.assertIn(f"{asset_name}?v={digest}", self.page)
-        self.assertNotIn("aria-disabled", hero)
         release = self.page.split('id="release-page-link"', 1)[1].split(">", 1)[0]
         self.assertIn(
             'href="https://github.com/Happiness-J/muse-app-mirror/releases/latest"',
@@ -2497,7 +2504,6 @@ class LandingPageStaticTests(unittest.TestCase):
         )
         self.assertNotIn("<br", command)
         self.assertIn("-Online", command)
-        self.assertIn("没有脚本时，这一钮打开最新 Release。", self.page)
         self.assertIn("Without a script, this button opens the latest Release.", self.script)
         self.assertEqual(self.script.count("不是第三种电脑"), 1)
         self.assertEqual(self.script.count("not a third kind of PC"), 1)
@@ -2510,6 +2516,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertLess(shown.index("breakableName(mainAsset.name)"), shown.index("t().neutralNote"))
         self.assertIn("上面的按钮仍打开最新 Release，安装命令也还在这一页。", self.script)
         self.assertIn("The button above still opens the latest Release, and the install command is still on this page.", self.script)
+        self.assertEqual(self.page.count("正在读取这一版"), 2)
         self.assertEqual(self.script.count("正在读取这一版"), 1)
         self.assertEqual(self.script.count("Reading this version"), 1)
         self.assertEqual(self.script.count("这一钮先等版本号，读到之后才换成这一版主包的直链。"), 1)
@@ -2524,9 +2531,12 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn('classList.remove("disabled", "is-busy", "is-pending")', render)
         self.assertIn('removeAttribute("aria-busy")', render)
         failed = self.script.split("function showLoadError", 1)[1].split("function load()", 1)[0]
-        self.assertIn('classList.remove("is-pending", "is-busy")', failed)
+        self.assertIn('classList.remove("is-pending", "is-busy", "disabled")', failed)
+        self.assertIn("failedButton.href = fallback", failed)
+        self.assertIn("failedMeta.textContent = t().waitingMeta", failed)
         styles = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
         self.assertIn(".button.primary.is-pending", styles)
+        self.assertIn(".button.primary.is-pending { background: #5c6a8a; color: #f4f7fb; cursor: progress; box-shadow: none; pointer-events: none; }", styles)
         self.assertIn("loadingFailed", self.script)
         self.assertEqual(self.script.count("这一版没有主包，这一钮不会下载。"), 1)
         self.assertEqual(self.script.count("This version has no main package, so this button does not download."), 1)
