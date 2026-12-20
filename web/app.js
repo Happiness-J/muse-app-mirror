@@ -41,6 +41,8 @@
       releasePage: "查看 Release 页面",
       loading: "还没有读到版本号。正在读取 GitHub Release，读到之前这不是某一版。",
       loadingFailed: "版本号没读到，下面还不是某一版的文件清单。上面的按钮仍打开最新 Release，安装命令也还在这一页。",
+      downloadPending: "正在读取这一版",
+      pendingMeta: "这一钮先等版本号，读到之后才换成这一版主包的直链。要先看文件，用下面的「查看 Release 页面」。",
       downloadWaiting: "下载 Muse 安装包",
       waitingMeta: "没有脚本时，这一钮打开最新 Release。有脚本时会换成这一版主包的直链。",
       neutralNote: "文件名里的 neutral 不是第三种电脑：这一份主包同时装着 x64 和 arm64。普通电脑还要装下面名字里带 x64 的运行库；ARM 电脑改用带 arm64 的那一个。一条命令会按这台电脑自己选，不必自己指定架构。",
@@ -183,6 +185,8 @@
       releasePage: "View the Release",
       loading: "The version is not loaded yet. Reading the GitHub Release. Until it loads, this is not a version.",
       loadingFailed: "The version did not load, so this is not that version's file list yet. The button above still opens the latest Release, and the install command is still on this page.",
+      downloadPending: "Reading this version",
+      pendingMeta: "This button waits for the version, then becomes this version's package link. To see the files first, use View the Release page below.",
       downloadWaiting: "Download the Muse package",
       waitingMeta: "Without a script, this button opens the latest Release. With a script, it becomes the direct link for this version's main package.",
       neutralNote: "neutral in the file name is not a third kind of PC. This one main package contains both x64 and arm64. A normal PC also installs the runtime below whose name contains x64. An ARM PC uses the one whose name contains arm64. The one-line command picks that from this PC. You do not name the architecture yourself.",
@@ -427,7 +431,9 @@
       mainBlocked = mainSize <= 0;
       if (mainBlocked) {
         mainButton.href = "#";
+        mainButton.classList.remove("is-pending", "is-busy");
         mainButton.classList.add("disabled");
+        mainButton.removeAttribute("aria-busy");
         mainButton.setAttribute("aria-disabled", "true");
         mainButton.removeAttribute("target");
         mainLabel.textContent = t().downloadWaiting;
@@ -436,8 +442,9 @@
         mainMeta.appendChild(breakableName(mainAsset.name));
       } else {
         mainButton.href = mainAsset.browser_download_url;
-        mainButton.classList.remove("disabled", "is-busy");
+        mainButton.classList.remove("disabled", "is-busy", "is-pending");
         mainButton.removeAttribute("aria-disabled");
+        mainButton.removeAttribute("aria-busy");
         mainButton.setAttribute("target", "_blank");
         mainButton.setAttribute("rel", "noreferrer");
         mainLabel.textContent = t().downloadLabel + version + t().downloadSuffix;
@@ -460,7 +467,9 @@
     } else if (mainButton && mainLabel && mainMeta) {
       mainBlocked = true;
       mainButton.href = "#";
+      mainButton.classList.remove("is-pending", "is-busy");
       mainButton.classList.add("disabled");
+      mainButton.removeAttribute("aria-busy");
       mainButton.setAttribute("aria-disabled", "true");
       mainButton.removeAttribute("target");
       mainLabel.textContent = t().downloadWaiting;
@@ -666,8 +675,14 @@
     textOf("download-title", strings.downloadTitle);
     textOf("release-page-link", strings.releasePage);
     if (!latestRelease) {
-      textOf("main-download-label", strings.downloadWaiting);
-      textOf("main-download-meta", strings.waitingMeta);
+      textOf("main-download-label", loadError ? strings.downloadWaiting : strings.downloadPending);
+      textOf("main-download-meta", loadError ? strings.waitingMeta : strings.pendingMeta);
+      var pendingButton = byId("main-download");
+      if (pendingButton && !loadError) {
+        pendingButton.classList.add("is-pending");
+        pendingButton.setAttribute("aria-busy", "true");
+        pendingButton.setAttribute("aria-disabled", "true");
+      }
     }
     textOf("dep-label", strings.depLabel);
     textOf("verify-label", strings.verifyLabel);
@@ -888,6 +903,12 @@
     }
     var mainLabel = byId("main-download-label");
     if (mainLabel) mainLabel.textContent = t().downloadWaiting;
+    var failedButton = byId("main-download");
+    if (failedButton) {
+      failedButton.classList.remove("is-pending", "is-busy");
+      failedButton.removeAttribute("aria-busy");
+      failedButton.removeAttribute("aria-disabled");
+    }
     var meta = byId("release-meta");
     if (meta) meta.textContent = t().loadingFailed;
   }
@@ -904,12 +925,22 @@
     setRepoLinks(repo);
 
     var mainButton = byId("main-download");
+    if (mainButton && !latestRelease && !loadError) {
+      mainButton.classList.add("is-pending");
+      mainButton.setAttribute("aria-busy", "true");
+      mainButton.setAttribute("aria-disabled", "true");
+      var pendingLabel = byId("main-download-label");
+      if (pendingLabel) pendingLabel.textContent = t().downloadPending;
+      var pendingMeta = byId("main-download-meta");
+      if (pendingMeta) pendingMeta.textContent = t().pendingMeta;
+    }
     if (mainButton && !mainButton.dataset.bound) {
       mainButton.dataset.bound = "1";
       mainButton.addEventListener("click", function (event) {
-        if (mainButton.classList.contains("disabled") || mainButton.getAttribute("aria-disabled") === "true" || mainButton.getAttribute("href") === "#") {
+        if (mainButton.classList.contains("is-pending") || mainButton.classList.contains("disabled") || mainButton.getAttribute("aria-disabled") === "true" || mainButton.getAttribute("href") === "#") {
           event.preventDefault();
-          if (mainButton.classList.contains("disabled") && t().emptyBundle) setStatus(t().emptyBundle, "error");
+          if (mainButton.classList.contains("is-pending")) setStatus(t().loading, "");
+          else if (mainButton.classList.contains("disabled") && t().emptyBundle) setStatus(t().emptyBundle, "error");
           else setStatus(t().downloadFail, "error");
           return;
         }
