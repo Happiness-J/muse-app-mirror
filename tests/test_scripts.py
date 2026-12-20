@@ -739,6 +739,8 @@ class ManifestAndSignatureTests(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         self.assertEqual(workflow.count("timeout-minutes:"), 3)
         self.assertEqual(workflow.count("python -W error::SyntaxWarning -m compileall -q -f scripts tests"), 3)
+        self.assertEqual(workflow.count("python -m pip install --disable-pip-version-check -r requirements.txt"), 3)
+        self.assertNotIn("jsonschema==", workflow)
         self.assertNotIn("python -m py_compile scripts/probe_release.py scripts/mirror_windows.py", workflow)
         windows = "runs-on: windows-latest\n    timeout-minutes: 20"
         arm = "runs-on: windows-11-arm\n    timeout-minutes: 25"
@@ -1624,6 +1626,32 @@ class PagesPermissionTests(unittest.TestCase):
         self.assertIn("id-token: write", deploy)
         self.assertNotIn("contents: write", deploy)
         self.assertNotIn("enablement:", workflow)
+
+
+class DependabotConfigTests(unittest.TestCase):
+    def test_dependabot_covers_actions_and_pip_without_sha_pins(self):
+        config = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+        requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+        self.assertTrue(config.startswith("version: 2\n"))
+        self.assertEqual(config.count("package-ecosystem: github-actions"), 1)
+        self.assertEqual(config.count("package-ecosystem: pip"), 1)
+        self.assertEqual(config.count("directory: /"), 2)
+        self.assertEqual(config.count("interval: weekly"), 2)
+        self.assertEqual(config.count("day: monday"), 2)
+        self.assertEqual(config.count("open-pull-requests-limit: 5"), 2)
+        self.assertEqual(config.count('prefix: "Bump"'), 2)
+        self.assertEqual(config.count('include: "scope"'), 2)
+        self.assertIn("github-actions:", config)
+        self.assertIn("pip:", config)
+        self.assertEqual(config.count('- "*"'), 2)
+        self.assertNotIn("package-ecosystem: npm", config)
+        self.assertNotIn("package-ecosystem: nuget", config)
+        self.assertEqual(requirements, "jsonschema==4.26.0\n")
+        workflows = ROOT / ".github" / "workflows"
+        for name in ("ci.yml", "mirror.yml", "pages.yml", "arm64-install.yml"):
+            text = (workflows / name).read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"uses: .+@[0-9a-f]{40}")
+            self.assertNotIn("@latest", text)
 
 
 class RecoveryDocTests(unittest.TestCase):
@@ -4939,6 +4967,8 @@ class DocumentLinkTests(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         self.assertIn('- cron: "23 * * * *"', workflow)
         self.assertIn("persist-credentials: false", workflow)
+        self.assertIn("python -m pip install --disable-pip-version-check -r requirements.txt", workflow)
+        self.assertNotIn("jsonschema==", workflow)
         self.assertIn("contents: write", workflow)
         self.assertIn("issues: write", workflow)
         self.assertNotIn("*/3", workflow)
