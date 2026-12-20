@@ -16,7 +16,7 @@ Muse Windows 下载与安装：非官方镜像。一条 PowerShell 命令安装�
 [![release](https://img.shields.io/github/v/release/Happiness-J/muse-app-mirror?display_name=tag&label=release)](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
 [![download](https://img.shields.io/badge/download-GitHub%20Pages-5b6cff)](https://happiness-j.github.io/muse-app-mirror/)
 ![Platform](https://img.shields.io/badge/platform-Windows%20only%3B%20phone%2C%20Mac%2C%20Linux%20cannot%20install-2ea44f)
-![License](https://img.shields.io/badge/license-MIT-blue)
+[![License](https://img.shields.io/badge/license-MIT%20for%20this%20repository-blue)](LICENSE)
 
 > 把 Meta 的 **Muse 桌面端官方安装包**原样、可校验、可追溯地镜像到 GitHub Release。  
 > Windows 先行，macOS 规划接入，Linux 随官方客户端发布同步支持。

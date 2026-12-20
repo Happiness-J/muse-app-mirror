@@ -1573,6 +1573,14 @@ class ContributorEntryTests(unittest.TestCase):
         )
         self.assertIn("没有任何隶属、合作或背书关系", disclaimer)
 
+        badge = (
+            "[![License](https://img.shields.io/badge/license-MIT%20for%20this%20repository-blue)](LICENSE)"
+        )
+        self.assertEqual(readme.count(badge), 1)
+        self.assertEqual(readme_en.count(badge), 1)
+        self.assertNotIn("license-MIT-blue", readme)
+        self.assertNotIn("license-MIT-blue", readme_en)
+
 
 class PagesPermissionTests(unittest.TestCase):
     def test_pages_build_cannot_deploy(self):
