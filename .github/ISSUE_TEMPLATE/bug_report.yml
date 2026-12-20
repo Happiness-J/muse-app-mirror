@@ -7,21 +7,40 @@ body:
   - type: markdown
     attributes:
       value: |
-        只填写复现所需的公开信息。不要粘贴账户、密码、WinRM 地址、token、cookie，或 Muse 登录后的内容。
+        只填写复现所需的公开信息。不要粘贴令牌、密钥、cookie、密码、账户，也不要粘贴本机路径、WinRM 地址，或 Muse 登录后的内容。
   - type: input
     id: version
     attributes:
       label: 版本
-      description: Release 标签或页面显示的版本，例如 muse-app-6.27.0.0。
-      placeholder: muse-app-6.27.0.0
+      description: Release 标签或页面显示的版本，例如 muse-app-6.36.100.0。
+      placeholder: muse-app-6.36.100.0
     validations:
       required: true
   - type: input
     id: system
     attributes:
-      label: 系统
-      description: Windows 版本、系统架构，以及 PowerShell 版本。
-      placeholder: Windows 11 24H2 x64, PowerShell 7.5
+      label: Windows 版本
+      description: 设置里看到的 Windows 版本。不要写本机路径。
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+  - type: dropdown
+    id: architecture
+    attributes:
+      label: 架构
+      description: 这台电脑是 x64 还是 arm64。32 位 Windows 装不了。
+      options:
+        - x64
+        - arm64
+        - 不确定
+    validations:
+      required: true
+  - type: input
+    id: exit_code
+    attributes:
+      label: 退出码
+      description: 窗口或脚本最后给出的退出码。窗口停住、没有退出码时写“没有”。商店页面打不开也写在这里，例如“商店打不开，退出码没有”。
+      placeholder: "45"
     validations:
       required: true
   - type: textarea
@@ -35,8 +54,8 @@ body:
   - type: textarea
     id: output
     attributes:
-      label: 脚本输出
-      description: 去掉个人信息后的完整输出，包括退出码。
+      label: 报错原文
+      description: 去掉个人信息后的红字原句。不要把令牌、密码或本机路径贴进来。退出码填在上面的退出码一栏。
       render: text
     validations:
       required: true
