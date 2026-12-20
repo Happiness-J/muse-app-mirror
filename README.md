@@ -414,12 +414,15 @@ python -m unittest discover -s tests -v
 ├── scripts/
 │   ├── store-link/             # DisplayCatalog → FE3 → Microsoft CDN 解析器（C#）
 │   ├── probe_release.py        # 版本探测与是否需要发布
-│   ├── mirror_windows.py       # 下载、签名/清单校验、生成 manifest
-│   └── install-windows.ps1     # 下载、校验并安装 Release 中的安装包
+│   ├── mirror_windows.py       # 下载、签名/清单校验、生成 manifest 与 Install-Muse.ps1
+│   ├── publish_release_assets.py  # 把 dist/windows 排成可重试的 Release 上传计划
+│   ├── report_workflow.py      # 定时或手动运行失败时开、评或关那条失败 issue
+│   └── install-windows.ps1     # 仓库里的安装脚本；Release 资产是当次生成的 Install-Muse.ps1
 ├── docs/
-│   ├── architecture.md
-│   ├── operations.md          # 发布、失败处理和旧版本保留
-│   └── macos-feasibility.md   # 2026-12-18 复核的 macOS 调研，不是已支持
+│   ├── architecture.md         # 探测、下载、发布和下载页怎么串起来
+│   ├── operations.md           # 发布、失败处理和旧版本保留
+│   ├── distribution-channels.md  # winget / Scoop / Chocolatey 是否适合，当前都不提交
+│   └── macos-feasibility.md    # 2026-12-18 复核的 macOS 调研，不是已支持
 ├── schemas/
 │   └── release-manifest.schema.json
 ├── assets/
@@ -427,7 +430,7 @@ python -m unittest discover -s tests -v
 │   ├── mirror-banner-narrow.svg     # 中文 README 窄屏横幅，标题与说明分行
 │   ├── mirror-banner.en.svg         # 英文 README 宽屏横幅
 │   └── mirror-banner-narrow.en.svg  # 英文 README 窄屏横幅，标题与说明分行
-├── web/                        # 静态下载页（index.html / styles.css / app.js / config.js）
+├── web/                        # 下载页源码：index.html、styles.css、app.js、config.js
 ├── tests/
 │   └── test_scripts.py
 ├── CONTRIBUTING.md

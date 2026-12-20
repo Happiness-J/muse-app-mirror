@@ -414,12 +414,15 @@ Notes:
 ├── scripts/
 │   ├── store-link/             # DisplayCatalog → FE3 → Microsoft CDN resolver (C#)
 │   ├── probe_release.py        # version probe and whether to publish
-│   ├── mirror_windows.py       # download, signature/manifest checks, manifest
-│   └── install-windows.ps1     # download, verify, and install packages from a Release
+│   ├── mirror_windows.py       # download, signature/manifest checks, manifest, Install-Muse.ps1
+│   ├── publish_release_assets.py  # turn dist/windows into a retryable Release upload plan
+│   ├── report_workflow.py      # open, comment, or close the failure issue for a scheduled or manual run
+│   └── install-windows.ps1     # installer kept in the repo; the Release asset is that run's Install-Muse.ps1
 ├── docs/
-│   ├── architecture.md
-│   ├── operations.md          # publishing, failure handling, keeping old versions
-│   └── macos-feasibility.md   # macOS check rechecked 2026-12-18; not a supported platform
+│   ├── architecture.md         # how probe, download, publish, and the download page connect
+│   ├── operations.md           # publishing, failure handling, keeping old versions
+│   ├── distribution-channels.md  # whether winget, Scoop, or Chocolatey fits; none is submitted
+│   └── macos-feasibility.md    # macOS check rechecked 2026-12-18; not a supported platform
 ├── schemas/
 │   └── release-manifest.schema.json
 ├── assets/
@@ -427,7 +430,7 @@ Notes:
 │   ├── mirror-banner-narrow.svg     # Chinese README banner for narrow screens
 │   ├── mirror-banner.en.svg         # English README banner for wide screens
 │   └── mirror-banner-narrow.en.svg  # English README banner for narrow screens
-├── web/                        # static download page (index.html / styles.css / app.js / config.js)
+├── web/                        # download page source: index.html, styles.css, app.js, config.js
 ├── tests/
 │   └── test_scripts.py
 ├── CONTRIBUTING.md

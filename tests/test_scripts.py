@@ -4695,6 +4695,38 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             self.assertFalse(any(path.name == "notes-copy.txt" for path in incoming.iterdir() if path.name.startswith("uploading-")))
 
 
+class LayoutGuideTests(unittest.TestCase):
+    def test_layout_names_pipeline_scripts_and_download_page_source(self):
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        section_zh = readme_zh.split("## 项目结构", 1)[1].split("\n## ", 1)[0]
+        section_en = readme_en.split("## Layout", 1)[1].split("\n## ", 1)[0]
+        required = (
+            "scripts/install-windows.ps1",
+            "scripts/probe_release.py",
+            "scripts/mirror_windows.py",
+            "scripts/publish_release_assets.py",
+            "scripts/report_workflow.py",
+            "docs/architecture.md",
+            "docs/operations.md",
+            "docs/distribution-channels.md",
+            "docs/macos-feasibility.md",
+            "web/index.html",
+            "web/styles.css",
+            "web/app.js",
+            "web/config.js",
+        )
+        for path in required:
+            self.assertTrue((ROOT / path).is_file(), path)
+            name = path.split("/", 1)[1]
+            self.assertIn(name, section_zh)
+            self.assertIn(name, section_en)
+        self.assertIn("Install-Muse.ps1", section_zh)
+        self.assertIn("Install-Muse.ps1", section_en)
+        self.assertIn("下载页源码", section_zh)
+        self.assertIn("download page source", section_en)
+
+
 class DocumentLinkTests(unittest.TestCase):
     def test_readme_and_release_notes_resolve_offline(self):
         checked = self._check_documents(
