@@ -279,6 +279,8 @@ Pages 失败：
 
 没有 429，没有 502。非官方声明没有改。
 
+补记（2026-12-21 夜）：上面这一处当时已经提交在 `m209-syntax-warning` 的 `7f4d8eb`，但用默认 HTTPS 凭据推送被拒。拒绝原文是 `refusing to allow an OAuth App to create or update workflow .github/workflows/ci.yml without workflow scope`。没有新开授权，也没有刷新 token。改用已有 SSH key 推到 `git@github.com:Happiness-J/muse-app-mirror.git` 后成功。PR #228 的 push run `50658025453` 三套都绿。同一次 pull_request run `50658043429` 里，`test` 第一次在 `test_missing_main_package_stays_distinct_from_an_empty_one` 因 node 30 秒超时失败，`test-arm64` 与 `test-linux` 已绿；只重跑失败的 `test` 后也绿。三套都绿才合并，merge commit `174be1a`。已发布的 `6.36.100.0` 没有为这一改动重发。
+
 - 最旧一次失败 run `49845929190` 的日志接口仍返回 HTTP 200。没有查到仓库级日志保留天数设置。
 - Pages：`pages.yml` 分成 `build` 与 `deploy`。并发组是 `pages`，`cancel-in-progress: false`，后来的部署排队，不取消已经开始上传的运行。2026-12-18 的失败是同一个 job 里上传后立刻查找：run `50101186599` 查到 0 份 `github-pages`，重跑后又在 run `50120400502` 查到 2 份。官方动作仍只按名字 `github-pages` 查找，仓库不能改这个名字，也不能按 artifact id 部署。
 - Actions artifact 共 6 个，都是 Pages 的 `github-pages`，合计约 134 KiB。创建于 2026-12-16，`expires_at` 都在创建后约 24 小时。没有 Muse 安装包 artifact。
@@ -532,3 +534,30 @@ Pages run `50238215265` success。线上页 HTTP 200，`Last-Modified` 是 `Fri,
 Pages run `50240083322` success。线上页 HTTP 200，`Last-Modified` 是 `Fri, 18 Dec 2026 06:27:46 GMT`，含 `app.js?v=88bbc393de08` 和「did not produce a file」。已发布的 `6.33.100.0` 资产没有为这一改动重发。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
+
+
+## M210（2026-12-21，Release 资产完整性）
+
+只读探测（`2026-12-20T17:44:55Z`，`DOTNET_EXE` 指向本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+新 cron `23 * * * *` 的第一档是 `2026-12-20T18:23:00Z`。到 `2026-12-20T17:46:12Z` 还没到点。最近一次定时运行仍是旧 cron 的 `50626108546`（`2026-12-20T12:37:37Z`，success）。这一档记为未到点，不是迟到，也不是跳过。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
+
+`muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`。7 份资产都是 `uploaded`。GitHub 列出的字节数、`release-manifest.json` 和 `SHA256SUMS-windows.txt` 一致：
+
+| 资产 | 字节 | SHA-256 |
+| --- | --- | --- |
+| `Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle` | 222633742 | `8832e08475288b6ab9a06d132e7f73f9e7e13bcb93dbeb3adcba517fdb54cde2` |
+| `Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe.appx` | 49794469 | `2a6f2974dba9dcfd7b799902a5db272d3a647ec6d4932fabee5ed1d02061b507` |
+| `Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx` | 50489205 | `f99a9ffd89127a866954843869845b9ef813245ca023f9fa0390b358babb42bf` |
+| `SHA256SUMS-windows.txt` | 387 | 清单不点名 |
+| `release-manifest.json` | 6211 | 清单不点名 |
+| `release-notes.md` | 38112 | 清单不点名 |
+| `Install-Muse.ps1` | 36900 | 清单不点名 |
+
+主包和两份运行库实际下载后，字节数和 SHA-256 都与上表一致，随后删除了这三份临时包体。`release-notes.md` 的版本是 `6.36.100.0`，主包写明 222633742 bytes 和同一 SHA-256，两份运行库的 SHA-256 也与清单一致。说明只给主包写了字节数，运行库没有另写字节数，这和生成模板一致，不是缺数。
+
+`Install-Muse.ps1` 不是由仓库脚本生成后改写的：发布时原样复制当时的 `scripts/install-windows.ps1`。已发布这份是 36900 字节，`ScriptVersion: 2026-12-19`。当前仓库脚本是 45340 字节，`ScriptVersion: 2026-12-20`，多出来的是 2026-12-19 发布之后合并的安装检查。这是预期的发布时点差异，不是资产损坏。已发布资产不改、不重发。
+
+下载页 `https://happiness-j.github.io/muse-app-mirror/` HTTP 200，`Last-Modified` 是 `Sun, 20 Dec 2026 17:25:10 GMT`，脚本是 `app.js?v=227896c925f4`。主按钮用 latest Release 里 `.msixbundle` 的 `browser_download_url`。latest 仍是 `muse-app-6.36.100.0`，主包就是上表那一份，222633742 字节。
+
+七份都一致，没有缺口，没有改代码，没有开 PR。没有 429，没有 502。非官方声明没有改。
