@@ -13,10 +13,10 @@ on:
         required: false
         type: string
   schedule:
-    # UTC minute 23, every hour. GitHub may start these late or drop one
-    # during high load. A dropped slot is not retried. The next slot still
+    # UTC minute 47, every hour. GitHub delays or drops schedules at the
+    # start of the hour. A dropped slot is not retried. The next slot still
     # probes. Same-version releases stay skipped unless the package hash changed.
-    - cron: "23 * * * *"
+    - cron: "47 * * * *"
 
 permissions:
   contents: write

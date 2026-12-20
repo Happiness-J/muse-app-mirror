@@ -5144,7 +5144,12 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("every 3 hours", script)
         self.assertNotIn("3-hour", script)
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
-        self.assertIn('- cron: "23 * * * *"', workflow)
+        self.assertIn('- cron: "47 * * * *"', workflow)
+        schedule = workflow.split("schedule:", 1)[1].split("permissions:", 1)[0]
+        self.assertEqual(schedule.count("- cron:"), 1)
+        self.assertNotIn('- cron: "23 * * * *"', workflow)
+        self.assertNotIn("*/3", workflow)
+        self.assertNotRegex(workflow, r"(?m)^\s*push:\s*$")
         self.assertIn("persist-credentials: false", workflow)
         self.assertIn("python -m pip install --disable-pip-version-check -r requirements.txt", workflow)
         self.assertNotIn("jsonschema==", workflow)
