@@ -145,7 +145,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
 | 54 | 登记上的不是这一份 | 去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
 
-这一张表只说明仓库里这份脚本。已经发布的 `Install-Muse.ps1` 要等下一版 Release 才换成这一份，不要为了这张表重发当前资产。
+这一张表只说明仓库里这份脚本。已经发布的 `Install-Muse.ps1` 要等下一版 Release 才换成这一份，不要为了这张表重发当前资产。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里。
 
 ## 故障时怎么判断、怎么重试
 
@@ -607,3 +607,31 @@ Pages run `50660280124` success。线上页 HTTP 200，`Last-Modified` 是 `Sun,
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 真装已在 M205 通过（`windows-11-arm` run `50652361914`）。M211 收尾写「仍未在 ARM 机器上做过」是误记，不要再跟着写。
 
+
+## M213（2026-12-21，安装脚本滞后）
+
+只读探测（`2026-12-20T18:18:45Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+新 cron `23 * * * *` 的第一档 `2026-12-20T18:23:00Z` 到本轮记录时还没到点。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。这一档记为未到点，不是迟到，也不是跳过。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
+
+`muse-app-6.36.100.0` 的 `Install-Muse.ps1` 仍是 36900 字节，`ScriptVersion: 2026-12-19`。换行归一后与 `a0c3ba6` 的 `scripts/install-windows.ps1` 逐字节相同。仓库脚本现为 45340 字节，`ScriptVersion: 2026-12-20`。一行命令下的是 Release 资产，不是 main 上的脚本。
+
+用户可见、但还没进 latest 资产的差异，都在 `a0c3ba6` 之后：
+
+| 提交 | 用户看到的变化 |
+| --- | --- |
+| `3a03df5` | 失败不再是一行命令一律退出码 1。红字仍在，退出码改成 10–54。`powershell -File` 和一行 `irm` 都保留这个数字 |
+| `8119f98` | 磁盘满的红字不再写死 212 MB，改成近年主包大约 220 MB |
+| `1ecbac8` | 新分支：内部版本低于清单最低 Windows 时停，退出码 16；清单缺失或读不了时退出码 17。文件留下，不安装 |
+| `92f1a9f` | 主包改由 `release-manifest.json` 的包标识点名，不再写死 `Facebook.Muse_`。对不上时退出码 44 或 45 |
+| `1361fbb` | 下到 0 字节，或清单没有这一份的大小，就停，退出码 31 或 42 |
+| `2929588` | 运行库或主包因 Muse 仍开着、或部署服务忙（`0x80070005` / `PackagesInUseClosed`）没装上时，红字改说先关掉 Muse。退出码仍是 50 或 52 |
+| `de524c2` | 下载失败的红字把 curl 退出码 23 说成磁盘满 |
+| `9c93612` | 缺清单时的红字点名要下 `release-manifest.json`，并写不要加 `-Online`。退出码仍是 45 |
+| `f704072` | 下载没有落成文件时，红字补上「没有安装、再跑同一条、已经对得上的文件会留下」。退出码仍是 32 |
+
+旧资产装 latest 仍然正确。M204、M205 用的就是那份 36900 字节脚本，x64 与 ARM64 都通过。`6.36.100.0` 的包标识仍是 `Facebook.Muse`，主包文件名仍以 `Facebook.Muse_` 开头，最低 Windows 仍是 `10.0.19041.0`。旧脚本会下 latest 的校验清单、清单和主包，哈希通过后才 `Add-AppxPackage`。它没有最低 Windows 分支，也没有「按清单点名」分支；在这一版上这两条都不会误装别的包。
+
+三个选项里不改下载命令，也不开脚本单独更新通道。一行命令改指 main 会把未随包发布的脚本和某一版资产绑在一起，信任面从 Release 变成仓库默认分支。单独更新通道等于在不改包的情况下替换已发布的 `Install-Muse.ps1`，本轮没有安全级理由。积压留到下一版自然带走。下一版发布时，清单会拒绝一份 `ScriptVersion` 或正文和仓库脚本不同的 `Install-Muse.ps1`，避免再把旧副本送进新 Release。已经发布的 `6.36.100.0` 资产不改、不重发。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。

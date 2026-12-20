@@ -1336,6 +1336,47 @@ def github_asset_filename(filename: str) -> str:
     return filename.replace("~", ".")
 
 
+def install_script_version_stamp(script: str) -> str:
+    """Return the dated stamp on the second line of the install script.
+
+    The published asset is a copy of ``scripts/install-windows.ps1`` made while
+    that release is built. A later edit of the repository script does not
+    change an already published asset. The stamp is how the publish checklist
+    tells those two copies apart before an upload is planned.
+    """
+    lines = script.splitlines()
+    if len(lines) < 2 or not lines[1].startswith("# ScriptVersion: "):
+        raise RuntimeError("install script has no ScriptVersion stamp")
+    stamp = lines[1].removeprefix("# ScriptVersion: ").strip()
+    if len(stamp) != 10 or stamp[4] != "-" or stamp[7] != "-" or not stamp.replace("-", "").isdigit():
+        raise RuntimeError(f"install script ScriptVersion is not a date: {stamp}")
+    return stamp
+
+
+def release_install_script_matches_repository(directory: Path) -> None:
+    """Stop when Install-Muse.ps1 is not this checkout's install script.
+
+    The one-line install downloads the Release asset, not the file on main.
+    Publishing a copy whose ScriptVersion or bytes differ from
+    ``scripts/install-windows.ps1`` would ship the lag again. A directory with
+    no install script is left to the empty-file and checksum checks.
+    """
+    published = Path(directory) / INSTALL_SCRIPT_NAME
+    if not published.is_file():
+        return
+    source = ROOT / "scripts" / "install-windows.ps1"
+    if not source.is_file():
+        raise RuntimeError("repository install script is missing")
+    published_text = published.read_text(encoding="utf-8")
+    source_text = source.read_text(encoding="utf-8")
+    published_stamp = install_script_version_stamp(published_text)
+    source_stamp = install_script_version_stamp(source_text)
+    if published_stamp != source_stamp or published_text != source_text:
+        raise RuntimeError(
+            f"Install-Muse.ps1 is ScriptVersion {published_stamp}, not the repository script {source_stamp}"
+        )
+
+
 def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
     """Rename local files the way the publish step does before planning uploads.
 
@@ -1346,7 +1387,9 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
     in the checksum list, stops here. Each package named by the checksum
     list must also be the bytes sitting next to it, and the manifest must give
     that same size. The manifest and notes themselves must be those listed bytes too.
-    Returns the published name and the local path for each file.
+    ``Install-Muse.ps1`` must be this checkout's ``scripts/install-windows.ps1``,
+    including the ScriptVersion stamp. Returns the published name and the local
+    path for each file.
     """
     directory = Path(directory)
     renamed: list[tuple[str, str]] = []
@@ -1378,6 +1421,7 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
     notes_path = directory / "release-notes.md"
     checksum_path = directory / "SHA256SUMS-windows.txt"
     if manifest_path.is_file() and notes_path.is_file() and checksum_path.is_file():
+        release_install_script_matches_repository(directory)
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         notes = notes_path.read_text(encoding="utf-8")
         checksums = checksum_path.read_text(encoding="utf-8")

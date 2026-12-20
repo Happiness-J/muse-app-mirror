@@ -4788,6 +4788,39 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             self.assertEqual(published.stat().st_size, 0)
             self.assertFalse(bundle.exists())
 
+    def test_plan_stops_when_install_script_stamp_is_not_the_repository_script(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            published = incoming / "Install-Muse.ps1"
+            published.write_text(
+                (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8").replace(
+                    "# ScriptVersion: 2026-12-20",
+                    "# ScriptVersion: 2026-12-19",
+                    1,
+                ),
+                encoding="utf-8",
+            )
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "ScriptVersion 2026-12-19, not the repository script 2026-12-20"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            self.assertIn("# ScriptVersion: 2026-12-19", published.read_text(encoding="utf-8"))
+
+    def test_plan_accepts_install_script_copied_from_this_checkout(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            source = ROOT / "scripts" / "install-windows.ps1"
+            (incoming / "Install-Muse.ps1").write_bytes(source.read_bytes())
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            plan = publish_release_assets.plan_release_assets(assets, incoming)
+            upload = next(item for item in plan if item["name"] == "Install-Muse.ps1")
+            self.assertEqual(Path(upload["path"]).read_bytes(), source.read_bytes())
+
     def test_plan_stops_when_an_extra_file_is_not_in_the_checksum_list(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
