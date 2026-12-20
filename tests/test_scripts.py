@@ -3409,9 +3409,13 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn('aria-describedby="copy-status"', self.page)
         self.assertEqual(self.page.count('aria-describedby="copy-status"'), 2)
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
-        self.assertIn("summary:focus-visible", css)
-        summary_focus = css.split("summary:focus-visible", 1)[1].split("}", 1)[0]
-        self.assertIn("outline: 2px solid var(--accent)", summary_focus)
+        self.assertIn("a:focus-visible, button:focus-visible, summary:focus-visible", css)
+        focus_ring = css.split("a:focus-visible, button:focus-visible, summary:focus-visible", 1)[1].split("}", 1)[0]
+        self.assertIn("outline: 2px solid var(--focus-ring)", focus_ring)
+        primary_focus = css.split(".button.primary:focus-visible", 1)[1].split("}", 1)[0]
+        self.assertIn("outline: 3px solid var(--focus-ring)", primary_focus)
+        self.assertIn("--focus-ring: #141828", css)
+        self.assertEqual(css.count("--focus-ring: #f4f7ff"), 2)
         self.assertIn(".visually-hidden", css)
         narrow = css.split("@media (max-width: 720px)", 1)[1].split("@media", 1)[0]
         self.assertIn("html { scroll-padding-top: 176px; }", narrow)
@@ -3419,7 +3423,12 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("scroll-margin-top: 176px", narrow)
         self.assertGreater(
             narrow.index("scroll-margin-top: 176px"),
-            narrow.index(".nav a, .lang-switch button, .command-head button, #theme-toggle { min-height: 44px; }"),
+            narrow.index(".nav a, .lang-switch button, .command-head button, #theme-toggle,"),
+        )
+        self.assertIn(".text-link, .footer-links a, .asset-link, #help-stuck-link { min-height: 44px; }", narrow)
+        self.assertLess(
+            narrow.index(".text-link, .footer-links a, .asset-link, #help-stuck-link { min-height: 44px; }"),
+            narrow.index("scroll-margin-top: 176px"),
         )
 
     def assert_asset_query_matches_file(self, filename):
