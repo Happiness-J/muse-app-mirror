@@ -4825,6 +4825,13 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("三个包管理渠道当前都不提交", text)
         self.assertIn("没有向 winget-pkgs、Scoop 或 Chocolatey 提交", text)
 
+    def test_operations_does_not_call_every_unreadable_manifest_a_skip(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("探测误报：", 1)[1].split("## ", 1)[0]
+        self.assertIn("清单资产不在、下载不是 200、或 JSON 读不出来，不据此重发。", section)
+        self.assertIn("GitHub 没有列出资产，或清单地址不是 https，探测停，不发。", section)
+        self.assertNotIn("或清单读不到、不是 JSON，不据此重发。", section)
+
     def test_architecture_names_the_current_download(self):
         text = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         download = text.split("## 下载页", 1)[1]
