@@ -394,7 +394,7 @@ function Save-ReleaseFile {
             Stop-Install -Code 31 -Message "Downloaded $FileName is $($downloaded.Length) bytes; the release lists $ExpectedSize. Run the same command again. No package was installed."
         }
         if ($downloaded.PSIsContainer) {
-            Stop-Install -Code 32 -Message "Download for $FileName did not produce a file."
+            Stop-Install -Code 32 -Message "Download for $FileName did not produce a file. Nothing was installed. Run the same command again. Files that already match are kept."
         }
 
         try {
@@ -430,7 +430,7 @@ function Save-ReleaseFileUnlessCurrent {
     try {
         $incomingItem = Get-Item -LiteralPath $incoming -Force
         if ($incomingItem.PSIsContainer) {
-            Stop-Install -Code 32 -Message "Download for $FileName did not produce a file."
+            Stop-Install -Code 32 -Message "Download for $FileName did not produce a file. Nothing was installed. Run the same command again. Files that already match are kept."
         }
         $incomingHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $incoming).Hash.ToLowerInvariant()
         if (Test-Path -LiteralPath $TargetPath) {

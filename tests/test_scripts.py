@@ -2674,6 +2674,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(install.count("Downloaded $FileName is 0 bytes"), 1)
         self.assertEqual(install.count("does not list a size for $fileName"), 1)
         self.assertEqual(install.count("is 0 bytes: $fileName"), 1)
+        next_step = "Nothing was installed. Run the same command again. Files that already match are kept."
+        self.assertEqual(install.count("Download for $FileName did not produce a file. " + next_step), 2)
         self.assertEqual(readme_zh.count("红字 `Download for`，并点出文件名，说 `did not produce a file`"), 1)
         self.assertEqual(readme_en.count("Red text says `Download for` and a file name, then says `did not produce a file`"), 1)
         self.assertEqual(notes.count("`Download for` 并点出文件名，说 `did not produce a file`"), 1)
@@ -4062,7 +4064,49 @@ $ErrorActionPreference = 'Stop'
         self.assertNotIn("was not found", output)
         self.assertNotIn("Downloading release files", output)
 
-
+    def test_download_that_is_not_a_file_names_the_next_step(self):
+        """A download that lands as a directory stops in red and says what to do next."""
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+function global:Get-Command {
+    param(
+        [Parameter(Position = 0)]
+        [string]$Name
+    )
+    if ($Name -eq 'curl.exe') { return $null }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Invoke-WebRequest {
+    param($Uri, $OutFile)
+    New-Item -ItemType Directory -Force -Path $OutFile | Out-Null
+}
+function global:Get-PSDrive {
+    param([string]$Name)
+    return $null
+}
+& $env:M185_SCRIPT -Online -VerifyOnly -Destination $env:M185_ROOT
+"""
+        env = os.environ.copy()
+        env["M185_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M185_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 32, output)
+        self.assertIn("Download for SHA256SUMS-windows.txt did not produce a file.", output)
+        self.assertIn("Nothing was installed.", output)
+        self.assertIn("Run the same command again.", output)
+        self.assertIn("Files that already match are kept.", output)
+        self.assertNotIn("Verifying package checksums", output)
+        self.assertNotIn("fixture accepted", output)
 
     def test_curl_exit_23_names_a_full_disk(self):
         """curl exit 23 is a full disk while writing. A failed download removes the partial file."""
