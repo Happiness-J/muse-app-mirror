@@ -36,7 +36,7 @@
       hashWaiting: "读取 Release 后显示主包文件名。SHA-256 在下方校验文件里，一行一个。",
       title: "Muse for Windows\n直链下载",
       phoneNote: "这一页只在 Windows 电脑上安装。手机和平板打得开，但不能安装。把链接转到电脑再打开。",
-      lead: "原样镜像 Microsoft Store 中的官方安装包，保留原始签名，提供可直接下载的 .msixbundle、依赖包、SHA-256 校验与机器可读版本清单。",
+      lead: "Muse Windows 下载与安装：原样镜像 Microsoft Store 中的官方安装包。微软商店打不开时用这一页，不是微软商店入口。保留原始签名，提供可直接下载的 .msixbundle、依赖包、SHA-256 校验与机器可读版本清单。",
       downloadTitle: "最新版本",
       releasePage: "查看 Release 页面",
       loading: "还没有读到版本号。正在读取 GitHub Release，读到之前这不是某一版。",
@@ -620,12 +620,12 @@
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
     document.title = lang === "en"
       ? "Muse for Windows, direct download"
-      : "Muse for Windows，直链下载";
+      : "Muse 下载：Windows 安装（非官方镜像）";
     var description = document.querySelector('meta[name="description"]');
     if (description) {
       description.setAttribute("content", lang === "en"
         ? "A direct download page for Muse on a Windows PC. A phone or tablet cannot install it. The package comes from the Microsoft Store and is not modified. SHA-256 is published. Unofficial, and not affiliated with Meta or Microsoft."
-        : "给 Windows 电脑的 Muse 直链下载页。手机和平板不能装。安装包来自 Microsoft Store，字节不改，带 SHA-256。这是非官方镜像，与 Meta、Microsoft 无关。");
+        : "Muse Windows 下载与安装页。微软商店打不开时，用这一页安装官方包，字节不改，带 SHA-256。手机和平板不能装。这是非官方镜像，与 Meta、Microsoft 无关。");
     }
     ["og:title", "twitter:title"].forEach(function (key) {
       var node = document.querySelector(key.indexOf("og:") === 0
