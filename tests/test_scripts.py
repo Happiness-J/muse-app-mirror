@@ -5027,6 +5027,8 @@ process.stdout.write(JSON.stringify(seen));
                 [node, str(harness_path)],
                 env=env,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 capture_output=True,
                 timeout=30,
             )
