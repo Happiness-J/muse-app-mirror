@@ -612,7 +612,7 @@ Pages run `50660280124` success。线上页 HTTP 200，`Last-Modified` 是 `Sun,
 
 只读探测（`2026-12-20T18:18:45Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
-新 cron `23 * * * *` 的第一档 `2026-12-20T18:23:00Z` 到本轮记录时还没到点。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。这一档记为未到点，不是迟到，也不是跳过。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
+新 cron `23 * * * *` 的第一档 `2026-12-20T18:23:00Z` 到 `2026-12-20T18:25:21Z` 还没有对应的 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。这一档记为未到点，不是迟到，也不是跳过。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
 
 `muse-app-6.36.100.0` 的 `Install-Muse.ps1` 仍是 36900 字节，`ScriptVersion: 2026-12-19`。换行归一后与 `a0c3ba6` 的 `scripts/install-windows.ps1` 逐字节相同。仓库脚本现为 45340 字节，`ScriptVersion: 2026-12-20`。一行命令下的是 Release 资产，不是 main 上的脚本。
 
