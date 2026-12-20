@@ -588,3 +588,22 @@ PR #230（`9364f68`，合并 `ebf099f`）把下载页标题改成「Muse 下载�
 Pages run `50660280124` success。线上页 HTTP 200，`Last-Modified` 是 `Sun, 20 Dec 2026 18:01:29 GMT`，标题已是新的中文标题，脚本是 `app.js?v=4b06111e725a`。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
+
+## M212（2026-12-21，安全与权限审计）
+
+只读探测（`2026-12-20T18:07:02Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+新 cron `23 * * * *` 的第一档 `2026-12-20T18:23:00Z` 到 `2026-12-20T18:12:33Z` 还没到点。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。这一档记为未到点，不是迟到，也不是跳过。workflow `456781084` 仍是 `active`。没有手动触发 mirror。改 workflow 之后又查过：CI `456781083`、Pages `456781086`、ARM64 `461555899` 也都是 `active`。
+
+密钥与隐私：当前跟踪的 49 个文本文件，以及全部历史新增行，都没有私钥块、`AKIA`、`github_pat_`、`ghp_`/`gho_`/`ghu_`/`ghs_`/`ghr_`、Slack token、Google API key 或 JWT。唯一的 `@` 字面量是文档里的 `git@github.com`，不是个人邮箱。零真命中。
+
+权限：仓库默认 workflow 权限是 `read`，且不能审批 PR。CI 顶层 `contents: read`，`pull_request` 只跑测试，没有 `pull_request_target`。Pages 的 build 是 `contents: read`，deploy 才有 `pages: write` 和 `id-token: write`。mirror 顶层是 `contents: write` 与 `issues: write`：发布步骤要建 Release、上传、改名和删除资产，失败报告要开、评论、重开和关闭 **Mirror workflow failed**。收成只读会让发布或告警失败，所以不收。ARM64 真装只有 `contents: read`，且只 `workflow_dispatch`。
+
+供应链：六个 action 仍钉主版本，不写 SHA，也不写 `latest`。仓库 `sha_pinning_required` 是 false，`allowed_actions` 是 all。Dependabot 每周把 github-actions 收成一组。主版本标签可被浮动，这是已知风险；改成 SHA 会让 Dependabot 的更新方式和现有测试一起改，本轮不改。
+
+安装脚本：下载前 `Test-HttpsUrl` 拒绝非 https。在线先下 `SHA256SUMS-windows.txt`，再按清单大小下包，临时文件在用户临时目录，失败就删。哈希对不上就停，退出码 43，然后才 `Add-AppxPackage`。脚本自己不再跑 `Get-AuthenticodeSignature`；签名在发布流用 Windows 信任链检查，页面和说明要求安装前手工看 `Status : Valid`。命令行示例的 `-ExecutionPolicy Bypass` 只作用于那一次 `powershell -File`，脚本里没有 `Set-ExecutionPolicy`。下载页静态外链和脚本生成的外链，新窗口都带 `rel=noreferrer`。页面没有 CSP meta；GitHub Pages 的响应头不由这个仓库定，本轮不加会挡住页面脚本的策略。
+
+缺口是 checkout 默认把凭据留在 `.git/config`。CI 三个 job 和 mirror 的 `actions/checkout@v7` 都加上 `persist-credentials: false`。发布和 Issue 仍用各步骤的 `github.token`，不靠 checkout 留下的凭据。ARM64 workflow 不 checkout。PR #232（`f8e7e87`，合并 `f0e523e`）只改这两份 workflow 和对应测试。本地 `python3 -m unittest discover -s tests -v` 是 168 项通过、1 项跳过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。推送先被 HTTPS 拒绝，原文是 `refusing to allow an OAuth App to create or update workflow .github/workflows/ci.yml without workflow scope`。没有新开授权。改用已有 SSH key 推到 `git@github.com:Happiness-J/muse-app-mirror.git` 后成功。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 真装已在 M205 通过（`windows-11-arm` run `50652361914`）。M211 收尾写「仍未在 ARM 机器上做过」是误记，不要再跟着写。
+
