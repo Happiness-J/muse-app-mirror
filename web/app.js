@@ -807,16 +807,13 @@
 
   function copyText(text, button) {
     var flash = function (message, ok) {
-      var restore = button.getAttribute("aria-label") || "";
       button.textContent = message;
       button.classList.toggle("is-copied", !!ok);
-      button.setAttribute("aria-label", message);
       var live = byId("copy-status");
       if (live) live.textContent = message;
       window.setTimeout(function () {
         button.textContent = t().copy;
         button.classList.remove("is-copied");
-        if (restore) button.setAttribute("aria-label", restore);
         if (live && live.textContent === message) live.textContent = "";
       }, 1600);
     };
