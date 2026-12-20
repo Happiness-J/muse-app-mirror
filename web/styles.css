@@ -202,7 +202,7 @@ img, svg, pre, code { max-width: 100%; }
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -12px -6% auto;
+  inset: -12px 0 auto;
   height: 280px;
   background:
     radial-gradient(420px 180px at 18% 40%, var(--glow-a), transparent 70%),

@@ -3116,6 +3116,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("Unofficial mirror. Installs only on a Windows PC. A phone or tablet cannot install it. Send the link to the PC, then open it there.", self.script)
         self.assertIn("A direct download page for Muse on a Windows PC. A phone or tablet cannot install it.", self.script)
         self.assertIn(".phone-note", (ROOT / "web" / "styles.css").read_text(encoding="utf-8"))
+        hero_glow = (ROOT / "web" / "styles.css").read_text(encoding="utf-8").split(".hero::before", 1)[1].split("}", 1)[0]
+        self.assertIn("inset: -12px 0 auto", hero_glow)
+        self.assertNotIn("inset: -12px -6%", hero_glow)
         for name in ("og:title", "og:description", "twitter:title", "twitter:description"):
             self.assertIn(name, self.script)
 
