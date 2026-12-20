@@ -94,6 +94,47 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 - `disk.pre-m4-deps`：virtual size 64 GiB，file length 23058251776 字节（约 21.5 GiB）。快照名 `pre-m4-deps`，描述是 before M4 dependency uninstall test，`snapshot-info` 为 external、shutoff、无父无子，且是 current。
 - 所在文件系统当时已用 283G、可用 1.5T。两份 qcow2 合计约 42 GiB，保留这份可回滚的快照是合理的。
 
+## 安装脚本退出码
+
+安装脚本 `scripts/install-windows.ps1` 自己的退出码和下载页、README、发布说明里的表是同一套。成功（装好、已经是同一版且 Status 为 Ok、`-VerifyOnly` 核对通过）和 `-WhatIf` 都是 0。参数写错由 PowerShell 拦下，退出码是 1，还没进入下面这些数字。红字仍以 README「看退出码」那一节为准。
+
+| 退出码 | 含义 | 下一步 |
+| --- | --- | --- |
+| 10 | 32 位 Windows | 这台电脑装不了。不要改架构再试 |
+| 11 | 指定了另一套架构 | 去掉 `-Architecture` 再跑 |
+| 12 | 下载地址不是 https，或仓库名不像 owner/name | 改回文档里的地址和仓库名再跑 |
+| 13 | `-ReleaseTag` 不是发布名称 | 用 Release 页上的标签，或去掉 `-ReleaseTag` 装最新版 |
+| 14 | 同一个文件夹已有另一个窗口 | 等那一扇结束，再跑同一条命令 |
+| 15 | 找不到 `SHA256SUMS-windows.txt` | 把校验文件放进同一文件夹，或加上 `-Online` |
+| 16 | 内部版本低于这一版清单里的最低 Windows | 文件已在，不会安装。换一台达到那一行的电脑 |
+| 17 | 清单缺失、读不了，或没有可用的最低 Windows | 这一次没有拿来比较，不会安装。把 `release-manifest.json` 重新放进同一文件夹再跑 |
+| 20 | 查标签时连不上 GitHub | 不是没有这个标签。检查网络后再跑同一条命令 |
+| 21 | 没有这个标签 | 用 Release 页上的标签，或去掉 `-ReleaseTag` |
+| 22 | 代理拒绝（HTTP 407） | 不是没有这个标签。按这台电脑的代理策略处理后再跑 |
+| 23 | GitHub 拒绝或限速（HTTP 403 或 429） | 不是没有这个标签。等一会儿再跑同一条命令 |
+| 24 | 查标签得到其他 HTTP 状态 | 不是没有这个标签。检查网络后再跑 |
+| 30 | 安装包下载中断 | 同一条命令再跑。已经对得上的文件会留下 |
+| 31 | 下到的字节数和清单不一致 | 同一条命令再跑。这一次没有安装 |
+| 32 | 下载没有落成文件 | 同一条命令再跑。已经对得上的文件会留下 |
+| 33 | 文件夹拒绝写入 | 换一个能写的文件夹，或加上 `-Destination` |
+| 34 | 磁盘已满 | 腾出主包和运行库的空间再跑 |
+| 35 | 保存或建文件夹的其他失败 | 看红字里的 Windows 说明，换文件夹或腾出空间后再跑 |
+| 36 | 剩余空间不足 700 MB | 腾出至少 700 MB 再跑 |
+| 37 | 读不到 `release-manifest.json` | 过一会儿再跑，或手动下到同一文件夹，不要加 `-Online` |
+| 40 | 校验行格式不对 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
+| 41 | 校验文件名带了路径 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
+| 42 | 清单点名的文件缺失 | 把点名的文件下到同一文件夹再跑 |
+| 43 | SHA-256 对不上 | 删掉那一份，重新下载后再跑 |
+| 44 | 校验清单没有点名 Muse 主包 | 把校验清单、`release-manifest.json` 和主包下到同一文件夹，不要加 `-Online` |
+| 45 | 清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包 | 把 `release-manifest.json` 下到同一文件夹再跑。不要加 `-Online`。电脑上原来的应用不改 |
+| 50 | 运行库没装上 | Muse 也没装。管理员拦住就得由管理员放行；红字有 `HRESULT 0x80070005` 或 `PackagesInUseClosed` 时先关掉 Muse 再跑 |
+| 51 | 电脑上的 Muse 更新，不会用旧版替换 | 红字没有 `-ReleaseTag` 时，去掉它再跑；红字里有旧标签时，先只卸当前账户的 Muse，再带同一个 `-ReleaseTag` 跑 |
+| 52 | 主包没装上 | 先装和这台电脑匹配的运行库再跑；红字有 `HRESULT 0x80070005` 或 `PackagesInUseClosed` 时先关掉 Muse 再跑 |
+| 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
+| 54 | 登记上的不是这一份 | 去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
+
+这一张表只说明仓库里这份脚本。已经发布的 `Install-Muse.ps1` 要等下一版 Release 才换成这一份，不要为了这张表重发当前资产。
+
 ## 故障时怎么判断、怎么重试
 
 先看 Actions 里这一次 run 的 `event`、结论和 Job summary，再决定要不要重跑。重跑只使用仓库里已有的 **Mirror Muse Windows Installer** 或 **Deploy Download Page**。不要为了重跑去登录、刷新 token，或新建 GitHub 设备码、OAuth、密码、双重验证。也不要改安装包字节、重打包，或绕过账号、地区、签名和授权。
