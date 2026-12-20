@@ -2265,6 +2265,26 @@ class OfflinePipelineTests(unittest.TestCase):
         self.assertFalse(skipped["shouldRelease"])
         self.assertEqual(skipped["skipReason"], f"release muse-app-{self.VERSION} already exists")
 
+    def test_probe_stops_when_release_assets_are_not_listed(self):
+        """A release that does not list assets stops. It is not treated as unchanged."""
+        files, resolution, catalog = self.fixtures()
+        resolve, _download, _sign, _catalog_lookup, release_lookup = self.pipeline(
+            files, resolution, catalog, release_exists=True
+        )
+
+        def manifest_lookup(_repo, _tag, _token):
+            raise RuntimeError("GitHub release muse-app did not list its assets")
+
+        with self.assertRaisesRegex(RuntimeError, "did not list its assets"):
+            probe_release.probe_release(
+                product_id=self.PRODUCT_ID,
+                package_identity=self.IDENTITY,
+                repo="Happiness-J/muse-app-mirror",
+                resolve=resolve,
+                release_lookup=release_lookup,
+                manifest_lookup=manifest_lookup,
+            )
+
     def test_published_version_is_skipped(self):
         """A published tag is skipped from fixtures. This must not call GitHub."""
         files, resolution, catalog = self.fixtures()
@@ -4815,6 +4835,9 @@ class DocumentLinkTests(unittest.TestCase):
         )
         self.assertNotIn("主按钮指向 `releases/download/muse-app-6.33.100.0/", download)
         self.assertNotIn("latest `6.33.100.0`", download)
+        probe = text.split("## 探测", 1)[1].split("## ", 1)[0]
+        self.assertIn("GitHub 没有列出资产，或清单地址不是 https，探测停，不发。", probe)
+        self.assertNotIn("或清单读不到，仍跳过。", probe)
 
     def _check_documents(self, paths):
         checked = 0
