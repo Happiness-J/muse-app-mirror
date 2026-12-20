@@ -1550,6 +1550,29 @@ class ContributorEntryTests(unittest.TestCase):
         for name in ("README.md", "README.en.md"):
             self.assertIn("SECURITY.md", (ROOT / name).read_text(encoding="utf-8"))
 
+    def test_mit_license_does_not_cover_official_packages(self):
+        license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+        notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+        disclaimer = (ROOT / "DISCLAIMER.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertTrue(license_text.startswith("MIT License\n"))
+        self.assertIn("muse-app-mirror contributors", license_text)
+        self.assertIn("does not cover the official Muse", license_text)
+        self.assertIn("Microsoft Windows App Runtime", license_text)
+        self.assertIn("trademarks of their respective owners", license_text)
+        self.assertIn("not affiliated with", license_text)
+        self.assertIn("Meta Platforms, Inc. or Microsoft Corporation", license_text)
+        self.assertIn("are not covered by this repository's MIT", notices)
+        self.assertIn("本仓库的 MIT License 仅适用于本仓库的源码与文档", disclaimer)
+        self.assertIn("不适用本仓库的 MIT License", readme)
+        self.assertIn("not covered by this repository's MIT License", readme_en)
+        self.assertIn(
+            "not affiliated with, partnered with, or endorsed by Meta Platforms, Inc. or Microsoft Corporation",
+            readme_en,
+        )
+        self.assertIn("没有任何隶属、合作或背书关系", disclaimer)
+
 
 class PagesPermissionTests(unittest.TestCase):
     def test_pages_build_cannot_deploy(self):
