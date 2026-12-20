@@ -818,3 +818,23 @@ GitHub 文档 [Events that trigger workflows](https://docs.github.com/en/actions
 下一次观察是 `2026-12-20T20:47:00Z` 这一档。到点后仍可能迟到或被丢掉。21:23Z 已不再是本仓库的档。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明原文没有改。
+
+## M223（2026-12-21，API 失败不再留下旧版本）
+
+只读探测没有在这一轮做完。本轮在 PR #253 等 CI 时于 `2026-12-20T20:35Z`（北京时间 04:35）撞上模型 429。同刻另外两线也是 429。这不是 GitHub API 的 HTTP 403。当时暂停约 15 分钟，没有切模型。PR 已开，CI 还没合并。
+
+缺口是下载页。可见版本行本来就等 `app.js` 读到 latest 才填写。页头 JSON-LD 的 `softwareVersion` 写在 `web/index.html` 里。脚本读到新 Release 会改写它；HTTP 403 或离线时原先留着这一份，没有脚本的客户端和失败后的页面都会继续把它当成已读到的版本。
+
+PR #253（`8e1e6e2`）在读到 latest 时仍改写可见版本和 JSON-LD。失败或离线时删掉 `softwareVersion`，主按钮仍指向 `releases/latest`。本地 `python3 -m unittest discover -s tests` 是 175 项通过、1 项跳过。合并不在这一轮。已发布的 Release 资产没有改。非官方声明原文没有改。
+
+## M224（2026-12-21，探活续跑）
+
+`2026-12-20T20:52:29Z` 探活恢复。模型 429 没有再出现。没有 502。没有切模型，也没有新开账号授权。
+
+PR #253 的 `test`、`test-arm64`、`test-linux` 仍全部通过，`mergeable` 为 `MERGEABLE`。`2026-12-20T20:52:38Z` 合并，merge commit `32c31dc`。Pages run `50678488644` 成功。`2026-12-20T20:53:12Z` 线上 `https://happiness-j.github.io/muse-app-mirror/` 为 HTTP 200，`Last-Modified` 是 `Sun, 20 Dec 2026 20:53:06 GMT`，HTML 与仓库 `web/index.html` 一致。`app.js?v=674a33eaf005` 与仓库一致，失败路径会删掉 `softwareVersion`。页头静态版本仍是 `6.36.100.0`。
+
+只读探测（`2026-12-20T20:54:18Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+
+cron `47 * * * *` 从合并 `7367c8e`（`2026-12-20T20:24:19Z`）起在默认分支生效。到 `2026-12-20T20:54:24Z`，`2026-12-20T20:47:00Z` 这一档没有 schedule run。最近一次仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。mirror workflow `456781084` 仍是 `active`。没有手动触发 mirror。这一档记为刚过点仍无，晚了约 7 分，不是脚本跳过。丢掉的档不会补跑。
+
+文档缺口：`docs/architecture.md` 写成页头 `softwareVersion` 是发布页时写上的。`mirror.yml` 只发 GitHub Release，不改 `web/`。新版发布后，有脚本的浏览器会改写成 latest；没有脚本的客户端仍读到仓库里那一份，直到另一次提交改 `web/` 并经 Pages 部署。本轮把这句话改成跟 latest 的仓库提交写上，并写明发布流程不改下载页。测试钉住这句，并拒绝旧的「发布页时写上」。本地 `python3 -m unittest discover -s tests` 是 175 项通过、1 项跳过。已发布的 Release 资产没有改。非官方声明原文没有改。
