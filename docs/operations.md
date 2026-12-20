@@ -561,3 +561,30 @@ Pages run `50240083322` success。线上页 HTTP 200，`Last-Modified` 是 `Fri,
 下载页 `https://happiness-j.github.io/muse-app-mirror/` HTTP 200，`Last-Modified` 是 `Sun, 20 Dec 2026 17:25:10 GMT`，脚本是 `app.js?v=227896c925f4`。主按钮用 latest Release 里 `.msixbundle` 的 `browser_download_url`。latest 仍是 `muse-app-6.36.100.0`，主包就是上表那一份，222633742 字节。
 
 七份都一致，没有缺口，没有改代码，没有开 PR。没有 429，没有 502。非官方声明没有改。
+
+## M211（2026-12-21，中文搜索可发现性）
+
+只读探测（`2026-12-20T17:57:04Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+新 cron `23 * * * *` 的第一档 `2026-12-20T18:23:00Z` 到 `2026-12-20T17:56:50Z` 还没到点。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。这一档记为未到点，不是迟到，也不是跳过。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
+
+中文搜索（2026-12-20 约 17:55Z，只读，本仓库都不在前 10）：
+
+| 词 | GitHub 仓库搜索 | Bing 公开 RSS（zh-CN） |
+| --- | --- | --- |
+| Muse 下载 | 25 条，第 1 是曲谱下载器；本仓库不在前 10 | 前 10 是 Meta 下载页、微软商店、APK、MuseScore；无本仓库 |
+| Muse Windows 安装 | 12 条，第 1 是 `YOIMIYA66/muse-windows-install`（6 stars）；本仓库不在前 10 | 前 10 含商店页、`YOIMIYA66/muse-windows-install`、`icecolaa/muse-desktop-install`；无本仓库 |
+| Muse 微软商店 | 1 条，只有 `YOIMIYA66/muse-windows-install` | 前 10 含商店页和同一个 GitHub 仓库；无本仓库 |
+| 不用微软商店装 Muse | 0 条 | 前 10 与 Muse 无关（BI、数学）；无本仓库 |
+
+Bing 浏览器页对同一查询会换成无关结果，排名以上面的 RSS 为准。精确仓库名 `muse-app-mirror` 的 RSS 前 10 也没有本仓库。GitHub 上「微软商店」只命中描述里写了这四个字的仓库；本仓库当时的 description 是英文。topics 不能写中文。
+
+缺口在下载页：静态 `<title>`、说明、首屏导语和 JSON-LD 都没有「Muse 下载」「Windows 安装」「微软商店」这组原词。README 首句已经有「Muse Windows 下载与安装」，不再改。声明原文没有改，也没有写「官方下载」。
+
+PR #230（`9364f68`，合并 `ebf099f`）把下载页标题改成「Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）」，说明和 JSON-LD 写明这是 Muse Windows 下载与安装，微软商店打不开时用这一页，不是微软商店入口。本地 `python3 -m unittest discover -s tests -v` 是 168 项通过、1 项跳过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了桌面 1440 浅色和深色中文，以及 390 宽浅色、深色和 3 倍放大。新导语在卡片内换行，没有横向溢出。
+
+仓库 description 用已有 `gh` 凭据改过。改前：`Unofficial mirror. Muse for Windows download and install: one command installs the official .msixbundle unchanged. Latest version is the GitHub Release. A phone, Mac, or Linux machine cannot install it.` topics 是 `microsoft-store`、`mirror`、`msix`、`muse`、`windows`、`direct-download`、`msixbundle`。改后 description 以「非官方镜像。Muse Windows 下载与安装」开头，并写明不是官方下载；topics 多了 `windows-install`。
+
+Pages run `50660280124` success。线上页 HTTP 200，`Last-Modified` 是 `Sun, 20 Dec 2026 18:01:29 GMT`，标题已是新的中文标题，脚本是 `app.js?v=4b06111e725a`。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。ARM64 安装仍未在 ARM 机器上做过。
