@@ -21,6 +21,7 @@
   --glow-a: rgba(91, 108, 255, 0.16);
   --glow-b: rgba(62, 198, 224, 0.12);
   --chip: #eef0fb;
+  --focus-ring: #141828;
   --radius: 18px;
   font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
 }
@@ -48,6 +49,7 @@
   --glow-a: rgba(109, 124, 255, 0.28);
   --glow-b: rgba(62, 198, 224, 0.14);
   --chip: rgba(255, 255, 255, 0.06);
+  --focus-ring: #f4f7ff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -74,6 +76,7 @@
     --glow-a: rgba(109, 124, 255, 0.28);
     --glow-b: rgba(62, 198, 224, 0.14);
     --chip: rgba(255, 255, 255, 0.06);
+    --focus-ring: #f4f7ff;
   }
 }
 
@@ -123,13 +126,13 @@ body {
 }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
-a:focus-visible, button:focus-visible {
-  outline: 2px solid var(--accent);
+a:focus-visible, button:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
-summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+.button.primary:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 .visually-hidden {
   position: absolute;
@@ -430,8 +433,9 @@ h2 { letter-spacing: -0.2px; }
   .container { width: min(100% - 28px, 1120px); }
   .header-inner { min-height: 0; align-items: flex-start; flex-wrap: wrap; padding: 12px 0; }
   .nav { gap: 8px 12px; justify-content: flex-start; }
-  .nav a, .lang-switch button, .command-head button, #theme-toggle { min-height: 44px; }
-  .nav a { display: inline-flex; align-items: center; }
+  .nav a, .lang-switch button, .command-head button, #theme-toggle,
+  .text-link, .footer-links a, .asset-link, #help-stuck-link { min-height: 44px; }
+  .nav a, .text-link, .footer-links a, #help-stuck-link { display: inline-flex; align-items: center; }
   .hero { margin-top: 20px; }
   .download-card, .step-card, .info-card, .feature { padding: 18px; }
   h1 { letter-spacing: -0.6px; }
