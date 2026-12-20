@@ -1515,6 +1515,29 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertNotIn("Muse App Mirror $env:VERSION", workflow)
 
 
+class ContributorEntryTests(unittest.TestCase):
+    def test_contributing_and_templates_state_the_boundaries(self):
+        contributing = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+        bug = (ROOT / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml").read_text(encoding="utf-8")
+        feature = (ROOT / ".github" / "ISSUE_TEMPLATE" / "feature_request.yml").read_text(encoding="utf-8")
+        pull = (ROOT / ".github" / "PULL_REQUEST_TEMPLATE.md").read_text(encoding="utf-8")
+        self.assertIn("python3 -m unittest discover -s tests -v", contributing)
+        self.assertIn("不要提交会改写、重打包或绕过", contributing)
+        self.assertIn("这些内容不能进入 Git、Issue、PR 或文档", contributing)
+        self.assertIn("桌面约 1440 宽至少一张", contributing)
+        self.assertIn("手机约 390 宽至少一张", contributing)
+        self.assertIn("浅色和深色各看一次", contributing)
+        self.assertIn("不要粘贴账户、密码", bug)
+        self.assertIn("不要建议修改官方包、重打包或绕过", feature)
+        self.assertIn("python3 -m unittest discover -s tests -v", pull)
+        self.assertIn("没有改写、重打包或绕过官方安装包", pull)
+        self.assertIn("没有改已发布的 Release 资产", pull)
+        self.assertIn("桌面约 1440 宽", pull)
+        self.assertIn("手机约 390 宽", pull)
+        self.assertIn("浅色和深色都看过", pull)
+        self.assertIn("没有账户、密码、地址、令牌、cookie", pull)
+
+
 class PagesPermissionTests(unittest.TestCase):
     def test_pages_build_cannot_deploy(self):
         workflow = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
