@@ -2802,7 +2802,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("failedMeta.textContent = t().waitingMeta", failed)
         styles = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
         self.assertIn(".button.primary.is-pending", styles)
-        self.assertIn(".button.primary.is-pending { background: #5c6a8a; color: #f4f7fb; cursor: progress; box-shadow: none; pointer-events: none; }", styles)
+        pending_rule = styles.split(".button.primary.is-pending {", 1)[1].split("}", 1)[0]
+        self.assertIn("cursor: progress", pending_rule)
+        self.assertNotIn("pointer-events: none", pending_rule)
         self.assertIn("loadingFailed", self.script)
         self.assertEqual(self.script.count("这一版没有主包，这一钮不会下载。"), 1)
         self.assertEqual(self.script.count("This version has no main package, so this button does not download."), 1)
