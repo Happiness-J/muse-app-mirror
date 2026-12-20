@@ -958,8 +958,13 @@
         if (mainButton.classList.contains("is-pending") || mainButton.classList.contains("disabled") || mainButton.getAttribute("aria-disabled") === "true" || mainButton.getAttribute("href") === "#") {
           event.preventDefault();
           if (mainButton.classList.contains("is-pending")) setStatus(t().loading, "");
-          else if (mainButton.classList.contains("disabled") && t().emptyBundle) setStatus(t().emptyBundle, "error");
-          else setStatus(t().downloadFail, "error");
+          else if (mainButton.classList.contains("disabled") && latestRelease) {
+            var releasedAssets = Array.isArray(latestRelease.assets) ? latestRelease.assets : [];
+            var releasedMain = releasedAssets.some(function (asset) {
+              return /\.msixbundle$/i.test(asset.name);
+            });
+            setStatus(releasedMain ? t().emptyBundle : t().noBundle, "error");
+          } else setStatus(t().downloadFail, "error");
           return;
         }
         mainButton.classList.add("is-busy");

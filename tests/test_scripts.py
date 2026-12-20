@@ -4897,5 +4897,199 @@ class DocumentLinkTests(unittest.TestCase):
             headings.add(base if seen == 0 else f"{base}-{seen}")
         return headings
 
+class DownloadPageReleaseFixtureTests(unittest.TestCase):
+    """Run the download page against fixture releases. Nothing is fetched."""
+
+    def run_page(self, releases):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node is not on PATH")
+        page = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        start = page.rfind("  bindTheme();")
+        page = page[:start] + (
+            "  window.__renderRelease = renderRelease;\n"
+            "  window.__prepareDownload = function () { latestRelease = null; loadError = null; load(); };\n"
+            "  window.__page = { set latestRelease(value) { latestRelease = value; } };\n"
+            "  bindTheme();\n"
+            "  bindHashCopy();\n"
+            "  bindLanguage();\n"
+            "})();\n"
+        )
+        harness = r"""
+const fs = require("fs");
+const vm = require("vm");
+const pageSource = fs.readFileSync(process.env.M202_PAGE, "utf8");
+const releases = JSON.parse(fs.readFileSync(process.env.M202_RELEASES, "utf8"));
+
+function element(id) {
+  return {
+    id: id,
+    _text: "",
+    className: "",
+    href: "",
+    firstChild: null,
+    dataset: {},
+    children: [],
+    attributes: {},
+    set textContent(value) { this._text = String(value); this.children = []; this.firstChild = null; },
+    get textContent() {
+      if (this.children.length) return this.children.map((child) => child.textContent || "").join("");
+      return this._text || "";
+    },
+    set href(value) { this.attributes.href = String(value); },
+    get href() { return this.attributes.href || ""; },
+    classList: null,
+    appendChild(child) { this.children.push(child); this.firstChild = this.children[0]; this._text = ""; return child; },
+    removeChild(child) { this.children = this.children.filter((item) => item !== child); this.firstChild = this.children[0] || null; return child; },
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null; },
+    removeAttribute(name) { delete this.attributes[name]; },
+    addEventListener(type, handler) { this.listeners[type] = handler; },
+    dispatch(type) {
+      const event = { type: type, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+      this.listeners[type](event);
+      return event;
+    }
+  };
+}
+
+const elements = {};
+function make(id) {
+  const node = element(id);
+  node.listeners = {};
+  node.classList = {
+    names: new Set(),
+    add(...values) { values.forEach((value) => this.names.add(value)); node.className = Array.from(this.names).join(" "); },
+    remove(...values) { values.forEach((value) => this.names.delete(value)); node.className = Array.from(this.names).join(" "); },
+    contains(value) { return this.names.has(value); }
+  };
+  elements[id] = node;
+  return node;
+}
+["status", "release-meta", "main-download", "main-download-label", "main-download-meta", "dependencies", "verification-links", "release-page-link", "hash-value", "verify-command", "copy-hash", "lang-zh", "lang-en"].forEach(make);
+const button = elements["main-download"];
+button.classList.add("is-pending");
+button.setAttribute("aria-disabled", "true");
+
+const document = {
+  getElementById(id) { return elements[id] || null; },
+  createElement() { return element(""); },
+  createDocumentFragment() { return element("fragment"); },
+  createTextNode(text) { return { textContent: String(text) }; },
+  documentElement: { getAttribute() { return null; }, hasAttribute() { return false; }, setAttribute() {} },
+  querySelector() { return { setAttribute() {}, getAttribute() { return ""; } }; },
+  querySelectorAll() { return []; }
+};
+const windowObject = {
+  MUSE_MIRROR_CONFIG: { repo: "fixture/mirror" },
+  location: { hostname: "example.test", pathname: "/", search: "" },
+  localStorage: { getItem() { return ""; }, setItem() {} },
+  matchMedia() { return { matches: false }; },
+  setTimeout() { return 0; },
+  addEventListener() {}
+};
+windowObject.window = windowObject;
+const context = vm.createContext({ window: windowObject, document: document, console: console, fetch() { return Promise.reject(new Error("fixture fetch blocked")); } });
+vm.runInContext(pageSource, context, { filename: "app.js" });
+const api = windowObject.__page;
+const render = windowObject.__renderRelease;
+windowObject.__prepareDownload();
+const seen = [];
+for (const release of releases) {
+  api.latestRelease = release;
+  render("fixture/mirror", release);
+  const click = button.dispatch("click");
+  const meta = elements["main-download-meta"];
+  const metaText = meta.textContent;
+  seen.push({
+    href: button.getAttribute("href"),
+    className: button.className,
+    prevented: click.defaultPrevented,
+    status: elements.status.textContent,
+    meta: metaText,
+    deps: elements.dependencies.children.map((child) => child.textContent).join("|")
+  });
+}
+process.stdout.write(JSON.stringify(seen));
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            page_path = root / "app.js"
+            release_path = root / "releases.json"
+            harness_path = root / "harness.js"
+            page_path.write_text(page, encoding="utf-8")
+            release_path.write_text(json.dumps(releases), encoding="utf-8")
+            harness_path.write_text(harness, encoding="utf-8")
+            env = os.environ.copy()
+            env["M202_PAGE"] = str(page_path)
+            env["M202_RELEASES"] = str(release_path)
+            completed = subprocess.run(
+                [node, str(harness_path)],
+                env=env,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                capture_output=True,
+                timeout=30,
+            )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        return json.loads(completed.stdout)
+
+    def test_missing_main_package_stays_distinct_from_an_empty_one(self):
+        missing = {
+            "tag_name": "muse-app-1.2.3.4",
+            "assets": [
+                {
+                    "name": "Microsoft.WindowsAppRuntime.2_2.7.2.0_arm__8wekyb3d8bbwe.appx",
+                    "size": 0,
+                    "browser_download_url": "https://example.test/arm",
+                }
+            ],
+        }
+        empty = {
+            "tag_name": "muse-app-1.2.3.4",
+            "assets": [
+                {
+                    "name": "Facebook.Muse_1.2.3.4_neutral_~_x.msixbundle",
+                    "size": 0,
+                    "browser_download_url": "https://example.test/bundle",
+                }
+            ],
+        }
+        ready = {
+            "tag_name": "muse-app-1.2.3.4",
+            "assets": [
+                {
+                    "name": "Facebook.Muse_1.2.3.4_neutral_~_x.msixbundle",
+                    "size": 230686720,
+                    "browser_download_url": "https://example.test/bundle",
+                },
+                {
+                    "name": "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx",
+                    "size": 1048576,
+                    "browser_download_url": "https://example.test/x64",
+                },
+            ],
+        }
+        missing_result, empty_result, ready_result = self.run_page([missing, empty, ready])
+        self.assertEqual(missing_result["href"], "#")
+        self.assertIn("disabled", missing_result["className"])
+        self.assertTrue(missing_result["prevented"])
+        self.assertIn("没有 .msixbundle 主包", missing_result["status"])
+        self.assertNotIn("0 字节", missing_result["status"])
+        self.assertIn("Windows App Runtime (arm64)", missing_result["deps"])
+        self.assertNotIn("https://example.test/arm", missing_result["deps"])
+        self.assertEqual(empty_result["href"], "#")
+        self.assertTrue(empty_result["prevented"])
+        self.assertIn("主包是 0 字节", empty_result["status"])
+        self.assertNotIn("没有 .msixbundle 主包", empty_result["status"])
+        self.assertIn("Facebook.Muse_1.2.3.4_neutral_~_x.msixbundle", empty_result["meta"])
+        self.assertEqual(ready_result["href"], "https://example.test/bundle")
+        self.assertNotIn("disabled", ready_result["className"])
+        self.assertFalse(ready_result["prevented"])
+        self.assertIn("1.2.3.4", ready_result["status"])
+        self.assertIn("Windows App Runtime (x64)", ready_result["deps"])
+
+
 if __name__ == "__main__":
     unittest.main()
