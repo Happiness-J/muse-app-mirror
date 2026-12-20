@@ -4642,12 +4642,13 @@ class DocumentLinkTests(unittest.TestCase):
     def test_architecture_names_the_current_download(self):
         text = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         download = text.split("## 下载页", 1)[1]
-        self.assertIn("latest `6.33.100.0`", download)
+        self.assertIn("latest `6.36.100.0`", download)
         self.assertIn(
-            "releases/download/muse-app-6.33.100.0/Facebook.Muse_6.33.100.0_neutral_._8xx8rvfyw5nnt.msixbundle",
+            "releases/download/muse-app-6.36.100.0/Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle",
             download,
         )
-        self.assertNotIn("6.31.0.0", download)
+        self.assertNotIn("主按钮指向 `releases/download/muse-app-6.33.100.0/", download)
+        self.assertNotIn("latest `6.33.100.0`", download)
 
     def _check_documents(self, paths):
         checked = 0
