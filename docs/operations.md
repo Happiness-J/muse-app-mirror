@@ -664,3 +664,17 @@ Dependabot：原来的 `.github/dependabot.yml` 已覆盖 github-actions，每�
 缺口：等待 GitHub API 时，主按钮带 `is-pending`，样式写了 `pointer-events: none`。慢网络下这一钮点不中，键盘也不能打开它已经写着的最新 Release 链接。PR #238（`52f9b69`，合并 `b3787a5`）删掉这一条，按钮仍是等待外观，`aria-disabled` 仍在，读到版本后行为不变。样式查询串换成 `337ba3ed520e`。测试改为断言这条规则没有 `pointer-events: none`。本地 `python3 -m unittest discover -s tests` 是 171 项通过、1 项跳过。PR 与推送的 `test`、`test-arm64`、`test-linux` 都通过后才合并。已发布资产没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。
+
+## M216（2026-12-21，下载页无障碍）
+
+只读探测（`2026-12-20T19:05:41Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+新 cron `23 * * * *` 的 `2026-12-20T18:23:00Z` 与 `2026-12-20T19:23:00Z` 两档，到 `2026-12-20T19:08:38Z` 都没有 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。`18:23Z` 记为迟到未触发，当时已晚 45 分，不是脚本跳过。`19:23Z` 到这次记录时还没到点。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
+
+下载页用本机 Chrome 157 无头测量，页面是仓库里的 `web/index.html`。对比度按合成后的实色算，浅色正文 `#141828` 对页面 `#f3f5fb` 是 16.17:1，次要文字 `#526079` 是 5.82:1，链接 `#3d4fe0` 对近白卡片是 6.13:1。深色正文 `#eef1ff` 对 `#090b14` 是 17.45:1，次要文字 `#a4aec9` 是 8.86:1，链接 `#9aa6ff` 是 8.06:1。主按钮浅色就绪态 `#f7f8ff` 对 `#3143d6` 是 6.83:1，等待态 `#f4f7fb` 对 `#5c6a8a` 是 5.03:1。成功状态深色 `#4ade80` 对状态底是 10.74:1，警告字浅色 `#92400e` 是 6.50:1、深色 `#fbbf24` 是 11.76:1。这些都高于正文 4.5:1、大字 3:1。标题是一个 `h1`，然后 `h2`，步骤卡是 `h3`，没有跳级。`#status` 和 `#copy-status` 都是 `role="status"`、`aria-live="polite"`。按钮都有可见文字或 `aria-label`。桌面键盘 Tab 从品牌、页内链接、语言、主题、主按钮、Release 链接、复制、各条 `summary`，再到页脚，顺序跟版面一致，没有正数 `tabindex`。`prefers-reduced-motion: reduce` 时特性卡和主按钮的过渡时长是 0s。1440 宽、390 宽，以及把布局视口收到 720 与 195（对应 200% 缩放）都没有横向溢出。
+
+缺口：主按钮的键盘焦点环用的是 `--accent`。浅色就绪按钮是 `#3143d6`，环是 `#3d4fe0`，对按钮大约 1.17:1，截图像素里环和按钮分不开。深色环 `#9aa6ff` 对同一按钮大约 3.19:1，贴着边时也不清楚。另外 390 宽时，页内导航、语言和主题已经是 44px，但「查看 Release 页面」高 23px，「本仓库的 Issues」高 18px，页脚两个链接高 23px，资源链接高 40px。
+
+PR #240（`dad4407`，合并 `e2d72ef`）给浅色环用 `#141828`、深色环用 `#f4f7ff`，主按钮单独用 3px、偏移 2px。修完后键盘焦点的计算样式是 `3px solid`，浅色环对按钮大约 8.3:1，深色环对按钮大约 6.4:1，截图里两边都能看见。390 宽以及 720 CSS 像素（1440 的 200%）下，上述链接的高度都是 44px，仍无横向溢出。样式查询串换成 `5dda15334359`。测试断言焦点环用 `--focus-ring`，并断言窄屏这几条链接有 `min-height: 44px`。本地 `python3 -m unittest discover -s tests` 是 171 项通过、1 项跳过。PR 与推送的 `test`、`test-arm64`、`test-linux` 都通过后才合并。已发布资产没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。
