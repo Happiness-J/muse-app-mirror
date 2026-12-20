@@ -635,3 +635,20 @@ Pages run `50660280124` success。线上页 HTTP 200，`Last-Modified` 是 `Sun,
 三个选项里不改下载命令，也不开脚本单独更新通道。一行命令改指 main 会把未随包发布的脚本和某一版资产绑在一起，信任面从 Release 变成仓库默认分支。单独更新通道等于在不改包的情况下替换已发布的 `Install-Muse.ps1`，本轮没有安全级理由。积压留到下一版自然带走。下一版发布时，清单会拒绝一份 `ScriptVersion` 或正文和仓库脚本不同的 `Install-Muse.ps1`，避免再把旧副本送进新 Release。已经发布的 `6.36.100.0` 资产不改、不重发。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。
+
+
+## M214（2026-12-21，依赖更新自动化）
+
+只读探测（`2026-12-20T18:33:33Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+新 cron `23 * * * *` 的 `2026-12-20T18:23:00Z` 这一档，到 `2026-12-20T18:37:47Z` 仍没有 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。这一档记为迟到未触发，晚了 14 分，不是脚本跳过。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
+
+Dependabot：原来的 `.github/dependabot.yml` 已覆盖 github-actions，每周一、根目录、一组、同时最多 5 个 PR。GitHub 已把它认成 Dependabot Updates（workflow `456942362`，`active`）。最近两次更新运行是 `49876254834` 与 `49876250758`（都在 `2026-12-16T18:47Z`，success），开过 PR #18，标题是 `Bump the github-actions group with 2 updates`。仓库没有 `requirements.txt`、`pyproject.toml` 或 lock 文件，所以 pip 原先不在覆盖面里；也没有 npm 或 NuGet 包清单，那两个生态不加。`jsonschema==4.26.0` 仍是 PyPI 当前版，没有被 yank。
+
+缺口是提交前缀没写，以及唯一的 Python 依赖只钉在 workflow 命令里，Dependabot 扫不到。不把 action 改成 40 位 SHA：现有钉法是主版本标签，PR #18 也是按主版本开的；`sha_pinning_required` 仍是 false。SHA 钉版要另改 checkout 方式和测试，本轮不改。
+
+因此保留每周一、一组、最多 5 个 PR，两边都写 `commit-message.prefix: "Bump"`、`include: scope`，和 PR #18 的 `Bump ...` 标题一致。新增根目录 `requirements.txt`，只有 `jsonschema==4.26.0`。CI 三个 job 和 mirror 改为 `pip install -r requirements.txt`，版本仍是这一条。测试 `test_dependabot_covers_actions_and_pip_without_sha_pins` 钉住两份生态、频率、分组、上限和前缀，并拒绝 workflow 出现 40 位 SHA。本地 `python3 -m unittest discover -s tests -v` 是 170 项通过、1 项跳过。PR #236（`7f28e55`，合并 `1e1e54e`）的 `test`、`test-arm64`、`test-linux` 都通过后才合并。
+
+只读核验：`GET /repos/Happiness-J/muse-app-mirror/dependabot/alerts` 返回 HTTP 403，正文是 `Dependabot alerts are disabled for this repository.`，随后 `gh` 还写需要 `admin:repo_hook`。没有新开授权。配置文件接口能读到 `.github/dependabot.yml`。`GET /repos/Happiness-J/muse-app-mirror/vulnerability-alerts` 是 HTTP 404。`automated-security-fixes` 是 `enabled: false`。`security_and_analysis.dependabot_security_updates.status` 是 `disabled`。版本更新工作流是启用的，漏洞告警不是。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。
