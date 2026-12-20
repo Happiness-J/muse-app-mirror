@@ -29,9 +29,7 @@ This is for people who prefer a direct download over the Microsoft Store, who ca
 
 One command (Windows PowerShell, installs the latest version):
 
-```powershell
-& ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online
-```
+&amp; ([scriptblock]::Create((irm https://github.com/<wbr>Happiness-J/<wbr>muse-app-mirror/<wbr>releases/<wbr>latest/<wbr>download/<wbr>Install-Muse.ps1))) -Online
 
 Step by step: [Download and install](#download-and-install).
 

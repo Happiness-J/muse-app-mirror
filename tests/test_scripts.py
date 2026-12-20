@@ -1501,6 +1501,28 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("platform-Windows%20only%3B%20phone%2C%20Mac%2C%20Linux%20cannot%20install", readme_en)
         self.assertNotIn("macOS%20planned", readme_en)
 
+    def test_readme_opening_command_wraps_on_a_phone_width(self):
+        command = (
+            "&amp; ([scriptblock]::Create((irm https://github.com/<wbr>Happiness-J/<wbr>"
+            "muse-app-mirror/<wbr>releases/<wbr>latest/<wbr>download/<wbr>"
+            "Install-Muse.ps1))) -Online"
+        )
+        one_line = (
+            "& ([scriptblock]::Create((irm https://github.com/"
+            "Happiness-J/muse-app-mirror/releases/latest/download/"
+            "Install-Muse.ps1))) -Online"
+        )
+        for name in ("README.md", "README.en.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            opening, later = text.split("## ", 1)
+            self.assertEqual(opening.count(command), 1)
+            self.assertNotIn("<pre>", opening)
+            self.assertNotIn("```powershell", opening)
+            self.assertIn(one_line, later)
+            self.assertEqual(later.count(one_line), 1)
+            self.assertNotIn("<br", opening)
+            self.assertNotIn("<wbr>", later)
+
     def test_readme_says_mac_and_linux_cannot_install_this_windows_package(self):
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")

@@ -29,9 +29,7 @@ Muse Windows 下载与安装：非官方镜像。一条 PowerShell 命令安装�
 
 一条命令（Windows PowerShell，安装最新版）：
 
-```powershell
-& ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online
-```
+&amp; ([scriptblock]::Create((irm https://github.com/<wbr>Happiness-J/<wbr>muse-app-mirror/<wbr>releases/<wbr>latest/<wbr>download/<wbr>Install-Muse.ps1))) -Online
 
 逐步说明见 [下载与安装](#下载与安装)。
 
