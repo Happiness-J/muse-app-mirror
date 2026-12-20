@@ -265,6 +265,20 @@ Pages 失败：
 因此 cron 改成 `23 * * * *`，仍是第 23 分，避开整点。名义间隔从 3 小时变成 1 小时。丢掉一档时，下一档更近。不会因此重复发布：标签已在且主包 SHA-256 没变时 `shouldRelease=false`，下载和发布都跳过；哈希变了才重发这一版。不勾 `force_release` 不会重发已有版本。并发组 `muse-app-mirror` 不取消正在发布的运行，后一次排队。只探测的运行大约 1 分钟，每天名义 24 次。多出来的是探测，不是上传。失败告警仍是运行失败才开或评论 **Mirror workflow failed**；某一档没出现不会另开 issue，因为 GitHub 不通知被丢掉的档。下载页、README 和横幅改成「每小时」。GitHub 仍可能迟到或丢掉一档，公开说法是名义间隔，不是保证到点就跑。
 
 
+## M209（2026-12-21，依赖与工具版本）
+
+只读探测（`2026-12-20T17:31:22Z`，`DOTNET_EXE` 指向本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+
+新 cron `23 * * * *` 的第一档是 `2026-12-20T18:23:00Z`。到 `2026-12-20T17:34:43Z` 还没到点。最近一次定时运行仍是旧 cron 的 `50626108546`（`2026-12-20T12:37:37Z`，success）。这一档记为未到点，不是迟到，也不是跳过。没有手动触发 mirror。
+
+版本钉法：CI、mirror 都写明 `actions/setup-python@v7` 的 `python-version: "3.12"`、`actions/setup-dotnet@v6` 的 `dotnet-version: 10.0.x`，与 `StoreLink.csproj` 的 `net10.0`、README / CONTRIBUTING 的 Python 3.12+ 和 .NET 10 SDK 一致。签名校验用 `pwsh`，文档要求 Windows PowerShell 5.1 或 PowerShell 7。仓库没有 Node 构建。action 都钉主版本、不写 `latest`：`checkout@v7`、`setup-dotnet@v6`、`setup-python@v7`、`configure-pages@v6`、`upload-pages-artifact@v5`、`deploy-pages@v5`。2026-12-21 查到的最新 tag 仍是这些主版本（checkout `v7.0.1`、setup-dotnet `v6.1.0`、setup-python `v7.1.0`、configure-pages `v6.0.0`、upload-pages-artifact `v5.0.1`、deploy-pages `v5.0.1`）。Dependabot 每周一把 github-actions 收成一组。`jsonschema==4.26.0` 仍是 PyPI 上的当前版本，没有被 yank。
+
+最近一次 CI run `50656418814`（`775c92d`）的 `test`、`test-arm64`、`test-linux` 都 success，check-run 注解是 0。日志里的 runner 是 `2.338.2`，arm64 上实际装上 Python `3.12.10`、.NET SDK `10.0.405`。公开 runner 镜像 Windows 2025 自带 Python 3.12.10、PowerShell 7.6.11、.NET SDK 含 10.0.405；`windows-11-arm` 用的 `windows-11-vs2026-arm64` 自带 Python 3.13.17、PowerShell 7.6.11、同样的 .NET 10 SDK。工作流不跟镜像自带的 Python，仍由 setup-python 装 3.12。这三份 job 的测试日志都有 `tests/test_scripts.py:381: SyntaxWarning: invalid escape sequence '\I'`。Python 3.12 和本机 3.14 在 `PYTHONWARNINGS=error::SyntaxWarning` 下都会把这一行编译失败。CI 原先只 `py_compile` 两个脚本，测试文件不在里面，所以警告没有让 CI 失败。
+
+这一处收紧：测试字符串改成 raw string，语义仍是 `\Install-Muse.ps1`。CI 三个 job 改成 `python -W error::SyntaxWarning -m compileall -q -f scripts tests`，脚本和测试里的非法转义都会让 CI 失败。`test_ci_jobs_stop_if_they_hang` 同时钉住这一行，避免退回只编译两个脚本。没有改发布条件、签名校验、schema 校验或失败 Issue。已发布的 `6.36.100.0` 资产没有重发。
+
+没有 429，没有 502。非官方声明没有改。
+
 - 最旧一次失败 run `49845929190` 的日志接口仍返回 HTTP 200。没有查到仓库级日志保留天数设置。
 - Pages：`pages.yml` 分成 `build` 与 `deploy`。并发组是 `pages`，`cancel-in-progress: false`，后来的部署排队，不取消已经开始上传的运行。2026-12-18 的失败是同一个 job 里上传后立刻查找：run `50101186599` 查到 0 份 `github-pages`，重跑后又在 run `50120400502` 查到 2 份。官方动作仍只按名字 `github-pages` 查找，仓库不能改这个名字，也不能按 artifact id 部署。
 - Actions artifact 共 6 个，都是 Pages 的 `github-pages`，合计约 134 KiB。创建于 2026-12-16，`expires_at` 都在创建后约 24 小时。没有 Muse 安装包 artifact。

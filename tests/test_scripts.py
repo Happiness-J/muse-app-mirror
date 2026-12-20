@@ -378,7 +378,7 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Do not turn certificate checks off", notes)
         self.assertIn(r"-LiteralPath .\Facebook.Muse_6.27.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", notes)
         self.assertIn("Install-Muse.ps1))) -Online", notes)
-        self.assertIn("powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1", notes)
+        self.assertIn(r"powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1", notes)
         self.assertIn("不要加 `-Online`", notes)
         self.assertIn("Do not add `-Online`", notes)
         self.assertIn("Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.", notes)
@@ -738,6 +738,8 @@ class ManifestAndSignatureTests(unittest.TestCase):
     def test_ci_jobs_stop_if_they_hang(self):
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         self.assertEqual(workflow.count("timeout-minutes:"), 3)
+        self.assertEqual(workflow.count("python -W error::SyntaxWarning -m compileall -q -f scripts tests"), 3)
+        self.assertNotIn("python -m py_compile scripts/probe_release.py scripts/mirror_windows.py", workflow)
         windows = "runs-on: windows-latest\n    timeout-minutes: 20"
         arm = "runs-on: windows-11-arm\n    timeout-minutes: 25"
         linux = "runs-on: ubuntu-latest\n    timeout-minutes: 15"
