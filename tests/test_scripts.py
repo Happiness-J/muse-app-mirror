@@ -764,6 +764,8 @@ class ManifestAndSignatureTests(unittest.TestCase):
         self.assertIn("Arm64", workflow)
         self.assertIn("SHA256SUMS-windows.txt", workflow)
         self.assertIn("Expected 3 checksum lines", workflow)
+        self.assertIn("$null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0", workflow)
+        self.assertNotIn("if ($LASTEXITCODE -ne 0)", workflow)
 
     def test_verify_extracted_pkcs7_rejects_garbage(self):
         with tempfile.TemporaryDirectory() as temp_dir:

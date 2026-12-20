@@ -80,7 +80,10 @@ jobs:
         run: |
           $script = Join-Path $env:DESTINATION 'Install-Muse.ps1'
           & $script -Destination $env:DESTINATION
-          if ($LASTEXITCODE -ne 0) {
+          # Stop-Install sets the host exit code. A finished install returns
+          # without one, and pwsh leaves $LASTEXITCODE empty. Only a number
+          # other than 0 is a failed install.
+          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) {
             throw "Install-Muse.ps1 exited $LASTEXITCODE"
           }
 
