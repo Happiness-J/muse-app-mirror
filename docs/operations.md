@@ -696,3 +696,23 @@ PR #240（`dad4407`，合并 `e2d72ef`）给浅色环用 `#141828`、深色环�
 PR #242（`d8554e5`，合并 `07dd350`）补上 `## This release`、`## Files`、`## Verify`、`## Notice`。这一版列出商店产品号、包标识、架构、最低 Windows、大小和 SHA-256。文件节补上校验清单、manifest 和安装脚本。校验节使用与中文相同的两条命令。声明节写明账号、地区和功能由 Meta 决定。已有 Release 的 `release-notes.md` 不改，要等下一次发版才写进资产。测试把英文大小出现次数从 2 改成 3，两条校验命令从 3 改成 4，并断言这四个标题只在英文半边、顺序在安装步骤之后。本地 `python3 -m unittest discover -s tests` 是 171 项通过、1 项跳过。PR 与推送的 `test`、`test-arm64`、`test-linux` 都通过后才合并。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。
+
+## M218（2026-12-21，探测失败要停）
+
+只读探测（`2026-12-20T19:28:28Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+
+新 cron `23 * * * *` 的 `2026-12-20T18:23:00Z`、`19:23:00Z`、`20:23:00Z` 三档，到 `2026-12-20T19:33:22Z` 都没有 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。`18:23Z` 记为迟到未触发，当时已晚约 1 小时 10 分。`19:23Z` 记为迟到未触发，当时已晚约 10 分。`20:23Z` 到这次记录时还没到点。workflow `456781084` 仍是 `active`。没有手动触发 mirror。这是 GitHub 调度延迟，不是脚本跳过。
+
+夹具（不打商店、不下载包体）：
+
+- FE3 超时：`TimeoutExpired` 重试 3 次，日志是 `network-timeout`，然后 `RuntimeError`，没有包。
+- 非零退出且 stderr 含 `429`：同样重试 3 次，日志是 `rate-limit`，然后停。
+- 空响应、坏 JSON、JSON 数组、没有 `main`：原先成功退出码会立刻抛出，不重试。现在同样重试 3 次，日志是 `format-changed`，然后停。
+- 版本带后缀、不是 bundle：`probe_release` 在查 Release 之前抛出，`version-invalid`，`release_lookup` 调用次数是 0。
+- 解析器进程不存在：`dependency-missing`，第一次就停，不把缺 `dotnet` 当成可重试的网络错误。
+
+这些路径都不写 `shouldRelease=true`。已有版本、哈希没变时仍跳过。没有为了重试去勾 `force_release`。
+
+PR #244（`fe57868`，合并 `65d3cae`）只改探测失败分类和测试。本地 `python3 -m unittest discover -s tests` 是 173 项通过、1 项跳过。PR 与推送的 `test`、`test-arm64`、`test-linux` 都通过后才合并。已发布资产没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。
