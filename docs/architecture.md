@@ -12,7 +12,7 @@
 
 主包身份是 `Facebook.Muse`。同一次 SyncUpdates 里、身份不是 `Facebook.Muse`、架构为 x64 或 arm64 的最新包当作依赖。实测依赖是 `Microsoft.WindowsAppRuntime.2` 的 x64 与 arm64。
 
-`scripts/probe_release.py` 调用 StoreLink，版本号来自 FE3 返回的主包，标签默认是 `muse-app-<version>`。它用 GitHub API 查看这个标签是否已有 Release。没有这个标签，或手动加了 `--force` / `force_release`，才 `shouldRelease=true`。标签已在时，只再比主包 SHA-256：已发布清单 `windows.sha256` 和 Display Catalog 对这个包名给出的 SHA-256 都有、且不同，才重发。商店 `updateId` 变了、哈希相同，不重发。任一边没有这份哈希、目录包名对不上、或清单读不到，仍跳过。版本不是正好四段、且每段都是不带前导零的数字时，StoreLink 不拿它当候选；探测再见到这种版本、缺 `version` 或 `packageMoniker`、或主包不是 bundle，就停，不发。
+`scripts/probe_release.py` 调用 StoreLink，版本号来自 FE3 返回的主包，标签默认是 `muse-app-<version>`。它用 GitHub API 查看这个标签是否已有 Release。没有这个标签，或手动加了 `--force` / `force_release`，才 `shouldRelease=true`。标签已在时，只再比主包 SHA-256：已发布清单 `windows.sha256` 和 Display Catalog 对这个包名给出的 SHA-256 都有、且不同，才重发。商店 `updateId` 变了、哈希相同，不重发。任一边没有这份哈希，或目录包名对不上，仍跳过。清单资产不在、下载不是 200、或 JSON 读不出来，也跳过。GitHub 没有列出资产，或清单地址不是 https，探测停，不发。版本不是正好四段、且每段都是不带前导零的数字时，StoreLink 不拿它当候选；探测再见到这种版本、缺 `version` 或 `packageMoniker`、或主包不是 bundle，就停，不发。
 
 DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `6.22.0.0`，FE3 已是 `6.25.0.0`。目录里的 SHA-256 只在 `PackageFullName` 与解析出的 moniker 相同时才拿来比对，版本不同时不拿旧哈希否决新包。
 
