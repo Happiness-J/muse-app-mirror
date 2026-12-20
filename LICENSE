@@ -2,6 +2,14 @@ MIT License
 
 Copyright (c) 2026 muse-app-mirror contributors
 
+This MIT license covers the scripts, download page, workflows, tests, and
+documentation written for this repository. It does not cover the official Muse
+installer or Microsoft Windows App Runtime packages mirrored here. Those
+packages stay unmodified official files. Their copyrights and licenses belong
+to their respective rightsholders. Muse and Microsoft names and logos are
+trademarks of their respective owners. This project is not affiliated with
+Meta Platforms, Inc. or Microsoft Corporation.
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights
