@@ -735,3 +735,30 @@ PR #244（`fe57868`，合并 `65d3cae`）只改探测失败分类和测试。本
 恢复：计划任务已删。该用户的 Muse 登记已按用户移除。本地用户已删除，批处理登录权已收回。测试目录和临时脚本已删。配置文件目录仍被系统占用，用户已不存在，没有改注册表去强删。原账号仍是 Muse `6.36.100.0` Status Ok，x86 与 x64 运行库 `2.7.2.0` Status Ok。Muse 进程 0。`virsh shutdown` 后 `domstate` 为 shut off。
 
 没有脚本缺口。没有新的代码 PR。已发布资产没有改。没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。
+
+## M220（2026-12-21，公开面视觉质量）
+
+只读探测（`2026-12-20T19:51:45Z`，`DOTNET_EXE` 指向已安装的 .NET，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+
+新 cron `23 * * * *` 从 `2026-12-20T18:23:00Z` 起，到 `2026-12-20T20:01:19Z` 没有新的 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
+
+| 档（UTC） | 到 `20:01:19Z` | 迟到 |
+| --- | --- | --- |
+| 12-20 18:23 | 无 | 迟到未触发，约 1 小时 38 分 |
+| 12-20 19:23 | 无 | 迟到未触发，约 38 分 |
+| 12-20 20:23 | 未到点 | 不是迟到 |
+
+这是 GitHub 调度延迟，不是脚本跳过。丢掉的档不会补跑。公开说法仍是名义每小时，不是保证到点就跑。
+
+公开面按普通用户尺寸看过，截图在本机 `/tmp/m220`，没有放进仓库。
+
+- 中文、英文 README 宽横幅按 1440×456 渲在浅色和深色底上。标题、副文、`UNOFFICIAL MIRROR` 和「名义每小时，定时可能迟到」都完整，没有重叠。英文窄横幅芯片是 `Nominal hourly; a run can arrive late`，右侧留有空隙。
+- 中文、英文窄横幅按 390 宽渲。标题分成两行，说明分成三行，芯片没有裁字。深色图放在浅底和深底上都可读。
+- 下载页本机静态服务，1440 浅色与深色、390 浅色中文、390 深色英文。首屏「非官方开源镜像」或 `Unofficial open-source mirror` 都在，特性「每小时跟新版」或 `Checked hourly` 没有截断。390 宽导航换成两行，按钮没有叠在一起。
+- favicon 16、32 和 180 的 apple touch 放大后是四格标记，浅底和深底都看得见。
+- 下载页 `og.png` 当时仍写「每 3 小时自动探测新版」。M208 起 cron 已是名义每小时，这张 1200×630 的分享图没有跟着改。这是本轮缺口。
+- 仓库社交预览只读核对：GraphQL `usesCustomOpenGraphImage` 是 `false`，`openGraphImageUrl` 是 GitHub 自动卡。卡上是仓库名、非官方说明和「不是官方下载」，没有过期的探测间隔。仓库名在卡上断成两行，没有裁掉。本轮不改仓库设置。
+
+PR #247（`717f0e9`，合并 `06face6`）只换 `web/og.png`，并让测试读图里的探测说明。新图是「名义每小时，定时可能迟到」，另有 `UNOFFICIAL MIRROR` 和「非官方镜像 · 与 Meta、Microsoft 无隶属关系」。本地 `python3 -m unittest discover -s tests` 是 174 项通过、1 项跳过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。`2026-12-20T20:01:19Z` 线上 `https://happiness-j.github.io/muse-app-mirror/og.png` 已是这张，115715 字节，和仓库文件一致。已发布的 Release 资产没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明原文没有改。
