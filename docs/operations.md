@@ -791,3 +791,30 @@ PR #247（`717f0e9`，合并 `06face6`）只换 `web/og.png`，并让测试读�
 PR #249（`74066d6`，合并 `2f126ec`）只改 Bug report、CONTRIBUTING 和测试。必填现在是版本、Windows 版本、架构（x64 / arm64 / 不确定）、退出码、执行的命令、报错原文、预期结果。商店打不开写在退出码说明里。模板开头写明不要粘贴令牌、密钥、cookie、密码、账户、本机路径或 WinRM 地址。本地 `python3 -m unittest discover -s tests` 是 174 项通过、1 项跳过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。已发布的 Release 资产没有改。非官方声明原文没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M222（2026-12-21，定时档离开整点）
+
+只读探测（`2026-12-20T20:20:38Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+
+`23 * * * *` 在默认分支 `main` 上，从合并 `775c92d`（`2026-12-20T17:24:44Z`）起生效。仓库不是 fork，也没有归档。只读 `GET /repos/Happiness-J/muse-app-mirror/actions/permissions` 是 `enabled: true`、`allowed_actions: all`。四个 workflow 和 Dependabot Updates 都是 `active`。mirror workflow `456781084` 仍是 `active`，接口里的 `updated_at` 仍是 `2026-12-17T00:26:07+08:00`，改 cron 不会改这个时间。最近一次仓库提交是 `2026-12-20T20:13:53Z`，没有到公开仓库 60 天无活动而停用 schedule 的条件。个人 Actions 账单接口仍是 HTTP 404。没有手动触发 mirror，也没有 `workflow_dispatch`。
+
+到 `2026-12-20T20:24:38Z`，`event=schedule` 仍只有 12 次，最近一次仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。18:23Z、19:23Z、20:23Z 都没有 run。
+
+| 档（UTC） | 到 `20:24:38Z` | 迟到 |
+| --- | --- | --- |
+| 12-20 18:23 | 无 | 丢掉，约 2 小时 1 分仍无 |
+| 12-20 19:23 | 无 | 丢掉，约 1 小时 1 分仍无 |
+| 12-20 20:23 | 无 | 刚过点仍无；这一分钟的旧 cron 随后被换掉 |
+| 12-20 20:47 | 未到点 | 新 cron 的第一档，不是迟到 |
+
+历史 12 次 schedule 相对当时的 `:23` 档，创建时间晚 3 到 57 分钟，相邻两次真正探测间隔 4 小时 17 分到 11 小时 19 分。丢掉的档没有补跑。`mirror.yml` 没有 `push`。`push` 只跑 CI；Pages 只在 `web/**` 或自身 workflow 变化时部署。仓库 push 不会顺带探测商店。
+
+GitHub 文档 [Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) 写明：`schedule` 在 Actions 高负载时会延迟，整点是高负载时段；负载够高时，排队的任务可能被丢掉；要降低延迟，应改到这一小时里的其他时间。workflow 必须在默认分支上，schedule 也只跑默认分支。公开仓库 60 天没有活动会自动停用 schedule。最短间隔是 5 分钟。文档没有给一个保证不丢的分钟。
+
+失败告警仍只覆盖真正失败的运行。GitHub 不给被丢掉的档发事件，所以缺席不能靠 `report_workflow.py` 开 **Mirror workflow failed**。另做一条外部巡检才会在缺席时告警；本轮不新增这条巡检，也不为了缺席去手动触发。
+
+缺口是分钟数。M208 把 23 分当成已经避开整点，但 23 分仍在整点高峰里。PR #251（`e2aa646`，合并 `7367c8e`，`2026-12-20T20:24:19Z`）把唯一一条 cron 改成 `47 * * * *`，仍是名义每小时，仍不补跑丢掉的档，仍不在 `push` 上探测。`docs/architecture.md` 写成第 47 分。测试钉住这一条 cron，并钉住 workflow 里没有 `push`。下载页、README 和横幅本来就写名义每小时、定时可能迟到，没有写死 23 分，所以不改公开图。本地 `python3 -m unittest discover -s tests` 是 174 项通过、1 项跳过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。已发布的 Release 资产没有改。
+
+下一次观察是 `2026-12-20T20:47:00Z` 这一档。到点后仍可能迟到或被丢掉。21:23Z 已不再是本仓库的档。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明原文没有改。
