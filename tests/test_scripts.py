@@ -1905,6 +1905,41 @@ class RetryTests(unittest.TestCase):
         finally:
             mirror_windows.urllib.request.urlopen = original
 
+    def test_download_stops_when_the_partial_file_cannot_be_created(self):
+        class Response:
+            headers = {"Content-Length": "3"}
+
+            def read(self, _size):
+                return b"abc"
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        def refuse_open(self, mode="r", *args, **kwargs):
+            raise PermissionError(13, "Permission denied", str(self))
+
+        original = mirror_windows.urllib.request.urlopen
+        mirror_windows.urllib.request.urlopen = lambda *_args, **_kwargs: Response()
+        original_open = Path.open
+        Path.open = refuse_open
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                with self.assertRaisesRegex(RuntimeError, "Permission denied"):
+                    mirror_windows.download_to_file(
+                        "https://example.test/file",
+                        root / "package.bin",
+                        "package.bin",
+                        attempts=1,
+                    )
+                self.assertEqual(list(root.iterdir()), [])
+        finally:
+            Path.open = original_open
+            mirror_windows.urllib.request.urlopen = original
+
     def test_download_stops_when_the_directory_is_read_only(self):
         class Response:
             headers = {"Content-Length": "3"}
