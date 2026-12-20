@@ -10,7 +10,7 @@
 - 功能或平台建议：选 **Feature request**。说明要解决的使用场景；macOS 只记录已核实的公开来源，不把设想写成已支持。
 - 流水线自己开出的 **Mirror workflow failed** 由维护者处理。不要为同一次失败再开同名 issue。
 
-报告安全问题时，不要附带利用步骤、凭据或私人数据。只需要说明影响和复现所需的公开信息。
+安全问题按 [SECURITY.md](SECURITY.md) 私密报告，不要开公开 Issue。不要附带利用步骤、令牌、路径或私人数据。
 
 ## 提交改动
 
@@ -49,7 +49,7 @@ dotnet build scripts/store-link/StoreLink.csproj -c Release
 
 本仓库只原样镜像官方安装包。不要提交会改写、重打包或绕过签名、账号、地区、授权和组织策略的改动。
 
-报告安全问题时，用 GitHub Issue 写影响范围和公开复现信息，不要附利用步骤、凭据或私人数据。流水线失败仍由 **Mirror workflow failed** 处理，不要另开同名 issue。
+报告安全问题时，按 [SECURITY.md](SECURITY.md) 走 GitHub 私密漏洞报告，不要开公开 Issue 或 Pull Request。不要附利用步骤、令牌、密钥、cookie、密码、私钥、本机路径或个人访问地址。安装包本身的问题找官方，不在本镜像处理。流水线失败仍由 **Mirror workflow failed** 处理，不要另开同名 issue。
 
 工作流文件目前推不上去：维护者的 `gh` token 没有 `workflow` 范围。这不是让贡献者改用别的账号或绕过 GitHub 检查。不含 `.github/workflows/` 的改动不受这个限制。
 
