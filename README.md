@@ -279,7 +279,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 
 上面这些对不上、窗口停住，或红字不在上面时：打开本仓库的 [Issues](https://github.com/Happiness-J/muse-app-mirror/issues/new/choose)，选 **Bug report**。写上这一版的版本号（例如 `muse-app-6.33.100.0`）、窗口退出码、红字原句、Windows 版本，以及这台电脑是 x64 还是 arm64。不要贴账号、密码、令牌、聊天记录，也不要贴用户文件夹的完整路径。登录、账号和订阅问题不在这里处理。这里不承诺回复时间。
 
-x64 的在线安装已在 Windows 11 虚拟机上跑通过。ARM 电脑上，CI 的 Windows ARM64 运行器跑过测试，并用占位文件核对了脚本会选 arm64 运行库、不会选 x64。**没有在 ARM 电脑上用 `Add-AppxPackage` 安装过官方包。**
+x64 的在线安装已在 Windows 11 虚拟机上跑通过。2026-12-20，GitHub Actions 的 `windows-11-arm` 运行器（镜像 `windows-11-vs2026-arm64`，`PROCESSOR_ARCHITECTURE=ARM64`，Windows 11 Enterprise 25H2，内部版本 26200.10251）用 Release `muse-app-6.36.100.0` 自带的 `Install-Muse.ps1` 离线装过官方包。装前没有 `Facebook.Muse`；arm64 运行库 `2.7.2.0` 已在并跳过。装后 `Get-AppxPackage` 是 `Facebook.Muse_6.36.100.0_arm64__8xx8rvfyw5nnt`，Architecture Arm64，Status Ok。主包和两份运行库的 SHA-256 都是 OK。记录在 Actions run `50652361914`。没有登录 Muse，也没有打开应用。这是一次性的托管运行器，不是一台长期使用的 ARM 电脑。
 
 ## 校验安装包
 
