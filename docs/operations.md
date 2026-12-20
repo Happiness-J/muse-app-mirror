@@ -652,3 +652,15 @@ Dependabot：原来的 `.github/dependabot.yml` 已覆盖 github-actions，每�
 只读核验：`GET /repos/Happiness-J/muse-app-mirror/dependabot/alerts` 返回 HTTP 403，正文是 `Dependabot alerts are disabled for this repository.`，随后 `gh` 还写需要 `admin:repo_hook`。没有新开授权。配置文件接口能读到 `.github/dependabot.yml`。`GET /repos/Happiness-J/muse-app-mirror/vulnerability-alerts` 是 HTTP 404。`automated-security-fixes` 是 `enabled: false`。`security_and_analysis.dependabot_security_updates.status` 是 `disabled`。版本更新工作流是启用的，漏洞告警不是。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。
+
+## M215（2026-12-21，下载页性能与缓存）
+
+只读探测（`2026-12-20T18:44:00Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+新 cron `23 * * * *` 的 `2026-12-20T18:23:00Z` 与 `2026-12-20T19:23:00Z` 两档，到 `2026-12-20T18:52:22Z` 都没有 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。`18:23Z` 记为迟到未触发，当时已晚 29 分，不是脚本跳过。`19:23Z` 到这次记录时还没到点。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
+
+线上页（`https://happiness-j.github.io/muse-app-mirror/`，`Last-Modified` `Sun, 20 Dec 2026 18:01:29 GMT`）实测：首页 gzip 后 12177 字节（原文 39217）；`styles.css?v=9b53dffef27b` gzip 4431（原文 17567）；`app.js?v=4b06111e725a` gzip 25516（原文 89058）；`config.js?v=8489f3695d3b` gzip 286（原文 295）。`Accept-Encoding: br` 时 `app.js` 仍是 gzip，Pages 不提供 brotli。三份查询串都等于文件 SHA-256 前 12 位。图标 `favicon-16.png` 247 字节、16×16；`favicon-32.png` 378 字节、32×32；`favicon.ico` 663 字节；`apple-touch-icon.png` 7107 字节、180×180。`og.png` 102318 字节、1200×630，只在分享元数据里，不进首屏。页面没有 `<img>`，也没有外链字体。样式在 `head` 里，约 4.4 KB gzip，会挡住首屏，但不值得改成异步。两个脚本都有 `defer`。缓存头是 `Cache-Control: max-age=600`，`Vary: Accept-Encoding`。GitHub API 失败时，HTML 里已有安装命令、声明和 Release 链接；失败后主按钮也会改去最新 Release。
+
+缺口：等待 GitHub API 时，主按钮带 `is-pending`，样式写了 `pointer-events: none`。慢网络下这一钮点不中，键盘也不能打开它已经写着的最新 Release 链接。PR #238（`52f9b69`，合并 `b3787a5`）删掉这一条，按钮仍是等待外观，`aria-disabled` 仍在，读到版本后行为不变。样式查询串换成 `337ba3ed520e`。测试改为断言这条规则没有 `pointer-events: none`。本地 `python3 -m unittest discover -s tests` 是 171 项通过、1 项跳过。PR 与推送的 `test`、`test-arm64`、`test-linux` 都通过后才合并。已发布资产没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。
