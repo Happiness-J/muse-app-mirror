@@ -2870,7 +2870,12 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn('script[type="application/ld+json"]', structured)
         self.assertIn('data["@type"] !== "SoftwareApplication"', structured)
         self.assertIn("data.softwareVersion = version", structured)
+        self.assertIn("delete data.softwareVersion", structured)
+        self.assertLess(structured.index('version === "unknown"'), structured.index("delete data.softwareVersion"))
         self.assertIn("setStructuredVersion(version)", self.script.split("function renderRelease", 1)[1].split("function setStructuredVersion", 1)[0])
+        failed = self.script.split("function showLoadError", 1)[1].split("function load()", 1)[0]
+        self.assertIn('setStructuredVersion("")', failed)
+        self.assertLess(failed.index("loadingFailed"), failed.index('setStructuredVersion("")'))
 
 
     def test_sitemap_names_the_download_page_and_its_last_change(self):
@@ -5180,6 +5185,9 @@ class DocumentLinkTests(unittest.TestCase):
         text = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         download = text.split("## 下载页", 1)[1]
         self.assertIn("latest `6.36.100.0`", download)
+        self.assertIn("页头 JSON-LD 的 `softwareVersion` 是发布页时写上的当前版", download)
+        self.assertIn("GitHub API 失败或离线时删掉它", download)
+        self.assertNotIn("版本号不是构建时写进 HTML 的", download)
         self.assertIn(
             "releases/download/muse-app-6.36.100.0/Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle",
             download,
@@ -5243,6 +5251,79 @@ class DocumentLinkTests(unittest.TestCase):
 
 class DownloadPageReleaseFixtureTests(unittest.TestCase):
     """Run the download page against fixture releases. Nothing is fetched."""
+
+    def test_a_newer_release_replaces_the_static_version_and_a_rate_limit_removes_it(self):
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        baked = json.loads(page.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)[0])
+        self.assertEqual(baked["softwareVersion"], "6.36.100.0")
+        self.assertEqual(
+            baked["downloadUrl"],
+            "https://github.com/Happiness-J/muse-app-mirror/releases/latest",
+        )
+        newer = {
+            "tag_name": "muse-app-9.9.9.9",
+            "published_at": "2026-12-21T00:00:00Z",
+            "assets": [
+                {
+                    "name": "Facebook.Muse_9.9.9.9_neutral_~_x.msixbundle",
+                    "size": 222633742,
+                    "browser_download_url": "https://example.test/muse-app-9.9.9.9.msixbundle",
+                }
+            ],
+        }
+        loaded = self.run_page_fetch(
+            [
+                {"status": 200, "body": newer},
+                {"status": 403, "body": {"message": "API rate limit exceeded"}},
+            ]
+        )
+        self.assertEqual(loaded[0]["softwareVersion"], "9.9.9.9")
+        self.assertEqual(loaded[0]["href"], "https://example.test/muse-app-9.9.9.9.msixbundle")
+        self.assertIn("9.9.9.9", loaded[0]["label"])
+        self.assertNotIn("6.36.100.0", loaded[0]["meta"])
+        self.assertFalse(loaded[1]["versionPresent"])
+        self.assertIsNone(loaded[1]["softwareVersion"])
+        self.assertEqual(loaded[1]["href"], "https://github.com/fixture/mirror/releases/latest")
+        self.assertIn("HTTP 403", loaded[1]["status"])
+        self.assertNotIn("9.9.9.9", loaded[1]["meta"])
+        self.assertNotIn("6.36.100.0", loaded[1]["meta"])
+        self.assertNotIn("6.36.100.0", loaded[1]["label"])
+
+
+    def run_page_fetch(self, responses):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node is not on PATH")
+        page = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        start = page.rfind("  bindTheme();")
+        page = page[:start] + (
+            "  window.__reloadDownload = load;\n"
+            "  bindTheme();\n"
+            "  bindHashCopy();\n"
+            "  bindLanguage();\n"
+            "  load();\n"
+            "})();\n"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            page_path = root / "app.js"
+            response_path = root / "responses.json"
+            page_path.write_text(page, encoding="utf-8")
+            response_path.write_text(json.dumps(responses), encoding="utf-8")
+            env = os.environ.copy()
+            env["M223_PAGE"] = str(page_path)
+            env["M223_RESPONSES"] = str(response_path)
+            completed = subprocess.run(
+                [node, str(ROOT / "tests" / "fixtures" / "download_page_freshness.js")],
+                env=env,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                capture_output=True,
+                timeout=30,
+            )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        return json.loads(completed.stdout)
 
     def run_page(self, releases):
         node = shutil.which("node")
