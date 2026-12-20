@@ -2641,6 +2641,12 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("不要用星号", self.page)
         self.assertIn("不要关掉证书检查", self.page)
         self.assertIn("Do not use a star", self.script)
+        self.assertEqual(self.script.count('hashLabel: "主包文件名"'), 1)
+        self.assertEqual(self.script.count('hashLabel: "Main package file name"'), 1)
+        self.assertEqual(self.script.count('copyNameLabel: "复制主包文件名"'), 1)
+        self.assertEqual(self.script.count('copyNameLabel: "Copy the main package file name"'), 1)
+        self.assertNotIn("Package file name", self.script)
+        self.assertNotIn("Copy the package file name", self.script)
         self.assertIn("Do not turn certificate checks off", self.script)
         self.assertNotIn("The second line should show Status Valid", self.script)
         shown_verify = self.script.split("function renderRelease", 1)[1].split("function setStructuredVersion", 1)[0]
