@@ -1563,6 +1563,42 @@ class DiscoverabilityTests(unittest.TestCase):
             self.assertNotIn("checked every 3 hours", readme)
             self.assertNotIn("3-hour schedule", readme)
 
+    def test_share_image_names_the_hourly_probe(self):
+        image = ROOT / "web" / "og.png"
+        self.assertTrue(image.is_file())
+        try:
+            from PIL import Image, ImageOps
+        except ImportError:
+            self.skipTest("Pillow is not installed")
+        import shutil
+        import subprocess
+
+        tesseract = shutil.which("tesseract")
+        if not tesseract:
+            self.skipTest("tesseract is not installed")
+        with Image.open(image) as opened:
+            self.assertEqual(opened.size, (1200, 630))
+            self.assertEqual(opened.format, "PNG")
+            chip = opened.crop((60, 380, 620, 470))
+        chip = ImageOps.grayscale(chip.resize((chip.width * 3, chip.height * 3)))
+        chip = ImageOps.autocontrast(chip)
+        with tempfile.NamedTemporaryFile(suffix=".png") as handle:
+            chip.save(handle.name)
+            completed = subprocess.run(
+                [tesseract, handle.name, "stdout", "-l", "chi_sim+eng", "--psm", "7"],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("名义每小时，定时可能迟到", completed.stdout)
+        self.assertNotIn("每 3 小时", completed.stdout)
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('property="og:image" content="https://happiness-j.github.io/muse-app-mirror/og.png"', page)
+        self.assertIn('property="og:image:width" content="1200"', page)
+        self.assertIn('property="og:image:height" content="630"', page)
+        self.assertIn("非官方镜像。", page)
+
     def test_future_release_title_names_windows_and_stays_unofficial(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         title = 'Muse for Windows $env:VERSION (unofficial mirror)'
