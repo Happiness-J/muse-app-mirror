@@ -17,6 +17,11 @@ on:
     # start of the hour. A dropped slot is not retried. The next slot still
     # probes. Same-version releases stay skipped unless the package hash changed.
     - cron: "47 * * * *"
+  push:
+    # A merge to main probes too. This does not stand in for a scheduled slot.
+    # GITHUB_TOKEN cannot start another workflow run, and a Release is not a
+    # commit, so this push does not start itself again.
+    branches: [main]
 
 permissions:
   contents: write
