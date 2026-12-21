@@ -1208,3 +1208,19 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 205 项通过、1 项跳过。390 宽的下载页中文和英文都能放下这一整句，`scrollWidth` 是 390，没有横向溢出。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M260（2026-12-22，商店版本倒退会当成新包发布）
+
+只读探测（`2026-12-21T17:41:17Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T17:41:43Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`16:47Z` 这一档到记录时仍没有 run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。记录前最近的 `push` run 是 `50859798572`（`2026-12-21T17:37:07Z`，`4b57b32`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。`gh api` 在 `2026-12-21T17:41:43Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T17:41:43Z`，主包 222633742 字节，下载 173。`Install-Muse.ps1` 36900 字节，下载 46。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 219。`release-notes.md` 38112 字节，下载 20。`SHA256SUMS-windows.txt` 387 字节，下载 76。已发布资产没有改。
+
+故障模式是夹具，不打商店，也不下载包体。官方源超时、连接重置、stderr 含 `429`、空响应、坏 JSON、JSON 数组、没有 `main`，都重试后停，不写 `shouldRelease=true`。缺解析器第一次就停。版本不是四段数字、主包不是 bundle、缺字段，在查 Release 之前停。GitHub API 空正文、非对象、坏 JSON、HTTP 403，查标签和读清单都停，不把失败当成没有这个标签。同一版只换运行库时 `shouldRelease` 仍是 false，成功步骤只开或评论 **Mirror runtime version changed**，不关缺席 issue。这些路径原先的测试已经盖住，没有误发、误关或缺席误开。
+
+缺口是版本倒退。商店给出比 GitHub latest 更旧的四段版本，而那个旧标签不存在时，探测把它当成新包，`shouldRelease=true`。现在先读 `releases/latest`。商店版本更旧就停，报 `store version <商店> is older than published latest <已发布>`，不查旧标签，不发。latest 是 HTTP 403，或标签不是 `muse-app-` 加四段版本，也停，不发。没有 latest（HTTP 404）或更新的商店版本，仍走原来的标签检查。手动填了 `release_tag` 时不读 latest。非官方声明没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 207 项通过、1 项跳过。
+
+没有 429，没有 502。本轮没有暂停轮换。

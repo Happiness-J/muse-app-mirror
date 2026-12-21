@@ -376,6 +376,74 @@ def write_github_outputs(outputs: dict[str, str]) -> None:
             handle.write(f"{key}={text}\n")
 
 
+
+def version_tuple(value: str) -> tuple[int, ...]:
+    """Four dotted numbers, compared as integers.
+
+    The caller already rejected any other shape. A missing part is zero, so
+    the comparison matches the installer. The string itself still has to be
+    four parts before a probe will publish it.
+    """
+    parts = [int(part) for part in str(value).split(".")]
+    if len(parts) > 4:
+        raise ValueError(f"version {value!r} has more than four parts")
+    parts.extend([0] * (4 - len(parts)))
+    return tuple(parts)
+
+
+def release_version_from_tag(tag: str) -> str:
+    """Version inside a muse-app tag, or empty when the tag is not one."""
+    prefix = "muse-app-"
+    text = str(tag or "").strip()
+    if not text.startswith(prefix):
+        return ""
+    version = text[len(prefix):]
+    try:
+        require_package_version(version)
+    except RuntimeError:
+        return ""
+    return version
+
+
+def latest_published_version(repo: str, token: str | None) -> str:
+    """Version of the current GitHub latest release.
+
+    An empty repo has no latest release, so there is nothing to regress
+    against. Any other response, including a tag that is not muse-app plus
+    four dotted numbers, stops the probe instead of being treated as no release.
+    """
+    if not repo:
+        return ""
+    url = f"https://api.github.com/repos/{repo}/releases/latest"
+    status, payload = github_request("GET", url, token)
+    if status == 404:
+        return ""
+    if status != 200:
+        message = payload.get("message", "") if isinstance(payload, dict) else ""
+        raise RuntimeError(f"GitHub API failed while reading the latest release: HTTP {status} {message}")
+    version = release_version_from_tag(str(payload.get("tag_name") or ""))
+    if not version:
+        raise RuntimeError(
+            f"GitHub latest release tag is not a muse-app version: {payload.get('tag_name')!r}"
+        )
+    return version
+
+
+def assert_not_older_than_published(version: str, published_version: str) -> None:
+    """A store version older than GitHub latest is not a new package.
+
+    The older tag may be absent because it was never published, or because it
+    was removed. Publishing it would move latest backward. The same version and
+    a newer version continue through the existing tag check.
+    """
+    if not published_version:
+        return
+    if version_tuple(version) < version_tuple(published_version):
+        raise RuntimeError(
+            f"store version {version} is older than published latest {published_version}; refusing to publish a regression"
+        )
+
+
 def require_package_version(version: str) -> str:
     """A publishable Muse version is four dotted numbers, like 6.36.100.0.
 
@@ -472,6 +540,7 @@ def probe_release(
     resolve=resolve_store_packages,
     release_lookup=release_exists,
     manifest_lookup=release_manifest_asset,
+    latest_lookup=None,
     catalog=None,
 ) -> dict:
     try:
@@ -501,6 +570,11 @@ def probe_release(
     derived_tag = release_tag.strip() or release_tag_for(version)
     exists = False
     published = None
+    if repo and not release_tag.strip():
+        published_latest = ""
+        if latest_lookup is not None:
+            published_latest = latest_lookup(repo, token or None)
+        assert_not_older_than_published(version, published_latest)
     if repo:
         exists = release_lookup(repo, derived_tag, token or None)
         if exists and not force:
@@ -557,6 +631,7 @@ def main(argv: list[str] | None = None) -> int:
         token=args.token,
         release_tag=args.release_tag,
         force=args.force,
+        latest_lookup=latest_published_version,
     )
 
     output_path = Path(args.output)
