@@ -1407,3 +1407,19 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 209 项通过、1 项跳过。当前跟踪的 43 个文本文件，以及这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_`，都是零真命中。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M271（2026-12-22，下一版发布说明模板预演）
+
+只读探测（`2026-12-21T20:06:28Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T20:06:54Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z` 到记录时都没有 schedule run，记为丢掉。`20:47Z` 这一档到记录时还没到。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T20:06:54Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T20:06:54Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 48。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 248。`release-notes.md` 38112 字节，下载 22。`SHA256SUMS-windows.txt` 387 字节，下载 77。已发布资产没有改，已发布的 Release 说明也没有改。
+
+预演用的版本号是 `6.40.100.0`，不是商店版本。主包 230000000 字节，写成约 219.3 MB（230000000 bytes）。x64 运行库 51000000 字节，写成约 48.6 MB（51000000 bytes）。arm64 运行库 49000000 字节，写成约 46.7 MB（49000000 bytes）。三份 SHA-256 都进了中英文件表。安装步骤、脚本退出码 10 到 54、求助链接 `issues/new?template=bug_report.yml`、中英声明都在。说明里没有 `6.36.100.0`。`muse-app-6.31.0.0` 和 `muse-app-6.33.100.0` 只出现在举例里。`Muse <版本号>` 和 `Muse <version>` 是脚本成功行的原句，不是没填的占位。
+
+缺口有两处，都在下一版才会写出的 `render_release_notes`，不在已发布的 `release-notes.md`。英文升级段把 `If this PC already has a newer Muse,` 写了两遍，第一遍后面直接接 `The Install-Muse.ps1`，句子没有说完。现在这句只留一次，先写这一版附带的脚本才用这些数字，再写已有更新版本时退出码是 51。另一处是文件表。主包大小只写在正文和「这一版」里，运行库的 `contentLength` 有数字也不出现。现在主包和每个有字节数的运行库都把大小写进中英文件表。没有字节数的运行库仍只写名字、版本和架构，不写 `None`。声明原文没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 209 项通过、1 项跳过。当前跟踪的 47 个文本文件，以及这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_`，都是零真命中。
+
+没有 429，没有 502。本轮没有暂停轮换。

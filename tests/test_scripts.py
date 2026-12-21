@@ -571,8 +571,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("`SHA256SUMS-windows.txt`、`release-manifest.json` 和 `Install-Muse.ps1`。`release-notes.md` 不用下", notes)
         self.assertNotIn("`release-manifest.json` 和 `release-notes.md` 不用下", notes)
         self.assertLess(notes.index("```powershell\nGet-FileHash"), notes.index("## 这一版"))
-        self.assertEqual(notes.count("约 212.0 MB（222307897 bytes）"), 3)
-        self.assertEqual(notes.count("about 212.0 MB (222307897 bytes)"), 3)
+        self.assertEqual(notes.count("约 212.0 MB（222307897 bytes）"), 4)
+        self.assertEqual(notes.count("about 212.0 MB (222307897 bytes)"), 4)
         self.assertNotIn("大约 212 MB", notes)
         self.assertNotIn("about 212 MB,", notes)
         self.assertNotIn("约 212.0 MB（222307897 bytes）).", notes)
@@ -688,6 +688,9 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("An older tag also needs release-manifest.json", english_upgrade)
         self.assertIn("`-ReleaseTag muse-app-6.31.0.0`", english_upgrade)
         self.assertIn("will not replace it with an older version", english_upgrade)
+        self.assertIn("The Install-Muse.ps1 shipped with this release is the copy that uses these numbers. If this PC already has a newer Muse, the script stops with exit code 51", english_upgrade)
+        self.assertNotIn("If this PC already has a newer Muse, The Install-Muse.ps1", english_upgrade)
+        self.assertEqual(english_upgrade.count("If this PC already has a newer Muse"), 1)
         self.assertIn("exit code 51", english_upgrade)
         self.assertIn("When the red text has no `-ReleaseTag`", english_upgrade)
         self.assertIn("When the red text includes `-ReleaseTag` and that older tag", english_upgrade)
@@ -5510,6 +5513,7 @@ function global:Add-AppxPackage {
                         "version": "2.7.2.0",
                         "architecture": "x64",
                         "sha256": dependency_digest,
+                        "contentLength": 12,
                     }
                 ],
             },
@@ -5523,6 +5527,10 @@ function global:Add-AppxPackage {
         self.assertEqual(notes.count(dependency_digest), 2)
         self.assertIn("SHA-256：`" + dependency_digest + "`", notes)
         self.assertIn("SHA-256: `" + dependency_digest + "`", notes)
+        self.assertIn("Microsoft.WindowsAppRuntime.2 2.7.2.0 / x64，12 bytes", notes)
+        self.assertIn("Microsoft.WindowsAppRuntime.2 2.7.2.0 / x64, 12 bytes", notes)
+        self.assertIn("Muse 主安装包，约 212.0 MB（222307897 bytes）", notes)
+        self.assertIn("Muse package, about 212.0 MB (222307897 bytes)", notes)
         self.assertIn("`Invalid checksum line`", notes)
         self.assertEqual(notes.count("Invalid checksum line"), 2)
         self.assertIn("`Checksum entry is not a plain file name`", notes)
