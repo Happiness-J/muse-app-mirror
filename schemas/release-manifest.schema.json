@@ -18,8 +18,8 @@
         "storeProductId": { "type": "string", "minLength": 1 },
         "packageIdentity": { "type": "string", "minLength": 1 },
         "packageFamilyName": { "type": "string" },
-        "storeUrl": { "type": "string", "format": "uri" },
-        "officialSite": { "type": "string", "format": "uri" }
+        "storeUrl": { "type": "string", "pattern": "^https://[^\\s]+$" },
+        "officialSite": { "type": "string", "pattern": "^https://[^\\s]+$" }
       },
       "additionalProperties": true
     },
@@ -51,11 +51,32 @@
           "items": { "type": "string" },
           "minItems": 1
         },
-        "minWindowsVersion": { "type": "string" },
+        "minWindowsVersion": { "type": "string", "minLength": 1 },
         "maxVersionTested": { "type": "string" },
-        "innerPackages": { "type": "array", "items": { "type": "object" } },
+        "innerPackages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["architecture", "fileName", "size"],
+            "properties": {
+              "architecture": { "type": "string", "minLength": 1 },
+              "fileName": { "type": "string", "minLength": 1 },
+              "size": { "type": "integer", "minimum": 1 }
+            },
+            "additionalProperties": true
+          }
+        },
         "declaredDependencies": { "type": "array", "items": { "type": "object" } },
-        "source": { "type": "object" },
+        "source": {
+          "type": "object",
+          "required": ["type", "productId", "packageIdentity"],
+          "properties": {
+            "type": { "const": "microsoft-store" },
+            "productId": { "type": "string", "minLength": 1 },
+            "packageIdentity": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": true
+        },
         "verification": {
           "type": "object",
           "required": ["authenticodeStatus", "publisherMatchesManifest", "signature"],

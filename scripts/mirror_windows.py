@@ -703,12 +703,18 @@ def validate_release_manifest(manifest: dict, schema_path: Path = SCHEMA_PATH) -
         import jsonschema
     except ImportError as error:
         raise RuntimeError("jsonschema is required to validate release-manifest.json") from error
+    if not isinstance(manifest, dict):
+        raise RuntimeError("release manifest failed schema validation at <root>: manifest is not an object")
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     try:
-        jsonschema.validate(manifest, schema)
-    except jsonschema.ValidationError as error:
+        jsonschema.Draft202012Validator.check_schema(schema)
+        validator = jsonschema.Draft202012Validator(schema)
+        error = next(validator.iter_errors(manifest), None)
+    except jsonschema.SchemaError as error:
+        raise RuntimeError(f"release manifest schema is invalid: {error.message}") from error
+    if error is not None:
         location = "/".join(str(part) for part in error.absolute_path) or "<root>"
-        raise RuntimeError(f"release manifest failed schema validation at {location}: {error.message}") from error
+        raise RuntimeError(f"release manifest failed schema validation at {location}: {error.message}")
 
 
 def build_manifest(
