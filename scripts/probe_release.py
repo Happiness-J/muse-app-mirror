@@ -278,6 +278,80 @@ def manifest_package_sha256(manifest: dict | None) -> str:
     return package_sha256(windows.get("sha256"))
 
 
+def runtime_identity(package: dict) -> tuple[str, str] | None:
+    """Name plus architecture for one resolved runtime package.
+
+    A package that is not four dotted numbers, or has no name and architecture,
+    is not a runtime this probe can compare.
+    """
+    version = str(package.get("version") or "").strip()
+    parts = version.split(".")
+    if len(parts) != 4 or any(not part.isdigit() or (len(part) > 1 and part.startswith("0")) for part in parts):
+        return None
+    name = str(package.get("name") or "").strip()
+    architecture = str(package.get("architecture") or "").strip().lower()
+    if not name or not architecture:
+        moniker = str(package.get("packageMoniker") or "")
+        pieces = moniker.split("_")
+        if len(pieces) < 3:
+            return None
+        name = name or pieces[0]
+        architecture = architecture or pieces[2].lower()
+    if not name or architecture not in {"x64", "arm64"}:
+        return None
+    return name, architecture
+
+
+def runtime_versions(packages) -> dict[str, str]:
+    """Highest version for each runtime name and architecture.
+
+    The key is ``Name/architecture``. A package this probe cannot compare is
+    left out, so a missing field is not recorded as a version.
+    """
+    versions: dict[str, tuple[tuple[int, ...], str]] = {}
+    for package in packages or []:
+        if not isinstance(package, dict):
+            continue
+        identity = runtime_identity(package)
+        if identity is None:
+            continue
+        version = str(package["version"]).strip()
+        key = f"{identity[0]}/{identity[1]}"
+        current = versions.get(key)
+        parsed = tuple(int(part) for part in version.split("."))
+        if current is None or parsed > current[0]:
+            versions[key] = (parsed, version)
+    return {key: value[1] for key, value in sorted(versions.items())}
+
+
+def published_runtime_versions(manifest: dict | None) -> dict[str, str]:
+    """Runtime versions already written into a release manifest.
+
+    An unreadable manifest has no versions. Callers then record the store
+    versions without calling them a change.
+    """
+    if not isinstance(manifest, dict):
+        return {}
+    windows = manifest.get("windows")
+    if not isinstance(windows, dict):
+        return {}
+    return runtime_versions(windows.get("dependencies"))
+
+
+def runtime_version_changes(current: dict[str, str], published: dict[str, str]) -> list[str]:
+    """Names whose store version differs from the published release.
+
+    A runtime the published manifest does not list is not a change. A runtime
+    the store no longer lists is not a change either. Only a version that moved
+    is named, as ``Name/architecture published -> store``.
+    """
+    changes = []
+    for key in sorted(set(current) & set(published)):
+        if current[key] != published[key]:
+            changes.append(f"{key} {published[key]} -> {current[key]}")
+    return changes
+
+
 def same_version_package_changed(main: dict, published_manifest: dict | None) -> bool:
     """The same version is republished only when the package bytes changed.
 
@@ -323,6 +397,8 @@ def build_probe_result(
     force: bool = False,
     release_already_exists: bool = False,
     package_changed: bool = False,
+    runtime_versions_found: dict | None = None,
+    runtime_changes: list[str] | None = None,
 ) -> dict:
     version = require_package_version(str(main["version"]))
     if not bool(main.get("bundle")):
@@ -332,6 +408,8 @@ def build_probe_result(
     release_tag = release_tag_override.strip() or release_tag_for(version)
     should_release = bool(force or not release_already_exists or package_changed)
     skip_reason = "" if should_release else f"release {release_tag} already exists"
+    found = dict(runtime_versions_found or {})
+    changes = list(runtime_changes or [])
     return {
         "generatedAt": utc_now(),
         "productId": product_id,
@@ -345,6 +423,9 @@ def build_probe_result(
         "releaseExists": bool(release_already_exists),
         "shouldRelease": should_release,
         "skipReason": skip_reason,
+        "runtimeVersions": found,
+        "runtimeChanged": bool(changes),
+        "runtimeChanges": changes,
     }
 
 
@@ -394,7 +475,12 @@ def probe_release(
     catalog=None,
 ) -> dict:
     try:
-        resolved = resolve(product_id, package_identity, architecture="neutral")
+        resolved = resolve(
+            product_id,
+            package_identity,
+            architecture="neutral",
+            include_dependencies=True,
+        )
     except Exception as error:
         kind = classify_store_link_failure(error)
         print(f"[probe] stopped: {kind}: {error}", file=sys.stderr, flush=True)
@@ -423,6 +509,15 @@ def probe_release(
         main_package = dict(main_package)
         main_package["sha256"] = catalog_package_sha256(product_id, main_package, catalog=catalog)
     changed = same_version_package_changed(main_package, published)
+    found_runtimes = runtime_versions(resolved.get("dependencies"))
+    published_runtimes = published_runtime_versions(published)
+    changes = runtime_version_changes(found_runtimes, published_runtimes) if published_runtimes else []
+    if changes:
+        print(
+            "[probe] runtime version changed; keeping the existing release: " + "; ".join(changes),
+            file=sys.stderr,
+            flush=True,
+        )
     return build_probe_result(
         product_id=product_id,
         package_identity=package_identity,
@@ -431,6 +526,8 @@ def probe_release(
         force=force,
         release_already_exists=exists,
         package_changed=changed,
+        runtime_versions_found=found_runtimes,
+        runtime_changes=changes,
     )
 
 
@@ -474,6 +571,8 @@ def main(argv: list[str] | None = None) -> int:
             "release_tag": result["releaseTag"],
             "package_moniker": result["packageMoniker"],
             "skip_reason": result["skipReason"],
+            "runtime_changed": "true" if result["runtimeChanged"] else "false",
+            "runtime_changes": "; ".join(result["runtimeChanges"]),
         }
     )
     return 0

@@ -16,6 +16,7 @@ on:
     # UTC minute 47, every hour. GitHub delays or drops schedules at the
     # start of the hour. A dropped slot is not retried. The next slot still
     # probes. Same-version releases stay skipped unless the package hash changed.
+    # A runtime version change is recorded and alerted. It does not republish.
     - cron: "47 * * * *"
   push:
     # A merge to main probes too. This does not stand in for a scheduled slot.
@@ -214,6 +215,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          MIRROR_RUNTIME_CHANGES: ${{ steps.probe.outputs.runtime_changes }}
         run: python scripts/report_workflow.py success
 
       - name: Report a failed close step
@@ -233,4 +235,6 @@ jobs:
           - release_tag: ${{ steps.probe.outputs.release_tag }}
           - package: ${{ steps.probe.outputs.package_moniker }}
           - skip_reason: ${{ steps.probe.outputs.skip_reason }}
+          - runtime_changed: ${{ steps.probe.outputs.runtime_changed }}
+          - runtime_changes: ${{ steps.probe.outputs.runtime_changes }}
           "@ | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8

@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 FAILURE_TITLE = "Mirror workflow failed"
 ABSENCE_TITLE = "Mirror schedule was absent"
+RUNTIME_TITLE = "Mirror runtime version changed"
 ABSENCE_GAP = "6 hours"
 
 
@@ -320,6 +321,46 @@ def report_schedule_absence(
     return "created:" + (completed.stdout or "").strip()
 
 
+def runtime_change_body(run_url: str, changes: str, probe_path: str = "probe.json") -> str:
+    """Issue text for a runtime that moved while Muse itself did not.
+
+    The existing release stays. This issue only names the versions the probe
+    already compared. It does not download or republish that release.
+    """
+    named = [item.strip() for item in changes.split(";") if item.strip()]
+    lines = [
+        "The store runtime version changed, and the Muse package version did not.",
+        "",
+        "The existing release stays. This mirror does not republish the same Muse version for a runtime change.",
+        "A newer Muse package still publishes that package's runtime with it.",
+        "",
+        f"- Run: {run_url}",
+        f"- Probe: {probe_path}",
+        "",
+        "Runtime changes:",
+    ]
+    lines.extend(f"- {item}" for item in (named or ["(runtime change text was empty)"]))
+    return "\n".join(lines) + "\n"
+
+
+def report_runtime_change(repo: str, run_url: str, changes: str, gh=run_gh, probe_path: str = "probe.json") -> str:
+    """Open or comment when a runtime version moved. No change prints none."""
+    if not str(changes or "").strip():
+        return "none"
+    body = runtime_change_body(run_url, changes, probe_path)
+    existing = open_titled_issue(repo, RUNTIME_TITLE, "open", gh)
+    if existing:
+        number = str(existing["number"])
+        completed = gh(["issue", "comment", number, "--repo", repo, "--body", body])
+        if completed.returncode != 0:
+            raise RuntimeError((completed.stderr or completed.stdout).strip())
+        return f"commented:{number}"
+    completed = gh(["issue", "create", "--repo", repo, "--title", RUNTIME_TITLE, "--body", body])
+    if completed.returncode != 0:
+        raise RuntimeError((completed.stderr or completed.stdout).strip())
+    return "created:" + (completed.stdout or "").strip()
+
+
 def close_schedule_absence(repo: str, run_url: str, gh=run_gh) -> str:
     existing = open_titled_issue(repo, ABSENCE_TITLE, "open", gh)
     if not existing:
@@ -420,6 +461,8 @@ def main(argv: list[str] | None = None, gh=run_gh) -> int:
     parser.add_argument("--ref", default=os.environ.get("GITHUB_REF", ""))
     parser.add_argument("--sha", default=os.environ.get("GITHUB_SHA", ""))
     parser.add_argument("--created-at", default=os.environ.get("MIRROR_RUN_CREATED_AT", ""))
+    parser.add_argument("--runtime-changes", default=os.environ.get("MIRROR_RUNTIME_CHANGES", ""))
+    parser.add_argument("--probe", default=os.environ.get("MIRROR_PROBE_PATH", "probe.json"))
     args = parser.parse_args(argv)
     if not args.repo:
         raise RuntimeError("GH_REPO is required")
@@ -427,6 +470,8 @@ def main(argv: list[str] | None = None, gh=run_gh) -> int:
     run_url = args.run_url or f"{server}/{args.repo}/actions/runs/{args.run_id}"
     if args.action == "success":
         print(close_failure(args.repo, run_url, gh))
+        runtime = report_runtime_change(args.repo, run_url, args.runtime_changes, gh, args.probe)
+        print(f"runtime:{runtime}")
         if args.event == "schedule":
             created_at = args.created_at or os.environ.get("MIRROR_RUN_CREATED_AT", "")
             if not created_at and args.run_id:
