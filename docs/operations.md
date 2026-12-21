@@ -980,3 +980,8 @@ PR #272（`da6f751`、`fdfed33`，合并 `91ab181`，`2026-12-21T06:27:52Z`）�
 合并前，schedule run `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 仍是 `ee72827`）打开了 **Mirror schedule was absent** #273。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`）。关闭步骤打印 `absence:created:https://github.com/Happiness-J/muse-app-mirror/issues/273`，随后 `absence-close:skipped`。这次探测也是 `should_release: false`、`version: 6.36.100.0`，下载、清单校验和发布都跳过。
 
 合并后的 push run `50743110248`（`2026-12-21T06:27:55Z`，`91ab181`，success）摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。下载、清单校验和发布都跳过。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭 #273。#273 仍 open。没有 open 的 **Mirror workflow failed**。
+
+记下 #272 的 push 之后，PR #274（`9814ee9`，合并 `c087605`，`2026-12-21T06:33:21Z`）只补这条记录。合并后的 push run `50743869601`（`2026-12-21T06:33:23Z`，`c087605`，success）摘要仍是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。下载、清单校验和发布都跳过。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。
+
+#273 在 `2026-12-21T06:33:22Z` 被标成已完成。这不是下一次准时的 schedule，也不是这次 push 的关闭步骤。PR #274 的正文里写了指向这条 issue 的完成关键词，GitHub 在合并时把它标完成。`2026-12-21T06:34Z` 已重新打开。#273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 才该把它标完成。
+
