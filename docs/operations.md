@@ -1540,3 +1540,25 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地预览看了桌面 1440 浅色中文、深色英文，以及 390 宽浅色中文和深色英文。改过的条目在卡片内换行，没有横向溢出。本地 `python3 -m unittest discover -s tests` 是 212 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M279（2026-12-22，仓库首页元数据再核）
+
+只读探测（`2026-12-21T21:36:54Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T21:45:03Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`21:47Z` 到 `2026-12-21T21:45:03Z` 还没到。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T21:44:44Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T21:44:44Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 50。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 270。`release-notes.md` 38112 字节，下载 23。`SHA256SUMS-windows.txt` 387 字节，下载 78。已发布资产没有改。
+
+About 只读核对，没有登录，也没有调用修改接口。description 是 241 个字符，仍是「非官方镜像。Muse Windows 下载与安装：一条命令安装官方 .msixbundle，字节不改。微软商店打不开、或商店里搜不到时用这一页，不是官方下载，也不改系统地区。手机、Mac、Linux 装不了。Unofficial mirror. Not an official download, and it does not change the Windows region. A phone, Mac, or Linux machine cannot install it.」。homepage 仍是 `https://happiness-j.github.io/muse-app-mirror/`。topics 仍是 `direct-download`、`microsoft-store`、`mirror`、`msix`、`msixbundle`、`muse`、`windows`、`windows-install`。这三项和 `docs/distribution-channels.md` 里记下的现状一致。description 不写版本号，也不写探测间隔。GraphQL `usesCustomOpenGraphImage` 仍是 `false`。社交预览仍要管理员自己在网页里上传 `assets/social-preview.png`，本轮没有登录。
+
+语言统计对得上已跟踪源码，不是构建产物。`GET /repos/Happiness-J/muse-app-mirror/languages` 在 `2026-12-21T21:44:44Z` 是 Python `552440`、JavaScript `100050`、PowerShell `45340`、HTML `43107`、C# `35545`、CSS `18909`。仓库主语言是 Python。本地已跟踪文件里，5 个 `.py` 是 552440 字节，`scripts/install-windows.ps1` 是 45340 字节，`web/index.html` 是 43107 字节，两份 `.cs` 是 35545 字节，`web/styles.css` 是 18909 字节。JavaScript 比 `web/app.js`、`web/config.js` 和 `tests/fixtures/download_page_freshness.js` 的 105715 字节少 5665，那份夹具在仓库里，GitHub 没有把它算进语言条。`scripts/store-link/bin/` 和 `obj/` 已在 `.gitignore`，不在这组数字里。
+
+许可证对得上文件，对不上 GitHub 的标准模板名。`LICENSE` 以 `MIT License` 开头，并写明不覆盖镜像来的官方 Muse 安装包和 Windows App Runtime。`GET /repos/Happiness-J/muse-app-mirror/license` 因此是 `key=other`、`name=Other`、`spdx=NOASSERTION`。徽章仍写「MIT for this repository」，链到这份文件。中英 README 的 License 一节现在写明：仓库页显示 Other，是检测器对不上标准 MIT 模板；正文仍是 MIT，只覆盖本仓库自己写的部分。许可证原文没有改。
+
+首页第一眼对得上。中文 README 第一段写 Muse Windows 下载与安装、非官方镜像、官方 `.msixbundle` 字节不改，以及手机、Mac 和 Linux 装不了。英文 README 第一段同样写 unofficial mirror、Windows、official `.msixbundle` unchanged，以及 phone、Mac、Linux 装不了。下载页标题写「Windows 安装（非官方镜像，不是微软商店入口）」，描述写商店打不开时用这一页。这些都没有改。
+
+缺口在项目结构树。中英 README 都漏了已跟踪的 `arm64-install.yml`、`assets/social-preview.png`、`requirements.txt`、`CONTRIBUTING.en.md`、`tests/store_link_selection/`，下载页那一行也没写 `robots.txt` 和 `sitemap.xml`。现在补进树里，并写明社交预览图放进仓库不会自动换掉 GitHub 的图，`requirements.txt` 只给 CI 的 jsonschema，探测和镜像脚本仍只用标准库。声明原文没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 212 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
+
+没有 429，没有 502。本轮没有暂停轮换。

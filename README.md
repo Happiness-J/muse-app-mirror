@@ -408,7 +408,8 @@ python -m unittest discover -s tests -v
 ├── .github/workflows/
 │   ├── ci.yml                  # 构建、Python 语法检查、单元测试
 │   ├── mirror.yml              # 定时探测 + 下载校验 + 发布 Release
-│   └── pages.yml               # 发布 web/ 到 GitHub Pages
+│   ├── pages.yml               # 发布 web/ 到 GitHub Pages
+│   └── arm64-install.yml       # 手动在 windows-11-arm 上装最新 Release，不参与定时探测
 ├── scripts/
 │   ├── store-link/             # DisplayCatalog → FE3 → Microsoft CDN 解析器（C#）
 │   ├── probe_release.py        # 版本探测与是否需要发布
@@ -428,11 +429,15 @@ python -m unittest discover -s tests -v
 │   ├── mirror-banner.svg            # 中文 README 宽屏横幅
 │   ├── mirror-banner-narrow.svg     # 中文 README 窄屏横幅，标题与说明分行
 │   ├── mirror-banner.en.svg         # 英文 README 宽屏横幅
-│   └── mirror-banner-narrow.en.svg  # 英文 README 窄屏横幅，标题与说明分行
-├── web/                        # 下载页源码：index.html、styles.css、app.js、config.js
+│   ├── mirror-banner-narrow.en.svg  # 英文 README 窄屏横幅，标题与说明分行
+│   └── social-preview.png           # 仓库社交预览备料，1280×640；放进仓库不会自动换掉 GitHub 的图
+├── web/                        # 下载页源码：index.html、styles.css、app.js、config.js、robots.txt、sitemap.xml
 ├── tests/
-│   └── test_scripts.py
+│   ├── test_scripts.py
+│   └── store_link_selection/   # 解析器选择逻辑的 C# 测试，不参与发布
+├── requirements.txt            # CI 里的 jsonschema；探测和镜像脚本只用标准库
 ├── CONTRIBUTING.md
+├── CONTRIBUTING.en.md
 ├── SECURITY.md
 ├── DISCLAIMER.md
 ├── THIRD_PARTY_NOTICES.md
@@ -487,7 +492,7 @@ MSI 重打包会修改或重新封装官方安装包，导致原始签名失效�
 
 ## License
 
-- 本仓库源码与文档：MIT，见 [LICENSE](LICENSE)。
+- 本仓库源码与文档：MIT，见 [LICENSE](LICENSE)。GitHub 仓库页的 License 显示 Other，是因为许可证开头写明它不覆盖镜像来的官方安装包，检测器对不上标准 MIT 模板。许可证正文仍是 MIT，只覆盖本仓库自己写的部分。
 - 第三方代码归属与许可声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 上游安装包（Muse、Windows App Runtime 等）：版权与许可归其各自权利人所有，不适用本仓库的 MIT License。
 

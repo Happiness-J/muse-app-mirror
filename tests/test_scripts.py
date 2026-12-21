@@ -2455,6 +2455,10 @@ class ContributorEntryTests(unittest.TestCase):
         self.assertEqual(readme_en.count(badge), 1)
         self.assertNotIn("license-MIT-blue", readme)
         self.assertNotIn("license-MIT-blue", readme_en)
+        self.assertIn("GitHub 仓库页的 License 显示 Other", readme)
+        self.assertIn("The repository page shows License as Other", readme_en)
+        self.assertIn("不覆盖镜像来的官方安装包", readme)
+        self.assertIn("does not cover the mirrored official installers", readme_en)
 
 
 class PagesPermissionTests(unittest.TestCase):
@@ -6301,6 +6305,23 @@ class LayoutGuideTests(unittest.TestCase):
         self.assertIn("Install-Muse.ps1", section_en)
         self.assertIn("下载页源码", section_zh)
         self.assertIn("download page source", section_en)
+        named = (
+            "arm64-install.yml",
+            "social-preview.png",
+            "requirements.txt",
+            "CONTRIBUTING.en.md",
+            "store_link_selection/",
+            "robots.txt",
+            "sitemap.xml",
+        )
+        for name in named:
+            self.assertIn(name, section_zh)
+            self.assertIn(name, section_en)
+            self.assertTrue((ROOT / name).exists() or any(ROOT.rglob(name.rstrip("/"))), name)
+        self.assertIn("不会自动换掉 GitHub 的图", section_zh)
+        self.assertIn("does not replace GitHub's card", section_en)
+        self.assertIn("只用标准库", section_zh)
+        self.assertIn("standard library", section_en)
 
 
 class DocumentLinkTests(unittest.TestCase):
