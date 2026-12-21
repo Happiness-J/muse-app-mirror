@@ -2157,12 +2157,16 @@ class DiscoverabilityTests(unittest.TestCase):
     def test_readme_says_mac_and_linux_cannot_install_this_windows_package(self):
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
-        quote_zh = readme_zh.split("> Windows 先行", 1)[1].split("面向不习惯", 1)[0]
-        quote_en = readme_en.split("> Windows first.", 1)[1].split("This is for people", 1)[0]
+        quote_zh = readme_zh.split("> 现在只有 Windows。", 1)[1].split("面向不习惯", 1)[0]
+        quote_en = readme_en.split("> Windows only for now.", 1)[1].split("This is for people", 1)[0]
+        self.assertIn("都还没接入，也不承诺哪一天接入", quote_zh)
+        self.assertNotIn("规划接入", quote_zh)
         self.assertIn("Mac 和 Linux 装不了这一份", quote_zh)
         self.assertIn("不要下载 `.msixbundle` 再硬装", quote_zh)
         self.assertIn("以 Meta 官方为准", quote_zh)
         self.assertIn("这里不写那些入口的链接", quote_zh)
+        self.assertIn("not integrated, and no date is promised", quote_en)
+        self.assertNotIn("macOS is planned", quote_en)
         self.assertIn("A Mac or a Linux machine cannot install it.", quote_en)
         self.assertIn("Do not download the `.msixbundle` and try to force it on.", quote_en)
         self.assertIn("up to Meta's own pages", quote_en)

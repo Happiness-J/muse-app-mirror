@@ -21,7 +21,7 @@ mirror 徽章是绿，只说明这个 workflow 最近一次运行成功。那一
 [![License](https://img.shields.io/badge/license-MIT%20for%20this%20repository-blue)](LICENSE)
 
 > 把 Meta 的 **Muse 桌面端官方安装包**原样、可校验、可追溯地镜像到 GitHub Release。  
-> Windows 先行，macOS 规划接入，Linux 随官方客户端发布同步支持。
+> 现在只有 Windows。macOS 和 Linux 都还没接入，也不承诺哪一天接入。
 
 现在这个仓库里的安装包只给 Windows。Mac 和 Linux 装不了这一份，也不要下载 `.msixbundle` 再硬装。官方在其他平台怎么提供，以 Meta 官方为准；这里不写那些入口的链接。
 
