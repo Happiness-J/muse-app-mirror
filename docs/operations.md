@@ -1349,3 +1349,23 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 208 项通过、1 项跳过。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M268（2026-12-22，手动下载把清单写成离线必停）
+
+只读探测（`2026-12-21T19:13:03Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T19:19:26Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z` 和 `18:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`19:47Z` 还没到点。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T19:19:26Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T19:19:03Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 47。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 241。`release-notes.md` 38112 字节，下载 22。`SHA256SUMS-windows.txt` 387 字节，下载 76。已发布资产没有改。已发布 `Install-Muse.ps1` 头一行是 `ScriptVersion: 2026-12-19`。
+
+手动路径按这一份已发布脚本核对，不是按仓库里还没发布的 `ScriptVersion 2026-12-20`。7 个资产放进同一个新文件夹，地址栏输入 `powershell` 回车，再跑 `powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1`，不要加 `-Online`。脚本只看这个文件夹。`SHA256SUMS-windows.txt` 点了三个文件：主包 `Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle`，以及 x64、arm64 两个运行库。离线时三个都要在，缺一个就停，红字是 `Missing file listed`，不安装。对不上是 `SHA-256 mismatch`，不安装。主包由校验清单里 `Facebook.Muse_` 开头、`.msixbundle` 结尾的那一行决定，不读 `release-manifest.json`。没有这份清单不会因此停下。`release-notes.md` 不用下。`Install-Muse.ps1` 要叫这个原名，浏览器存成 `Install-Muse (1).ps1` 时先改回去。双击脚本不会开始安装。自己点安装时，先双击和这台电脑匹配的 `.appx`，再双击主包。
+
+缺口在手动步骤。下载页、两份 README 和下一版发布说明都写没有 `release-manifest.json` 就不加 `-Online` 也会停。已发布脚本并不这样。现在改成：已发布这一份不读它，文件夹里没有它也不会因此停下；下一版 Release 带上仓库里的新脚本后，没有它才会停，红字点出这个文件名，不会安装。文件清单仍列出它，因为下一版要靠它认出主包。旧标签那一段原来就已经写对，没有再改。声明原文没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 208 项通过、1 项跳过。本地页用 1280×800 和 390×844，浅色和深色都看过，没有横向溢出。手动下载第 3 步写的是已发布脚本不读清单。
+
+PR #304（`0fdb0ec`，合并 `eaf4303`，`2026-12-21T19:17:34Z`）的 push run `50878177280` 与 pull_request run `50878192290` 都是 `test`、`test-arm64`、`test-linux` 成功后才合并。合并后的 mirror push `50878718526`（`eaf4303`，`2026-12-21T19:17:37Z`，success）探测到 `shouldRelease=false`，下载、校验和发布三步都是 skipped，没有新建 Release。Pages run `50878718603` 的 build 与 deploy 都成功，部署 `8736641785` 状态 success（`2026-12-21T19:18:15Z`）。`https://happiness-j.github.io/muse-app-mirror/` 在 `2026-12-21T19:18:58Z` 返回 HTTP 200，42650 字节，页面里有「文件夹里没有它也不会因此停下」，没有旧句「没有 release-manifest.json 也会停」。`app.js?v=1d1dea8601c6` 同一时刻 HTTP 200，99531 字节，英文写 `a folder without it does not stop for that reason`。
+
+当前这次合并新增的 30 行里，私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 都是零真命中。
+
+没有 429，没有 502。本轮没有暂停轮换。
