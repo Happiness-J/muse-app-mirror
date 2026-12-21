@@ -1647,3 +1647,21 @@ Bing 公开 RSS 在 `2026-12-21T22:41:54Z`，`format=rss`、`setlang=zh-CN`，�
 本地 `python3 -m unittest discover -s tests` 是 220 项通过、1 项跳过。这次 diff 里的私钥块是零真命中。`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 只出现在这句计数说明里，没有真密钥。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M285（2026-12-22，清单 schema 放过不是 https 的商店地址）
+
+只读探测（`2026-12-21T22:52:52Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T22:53:21Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`22:47Z` 到 `2026-12-21T22:53:21Z` 还没到。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 已经过了，所以下一次准时成功只该评论，再下一次准时成功才关闭。`gh api` 在 `2026-12-21T22:53:12Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到同一轮查询，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 50。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 281。`release-notes.md` 38112 字节，下载 23。`SHA256SUMS-windows.txt` 387 字节，下载 78。已发布资产没有改。
+
+清单字段对得上，校验步骤对不齐。已发布 `release-manifest.json` 6211 字节，顶层是 `schemaVersion`、`generatedAt`、`releaseTag`、`project`、`product`、`windows`、`storeCatalog`。`schemaVersion` 是整数 1。`windows` 含 `version`、`packageMoniker`、`packageFormat`、`fileName`、`contentLength`、`sha256`、`architectures`、`source`、`verification`、`dependencies`，另外还有 `innerPackages`、`minWindowsVersion`、`maxVersionTested`、`declaredDependencies`。`product.storeUrl` 和 `product.officialSite` 都是 https 地址。用钉在 `requirements.txt` 的 `jsonschema==4.26.0`（临时目录，不是本机默认的 4.19.2）和 `schemas/release-manifest.schema.json` 校验，这份已发布清单通过。缺必填字段会失败：顶层四项、`windows` 十项、`product` 五项、依赖八项、`verification` 三项，位置写在错误里。类型错也会失败：`schemaVersion` 写成字符串、`contentLength` 写成字符串、布尔、0 或小数、SHA-256 大写或过短、`bundle` 写成字符串、架构空数组或字符串、`packageFormat` 不在枚举里、`authenticodeStatus` 不在 `Valid` 与 `Pkcs7Verified` 里、`publisherMatchesManifest` 不是 true、`storeCatalog` 写成字符串。清单不是对象时，校验函数在进 schema 之前就停，位置是 `<root>`。
+
+下载页不读这些字段。`web/app.js` 只认 GitHub Release 资产名 `release-manifest.json`，按资产字节数给链接。安装脚本读 `product.packageIdentity`、`windows.packageMoniker`、`windows.minWindowsVersion`、`windows.fileName`、`windows.contentLength`，以及依赖的 `fileName` 和 `contentLength`。缺身份或缺最低 Windows 时退出码是 45 或 17，不会把缺字段当成通过。探测只读已发布清单的 `windows.sha256` 和依赖版本；读不出来就不当成字节变化。发布说明在写出前先过同一份校验，再读 `version`、`fileName`、`sha256`、`contentLength`、`packageMoniker`、`minWindowsVersion`、`architectures` 和依赖的名字、版本、架构、哈希。
+
+缺口是 `format: uri`。schema 给 `storeUrl` 和 `officialSite` 写了这个格式，但 `jsonschema==4.26.0` 默认校验器不查 `uri`。`format` 和 `format-nongpl` 是 extra，仓库不装。所以 `not a uri` 和 `http://` 也会通过。安装脚本不打开这两个地址，发布说明也不印它们；放过的是写出清单那一步。现在改成 schema 自己执行的规则：`^https://[^\s]+$`。`source` 必须有 `type=microsoft-store`、`productId`、`packageIdentity`。`innerPackages` 每一项必须有非空 `architecture`、`fileName`，以及大于 0 的整数 `size`。`minWindowsVersion` 不能是空字符串。已发布那份清单按新规则仍然通过。声明原文没有改。公开页面没有改。
+
+本地 `PYTHONPATH` 指向临时安装的 `jsonschema==4.26.0` 后，`python3 -m unittest discover -s tests` 是 226 项通过、1 项跳过。这次 diff 里没有私钥块，也没有云厂商访问密钥或 GitHub 令牌。
+
+没有 429，没有 502。本轮没有暂停轮换。

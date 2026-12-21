@@ -1485,7 +1485,15 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
                 "contentLength": 10,
                 "sha256": "ab" * 32,
                 "architectures": ["x64"],
-                "source": {"type": "microsoft-store"},
+                "source": {
+                    "type": "microsoft-store",
+                    "productId": "9PPFK9B2FP5M",
+                    "packageIdentity": "Facebook.Muse",
+                },
+                "minWindowsVersion": "10.0.19041.0",
+                "innerPackages": [
+                    {"architecture": "x64", "fileName": "Muse.Root_6.22.0.0_x64.msix", "size": 10}
+                ],
                 "verification": {
                     "authenticodeStatus": "Pkcs7Verified",
                     "publisherMatchesManifest": True,
@@ -1555,6 +1563,48 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
         with self.assertRaises(RuntimeError) as caught:
             mirror_windows.validate_release_manifest(sample)
         self.assertIn("schema validation", str(caught.exception))
+
+    def test_validate_release_manifest_rejects_a_store_url_that_is_not_https(self):
+        sample = self.valid_manifest_sample()
+        sample["product"]["storeUrl"] = "not a uri"
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.validate_release_manifest(sample)
+        self.assertIn("schema validation at product/storeUrl", str(caught.exception))
+
+    def test_validate_release_manifest_rejects_a_missing_package_moniker(self):
+        sample = self.valid_manifest_sample()
+        del sample["windows"]["packageMoniker"]
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.validate_release_manifest(sample)
+        self.assertIn("schema validation at windows", str(caught.exception))
+        self.assertIn("packageMoniker", str(caught.exception))
+
+    def test_validate_release_manifest_rejects_a_string_content_length(self):
+        sample = self.valid_manifest_sample()
+        sample["windows"]["contentLength"] = "10"
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.validate_release_manifest(sample)
+        self.assertIn("schema validation at windows/contentLength", str(caught.exception))
+
+    def test_validate_release_manifest_rejects_a_string_inner_package_size(self):
+        sample = self.valid_manifest_sample()
+        sample["windows"]["innerPackages"][0]["size"] = "10"
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.validate_release_manifest(sample)
+        self.assertIn("schema validation at windows/innerPackages/0/size", str(caught.exception))
+
+    def test_validate_release_manifest_rejects_a_missing_source_product(self):
+        sample = self.valid_manifest_sample()
+        del sample["windows"]["source"]["productId"]
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.validate_release_manifest(sample)
+        self.assertIn("schema validation at windows/source", str(caught.exception))
+        self.assertIn("productId", str(caught.exception))
+
+    def test_validate_release_manifest_rejects_a_list(self):
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.validate_release_manifest([])
+        self.assertIn("schema validation at <root>", str(caught.exception))
 
 
 
