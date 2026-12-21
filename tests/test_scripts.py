@@ -1791,6 +1791,7 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("ScriptVersion: 2026-12-19", m235)
         self.assertIn("05:47:00Z", m235)
         self.assertIn("50734916155", m235)
+        self.assertIn("50737053707", m235)
         self.assertIn("event=push", m235)
 
     def test_future_release_title_names_windows_and_stays_unofficial(self):
