@@ -881,4 +881,6 @@ cron `47 * * * *` 仍在默认分支生效。到记录时，`event=schedule` 最
 
 结论成立。PR #260（`bbc1cde`，合并 `db9aba6`）给 `mirror.yml` 加上这个 `push`。README、下载页和 `docs/architecture.md` 改成：名义每小时，定时档可能迟到或丢掉；合并到 main 也会顺带探测；这次探测不代替定时档，也不计入缺席间隔。横幅仍是「名义每小时，定时可能迟到」，没有改图。`web/app.js` 的缓存参数改成新的前 12 位。
 
+合并后的真实 push run 是 `50727480489`（`2026-12-21T04:21:21Z`，`db9aba6`，48 秒，success）。摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。下载、清单校验和发布都跳过。关闭步骤打印 `none`，没有缺席判断。没有打开 **Mirror schedule was absent**。这是 `event=push`，不是 schedule，不计入缺席间隔，也不补 `00:47Z` 到 `03:47Z` 丢掉的档。
+
 没有 429，没有 502。本轮没有暂停轮换。非官方声明原文没有改。已发布的 Release 资产没有改。
