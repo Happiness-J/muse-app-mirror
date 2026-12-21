@@ -5524,6 +5524,11 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("count 0", en)
         self.assertIn("exit code was 0", en)
         self.assertNotIn("no runtime at all, then the script installs it", en)
+        self.assertIn("当前 Windows 账户", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("this Windows account can see", (ROOT / "README.en.md").read_text(encoding="utf-8"))
+        self.assertIn("0x80073D02", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("0x80073D02", (ROOT / "web" / "app.js").read_text(encoding="utf-8"))
+        self.assertIn("Do not delete system files", (ROOT / "README.en.md").read_text(encoding="utf-8"))
         self.assertNotIn("6.33.100.0", text)
 
     def test_version_history_lists_publish_time_and_keeps_older_tags(self):

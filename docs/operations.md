@@ -53,6 +53,15 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 
 测完关掉 Muse 进程，再 `virsh shutdown muse-mirror-win`。账户和 WinRM 信息留在本机运维记录里，不进仓库。
 
+「整台电脑都没有运行库」和「当前账户看不见运行库」不是同一件事。脚本用 `Get-AppxPackage` 看的是当前账户。2026-12-18 这台虚拟机上，卸掉拦住运行库的应用之后，删除仍是 `0x80073D02` / `DynamicDependenciesInUse`。M219 是新建账户：安装前这个账户的运行库计数是 0，仓库脚本离线补装，退出码 0。那一次没有卸整机运行库。
+
+2026-12-21 再找过不碰生产磁盘的路径，仍然不能做整机卸载真测：
+
+- 生产虚拟机 `muse-mirror-win` 是 shut off。当前磁盘是外部快照 `disk.pre-m4-deps`，backing file 是 `disk.qcow2`。不要在这份磁盘上强删系统文件，不要改注册表，也不要为了卸运行库去动这份生产数据。
+- 本机没有另一份未使用的 Windows 评估版镜像，也没有可以丢弃的全新 Windows 虚拟机快照。现有 ISO 是已经用来装过这台虚拟机的 Windows 11 Pro China Only（build 26300.9457）。再装一次仍会得到带系统组件的 Windows，不是已经验证过的「整机没有运行库」。
+- 宿主机是 Linux。`WindowsSandbox.exe` 不存在，没有 Windows Sandbox。GitHub Actions 的 `windows-latest` 和 `windows-11-arm` 镜像都已经带 Windows App Runtime，不能当成空白整机。
+- 因此这一步仍未测成。不要为了补上它去删系统文件或改注册表。
+
 ## 旧版本保留
 
 下载页和一行安装命令都读 GitHub 的 latest，不读取旧 Release。
@@ -800,6 +809,18 @@ PR #247（`717f0e9`，合并 `06face6`）只换 `web/og.png`，并让测试读�
 缺口：下载页和 README 已经要求窗口退出码，Bug report 却没有单独一栏，退出码只藏在「脚本输出」里。普通用户可以不填退出码就提交。商店打不开也没有单独提示。
 
 PR #249（`74066d6`，合并 `2f126ec`）只改 Bug report、CONTRIBUTING 和测试。必填现在是版本、Windows 版本、架构（x64 / arm64 / 不确定）、退出码、执行的命令、报错原文、预期结果。商店打不开写在退出码说明里。模板开头写明不要粘贴令牌、密钥、cookie、密码、账户、本机路径或 WinRM 地址。本地 `python3 -m unittest discover -s tests` 是 174 项通过、1 项跳过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。已发布的 Release 资产没有改。非官方声明原文没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。
+
+## M243（2026-12-21，整机运行库仍不能真测）
+
+只读探测（`2026-12-21T08:02:25Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。第一次探测在 TLS 握手超时后停了，日志是 `The handshake operation timed out`，没有包，也没有把这次失败当成可以发布。第二次探测成功。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 130，`Install-Muse.ps1` 33，运行时 x64 46、arm64 17，清单 172，说明 14，校验文件 63。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:02:28Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z` 这一档没有 schedule run，记为丢掉，不是脚本跳过。`2026-12-21T08:47:00Z` 这一档到这次记录还没到点，不是丢掉。`00:47Z` 到 `05:47Z` 丢掉的档同样不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50755758641`（`2026-12-21T07:58:24Z`，`d56ab35`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。
+
+整机卸载运行库仍不能真测。生产虚拟机 `muse-mirror-win` 是 shut off，当前磁盘是外部快照 `disk.pre-m4-deps`。本机没有未使用的 Windows 评估版镜像，也没有可丢弃的全新 Windows 虚拟机。宿主机是 Linux，没有 Windows Sandbox。GitHub 的 Windows 运行器镜像已经带运行库。已试过的路径仍是 2026-12-18 那一次：包依赖变为 0 之后，删除仍是 `0x80073D02` / `DynamicDependenciesInUse`。没有强删系统文件，没有改注册表，没有动这份生产磁盘。
+
+缺口是故障说明把「当前账户看不见运行库」写成了「整台电脑都没有」。中英 README、下载页 FAQ 和发布说明模板改成：脚本看的是当前账户；别的账户已经装过时，这个账户仍会写 `Installing dependency`。同一段写明 2026-12-18 的整机卸载没有测成，遇到 `0x80073D02` / `DynamicDependenciesInUse` 时不要删系统文件，也不要改注册表。已发布的 `6.36.100.0` 不改、不重发。非官方声明没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
 
