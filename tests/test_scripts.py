@@ -6794,6 +6794,10 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("bucket/muse-code.json", recheck)
         self.assertIn("2.7.2", recheck)
         self.assertIn("lastmod", recheck)
+        sitemap_row = text.split("| sitemap | ", 1)[1].split(" |", 1)[0]
+        self.assertIn("`2026-12-22`", sitemap_row)
+        self.assertIn("https://happiness-j.github.io/muse-app-mirror/sitemap.xml", sitemap_row)
+        self.assertNotIn("把它改成 `2026-12-21`", sitemap_row)
         self.assertIn("三项用户决定之前不提交", recheck)
         self.assertNotIn("已经向 winget-pkgs 提交", recheck)
         about = text.split("`2026-12-22` 只改了 description。", 1)[1].split("Dependabot", 1)[0]
