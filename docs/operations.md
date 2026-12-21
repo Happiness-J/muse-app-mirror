@@ -32,6 +32,8 @@ GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**�
 - 被取消的运行不会开这条 issue。Actions 里结论是 `cancelled`，issue 列表不会出现它。连续取消要看 Actions 列表，不能只看 issue 还关着。
 - 定时档没触发也没有失败结论，**Mirror workflow failed** 和徽章都不变。那是迟到未触发，不是这条 issue。
 - 一次 schedule 运行成功后，`scripts/report_workflow.py success` 再看上一次 schedule 运行的创建时间。间隔超过 6 小时，就打开或评论 **Mirror schedule was absent**。GitHub 丢掉的档没有 run，所以不能在丢掉的当时告警；下一次真正跑起来的 schedule 才会记下这段空档。间隔回到 6 小时以内时，同一次成功步骤关掉这条 issue。手动 `workflow_dispatch` 和合并到 `main` 的 `push` 都不参与这次比较，也不关它。`push` 运行成功只表示这次探测完成，不表示某一档 schedule 已经出现。
+- 记下这条 issue 时不要写 GitHub 的完成关键词再接 issue 号。`close`、`closes`、`closed`、`fix`、`fixes`、`fixed`、`resolve`、`resolves`、`resolved` 后面紧跟 `#编号`，合并进默认分支就会把那条 issue 标成已完成。2026-12-21 的记录 PR 就是这样在 `2026-12-21T06:33:22Z` 标完成了 **Mirror schedule was absent**，而当时还没有下一次准时的 schedule。正文和提交说明都只写纯文本编号，例如「编号 273」，不要写成带 `#` 的自动关闭写法。PR 模板有同一条提醒。测试会扫描 PR 模板、贡献说明和运维手册里的这段边界。
+- 比较上一次 schedule 时不能只看最近 20 条。`gh run list --limit 20` 是一页。丢掉的档多于 20 个时，上一档成功 schedule 会落到下一页；若只读第一页，脚本会当成没有上一档，缺席 issue 就开不出来。`previous_scheduled_run` 会按创建时间再向后翻页，直到看见另一条 schedule，或这一页已经不满。
 - **Deploy Download Page** 失败不会开 **Mirror workflow failed**。入口是 Actions 里的 **Deploy Download Page** 和 mirror 旁边的 CI 徽章不管它。页面失败按同一节的 Pages 段落重跑。
 
 ## 虚拟机真测
@@ -985,3 +987,15 @@ PR #272（`da6f751`、`fdfed33`，合并 `91ab181`，`2026-12-21T06:27:52Z`）�
 
 #273 在 `2026-12-21T06:33:22Z` 被标成已完成。这不是下一次准时的 schedule，也不是这次 push 的关闭步骤。PR #274 的正文里写了指向这条 issue 的完成关键词，GitHub 在合并时把它标完成。`2026-12-21T06:34Z` 已重新打开。#273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 才该把它标完成。
 
+
+## M240（2026-12-21，缺席 issue 不要被记录 PR 标完成）
+
+只读探测（`2026-12-21T07:20:32Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 130，`Install-Muse.ps1` 33，运行时 x64 45、arm64 16，清单 168，说明 14，校验文件 63。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T07:20:58Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created:https://github.com/Happiness-J/muse-app-mirror/issues/273`，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔 `6:30:51`，超过 6 小时。`2026-12-21T07:47:00Z` 这一档到这次记录还没到点，不是丢掉。`00:47Z` 到 `05:47Z` 丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50744503640`（`2026-12-21T06:38:10Z`，`7402b52`，success）。摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。
+
+开/关逻辑和这次事件一致：只有 `event=schedule` 才比较上一档；间隔超过 6 小时就创建并跳过关闭；`push` 成功只关失败 issue，不判断缺席。真实缺口不在这一步。缺口是记录正文里的完成关键词会在合并时标完成流水线自己开的 issue。运维手册、贡献说明和 PR 模板写明：不要用完成关键词紧跟 `#` 和编号。测试扫描这三处模板，也拒绝这种写法。
+
+另一处缺口在 `previous_scheduled_run`。它原来只读 `gh run list --limit 20` 的一页。丢掉的档超过 20 个时，上一档成功 schedule 不在这一页，函数返回空，`report_schedule_absence` 走 `skipped:no-previous`，缺席 issue 开不出来。现在按最老一条的创建时间继续向后翻页，直到看见另一条 schedule。单测覆盖第一页满、第二页才有上一档的情况。已发布的 `6.36.100.0` 不改、不重发。非官方声明没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。

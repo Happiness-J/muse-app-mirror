@@ -186,9 +186,21 @@ def parse_timestamp(value: str) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
+SCHEDULE_RUN_PAGE = 20
+
+
 def previous_scheduled_run(repo: str, current_run_id: str, gh=run_gh) -> dict | None:
-    completed = gh(
-        [
+    """Return the newest other schedule run, including one past the first page.
+
+    `gh run list --limit 20` is one page. A quiet stretch longer than twenty
+    scheduled slots used to look like "no previous run", and the absence issue
+    stayed closed. Page backward until a different schedule run appears.
+    """
+    newest: dict | None = None
+    newest_at: datetime | None = None
+    before: str | None = None
+    for _page in range(20):
+        args = [
             "run",
             "list",
             "--repo",
@@ -198,22 +210,32 @@ def previous_scheduled_run(repo: str, current_run_id: str, gh=run_gh) -> dict | 
             "--event",
             "schedule",
             "--limit",
-            "20",
+            str(SCHEDULE_RUN_PAGE),
             "--json",
             "databaseId,createdAt,event,status,conclusion,url",
         ]
-    )
-    if completed.returncode != 0:
-        detail = (completed.stderr or completed.stdout).strip()
-        raise RuntimeError(f"gh run list failed: {detail}")
-    runs = [
-        run
-        for run in json.loads(completed.stdout or "[]")
-        if run.get("event") == "schedule" and str(run.get("databaseId")) != str(current_run_id)
-    ]
-    if not runs:
-        return None
-    return max(runs, key=lambda run: parse_timestamp(str(run.get("createdAt") or "")))
+        if before:
+            args.extend(["--created", f"<={before}"])
+        completed = gh(args)
+        if completed.returncode != 0:
+            detail = (completed.stderr or completed.stdout).strip()
+            raise RuntimeError(f"gh run list failed: {detail}")
+        page = json.loads(completed.stdout or "[]")
+        runs = [
+            run
+            for run in page
+            if run.get("event") == "schedule" and str(run.get("databaseId")) != str(current_run_id)
+        ]
+        for run in runs:
+            created = parse_timestamp(str(run.get("createdAt") or ""))
+            if newest_at is None or created > newest_at:
+                newest = run
+                newest_at = created
+        if newest is not None or len(page) < SCHEDULE_RUN_PAGE:
+            return newest
+        oldest = min(parse_timestamp(str(run.get("createdAt") or "")) for run in page)
+        before = oldest.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return newest
 
 
 def open_titled_issue(repo: str, title: str, state: str, gh) -> dict | None:
