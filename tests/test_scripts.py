@@ -6064,6 +6064,28 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("`direct-download`", about)
         self.assertIn("`windows-install`", about)
 
+    def test_distribution_search_ranks_name_the_2026_12_22_recheck(self):
+        text = (ROOT / "docs" / "distribution-channels.md").read_text(encoding="utf-8")
+        self.assertIn("2026-12-22 只改了已经过期的 GitHub 仓库搜索名次", text)
+        row = text.split("| GitHub 仓库搜索 | ", 1)[1].split(" |", 1)[0]
+        self.assertIn("2026-12-21 的名次已经过期", row)
+        self.assertIn("「Muse 下载」27 条，本仓库第 3", row)
+        self.assertIn("`Xmader/musescore-downloader`（2773 stars）", row)
+        self.assertIn("「Muse Windows 安装」14 条，本仓库第 4", row)
+        self.assertIn("`geisusu/muse-phone-control`（17 stars）", row)
+        self.assertIn("`YOIMIYA66/muse-windows-install` 已是 9 stars，仍是第 2", row)
+        self.assertNotIn("（6 stars）第 2", row)
+        self.assertNotIn("13 条", row)
+        self.assertIn("「Muse 微软商店」1 条，就是本仓库", row)
+        self.assertNotIn("「Muse 微软商店」2 条", row)
+        self.assertIn("「不用微软商店装 Muse」0 条", row)
+        self.assertIn("精确名 `muse-app-mirror` 仍是第 1", row)
+        bing = text.split("| Bing RSS（zh-CN） | ", 1)[1].split(" |", 1)[0]
+        self.assertIn("这五个词的前 10 都没有本仓库", bing)
+        self.assertIn("`YOIMIYA66/muse-windows-install`", bing)
+        self.assertIn("`icecolaa/muse-desktop-install`", bing)
+
+
     def test_operations_does_not_call_every_unreadable_manifest_a_skip(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         section = text.split("探测误报：", 1)[1].split("## ", 1)[0]
