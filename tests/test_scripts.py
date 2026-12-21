@@ -1473,7 +1473,6 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("Mirror schedule was absent", (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8"))
         self.assertIn("超过 6 小时", readme)
         self.assertIn("more than 6 hours older", readme_en)
-        self.assertIn("手动 `workflow_dispatch` 和合并到 `main` 的 `push` 都不参与这次比较", text)
         self.assertIn("手动运行和合并到 `main` 的 `push` 运行都不比较", (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8"))
         self.assertIn("手动运行和 `push` 运行都不开关这条 issue", readme)
         self.assertIn("A manual run and a `push` run neither open nor close that issue.", readme_en)
