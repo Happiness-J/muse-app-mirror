@@ -2601,6 +2601,25 @@ class RecoveryDocTests(unittest.TestCase):
         ):
             self.assertIn(phrase, drill)
 
+    def test_operations_can_point_latest_back_without_deleting_assets(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        rollback = text.split("回滚：", 1)[1].split("## ", 1)[0]
+        for phrase in (
+            "gh release edit <旧标签> --repo Happiness-J/muse-app-mirror --latest",
+            "只把 GitHub 的 latest 标记改到该标签",
+            "不上传、不替换、不删除任何资产",
+            "也不需要新的授权",
+            "不要 `gh release delete`",
+            "不要 `gh release delete-asset`",
+            "也不要为了回滚去勾 `force_release`",
+            "muse-app-6.36.100.0` 是 `2026-12-19T01:42:59Z`",
+            "再执行一次同样的 `gh release edit <标签> --latest`",
+            "不要改 `target_commitish`",
+        ):
+            self.assertIn(phrase, rollback)
+        self.assertNotIn("make_latest", rollback)
+        self.assertNotIn("legacy", rollback.split("当前五个", 1)[0])
+
     def test_expired_leaf_install_is_one_build_not_a_promise(self):
         operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")

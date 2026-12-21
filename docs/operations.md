@@ -85,6 +85,10 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 
 回滚：下载页和一行命令只读 latest，用户不会自动装到旧版。但每个旧标签的 7 个资产都还在，直接打开该标签可以下载旧主包。6.25.0.0 和 6.27.0.0 都在 `muse-mirror-win` 上装过并且 Status Ok。6.31.0.0 是从 6.27.0.0 覆盖升级来的，虚拟机里已经没有旧版，旧 Release 是现在唯一还能取回旧主包的地方。
 
+误发或 latest 资产损坏时，先用 `gh release view <旧标签> --repo Happiness-J/muse-app-mirror --json assets` 核对那一版 7 份资产都是 `uploaded`。再执行 `gh release edit <旧标签> --repo Happiness-J/muse-app-mirror --latest`。这个命令只把 GitHub 的 latest 标记改到该标签，不上传、不替换、不删除任何资产，也不需要新的授权。`/releases/latest` 随后指向这一版，下载页和一条命令跟着走。不要 `gh release delete`，不要 `gh release delete-asset`，也不要为了回滚去勾 `force_release`。
+
+当前五个已发布标签的 `created_at` 和各自目标提交的提交时间相同，并且越新的版本越晚：`muse-app-6.36.100.0` 是 `2026-12-19T01:42:59Z`，`muse-app-6.33.100.0` 是 `2026-12-18T01:46:36Z`，`muse-app-6.31.0.0` 是 `2026-12-16T23:48:29Z`，`muse-app-6.27.0.0` 是 `2026-12-16T19:00:37Z`，`muse-app-6.25.0.0` 是 `2026-12-16T16:29:13Z`。按这个顺序，`legacy` 选中的就是 `muse-app-6.36.100.0`。把 latest 指回旧版之后，若要再指回当前商店版本，对 `muse-app-6.36.100.0` 再执行一次同样的 `gh release edit <标签> --latest`。不要改 `target_commitish`，也不要删掉误发那一版的资产；那一版的文件还在它自己的标签上。
+
 因此现在不删。以后如果版本变多，也只考虑删掉更旧的，最近两个旧版先留着。删之前要确认没有文档或脚本写死那个标签的 URL。
 
 ## 签名证书过期
@@ -1437,5 +1441,21 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 缺口在英文 README。`## Contributing` 只链到中文 `CONTRIBUTING.md`。英文读者读不到测试命令、分支和 PR 规矩、隐私红线，也读不到不要改官方包或声明。现在新增 `CONTRIBUTING.en.md`，英文 README 改链这一份，并在同一段点出这四项。中文 CONTRIBUTING 顶部加指向 CONTRIBUTING.en.md 的 English 链接，英文页顶部加指向 CONTRIBUTING.md 的中文链接。英文页写同样的测试命令、从最新 `main` 建分支、不要直推 `main`、不要提交会改写重打包或绕过的改动、隐私不能进入 Git、Issue、PR 或文档，并写声明全文在 `DISCLAIMER.md`、不要改那段文字。提到流水线 issue 时仍写纯文本「number 273」，不用完成关键词紧跟井号。声明原文没有改。
 
 本地 `python3 -m unittest discover -s tests` 是 210 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
+
+没有 429，没有 502。本轮没有暂停轮换。
+
+## M273（2026-12-22，误发后 latest 指不回去）
+
+只读探测（`2026-12-21T20:28:48Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T20:29:04Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z` 到记录时都没有 schedule run，记为丢掉。`20:47Z` 这一档到记录时还没到。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T20:29:18Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T20:29:28Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 48。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 254。`release-notes.md` 38112 字节，下载 22。`SHA256SUMS-windows.txt` 387 字节，下载 77。已发布资产没有改。
+
+恢复演练按「故障时怎么判断、怎么重试」和「是否删旧 Release」冷读，没有删除、没有改 Release。管线失败、发布中途和资产不全都能照做：不勾 `force_release` 时标签已存在会跳过；勾上且不填 `release_tag` 只重发当前商店版本；`uploading-` 临时名核对后才替换同名文件；不要填旧标签，也不要 `gh release delete`。这几步用的是已有的 `gh`，不需要新授权。
+
+缺口在回滚 latest。原文只说打开旧标签可以下载旧主包，没有写怎么让 `/releases/latest` 离开误发或损坏的那一版。`gh release edit` 的 `--latest` 只改标记。现在写明：先核对旧标签 7 份资产都是 `uploaded`，再执行 `gh release edit <旧标签> --repo Happiness-J/muse-app-mirror --latest`。这个命令不上传、不替换、不删除资产。当前五个标签的 `created_at` 与目标提交时间相同，从新到旧是 `2026-12-19T01:42:59Z`、`2026-12-18T01:46:36Z`、`2026-12-16T23:48:29Z`、`2026-12-16T19:00:37Z`、`2026-12-16T16:29:13Z`。按这个顺序，再指回当前商店版本时对 `muse-app-6.36.100.0` 再执行一次同样的命令。不要改 `target_commitish`。声明原文没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 211 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
 
 没有 429，没有 502。本轮没有暂停轮换。
