@@ -31,7 +31,7 @@ GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**�
 - 「Close workflow failure issue」自己失败时，同一次运行不会被记成成功，下一步同样走 `step-failure`，不把这次失败留成静默。不要为了这一步再手工开同名 issue。
 - 被取消的运行不会开这条 issue。Actions 里结论是 `cancelled`，issue 列表不会出现它。连续取消要看 Actions 列表，不能只看 issue 还关着。
 - 定时档没触发也没有失败结论，**Mirror workflow failed** 和徽章都不变。那是迟到未触发，不是这条 issue。
-- 一次 schedule 运行成功后，`scripts/report_workflow.py success` 再看上一次 schedule 运行的创建时间。间隔超过 6 小时，就打开或评论 **Mirror schedule was absent**。GitHub 丢掉的档没有 run，所以不能在丢掉的当时告警；下一次真正跑起来的 schedule 才会记下这段空档。间隔回到 6 小时以内时，同一次成功步骤关掉这条 issue。手动 `workflow_dispatch` 不参与这次比较，也不关它。
+- 一次 schedule 运行成功后，`scripts/report_workflow.py success` 再看上一次 schedule 运行的创建时间。间隔超过 6 小时，就打开或评论 **Mirror schedule was absent**。GitHub 丢掉的档没有 run，所以不能在丢掉的当时告警；下一次真正跑起来的 schedule 才会记下这段空档。间隔回到 6 小时以内时，同一次成功步骤关掉这条 issue。手动 `workflow_dispatch` 和合并到 `main` 的 `push` 都不参与这次比较，也不关它。`push` 运行成功只表示这次探测完成，不表示某一档 schedule 已经出现。
 - **Deploy Download Page** 失败不会开 **Mirror workflow failed**。入口是 Actions 里的 **Deploy Download Page** 和 mirror 旁边的 CI 徽章不管它。页面失败按同一节的 Pages 段落重跑。
 
 ## 虚拟机真测
@@ -871,3 +871,16 @@ PR #258（`ae1d111`，合并 `06ee32d`，`2026-12-21T03:54:12Z`）把失败状�
 本地 `python3 -m unittest discover -s tests` 是 181 项通过、1 项跳过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了 1440 与 390、浅色与深色、中文与英文。失败说明在卡片内换行，没有横向溢出，没有裁字。截图在本机 `/tmp/m230`，没有放进仓库。Pages run `50724310592` success。`2026-12-21T03:55:17Z` 线上页 HTTP 200，`Last-Modified` 是 `Mon, 21 Dec 2026 03:54:44 GMT`，HTML 含「列表按文件名排序，主包不在最上面」，脚本是 `app.js?v=710bf4d9eb38`。sitemap 与 robots 同一次部署，仍是 HTTP 200。已发布的 Release 资产没有改。非官方声明原文没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
+## M231（2026-12-21，main 上的 push 也探测）
+
+只读探测（`2026-12-21T04:08:17Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+
+cron `47 * * * *` 仍在默认分支生效。到记录时，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z`、`04:47:00Z` 都没有 schedule run。`00:47Z` 到 `03:47Z` 四档仍记为丢掉。`04:47Z` 到 `2026-12-21T04:08:17Z` 还没到点，不是丢掉。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有手动触发 mirror。缺席 issue 仍没有：下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开 **Mirror schedule was absent**。
+
+评估过给 mirror 加 `push` 探测。同版本且包哈希没变时 `shouldRelease=false`，不会下载、不会建 Release。并发组仍是 `muse-app-mirror`，`cancel-in-progress: false`，后来的运行排队。checkout 是 `persist-credentials: false`，发布只调用 `gh release create`，不推送提交。GitHub 文档写明：`GITHUB_TOKEN` 触发的事件不会再启动别的 workflow。因此合并进 `main` 的这次 `push` 不会把自己再触发一次。只限 `branches: [main]`，PR 分支和 `pull_request` 不探测。风险是合并变密时，每次合并都排队一次 Windows 探测；同版本跳过时一次大约一分钟。缺席逻辑本来就只在 `event == schedule` 时比较上一次 schedule，`push` 成功不打开、也不关闭缺席 issue。
+
+结论成立。PR #260（`bbc1cde`，合并 `db9aba6`）给 `mirror.yml` 加上这个 `push`。README、下载页和 `docs/architecture.md` 改成：名义每小时，定时档可能迟到或丢掉；合并到 main 也会顺带探测；这次探测不代替定时档，也不计入缺席间隔。横幅仍是「名义每小时，定时可能迟到」，没有改图。`web/app.js` 的缓存参数改成新的前 12 位。
+
+合并后的真实 push run 是 `50727480489`（`2026-12-21T04:21:21Z`，`db9aba6`，48 秒，success）。摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。下载、清单校验和发布都跳过。关闭步骤打印 `none`，没有缺席判断。没有打开 **Mirror schedule was absent**。这是 `event=push`，不是 schedule，不计入缺席间隔，也不补 `00:47Z` 到 `03:47Z` 丢掉的档。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明原文没有改。已发布的 Release 资产没有改。
