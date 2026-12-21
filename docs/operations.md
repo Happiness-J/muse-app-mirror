@@ -1224,3 +1224,21 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 207 项通过、1 项跳过。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M261（2026-12-22，旧标签离线安装并不读清单）
+
+只读探测（`2026-12-21T17:48:37Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T17:55:33Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`16:47Z` 这一档到记录时仍没有 run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`17:47Z` 到 `17:55:33Z` 也没有 schedule run，记为丢掉。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。记录前最近的 `push` run 是 `50863205385`（`2026-12-21T17:55:14Z`，`fe37044`，当时还在跑）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。`gh api` 在 `2026-12-21T17:55:24Z` 这一轮是 2 stars、2 forks。
+
+`releases/latest` 只有 `muse-app-6.36.100.0`，不是草稿，发布于 `2026-12-19T01:48:20Z`。另外四版仍在，都不是草稿，也都不是 latest：`muse-app-6.33.100.0`（`2026-12-18T01:50:11Z`）、`muse-app-6.31.0.0`（`2026-12-17T01:18:08Z`）、`muse-app-6.27.0.0`（`2026-12-16T19:02:00Z`）、`muse-app-6.25.0.0`（`2026-12-16T16:31:28Z`）。到 `2026-12-21T17:48:59Z`，五版都是 7 份资产，状态都是 `uploaded`。latest 主包 222633742 字节，下载 173。`Install-Muse.ps1` 36900 字节，下载 46。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 220。`release-notes.md` 38112 字节，下载 20。`SHA256SUMS-windows.txt` 387 字节，下载 76。已发布资产没有改，虚拟机没有真装。
+
+已发布 `muse-app-6.36.100.0` 的 `Install-Muse.ps1` 是 ScriptVersion `2026-12-19`，失败用 `throw`，红字停住时这一份的进程退出码是 1。电脑上已有更新版本时，红字是 `Windows will not replace it with older version`。带 `-ReleaseTag` 时，这句点名那个旧标签，并说先卸当前账户里的 Muse，再带同一个 `-ReleaseTag` 重跑。不带 `-ReleaseTag` 时，这句说不要加 `-ReleaseTag`，已安装的版本不改。页面、中英 README 把退出码 51 写成下一版才有，和这份脚本一致。五版都有 `-ReleaseTag` 参数。`6.25.0.0` 那份脚本还没有「不会用旧版本替换」这句。`6.27.0.0`、`6.31.0.0`、`6.33.100.0` 有这句，但不点名标签。
+
+不一致在离线要不要清单。页面、中英 README 写：有的旧说明写着清单不用下，按那个说明下，脚本会停；旧标签也要下 `release-manifest.json`。已发布五份脚本离线安装都从 `SHA256SUMS-windows.txt` 认主包，不读 `release-manifest.json`。只下主包、两个运行库、`SHA256SUMS-windows.txt` 和 `Install-Muse.ps1`，这份已发布脚本不会因为缺清单而停。缺的是校验清单点名的文件时才会停。在线安装仍会下载清单；清单读不了时，红字是 `Could not read release-manifest.json`，没有安装。仓库里的新脚本离线才停，红字是 `release-manifest.json was not found next to the packages`，退出码 45。那一句要等下一版 Release。latest 的 `release-notes.md` 仍写 `release-manifest.json` 和 `release-notes.md` 不用下，也仍写只下四个文件再加 `Install-Muse.ps1`。那份已发布说明没有改。仓库里的下一版说明模板仍写旧标签也要下清单，因为下一版脚本会读它。
+
+现在页面和中英 README 改成：旧说明只下四个文件时，校验清单点名的文件不在文件夹里，脚本会停。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）离线安装认 `SHA256SUMS-windows.txt`，不读 `release-manifest.json`，那一份可以不下。下一版带上仓库里的新脚本后，旧标签离线安装也要下它。`release-notes.md` 仍不用下。非官方声明原文没有改。已发布资产没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 207 项通过、1 项跳过。本地页面 1448 和 390 宽、浅色和深色、中文和英文，`documentElement.scrollWidth` 都不超过视口。PR #297（`fd102a4`，合并 `fe37044`，`2026-12-21T17:55:10Z`）只改这一处说明和对应测试。
+
+没有 429，没有 502。本轮没有暂停轮换。
