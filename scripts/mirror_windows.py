@@ -61,6 +61,35 @@ $cert = $sig.SignerCertificate
 """
 
 
+PACKAGE_PUBLISHER_ID_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"
+
+
+def package_publisher_id(publisher: str) -> str:
+    """Return the 13-character publisher id used in a package family name.
+
+    Windows hashes the publisher string as UTF-16LE and keeps the first 8
+    bytes of SHA-256. A trailing zero bit makes 65 bits, encoded as 13
+    characters from the package-name alphabet. The mirror does not reimplement
+    the rest of package identity. This id is only the publisher field that sits
+    between the last two underscores of a package moniker.
+    """
+    digest = hashlib.sha256(publisher.encode("utf-16le")).digest()[:8]
+    bits = "".join(f"{byte:08b}" for byte in digest)
+    padded = bits + "0"
+    return "".join(
+        PACKAGE_PUBLISHER_ID_ALPHABET[int(padded[index:index + 5], 2)]
+        for index in range(0, 65, 5)
+    )
+
+
+def package_moniker_publisher_id(package_moniker: str) -> str:
+    """Return the publisher id from Name_Version_Arch_ResourceId_PublisherId."""
+    parts = str(package_moniker).split("_")
+    if len(parts) < 5 or not parts[4]:
+        raise ValueError(f"package moniker has no publisher id: {package_moniker}")
+    return parts[4]
+
+
 def version_tuple(value: str) -> tuple[int, ...]:
     """Compare dotted numeric versions the way the installer does.
 
@@ -819,6 +848,27 @@ def verify_declared_dependencies(bundle_info: dict, dependency_records: list[dic
                 raise RuntimeError(
                     f"missing required dependency {name} >= {min_version} for {architecture}"
                 )
+            declared_publisher = str(declared.get("publisher") or "")
+            if ", C=" not in declared_publisher:
+                continue
+            expected_publisher_id = package_publisher_id(declared_publisher)
+            for dependency in candidates:
+                if version_tuple(dependency["version"]) < version_tuple(min_version):
+                    continue
+                moniker = str(dependency.get("packageMoniker") or "")
+                if not moniker:
+                    continue
+                try:
+                    actual_publisher_id = package_moniker_publisher_id(moniker)
+                except ValueError as error:
+                    raise RuntimeError(
+                        f"dependency {name} for {architecture} has no publisher id in {moniker}"
+                    ) from error
+                if actual_publisher_id.lower() != expected_publisher_id.lower():
+                    raise RuntimeError(
+                        f"dependency {name} for {architecture} publisher id {actual_publisher_id} "
+                        f"does not match declared publisher {expected_publisher_id}"
+                    )
 
 
 def write_checksums(out_dir: Path, entries: list[tuple[str, str]]) -> None:

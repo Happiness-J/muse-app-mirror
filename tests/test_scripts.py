@@ -562,6 +562,70 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertEqual(leaked, [])
 
 
+    def test_package_publisher_id_matches_the_runtime_family(self):
+        publisher = "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+        self.assertEqual(mirror_windows.package_publisher_id(publisher), "8wekyb3d8bbwe")
+        moniker = "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe"
+        self.assertEqual(mirror_windows.package_moniker_publisher_id(moniker), "8wekyb3d8bbwe")
+        with self.assertRaises(ValueError):
+            mirror_windows.package_moniker_publisher_id("Microsoft.WindowsAppRuntime.2_2.7.2.0_x64")
+
+    def test_verify_declared_dependencies_rejects_a_different_publisher(self):
+        publisher = "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+        bundle = {
+            "architectures": ["x64", "arm64"],
+            "declaredDependencies": [
+                {
+                    "name": "Microsoft.WindowsAppRuntime.2",
+                    "minVersion": "2.5.1.0",
+                    "publisher": publisher,
+                    "type": "package",
+                    "optional": False,
+                }
+            ],
+        }
+        current = [
+            {
+                "name": "Microsoft.WindowsAppRuntime.2",
+                "version": "2.7.2.0",
+                "architecture": "x64",
+                "packageMoniker": "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe",
+            },
+            {
+                "name": "Microsoft.WindowsAppRuntime.2",
+                "version": "2.7.2.0",
+                "architecture": "arm64",
+                "packageMoniker": "Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe",
+            },
+        ]
+        mirror_windows.verify_declared_dependencies(bundle, current)
+        changed = [
+            {
+                "name": "Microsoft.WindowsAppRuntime.2",
+                "version": "2.8.0.0",
+                "architecture": "x64",
+                "packageMoniker": "Microsoft.WindowsAppRuntime.2_2.8.0.0_x64__otherpublisher",
+            },
+            current[1],
+        ]
+        with self.assertRaisesRegex(RuntimeError, "otherpublisher"):
+            mirror_windows.verify_declared_dependencies(bundle, changed)
+        newer = [
+            {
+                "name": "Microsoft.WindowsAppRuntime.2",
+                "version": "2.8.0.0",
+                "architecture": "x64",
+                "packageMoniker": "Microsoft.WindowsAppRuntime.2_2.8.0.0_x64__8wekyb3d8bbwe",
+            },
+            {
+                "name": "Microsoft.WindowsAppRuntime.2",
+                "version": "2.8.0.0",
+                "architecture": "arm64",
+                "packageMoniker": "Microsoft.WindowsAppRuntime.2_2.8.0.0_arm64__8wekyb3d8bbwe",
+            },
+        ]
+        mirror_windows.verify_declared_dependencies(bundle, newer)
+
 class ManifestAndSignatureTests(unittest.TestCase):
     def bundle_bytes(self, publisher, version="6.22.0.0"):
         inner_manifest = (
