@@ -1468,6 +1468,108 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("Mirror workflow failed", readme_en)
         self.assertIn("docs/operations.md", readme)
         self.assertIn("docs/operations.md", readme_en)
+        self.assertIn("Mirror schedule was absent", text)
+        self.assertIn("超过 6 小时", text)
+        self.assertIn("Mirror schedule was absent", (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8"))
+        self.assertIn("超过 6 小时", readme)
+        self.assertIn("more than 6 hours older", readme_en)
+
+    def test_schedule_absence_comments_when_the_gap_is_over_six_hours(self):
+        calls, fake = self.gh(
+            [
+                (
+                    '[{"databaseId":1,"createdAt":"2026-12-20T12:37:37Z","event":"schedule","status":"completed","conclusion":"success","url":"https://example/runs/1"}]\n',
+                    0,
+                ),
+                ("[]\n", 0),
+                ("https://github.com/example/repo/issues/9\n", 0),
+            ]
+        )
+        result = report_workflow.report_schedule_absence(
+            "example/repo",
+            "https://example/runs/2",
+            "2",
+            "2026-12-20T23:56:36Z",
+            "schedule",
+            fake,
+        )
+        self.assertTrue(result.startswith("created:"))
+        self.assertEqual(calls[-1][0:2], ["issue", "create"])
+        self.assertIn("Mirror schedule was absent", calls[-1])
+        self.assertIn("Threshold: 6 hours", calls[-1][-1])
+        self.assertIn("https://example/runs/1", calls[-1][-1])
+
+    def test_schedule_absence_stays_quiet_inside_six_hours_and_closes(self):
+        calls, fake = self.gh(
+            [
+                (
+                    '[{"databaseId":8,"createdAt":"2026-12-20T22:47:10Z","event":"schedule","status":"completed","conclusion":"success","url":"https://example/runs/8"}]\n',
+                    0,
+                ),
+                ('[{"number":9,"title":"Mirror schedule was absent"}]\n', 0),
+                ("", 0),
+            ]
+        )
+        result = report_workflow.report_schedule_absence(
+            "example/repo",
+            "https://example/runs/9",
+            "9",
+            "2026-12-20T23:56:36Z",
+            "schedule",
+            fake,
+        )
+        self.assertEqual(result, "ok")
+        closed = report_workflow.close_schedule_absence("example/repo", "https://example/runs/9", fake)
+        self.assertEqual(closed, "closed:9")
+        self.assertEqual(calls[-1][0:2], ["issue", "close"])
+        self.assertNotIn("create", [item for call in calls for item in call])
+
+    def test_manual_success_does_not_judge_schedule_absence(self):
+        calls, fake = self.gh([])
+        result = report_workflow.report_schedule_absence(
+            "example/repo",
+            "https://example/runs/3",
+            "3",
+            "2026-12-20T23:56:36Z",
+            "workflow_dispatch",
+            fake,
+        )
+        self.assertEqual(result, "skipped:not-schedule")
+        self.assertEqual(calls, [])
+
+    def test_success_reports_absence_only_for_schedule(self):
+        calls, fake = self.gh(
+            [
+                ("[]\n", 0),
+                (
+                    '[{"databaseId":1,"createdAt":"2026-12-20T12:37:37Z","event":"schedule","status":"completed","conclusion":"success","url":"https://example/runs/1"},{"databaseId":2,"createdAt":"2026-12-20T23:56:36Z","event":"schedule","status":"completed","conclusion":"success","url":"https://example/runs/2"}]\n',
+                    0,
+                ),
+                ("[]\n", 0),
+                ("https://github.com/example/repo/issues/12\n", 0),
+            ]
+        )
+        code = report_workflow.main(
+            [
+                "success",
+                "--repo",
+                "example/repo",
+                "--run-id",
+                "2",
+                "--run-url",
+                "https://example/runs/2",
+                "--event",
+                "schedule",
+                "--created-at",
+                "2026-12-20T23:56:36Z",
+            ],
+            fake,
+        )
+        self.assertEqual(code, 0)
+        joined = [" ".join(call) for call in calls]
+        self.assertIn("Mirror workflow failed", joined[0])
+        self.assertTrue(any("Mirror schedule was absent" in item for item in joined))
+        self.assertNotIn("issue close", " ".join(joined))
 
 
 class DiscoverabilityTests(unittest.TestCase):
