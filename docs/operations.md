@@ -1389,3 +1389,21 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 208 项通过、1 项跳过。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M270（2026-12-22，README 首屏把下载入口挤出手机视口）
+
+只读探测（`2026-12-21T19:45:02Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T19:58:07Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z` 到记录时都没有 schedule run。`19:47Z` 已过，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T19:58:07Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T19:58:07Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 48。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 248。`release-notes.md` 38112 字节，下载 22。`SHA256SUMS-windows.txt` 387 字节，下载 77。已发布资产没有改。
+
+线上仓库页（`https://github.com/Happiness-J/muse-app-mirror`，`2026-12-21T19:48Z` 前后，未登录）把 README 标题滚到文件导航下面后，1280 宽浅色和深色都能在第一屏看到「下载：打开下载页 · 最新 Release」。390 宽浅色和深色不行。窄横幅高 225，平台徽章是 330 宽的整句「Windows only; phone, Mac, Linux cannot install」，再加一段徽章说明，下载链接落到距标题约 1161px，844 高的视口里看不到。英文 README 同样。横幅本身放大后字是清楚的，不是糊。社交预览文件 `assets/social-preview.png` 是 1280×640，仓库里有。GitHub 当时返回的 Open Graph 卡片仍是自动生成的 1200×600，说明这张图还没挂到仓库设置。本轮不登录，不上传。
+
+缺口是 README 首屏。中文和英文都把宽横幅写成 `width="100%"`，平台徽章写成那句 330 宽的长文，下载链接排在徽章说明后面。现在横幅包进下载页链接，`img` 宽写成 720，640 宽及以下仍换窄图。平台徽章改成 `Windows only`。下载链接挪到这四枚徽章后面、CI 和 mirror 徽章前面。说明仍写明绿徽章不是定时档成功，也仍写手机、Mac 和 Linux 装不了。声明原文没有改。
+
+按 GitHub 栏宽重渲：1280 宽时宽横幅是 720×228，中文下载链接在标题下约 480px，英文约 504px，浅色和深色都在视口里，没有横向溢出。390 宽时窄横幅是 324×225，中文下载链接约 589px，英文约 613px，也都在 844 高的视口里，没有横向溢出。
+
+本地 `python3 -m unittest discover -s tests` 是 209 项通过、1 项跳过。当前跟踪的 43 个文本文件，以及这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_`，都是零真命中。
+
+没有 429，没有 502。本轮没有暂停轮换。

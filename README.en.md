@@ -2,23 +2,23 @@
 
 Muse for Windows download and install: an unofficial mirror. One PowerShell command installs the official `.msixbundle`, unchanged. The latest version is the [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest). A phone, Mac, or Linux machine cannot install it.
 
-<p align="center">
-  <picture>
-    <source media="(max-width: 640px)" srcset="./assets/mirror-banner-narrow.en.svg">
-    <img src="./assets/mirror-banner.en.svg" alt="Muse App Mirror: unofficial mirror. The official Microsoft Store package is probed on a nominal hourly schedule. A scheduled run can arrive late. A new package is then published to a GitHub Release. Not affiliated with Meta or Microsoft." width="100%">
-  </picture>
-</p>
+<a href="https://happiness-j.github.io/muse-app-mirror/"><picture>
+  <source media="(max-width: 640px)" srcset="./assets/mirror-banner-narrow.en.svg">
+  <img src="./assets/mirror-banner.en.svg" alt="Muse App Mirror: unofficial mirror. Open the download page. The official Microsoft Store package is probed on a nominal hourly schedule. A scheduled run can arrive late. Not affiliated with Meta or Microsoft." width="720">
+</picture></a>
 
 [中文](README.md)
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/ci.yml?label=CI)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/ci.yml)
-[![mirror](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/mirror.yml?label=mirror)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/mirror.yml)
-
-A green mirror badge only means the latest run of this workflow succeeded. That run can be a `push` to `main`, not a scheduled slot. A dropped scheduled slot can leave the badge green. The [download page](https://happiness-j.github.io/muse-app-mirror/) puts the last successful probe time on the version line.
 [![release](https://img.shields.io/github/v/release/Happiness-J/muse-app-mirror?display_name=tag&label=release)](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
 [![download](https://img.shields.io/badge/download-GitHub%20Pages-5b6cff)](https://happiness-j.github.io/muse-app-mirror/)
-![Platform](https://img.shields.io/badge/platform-Windows%20only%3B%20phone%2C%20Mac%2C%20Linux%20cannot%20install-2ea44f)
+![Platform](https://img.shields.io/badge/platform-Windows%20only-2ea44f)
 [![License](https://img.shields.io/badge/license-MIT%20for%20this%20repository-blue)](LICENSE)
+
+**Download:** [download page](https://happiness-j.github.io/muse-app-mirror/) · [latest Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
+
+[![CI](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/ci.yml?label=CI)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/ci.yml)
+[![mirror](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/mirror.yml?label=mirror)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/mirror.yml)
+A green mirror badge only means the latest run of this workflow succeeded. That run can be a `push` to `main`, not a scheduled slot. A dropped scheduled slot can leave the badge green. The [download page](https://happiness-j.github.io/muse-app-mirror/) puts the last successful probe time on the version line. A phone, Mac, or Linux machine cannot install it.
 
 > Mirror the official **Muse desktop installer** from Meta onto GitHub Releases, unchanged, verifiable, and traceable.  
 > Windows only for now. macOS and Linux are not integrated, and no date is promised.
@@ -26,8 +26,6 @@ A green mirror badge only means the latest run of this workflow succeeded. That 
 The package in this repository is for Windows only. A Mac or a Linux machine cannot install it. Do not download the `.msixbundle` and try to force it on. Where Meta offers Muse on other platforms is up to Meta's own pages. This page does not add links for those.
 
 This is for people who prefer a direct download over the Microsoft Store, who cannot use the Store in their region, or who need a direct link, an offline install, a pinned version, and a hash they can check. Each Windows release includes the official package, runtime dependencies, checksums, a release manifest, and an install script.
-
-**Download:** [download page](https://happiness-j.github.io/muse-app-mirror/) · [latest Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
 
 One command (Windows PowerShell, installs the latest version):
 

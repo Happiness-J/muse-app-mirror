@@ -4,21 +4,21 @@ Muse Windows 下载与安装：非官方镜像。一条 PowerShell 命令安装�
 
 [English](README.en.md)
 
-<p align="center">
-  <picture>
-    <source media="(max-width: 640px)" srcset="./assets/mirror-banner-narrow.svg">
-    <img src="./assets/mirror-banner.svg" alt="Muse App Mirror: unofficial mirror. The official Microsoft Store package is probed on a nominal hourly schedule. A scheduled run can arrive late. A new package is then published to a GitHub Release. Not affiliated with Meta or Microsoft." width="100%">
-  </picture>
-</p>
+<a href="https://happiness-j.github.io/muse-app-mirror/"><picture>
+  <source media="(max-width: 640px)" srcset="./assets/mirror-banner-narrow.svg">
+  <img src="./assets/mirror-banner.svg" alt="Muse App Mirror: unofficial mirror. Open the download page. The official Microsoft Store package is probed on a nominal hourly schedule. A scheduled run can arrive late. Not affiliated with Meta or Microsoft." width="720">
+</picture></a>
+
+[![release](https://img.shields.io/github/v/release/Happiness-J/muse-app-mirror?display_name=tag&label=release)](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
+[![download](https://img.shields.io/badge/download-GitHub%20Pages-5b6cff)](https://happiness-j.github.io/muse-app-mirror/)
+![Platform](https://img.shields.io/badge/platform-Windows%20only-2ea44f)
+[![License](https://img.shields.io/badge/license-MIT%20for%20this%20repository-blue)](LICENSE)
+
+**下载：** [打开下载页](https://happiness-j.github.io/muse-app-mirror/) · [最新 Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/ci.yml?label=CI)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/ci.yml)
 [![mirror](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/mirror.yml?label=mirror)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/mirror.yml)
-
-mirror 徽章是绿，只说明这个 workflow 最近一次运行成功。那一次可以是合并进 `main` 的 `push`，不是定时档。定时档整档丢掉时，徽章仍可以是绿。最近一次成功探测的时间在 [下载页](https://happiness-j.github.io/muse-app-mirror/) 的版本行上。
-[![release](https://img.shields.io/github/v/release/Happiness-J/muse-app-mirror?display_name=tag&label=release)](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
-[![download](https://img.shields.io/badge/download-GitHub%20Pages-5b6cff)](https://happiness-j.github.io/muse-app-mirror/)
-![Platform](https://img.shields.io/badge/platform-Windows%20only%3B%20phone%2C%20Mac%2C%20Linux%20cannot%20install-2ea44f)
-[![License](https://img.shields.io/badge/license-MIT%20for%20this%20repository-blue)](LICENSE)
+mirror 徽章是绿，只说明这个 workflow 最近一次运行成功。那一次可以是合并进 `main` 的 `push`，不是定时档。定时档整档丢掉时，徽章仍可以是绿。最近一次成功探测的时间在 [下载页](https://happiness-j.github.io/muse-app-mirror/) 的版本行上。手机、Mac 和 Linux 装不了这一份。
 
 > 把 Meta 的 **Muse 桌面端官方安装包**原样、可校验、可追溯地镜像到 GitHub Release。  
 > 现在只有 Windows。macOS 和 Linux 都还没接入，也不承诺哪一天接入。
@@ -26,8 +26,6 @@ mirror 徽章是绿，只说明这个 workflow 最近一次运行成功。那一
 现在这个仓库里的安装包只给 Windows。Mac 和 Linux 装不了这一份，也不要下载 `.msixbundle` 再硬装。官方在其他平台怎么提供，以 Meta 官方为准；这里不写那些入口的链接。
 
 面向不习惯使用 Microsoft Store、商店地区受限，或需要直链下载、离线安装、固定版本归档与哈希校验的用户，提供官方安装包、运行时依赖、校验文件、发布清单和安装脚本。
-
-**下载：** [打开下载页](https://happiness-j.github.io/muse-app-mirror/) · [最新 Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
 
 一条命令（Windows PowerShell，安装最新版）：
 

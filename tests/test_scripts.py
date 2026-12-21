@@ -2110,7 +2110,7 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertEqual(readme_zh.count("红字 `-ReleaseTag` 并写 `was not found`"), 1)
         self.assertEqual(readme_en.count("Red text says `-ReleaseTag` and `was not found`"), 1)
         opening_zh = readme_zh.split("[English](README.en.md)", 1)[0]
-        opening_en = readme_en.split("<p align=\"center\">", 1)[0]
+        opening_en = readme_en.split("<a href=\"https://happiness-j.github.io/muse-app-mirror/\"><picture>", 1)[0]
         self.assertTrue(readme_zh.startswith("# muse-app-mirror\n"))
         self.assertTrue(readme_en.startswith("# muse-app-mirror\n"))
         self.assertIn("Muse Windows 下载", opening_zh)
@@ -2120,7 +2120,7 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("一条 PowerShell 命令", opening_zh)
         self.assertIn("最新版在 [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)", opening_zh)
         self.assertIn("手机、Mac 和 Linux 装不了这一份", opening_zh)
-        self.assertIn("platform-Windows%20only%3B%20phone%2C%20Mac%2C%20Linux%20cannot%20install", readme_zh)
+        self.assertIn("platform-Windows%20only-2ea44f", readme_zh)
         self.assertNotIn("macOS%20planned", readme_zh)
         self.assertIn("Muse for Windows download", opening_en)
         self.assertIn("install", opening_en)
@@ -2129,7 +2129,7 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("One PowerShell command", opening_en)
         self.assertIn("The latest version is the [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)", opening_en)
         self.assertIn("A phone, Mac, or Linux machine cannot install it.", opening_en)
-        self.assertIn("platform-Windows%20only%3B%20phone%2C%20Mac%2C%20Linux%20cannot%20install", readme_en)
+        self.assertIn("platform-Windows%20only-2ea44f", readme_en)
         self.assertNotIn("macOS%20planned", readme_en)
 
     def test_readme_opening_command_wraps_on_a_phone_width(self):
@@ -2172,25 +2172,52 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("up to Meta's own pages", quote_en)
         self.assertIn("does not add links for those", quote_en)
 
-    def test_readme_banner_uses_the_narrow_picture_on_a_phone_width(self):
+    def test_readme_banner_links_to_the_download_page_and_stays_compact(self):
         pairs = (
             (ROOT / "README.md", "mirror-banner-narrow.svg", "mirror-banner.svg"),
             (ROOT / "README.en.md", "mirror-banner-narrow.en.svg", "mirror-banner.en.svg"),
         )
         for path, narrow_name, wide_name in pairs:
             text = path.read_text(encoding="utf-8")
-            start = text.index("<picture>")
-            end = text.index("</picture>", start)
-            picture = text[start:end]
+            opening = text.split("\n## ", 1)[0]
+            start = opening.index("<picture>")
+            picture = opening[start:opening.index("</picture>", start)]
+            self.assertEqual(opening.count("<picture>"), 1)
             self.assertIn('media="(max-width: 640px)"', picture)
             self.assertIn(f'srcset="./assets/{narrow_name}"', picture)
             self.assertLess(picture.index("<source"), picture.index("<img"))
             self.assertIn(f'src="./assets/{wide_name}"', picture)
+            self.assertIn('width="720"', picture)
+            self.assertNotIn('width="100%"', picture)
+            self.assertIn(
+                '<a href="https://happiness-j.github.io/muse-app-mirror/"><picture>',
+                opening,
+            )
+            self.assertIn("Open the download page.", picture)
             narrow = (ROOT / "assets" / narrow_name).read_text(encoding="utf-8")
             wide = (ROOT / "assets" / wide_name).read_text(encoding="utf-8")
             self.assertIn('viewBox="0 0 720 500"', narrow)
             self.assertIn('viewBox="0 0 1200 380"', wide)
-            self.assertNotEqual(narrow, wide)
+
+    def test_readme_first_screen_puts_the_download_before_the_badge_note(self):
+        download_zh = "**下载：** [打开下载页](https://happiness-j.github.io/muse-app-mirror/) · [最新 Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)"
+        download_en = "**Download:** [download page](https://happiness-j.github.io/muse-app-mirror/) · [latest Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)"
+        short_platform = "![Platform](https://img.shields.io/badge/platform-Windows%20only-2ea44f)"
+        long_platform = "phone%2C%20Mac%2C%20Linux%20cannot%20install"
+        for path, download, note in (
+            (ROOT / "README.md", download_zh, "mirror 徽章是绿"),
+            (ROOT / "README.en.md", download_en, "A green mirror badge only means"),
+        ):
+            text = path.read_text(encoding="utf-8")
+            opening = text.split("\n## ", 1)[0]
+            self.assertEqual(text.count(download), 1)
+            self.assertLess(opening.index("<picture>"), opening.index(download))
+            self.assertLess(opening.index(download), opening.index(note))
+            self.assertLess(opening.index(short_platform), opening.index(download))
+            self.assertNotIn(long_platform, text)
+            self.assertNotIn('<p align="center">', opening)
+            self.assertIn('width="720"', opening)
+            self.assertNotIn('width="100%"', opening)
 
     def test_banner_probe_cadence_matches_the_schedule(self):
         banners = {
