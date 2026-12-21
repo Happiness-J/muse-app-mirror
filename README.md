@@ -431,7 +431,7 @@ python -m unittest discover -s tests -v
 │   ├── mirror-banner.en.svg         # 英文 README 宽屏横幅
 │   ├── mirror-banner-narrow.en.svg  # 英文 README 窄屏横幅，标题与说明分行
 │   └── social-preview.png           # 仓库社交预览备料，1280×640；放进仓库不会自动换掉 GitHub 的图
-├── web/                        # 下载页源码：index.html、styles.css、app.js、config.js、robots.txt、sitemap.xml
+├── web/                        # 下载页源码：index.html、404.html、styles.css、app.js、config.js、robots.txt、sitemap.xml
 ├── tests/
 │   ├── test_scripts.py
 │   └── store_link_selection/   # 解析器选择逻辑的 C# 测试，不参与发布

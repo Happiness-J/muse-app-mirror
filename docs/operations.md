@@ -1562,3 +1562,19 @@ About 只读核对，没有登录，也没有调用修改接口。description �
 本地 `python3 -m unittest discover -s tests` 是 212 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M280（2026-12-22，未知地址落到 GitHub 默认 404）
+
+只读探测（`2026-12-21T21:52:27Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T21:54:26Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z` 到记录时都没有 schedule run。`21:47Z` 这一档到 `21:54:26Z` 仍没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T21:54:26Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`。线上首页和 `main` 的 `web/index.html` SHA-256 都是 `4e64873b606f965e5b8e656c214ca1bca6aba4fd5c1cdf0cdf408e5260916cd5`，43107 字节。页头 JSON-LD 的 `softwareVersion` 仍是 `6.36.100.0`。`app.js`、`styles.css`、`config.js`、`robots.txt`、`sitemap.xml` 和仓库文件哈希相同。`robots.txt` HTTP 200，91 字节，指向 sitemap。`sitemap.xml` HTTP 200，258 字节，`lastmod` 是 `2026-12-22`。Pages workflow `456781086` 仍是 `active`。最近一次 **Deploy Download Page** 是 run `50903920204`（`2026-12-21T21:31:29Z`，push，`bdb04a5`，success）。`build` 在 `21:31:40Z` 结束，`deploy` 在 `21:31:57Z` 结束。线上 `Last-Modified` 是 `Mon, 21 Dec 2026 21:31:52 GMT`。`Cache-Control` 仍是 `max-age=600`，`Vary: Accept-Encoding`。首页 `Accept-Encoding: gzip` 时 `content-encoding: gzip`，13100 字节；`Accept-Encoding: br` 时没有 brotli，仍是 43107 字节。这和先前记下的缓存策略一样，本轮不改缓存数字。
+
+`2026-12-21T21:53:19Z` 请求 `https://happiness-j.github.io/muse-app-mirror/this-page-does-not-exist-m280` 是 HTTP 404，9379 字节，标题是 **Page not found · GitHub Pages**。`404.html` 同样是这份默认页。响应没有 `Cache-Control`。站点自己的文件里当时没有 `404.html`。
+
+缺口是这份默认页。现在 `web/404.html` 写明找不到这一页，链回下载页，并写明手机和平板不能装、这是非官方镜像。`robots` 是 `noindex`，首页仍不写 `noindex`。页面不加载脚本。样式仍用 `styles.css`，查询串改成 `fb13e5f483b3`。中英 README 的项目结构树补上 `404.html`。声明原文没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 212 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
+
+没有 429，没有 502。本轮没有暂停轮换。
