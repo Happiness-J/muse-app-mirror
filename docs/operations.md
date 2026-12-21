@@ -154,7 +154,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 
 定时档迟到或失败：
 
-- cron 是 `23 * * * *`（UTC）。某一档到点后 Actions 里没有 `event=schedule` 的新 run，是迟到未触发，不是脚本跳过。workflow `456781084` 仍要是 `active`。GitHub 可能晚几分钟到几小时才补跑，错过的档不会因为改分钟就补上。间隔先从 6 小时改成 3 小时，2026-12-21 再改成 1 小时，是为了让下一档更早探到新版；同版本标签已在、包哈希没变时仍跳过下载和发布。
+- cron 是 `47 * * * *`（UTC，每小时第 47 分）。某一档到点后 Actions 里没有 `event=schedule` 的新 run，是迟到未触发，不是脚本跳过。workflow `456781084` 仍要是 `active`。GitHub 可能晚几分钟到几小时才补跑，错过的档不会因为改分钟就补上。间隔先从 6 小时改成 3 小时，2026-12-21 再改成 1 小时，同一天又从第 23 分改到第 47 分。改分钟是为了离开整点高峰，不是补跑丢掉的档。同版本标签已在、包哈希没变时仍跳过下载和发布。合并到 `main` 的 `push` 也会探测，但不算定时档，也不计入缺席间隔。
 - 已经有同版本 Release 时，迟到的那一档即使后来跑起来，也应 `shouldRelease=false`，下载和发布都跳过。不要为了「这一档没出现」去手动 `workflow_dispatch`。
 - 定时 run 是 `failure` 时，打开 **Mirror workflow failed** 里的 run 链接。这条 issue 还开着，就是还没被一次成功运行关掉；连续失败是评论，不是新 issue。标签还不存在、商店确实有新版，才用不勾选 `force_release`、不填 `release_tag` 的手动运行再探一次。不要勾 `force_release` 去补一次本来只该探测的档。
 
@@ -185,6 +185,14 @@ Pages 失败：
 ## 新版本发布演练
 
 2026-12-17 按 `mirror.yml` 的步骤读码，并用假的 `gh` / `curl.exe` 跑了发布脚本。没有手动触发 mirror。
+
+下一版（商店版本还没有对应标签时）按这个顺序做，不要跳步，也不要为了带走脚本积压去重发已经存在的标签：
+
+1. 探测。`DOTNET_EXE` 指向本机 .NET，运行 `python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`。不要加 force，这一步不下载包体。`shouldRelease=false` 且原因是标签已存在时停在这里：不下载、不发布、不在虚拟机上升级。只有 `shouldRelease=true` 且 `muse-app-<版本>` 还不存在才继续。版本号只用这次探测印出的那一串，不手写一个新版本。
+2. 下载和校验交给 **Mirror Muse Windows Installer**，不勾 `force_release`，不填 `release_tag`。下载步骤核对文件长度、SHA-256、Authenticode 签名、发布者、bundle 版本、内部架构，以及 `Microsoft.WindowsAppRuntime.2` 是否满足清单里的依赖。任一项不过就停，不建标签。
+3. 发布说明由 `render_release_notes` 写成一份 `release-notes.md`：先中文，再写英文一节。主包和每个依赖的 SHA-256 两边都要出现。说明、`release-manifest.json` 和 `SHA256SUMS-windows.txt` 里的文件名与摘要对不上，就不排上传。
+4. 一份完整发布是 7 个资产，状态都要是 `uploaded`：主包 `.msixbundle`、x64 与 arm64 两个 `.appx`、`SHA256SUMS-windows.txt`、`release-manifest.json`、`release-notes.md`、`Install-Muse.ps1`。`Install-Muse.ps1` 是当次仓库 `scripts/install-windows.ps1` 的原文，第二行 `ScriptVersion` 也必须相同。戳或正文对不上，就不排上传。已经发出去的旧标签不在这次核对里，不改、不重发。
+5. 虚拟机升级只用已有的 `muse-mirror-win`，不要再下载系统镜像。`virsh start muse-mirror-win` 后，用 `virsh net-dhcp-leases muse-nat` 看当前地址，再用 WinRM 跑 latest 的一行 `-Online`。地址和账户留在本机，不写进仓库。装前先看 `Get-AppxPackage Facebook.Muse` 的版本。装完版本必须等于这次探测到的版本，`Status` 为 Ok，退出码 0，三条校验都是 `OK`。本机架构的运行库若已是清单里的版本且 Status Ok，脚本会跳过它。不要卸系统运行库，不要改注册表。测完关掉 Muse 进程，再 `virsh shutdown muse-mirror-win`，确认 `domstate` 为 shut off。
 
 定时运行在 probe 之后分成两条路：
 
@@ -884,3 +892,15 @@ cron `47 * * * *` 仍在默认分支生效。到记录时，`event=schedule` 最
 合并后的真实 push run 是 `50727480489`（`2026-12-21T04:21:21Z`，`db9aba6`，48 秒，success）。摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。下载、清单校验和发布都跳过。关闭步骤打印 `none`，没有缺席判断。没有打开 **Mirror schedule was absent**。这是 `event=push`，不是 schedule，不计入缺席间隔，也不补 `00:47Z` 到 `03:47Z` 丢掉的档。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明原文没有改。已发布的 Release 资产没有改。
+
+## M232（2026-12-21，下一版发布路径）
+
+只读探测（`2026-12-21T04:29:57Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T04:34:24Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z` 仍记为丢掉。`04:47:00Z` 到这次记录还没到点。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。最近的 `push` run 是 `50728060340`（`2026-12-21T04:26:17Z`，`bdd99fc`，success），这是 `event=push`，不计入缺席间隔，也不补丢掉的档。没有手动触发 mirror。缺席 issue 仍没有：下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开 **Mirror schedule was absent**。也没有 open 的 **Mirror workflow failed**。
+
+已发布 `Install-Muse.ps1` 只读下载核对，36900 字节，CRLF，`ScriptVersion: 2026-12-19`。换行归一后与 `a0c3ba6` 的 `scripts/install-windows.ps1` 逐字节相同。仓库脚本仍是 45340 字节，LF，`ScriptVersion: 2026-12-20`。`a0c3ba6` 之后没有再改这个脚本。M213 列出的九项积压都还在，用户可见，并且都有测试；其中最低 Windows、清单点名、空文件和缺清单已经在 M219 的虚拟机上跑过仓库脚本。下一版发布时 `prepare_github_asset_names` 会拒绝 `ScriptVersion` 或正文和仓库脚本不同的 `Install-Muse.ps1`，所以新脚本会跟着新标签走。已发布的 `6.36.100.0` 不改、不重发。
+
+缺口在「故障时怎么判断、怎么重试」和「新版本发布演练」。重试段仍写 cron `23 * * * *`，按它去对 `event=schedule` 会对错档。演练只记了 2026-12-17 的假 `gh`，没有写下一版从探测到虚拟机升级的顺序。本轮补上现行 cron `47 * * * *`，并写明：探测未 force 且不下载包体；`shouldRelease=false` 就停；下载校验 SHA-256 和 Authenticode；说明先中文再英文；7 份资产都要 `uploaded`；`Install-Muse.ps1` 的戳和正文必须等于仓库脚本；虚拟机只跑 latest 的 `-Online`，装完版本等于探测版本且 Status Ok，测完关机。本地 `python3 -m unittest discover -s tests` 是 184 项通过、1 项跳过。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。已发布的 Release 资产没有改。

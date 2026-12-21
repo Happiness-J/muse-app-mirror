@@ -1910,6 +1910,28 @@ class RecoveryDocTests(unittest.TestCase):
         ):
             self.assertIn(phrase, text)
 
+    def test_operations_retry_uses_the_current_schedule_and_next_release_path(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        retry = text.split("## 故障时怎么判断、怎么重试", 1)[1].split("## ", 1)[0]
+        self.assertIn("cron 是 `47 * * * *`", retry)
+        self.assertNotIn("cron 是 `23 * * * *`", retry)
+        self.assertIn("合并到 `main` 的 `push` 也会探测，但不算定时档", retry)
+        drill = text.split("## 新版本发布演练", 1)[1].split("## ", 1)[0]
+        for phrase in (
+            "下一版（商店版本还没有对应标签时）",
+            "不要加 force，这一步不下载包体",
+            "版本号只用这次探测印出的那一串",
+            "Authenticode 签名",
+            "先中文，再写英文一节。",
+            "第二行 `ScriptVersion` 也必须相同",
+            "已经发出去的旧标签不在这次核对里",
+            "virsh start muse-mirror-win",
+            "装完版本必须等于这次探测到的版本",
+            "不要卸系统运行库",
+            "domstate` 为 shut off",
+        ):
+            self.assertIn(phrase, drill)
+
     def test_expired_leaf_install_is_one_build_not_a_promise(self):
         operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -5402,6 +5424,20 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("app.js?v=710bf4d9eb38", section)
         self.assertIn("2026-12-21T00:47:00Z", section)
         self.assertIn("`00:47Z` 记为丢掉", section)
+        self.assertIn("已发布的 Release 资产没有改", section)
+
+    def test_operations_records_the_next_release_path(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M232（2026-12-21，下一版发布路径）", 1)[1]
+        self.assertIn("2026-12-21T04:29:57Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("36900", section)
+        self.assertIn("ScriptVersion: 2026-12-19", section)
+        self.assertIn("45340", section)
+        self.assertIn("a0c3ba6", section)
+        self.assertIn("cron `47 * * * *`", section)
+        self.assertIn("04:47:00Z", section)
+        self.assertIn("50728060340", section)
         self.assertIn("已发布的 Release 资产没有改", section)
 
     def _check_documents(self, paths):
