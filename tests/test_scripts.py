@@ -3971,10 +3971,18 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("a:focus-visible, button:focus-visible, summary:focus-visible", css)
         focus_ring = css.split("a:focus-visible, button:focus-visible, summary:focus-visible", 1)[1].split("}", 1)[0]
         self.assertIn("outline: 2px solid var(--focus-ring)", focus_ring)
+        self.assertIn("box-shadow: 0 0 0 5px var(--focus-gap)", focus_ring)
         primary_focus = css.split(".button.primary:focus-visible", 1)[1].split("}", 1)[0]
         self.assertIn("outline: 3px solid var(--focus-ring)", primary_focus)
+        self.assertIn("box-shadow: 0 0 0 6px var(--focus-gap)", primary_focus)
+        pending_focus = css.split(".button.primary.is-pending:focus-visible", 1)[1].split("}", 1)[0]
+        self.assertIn("box-shadow: 0 0 0 6px var(--focus-gap)", pending_focus)
+        self.assertGreater(css.index(".button.primary:focus-visible"), css.index(".button.primary.is-pending:hover"))
+        self.assertGreater(css.index(".button.primary.is-pending:focus-visible"), css.index(".button.primary.is-pending {"))
         self.assertIn("--focus-ring: #141828", css)
+        self.assertIn("--focus-gap: #f4f7ff", css)
         self.assertEqual(css.count("--focus-ring: #f4f7ff"), 2)
+        self.assertEqual(css.count("--focus-gap: #141828"), 2)
         self.assertIn(".visually-hidden", css)
         narrow = css.split("@media (max-width: 720px)", 1)[1].split("@media", 1)[0]
         self.assertIn("html { scroll-padding-top: 176px; }", narrow)
