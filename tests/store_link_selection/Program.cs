@@ -83,6 +83,30 @@ Expect(
     "neutral probe keeps the bundle instead of a newer loose package",
     Moniker(selectMain.Invoke(null, new object[] { olderBundle, "Facebook.Muse", "neutral" })) == "Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt");
 
+var resourceOnly = List(Candidate("Facebook.Muse_6.40.0.0_neutral_zh-cn_8xx8rvfyw5nnt"));
+Expect(
+    "a resource package is not a main package",
+    selectMain.Invoke(null, new object[] { resourceOnly, "Facebook.Muse", "neutral" }) is null);
+
+var emptyArchitecture = List(Candidate("Facebook.Muse_6.40.0.0__8xx8rvfyw5nnt"));
+Expect(
+    "a missing architecture is not a main package",
+    selectMain.Invoke(null, new object[] { emptyArchitecture, "Facebook.Muse", "neutral" }) is null);
+
+var resourceBesideBundle = List(
+    Candidate("Facebook.Muse_9.0.0.0_neutral_zh-cn_8xx8rvfyw5nnt", updateId: "resource"),
+    Candidate("Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt", updateId: "bundle"));
+Expect(
+    "a resource package does not replace the bundle",
+    Moniker(selectMain.Invoke(null, new object[] { resourceBesideBundle, "Facebook.Muse", "neutral" })) == "Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt");
+
+var x64Request = List(
+    Candidate("Facebook.Muse_6.40.0.0_x64__8xx8rvfyw5nnt", updateId: "x64"),
+    Candidate("Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt", updateId: "bundle"));
+Expect(
+    "an x64 request keeps the architecture package",
+    Moniker(selectMain.Invoke(null, new object[] { x64Request, "Facebook.Muse", "x64" })) == "Facebook.Muse_6.40.0.0_x64__8xx8rvfyw5nnt");
+
 var dependencies = List(
     Candidate("Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe", updateId: "old"),
     Candidate("Microsoft.WindowsAppRuntime.2_2.8.0.0_x64__otherpublisher", updateId: "changed"),
