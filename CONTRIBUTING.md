@@ -17,6 +17,7 @@
 1. 从最新 `main` 建分支。
 2. 改动保持在问题范围内。一项改动一个 Pull Request，经 Pull Request 进入 `main`，不要直推 `main`。
 3. 打开 PR 时用仓库里的 PR 模板。说明改了什么、怎么验证，并确认没有改写、重打包或绕过官方包。不要把已发布的 Release 资产改掉或重发。
+   PR 正文和提交说明不要写 GitHub 完成关键词再接 `#` 和 issue 号。`close`、`closes`、`closed`、`fix`、`fixes`、`fixed`、`resolve`、`resolves`、`resolved` 后面紧跟 `#编号`，合并进默认分支会把那条 issue 标成已完成。流水线开的 **Mirror workflow failed** 和 **Mirror schedule was absent** 只能由对应的成功步骤关闭。要提到编号时写纯文本，例如「编号 273」。
 4. 改了下载页、README 横幅或其他公开页面时，在 PR 里附上截图：桌面约 1440 宽至少一张，手机约 390 宽至少一张，浅色和深色各看一次。截图里不要出现账户、地址、令牌或 Muse 登录后的内容。只改脚本、测试或非公开文档时，写明没有公开页面需要截图。
 5. 改 `.github/workflows/` 时，当前 `gh` token 只有 `gist`、`read:org`、`repo`，没有 `workflow`，HTTPS 推送会被拒绝。不要为了推工作流去刷新授权或新建设备登录。把分支留在本地，等维护者补上 `workflow` 范围后再推。
 6. 等待 CI 的 `test` 与 `test-linux` 通过后再合并。只改文档、脚本或测试、不动工作流文件的分支可以正常推送。

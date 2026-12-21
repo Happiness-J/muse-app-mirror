@@ -1572,6 +1572,80 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("example/repo", calls[0])
         self.assertNotIn("Mirror schedule was absent", " ".join(" ".join(call) for call in calls))
 
+    def test_schedule_absence_pages_past_twenty_unrelated_runs(self):
+        filler = [
+            {
+                "databaseId": 1000 + index,
+                "createdAt": f"2026-12-21T{index:02d}:00:00Z",
+                "event": "schedule",
+                "status": "completed",
+                "conclusion": "success",
+                "url": f"https://example/runs/{1000 + index}",
+            }
+            for index in range(20)
+        ]
+        # Every filler row is the current run id, so the first full page has no
+        # other schedule. The previous success is only on the next page.
+        for row in filler:
+            row["databaseId"] = 2
+        previous = {
+            "databaseId": 1,
+            "createdAt": "2026-12-20T12:37:37Z",
+            "event": "schedule",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://example/runs/1",
+        }
+        calls, fake = self.gh(
+            [
+                (json.dumps(filler) + "\n", 0),
+                (json.dumps([previous]) + "\n", 0),
+                ("[]\n", 0),
+                ("https://github.com/example/repo/issues/21\n", 0),
+            ]
+        )
+        result = report_workflow.report_schedule_absence(
+            "example/repo",
+            "https://example/runs/2",
+            "2",
+            "2026-12-21T23:56:36Z",
+            "schedule",
+            fake,
+        )
+        self.assertTrue(result.startswith("created:"))
+        self.assertEqual(calls[0].count("--limit"), 1)
+        self.assertIn("20", calls[0])
+        self.assertNotIn("--created", calls[0])
+        self.assertIn("--created", calls[1])
+        self.assertIn("<=2026-12-21T00:00:00Z", calls[1])
+        self.assertIn("https://example/runs/1", calls[-1][-1])
+
+    def test_pr_template_warns_against_closing_keywords(self):
+        names = (
+            ".github/PULL_REQUEST_TEMPLATE.md",
+            "CONTRIBUTING.md",
+            "docs/operations.md",
+        )
+        keywords = (
+            "close",
+            "closes",
+            "closed",
+            "fix",
+            "fixes",
+            "fixed",
+            "resolve",
+            "resolves",
+            "resolved",
+        )
+        for name in names:
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertIn("完成关键词", text)
+            for word in keywords:
+                self.assertIn(word, text)
+            self.assertIn("编号 273", text)
+        self.assertIn("previous_scheduled_run", (ROOT / "docs" / "operations.md").read_text(encoding="utf-8"))
+        self.assertIn("--limit 20", (ROOT / "docs" / "operations.md").read_text(encoding="utf-8"))
+
     def test_success_reports_absence_only_for_schedule(self):
         calls, fake = self.gh(
             [
@@ -1816,6 +1890,13 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("50743869601", m237)
         self.assertIn("c087605", m237)
         self.assertIn("重新打开", m237)
+        m240 = ops.split("## M240", 1)[1]
+        self.assertIn("2026-12-21T07:20:32Z", m240)
+        self.assertIn("50743050102", m240)
+        self.assertIn("50744503640", m240)
+        self.assertIn("event=push", m240)
+        self.assertIn("编号 273", m240)
+        self.assertIn("6:30:51", m240)
 
     def test_future_release_title_names_windows_and_stays_unofficial(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
