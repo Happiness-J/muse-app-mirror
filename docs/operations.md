@@ -1695,3 +1695,21 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 226 项通过、1 项跳过。这次 diff 里没有私钥块，也没有云厂商访问密钥或 GitHub 令牌。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M288（2026-12-22，分享材料里的 sitemap 日期过期）
+
+只读探测（`2026-12-21T23:29:29Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T23:33:30Z`，`event=schedule` 最近一次仍是 `50923411268`（`2026-12-21T23:17:22Z`，success，当时 main 是 `076c779`）。上一档成功 schedule 是 `50844478204`（`2026-12-21T16:19:23Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T23:18:16Z`，3 条评论。这一档距上一档成功超过 6 小时，workflow 只加了评论，没有关闭。`23:47Z` 到记录时还没到。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `23:17:22Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`gh api` 在 `2026-12-21T23:33:30Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T23:30:01Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 50。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 290。`release-notes.md` 38112 字节，下载 23。`SHA256SUMS-windows.txt` 387 字节，下载 78。已发布资产没有改。
+
+`docs/share.md` 两段都能整段复制。下载页和 latest 安装脚本的链接都在。版本仍是 `6.36.100.0`，发布时间仍是 `2026-12-19T01:48:20Z`。ARM64 那次仍是 run `50652361914`（`workflow_dispatch`，success）。仓库当时写的 2 stars 和这一轮 `gh api` 一致。这两段没有过期数字。
+
+`docs/distribution-channels.md` 里渠道结论仍是三个都不提交。到 `2026-12-21T23:30:33Z`，`source2.msix` 仍是 HTTP 200，`last-modified` 已是 `2026-12-21T21:48:37Z`，`sourceversion` 是 `2026.1221.2215.54`。文档里那一行仍写 `2026-12-20T02:17:22Z` 和 17,470 个包，这是当时的核对，不是把今天的索引写成旧的。`manifests/m/Microsoft/WindowsAppRuntime/2` 列到的最新仍是 `2.7.0`，没有 `2.7.2`。GitHub 代码搜索 `9PPFK9B2FP5M` 与 `Facebook.Muse_8xx8rvfyw5nnt` 仍是 0 条。Scoop 三个仓库的 `bucket/muse.json`、`facebook-muse.json`、`meta-muse.json`、`muse-from-meta.json` 都是 404；主库 `bucket/muse-code.json` 仍是 200。Chocolatey 的 `packages/muse` 和 `packages/facebook-muse` 都是 404。仓库 description 是 241 个字符，homepage 和 8 个 topics 与表一致。社交预览仍是 GitHub 自动图，`usesCustomOpenGraphImage` 是 false。`web/og.png` 仍是 1200×630，`assets/social-preview.png` 仍是 1280×640。
+
+缺口在 sitemap 那一行。它写页面在 `2026-12-21` 改过，并把 `lastmod` 改成 `2026-12-21`。仓库和公开页 `https://happiness-j.github.io/muse-app-mirror/sitemap.xml` 的 `lastmod` 都已是 `2026-12-22`。现在这一行改成这一天，并写明上一行的 `2026-12-21` 已经过期。sitemap 文件本身没有改。声明原文没有改。公开页面没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 226 项通过、1 项跳过。这次 diff 里没有私钥块，也没有云厂商访问密钥或 GitHub 令牌。
+
+没有 429，没有 502。本轮没有暂停轮换。
