@@ -1592,3 +1592,19 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 缺口是关闭只取查找结果的第一条。`gh issue list --limit 20` 的搜索顺序不是 issue 号。同一标题有两条 open issue 时，成功步骤评论并关闭先返回的那条，另一条还开着。下一次失败或运行库差异看见剩下的那条，就只评论，不把漏掉的那条补上。现在失败、缺席、运行库三条关闭都走过这一页里每一条精确标题。评论和新建仍只碰第一条，所以同一次事件不会再开一条。查找仍用带引号的完整标题，另一条告警标题即使出现在同一页也不会被关。声明原文没有改。
 
 本地 `python3 -m unittest discover -s tests` 是 219 项通过、1 项跳过。这次 diff 里的私钥块是零真命中。`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 只出现在这句计数说明里，没有真密钥。
+
+## M282（2026-12-22，中英切换丢掉展开的问题和失败提示）
+
+只读探测（`2026-12-21T22:11:38Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T22:24:31Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。`22:47Z` 这一档到 `22:24:31Z` 还没到点，不是丢掉。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。到这条记录时，`22:19:23Z` 已过，但下一次准时的 schedule 还没有出现，所以编号 273 仍 open。`gh api` 在 `2026-12-21T22:24:31Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T22:11:44Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 50。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 276。`release-notes.md` 38112 字节，下载 23。`SHA256SUMS-windows.txt` 387 字节，下载 78。已发布资产没有改。
+
+桌面宽度 1440 看本地 `web/index.html`。浏览器语言是 `zh-CN`。没有 `lang` 参数、也没有存过语言时，页面是中文，`html lang` 是 `zh-CN`，地址不写 `lang`。浏览器语言不是中文、同样没有参数和存档时，页面改用英文，地址写成 `?lang=en`。显式的 `?lang=zh` 或 `?lang=en` 仍优先于存档。`#faq-uninstall` 在切换后还在。FAQ 链仍是 `#faq-uninstall`。英文按钮按下后 `html lang` 是 `en`，标题是 `Muse for Windows, direct download`。
+
+缺口有两处。切换会整段重建 FAQ，只把带 id 的「怎么卸载」留在展开，刚才手动展开的磁盘空间那一条被收起。复制失败时按钮和读屏那一行是「没复制上，请手动选中复制」；切到英文后按钮回到 Copy，读屏那一行仍是中文。现在按同一条 FAQ 的位置保留展开，卸载那一条仍默认展开。失败或已复制的按钮和读屏那一行跟着当前语言改写。英文地址补上 `lang=en`，已有的其他参数留着，例如 `?utm=share` 变成 `?utm=share&lang=en`，锚点仍在。切回中文时拿掉 `lang`，其他参数和锚点留着。`og:locale` 仍是页面源码里的 `zh_CN`，切换不改这一条。声明原文没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 220 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
+
+没有 429，没有 502。本轮没有暂停轮换。
