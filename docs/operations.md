@@ -1476,3 +1476,19 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 212 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M275（2026-12-22，无脚本中文 FAQ 少了账户范围）
+
+只读探测（`2026-12-21T20:44:33Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T20:49:03Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z` 到记录时都没有 schedule run。`20:47Z` 已过，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T20:49:03Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T20:48:40Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 48。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 259。`release-notes.md` 38112 字节，下载 22。`SHA256SUMS-windows.txt` 387 字节，下载 77。已发布资产没有改。
+
+中英对照：`web/app.js` 的 `copy.zh` 与 `copy.en` 都是 98 个键，顺序相同，没有只在一边的键。FAQ 两边都是 32 条。安装步骤两边都是在线 5 步、手动 4 步。版本、退出码、`2026-12-19`、`220`、`19041`、`0x80073D02` 这些数字两边一致。安装命令原文一致。README 去掉中文末尾的 `## English` 指针后，两边都是 41 个标题，层级一一对应。围栏代码去掉注释后命令一致。项目结构树的差异只是注释语言，以及英文树多一行 `README.en.md`，中文树收在 `README.md`。`web/sitemap.xml` 的 `lastmod` 已是 `2026-12-22`，这次没有改页面日期。
+
+缺口在没有 JavaScript 时的中文 FAQ。`web/index.html` 里「红字停在 Installing dependency，并说运行库没有装上」只写了再跑一次、同架构且 Status 为 Ok 才跳过。`web/app.js` 的中文和英文都还写了：脚本看的是当前 Windows 账户能不能看见同架构、状态为 Ok 的运行库，不是整台电脑都没有；2026-12-18 在已有的 x64 虚拟机上整机运行库卸不掉（`0x80073D02` / `DynamicDependenciesInUse`），不要为此去删系统文件或改注册表。现在无脚本的这一段补上同样两句。声明原文没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 212 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
+
+没有 429，没有 502。本轮没有暂停轮换。

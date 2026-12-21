@@ -279,7 +279,7 @@
             </details>
             <details>
               <summary>红字停在 Installing dependency，并说运行库没有装上</summary>
-              <p>Muse 还没开始装，电脑上原来的应用也不改。管理员拦住时要管理员允许。否则同一条命令再跑一次。同架构、状态为 Ok、并且是同一版或更新的，才会跳过这一步。只有另一套架构，或状态不是 Ok，都会重新安装这一份。红字里有 HRESULT 0x80070005 或 PackagesInUseClosed 时，是 Muse 还开着，或 Windows 的部署服务正忙，不是缺组件。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）还不会单独写出 PackagesInUseClosed。它只把 Windows 的原句附在红字后面。关掉 Muse，等一会儿，再跑同一条命令。还不行就重启电脑后再跑同一条命令。不要关掉安全软件，也不要关掉证书检查。原始 HRESULT 留在红字里。</p>
+              <p>Muse 还没开始装，电脑上原来的应用也不改。管理员拦住时要管理员允许。否则同一条命令再跑一次。脚本看的是当前 Windows 账户能不能看见同架构、状态为 Ok 的运行库，不是整台电脑都没有。这个账户看不见时仍会写 Installing dependency，即使别的账户已经装过。2026-12-18 在已有的 x64 虚拟机上，整机运行库卸不掉（部署日志 0x80073D02 / DynamicDependenciesInUse）。那不是这一步的失败，也不要为此去删系统文件或改注册表。同架构、状态为 Ok、并且是同一版或更新的，才会跳过这一步。只有另一套架构，或状态不是 Ok，都会重新安装这一份。红字里有 HRESULT 0x80070005 或 PackagesInUseClosed 时，是 Muse 还开着，或 Windows 的部署服务正忙，不是缺组件。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）还不会单独写出 PackagesInUseClosed。它只把 Windows 的原句附在红字后面。关掉 Muse，等一会儿，再跑同一条命令。还不行就重启电脑后再跑同一条命令。不要关掉安全软件，也不要关掉证书检查。原始 HRESULT 留在红字里。</p>
             </details>
             <details>
               <summary>红字停在 Installing Facebook.Muse，并说 Muse was not installed</summary>

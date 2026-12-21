@@ -3945,6 +3945,11 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count("红字 is registered for this account, not，并说不是这一份登记上的"), 1)
         self.assertEqual(self.script.count("is registered for this account, not the package in this folder"), 1)
         self.assertIn("红字停在 Installing dependency，并说运行库没有装上", self.page)
+        dependency = self.page.split("红字停在 Installing dependency，并说运行库没有装上", 1)[1].split("</details>", 1)[0]
+        self.assertIn("当前 Windows 账户", dependency)
+        self.assertIn("不是整台电脑都没有", dependency)
+        self.assertIn("0x80073D02", dependency)
+        self.assertIn("不要为此去删系统文件或改注册表", dependency)
 
         self.assertIn("状态不是 Ok，都会重新安装这一份", self.page)
         self.assertIn("or a Status other than Ok, installs this copy again", self.script)
