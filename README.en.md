@@ -431,7 +431,7 @@ Notes:
 │   ├── mirror-banner.en.svg         # English README banner for wide screens
 │   ├── mirror-banner-narrow.en.svg  # English README banner for narrow screens
 │   └── social-preview.png           # prepared 1280×640 repo social image; committing it does not replace GitHub's card
-├── web/                        # download page source: index.html, styles.css, app.js, config.js, robots.txt, sitemap.xml
+├── web/                        # download page source: index.html, 404.html, styles.css, app.js, config.js, robots.txt, sitemap.xml
 ├── tests/
 │   ├── test_scripts.py
 │   └── store_link_selection/   # C# tests for resolver selection; not part of a release

@@ -3774,6 +3774,18 @@ class LandingPageStaticTests(unittest.TestCase):
         robots = (ROOT / "web" / "robots.txt").read_text(encoding="utf-8")
         self.assertIn("Sitemap: https://happiness-j.github.io/muse-app-mirror/sitemap.xml", robots)
         self.assertNotIn("noindex", (self.page + robots).lower())
+        missing = (ROOT / "web" / "404.html").read_text(encoding="utf-8")
+        self.assertIn("<title>找不到这一页 · Muse App Mirror</title>", missing)
+        self.assertIn('name="robots" content="noindex"', missing)
+        self.assertIn('href="./"', missing)
+        self.assertIn("回到下载页", missing)
+        self.assertIn("This address is not on the download page.", missing)
+        self.assertIn("手机和平板不能装", missing)
+        self.assertNotIn("app.js", missing)
+        self.assertNotIn("<script", missing.lower())
+        css_hash = hashlib.sha256((ROOT / "web" / "styles.css").read_bytes()).hexdigest()[:12]
+        self.assertIn(f"./styles.css?v={css_hash}", missing)
+        self.assertNotIn("noindex", self.page.lower())
 
     def test_faq_is_readable_without_javascript(self):
         faq = self.page.split('id="guide-errors"', 1)[1].split("</div>", 1)[0]
@@ -6313,6 +6325,7 @@ class LayoutGuideTests(unittest.TestCase):
             "store_link_selection/",
             "robots.txt",
             "sitemap.xml",
+            "404.html",
         )
         for name in named:
             self.assertIn(name, section_zh)

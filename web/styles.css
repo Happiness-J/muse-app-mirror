@@ -451,6 +451,24 @@ h2 { letter-spacing: -0.2px; }
 }
 
 .site-footer { border-top: 1px solid var(--panel-border); color: var(--muted); font-size: 14px; background: color-mix(in srgb, var(--panel-solid) 55%, transparent); }
+
+.missing-main { padding: 48px 0 64px; }
+.missing-card { max-width: 640px; padding: 28px 28px 24px; }
+.missing-card h1 { margin: 0 0 12px; font-size: 32px; letter-spacing: -0.4px; }
+.missing-card p { margin: 0 0 18px; color: var(--muted); line-height: 1.6; }
+.missing-card .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #3143d6;
+  color: #f7f8ff;
+  font-weight: 750;
+  text-decoration: none;
+}
+.missing-card .button:hover { color: #fff; background: #3b4de0; text-decoration: none; }
 .footer-inner { padding: 20px 0 28px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .footer-links { display: flex; gap: 18px; }
 .footer-links a { color: var(--muted); font-weight: 650; }
