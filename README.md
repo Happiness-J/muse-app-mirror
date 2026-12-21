@@ -13,6 +13,8 @@ Muse Windows 下载与安装：非官方镜像。一条 PowerShell 命令安装�
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/ci.yml?label=CI)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/ci.yml)
 [![mirror](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/mirror.yml?label=mirror)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/mirror.yml)
+
+mirror 徽章是绿，只说明这个 workflow 最近一次运行成功。那一次可以是合并进 `main` 的 `push`，不是定时档。定时档整档丢掉时，徽章仍可以是绿。最近一次成功探测的时间在 [下载页](https://happiness-j.github.io/muse-app-mirror/) 的版本行上。
 [![release](https://img.shields.io/github/v/release/Happiness-J/muse-app-mirror?display_name=tag&label=release)](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
 [![download](https://img.shields.io/badge/download-GitHub%20Pages-5b6cff)](https://happiness-j.github.io/muse-app-mirror/)
 ![Platform](https://img.shields.io/badge/platform-Windows%20only%3B%20phone%2C%20Mac%2C%20Linux%20cannot%20install-2ea44f)
@@ -327,7 +329,7 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
 1. **解析官方直链**：`scripts/store-link`（C# / .NET 10）通过 Microsoft DisplayCatalog 获取 `WuCategoryId`，再调用 FE3 `SyncUpdates` 与 `GetExtendedUpdateInfo2`，取得 Microsoft CDN 上未经修改的 `.msixbundle` 与依赖包下载地址。
 2. **版本探测**：`scripts/probe_release.py` 解析最新主包版本并生成 `muse-app-<version>` 标签；如果该 Release 已存在则跳过，也支持 `--force`。
 3. **下载与验证**：`scripts/mirror_windows.py` 下载主包和依赖包，计算 SHA-256，在 Windows 上调用 `Get-AuthenticodeSignature` 验证 Authenticode；在 Linux 上若存在 `osslsigncode`，则做 PKCS#7 结构与 Microsoft Marketplace 签发者检查（不是完整信任链）。随后解析 `AppxBundleManifest.xml` 和内部 `AppxManifest.xml`，校验版本、发布者、架构与依赖，生成 `release-manifest.json`、校验和、`release-notes.md` 和 `Install-Muse.ps1`。
-4. **自动发布**：`.github/workflows/mirror.yml` 的定时表达式是名义每小时探测一次，也支持手动触发。GitHub 的定时档可能迟到，也可能整档丢掉，这不是承诺几小时内跟上。合并到 `main` 也会顺带探测一次；这次探测不代替定时档，也不计入缺席间隔。发现新版本后发布 GitHub Release 并上传资产。定时或手动运行失败时，会打开或评论 [Mirror workflow failed](https://github.com/Happiness-J/muse-app-mirror/issues?q=is%3Aissue+Mirror+workflow+failed)；上方 mirror 徽章同时变红。连续失败留在同一条还开着的 issue 里。下一次 schedule 若距上次 schedule 超过 6 小时，会另开 **Mirror schedule was absent**；间隔恢复后由成功的 schedule 关掉。手动运行和 `push` 运行都不开关这条 issue。排查入口在 [运维手册](docs/operations.md) 的「失败 Issue」和「故障时怎么判断、怎么重试」。
+4. **自动发布**：`.github/workflows/mirror.yml` 的定时表达式是名义每小时探测一次，也支持手动触发。GitHub 的定时档可能迟到，也可能整档丢掉，这不是承诺几小时内跟上。合并到 `main` 也会顺带探测一次；这次探测不代替定时档，也不计入缺席间隔。发现新版本后发布 GitHub Release 并上传资产。定时或手动运行失败时，会打开或评论 [Mirror workflow failed](https://github.com/Happiness-J/muse-app-mirror/issues?q=is%3Aissue+Mirror+workflow+failed)；上方 mirror 徽章同时变红。这个徽章变绿只说明最近一次运行成功，那一次也可以是合并进 `main` 的 `push`；定时档整档丢掉时徽章仍可以是绿。连续失败留在同一条还开着的 issue 里。下一次 schedule 若距上次 schedule 超过 6 小时，会另开 **Mirror schedule was absent**；间隔恢复后由成功的 schedule 关掉。手动运行和 `push` 运行都不开关这条 issue。排查入口在 [运维手册](docs/operations.md) 的「失败 Issue」和「故障时怎么判断、怎么重试」。
 5. **下载页**：`web/` 静态页面读取最新 GitHub Release，展示直链、校验文件与发布信息。
 
 > 版本号以 FE3 解析到的最新商店包为准。DisplayCatalog 可能短暂滞后（2026-12-17 目录仍是 `6.27.0.0`，FE3 已是 `6.31.0.0`）；manifest 会记录两者状态。

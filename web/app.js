@@ -7,6 +7,7 @@
   var latestRelease = null;
   var latestRepo = "";
   var loadError = null;
+  var lastProbeAt = "";
 
   var copy = {
     zh: {
@@ -22,14 +23,16 @@
       themeLabelOn: "切换为浅色",
       feat1: "官方原样",
       feat2: "SHA-256 校验",
-      feat3: "每小时跟新版",
+      feat3: "有新包才发布",
+      checkedLabel: "最近一次成功探测：",
+      checkedMissing: "最近一次成功探测时间没读到。上面的发布时间是这一版 Release，不是探测时间。",
       feat4: "一条命令安装",
       card1t: "官方原样",
       card1b: "安装包从 Microsoft Store 原样下载，字节不改，数字签名还在。",
       card2t: "SHA-256 可校验",
       card2b: "每个文件都有公开的 SHA-256。对不上就不要安装。",
       card3t: "自动跟新版",
-      card3b: "名义每小时探测一次。GitHub 定时档可能迟到或丢掉，这不是承诺几小时内跟上。合并到 main 也会顺带探测。有新包才发布，旧版本仍保留。",
+      card3b: "名义每小时探测一次。GitHub 定时档可能迟到或丢掉，这不是承诺几小时内跟上。合并到 main 也会顺带探测。版本行上的探测时间是最近一次成功的探测，不是承诺下一档还在。有新包才发布，旧版本仍保留。",
       card4t: "一条命令安装",
       card4b: "PowerShell 里贴一行：先核对，再装运行库，最后装 Muse。",
       hashLabel: "主包文件名",
@@ -167,14 +170,16 @@
       themeLabelOn: "Switch to light",
       feat1: "Unchanged official package",
       feat2: "SHA-256 checksums",
-      feat3: "Checked hourly",
+      feat3: "Published when new",
+      checkedLabel: "Last successful probe: ",
+      checkedMissing: "The last successful probe time did not load. The published time above is this Release, not a probe time.",
       feat4: "One-command install",
       card1t: "Unchanged bytes",
       card1b: "The installer is the Microsoft Store package as published. The signature stays intact.",
       card2t: "SHA-256 you can check",
       card2b: "Every file has a published SHA-256. If it does not match, do not install.",
       card3t: "Follows new versions",
-      card3b: "The catalog is checked on a nominal hourly schedule. A GitHub scheduled run can arrive late or be dropped. That is not a promise to publish within a set number of hours. A merge to main also probes. A release is published only when the package is new.",
+      card3b: "The catalog is checked on a nominal hourly schedule. A GitHub scheduled run can arrive late or be dropped. That is not a promise to publish within a set number of hours. A merge to main also probes. The probe time on the version line is the last successful probe, not a promise that the next slot ran. A release is published only when the package is new.",
       card4t: "One command",
       card4b: "Paste one line in PowerShell. It checks the files, installs the runtime, then installs Muse.",
       hashLabel: "Main package file name",
@@ -421,6 +426,8 @@
     if (meta) {
       var parts = [t().version + version];
       if (release.published_at) parts.push(t().published + formatDate(release.published_at));
+      if (lastProbeAt) parts.push(t().checkedLabel + formatDate(lastProbeAt));
+      else parts.push(t().checkedMissing);
       meta.textContent = parts.join(" · ");
     }
 
@@ -903,6 +910,7 @@
 
 
   function showLoadError(failure) {
+    lastProbeAt = "";
     var fallback = "https://github.com/" + failure.repo + "/releases/latest";
     var link = document.createElement("a");
     link.href = fallback;
@@ -933,6 +941,22 @@
     var meta = byId("release-meta");
     if (meta) meta.textContent = t().loadingFailed;
     setStructuredVersion("");
+  }
+
+
+  function loadProbeTime(repo) {
+    return fetch(
+      "https://api.github.com/repos/" + repo + "/actions/workflows/mirror.yml/runs?status=success&per_page=1",
+      { cache: "no-store", headers: { Accept: "application/vnd.github+json" } }
+    ).then(function (response) {
+      if (!response.ok) return null;
+      return response.json();
+    }).catch(function () {
+      return null;
+    }).then(function (payload) {
+      var runs = payload && Array.isArray(payload.workflow_runs) ? payload.workflow_runs : [];
+      lastProbeAt = runs[0] && runs[0].created_at ? String(runs[0].created_at) : "";
+    });
   }
 
   function load() {
@@ -1013,6 +1037,9 @@
         latestRelease = release;
         latestRepo = repo;
         renderRelease(repo, release);
+        loadProbeTime(repo).then(function () {
+          if (latestRelease === release) renderRelease(repo, release);
+        });
       })
       .catch(function (error) {
         loadError = { repo: repo, message: error && error.message ? error.message : String(error) };

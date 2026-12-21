@@ -952,3 +952,15 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T05:36:39Z`，`event
 
 PR #269（`311dc69`，合并 `fb05c97`，`2026-12-21T05:40:39Z`）只改下载页、中英 README、下一版说明模板和这条记录。合并后的 push run `50737053707`（`2026-12-21T05:40:41Z`，`fb05c97`，success）摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。下载、清单校验和发布都跳过。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。Pages run `50737053719` success。`2026-12-21T05:42:24Z` 线上页 HTTP 200，`Last-Modified` 是 `Mon, 21 Dec 2026 05:41:06 GMT`，含 `app.js?v=6b331e25ca6d` 和「ScriptVersion 2026-12-19」。
 记下这条的 PR 合并后又有一次 push run `50737664687`（`2026-12-21T05:45:32Z`，`c115ba7`，success），摘要同样是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`，关闭步骤打印 `none`。这次也是 `event=push`。
+
+## M236（2026-12-21，探测时间能不能看见）
+
+只读探测（`2026-12-21T05:53:59Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T06:01:19Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z` 到 `05:47:00Z` 都没有 schedule run。`05:47:00Z` 记为丢掉，已过点仍无，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50738167117`（`2026-12-21T05:49:38Z`，`ee72827`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。没有手动触发 mirror。没有 open issue。没有 **Mirror schedule was absent**，也没有 **Mirror workflow failed**。下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开缺席 issue。到这条记录时，间隔已超过 6 小时，但还没有下一次成功的 schedule，所以这条 issue 还没有被打开。
+
+下载页和 README 原先让人分不清镜像还在不在跟。下载页特性芯片写「每小时跟新版」，版本行只有 Release 的发布时间（`2026-12-19T01:48:20Z`），没有探测时间。README 的 mirror 徽章走 shields 的 workflow status，不带 `event=schedule`。`2026-12-21T05:54Z` 实测这枚徽章是 `mirror: passing`，加上 `event=schedule` 后仍是 passing：最近一次 schedule 本身是 success，丢掉的档不会把徽章打红。绿只说明最近一次运行成功。当时最近一次是 `push` `50738167117`，不是 schedule。
+
+本轮改下载页、中英 README 和架构说明。芯片改成「有新包才发布」/ `Published when new`。版本行在发布时间后面加上 `mirror.yml` 最近一次 `status=success` 的 `created_at`，中文是「最近一次成功探测：」。这次查询失败或没有成功运行时，写明探测时间没读到，不把 Release 的发布时间当成探测时间。README 写明徽章是绿只说明最近一次运行成功，那一次也可以是 `push`，丢掉的定时档不会把徽章打红。下载页上的探测时间是最近一次成功探测，不区分 schedule 和 `push`，也不是承诺下一档还在。已发布的 `6.36.100.0` 不改、不重发。非官方声明没有改。
+
+本地 `python3 -m unittest discover -s tests` 在开 PR 前跑过。本地预览看了 1440 浅色中文、1440 深色中文、390 浅色中文、390 深色英文。探测时间在卡片内换行，没有横向溢出，没有裁字。
