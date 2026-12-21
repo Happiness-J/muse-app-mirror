@@ -2391,6 +2391,23 @@ class ContributorEntryTests(unittest.TestCase):
         self.assertIn("浅色和深色都看过", pull)
         self.assertIn("没有账户、密码、地址、令牌、cookie", pull)
 
+    def test_english_readme_reaches_the_rules_in_english(self):
+        readme = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        english = (ROOT / "CONTRIBUTING.en.md").read_text(encoding="utf-8")
+        chinese = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+        section = readme.split("## Contributing", 1)[1].split("## ", 1)[0]
+        self.assertIn("[CONTRIBUTING.en.md](CONTRIBUTING.en.md)", section)
+        self.assertNotIn("CONTRIBUTING.md", section)
+        self.assertIn("[中文](CONTRIBUTING.md)", english)
+        self.assertIn("[English](CONTRIBUTING.en.md)", chinese)
+        self.assertIn("python3 -m unittest discover -s tests -v", english)
+        self.assertIn("Branch from the latest `main`.", english)
+        self.assertIn("Do not push straight to `main`.", english)
+        self.assertIn("Do not send a change that rewrites, repacks, or bypasses", english)
+        self.assertIn("None of this may enter Git, an Issue, a PR, or docs", english)
+        self.assertIn("The full disclaimer is [DISCLAIMER.md](DISCLAIMER.md). Do not edit that text.", english)
+        self.assertIn("number 273", english)
+
     def test_security_policy_names_a_private_channel(self):
         policy = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
         contributing = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")

@@ -1423,3 +1423,19 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 209 项通过、1 项跳过。当前跟踪的 47 个文本文件，以及这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_`，都是零真命中。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M272（2026-12-22，英文贡献入口读不到规矩）
+
+只读探测（`2026-12-21T20:15:53Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T20:15:52Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z` 到记录时都没有 schedule run，记为丢掉。`20:47Z` 这一档到记录时还没到。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T20:15:52Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T20:15:52Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 48。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 251。`release-notes.md` 38112 字节，下载 22。`SHA256SUMS-windows.txt` 387 字节，下载 77。已发布资产没有改。
+
+中文读者从 README「参与贡献」进 `CONTRIBUTING.md`，能读到本地测试命令 `python3 -m unittest discover -s tests -v`，从最新 `main` 建分支、一项改动一个 Pull Request、不要直推 `main`，隐私段「这些内容不能进入 Git、Issue、PR 或文档」，以及「不要提交会改写、重打包或绕过」。声明原文在 `DISCLAIMER.md`，CONTRIBUTING 没有写「不要改声明」。这次不改中文入口，也不重复 M262 的求助链接。
+
+缺口在英文 README。`## Contributing` 只链到中文 `CONTRIBUTING.md`。英文读者读不到测试命令、分支和 PR 规矩、隐私红线，也读不到不要改官方包或声明。现在新增 `CONTRIBUTING.en.md`，英文 README 改链这一份，并在同一段点出这四项。中文 CONTRIBUTING 顶部加 `[English](CONTRIBUTING.en.md)`，英文页顶部加 `[中文](CONTRIBUTING.md)`。英文页写同样的测试命令、从最新 `main` 建分支、不要直推 `main`、不要提交会改写重打包或绕过的改动、隐私不能进入 Git、Issue、PR 或文档，并写声明全文在 `DISCLAIMER.md`、不要改那段文字。提到流水线 issue 时仍写纯文本「number 273」，不用完成关键词紧跟井号。声明原文没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 210 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
+
+没有 429，没有 502。本轮没有暂停轮换。
