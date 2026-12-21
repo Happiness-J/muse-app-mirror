@@ -1492,3 +1492,19 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 212 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M276（2026-12-22，下载计数口径）
+
+只读探测（`2026-12-21T20:57:51Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T20:57:57Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z` 到记录时都没有 schedule run。`20:47Z` 已过，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T20:57:57Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T20:58:07Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 48。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 261。`release-notes.md` 38112 字节，下载 22。`SHA256SUMS-windows.txt` 387 字节，下载 77。已发布资产没有改。
+
+下载页、中英 README 和 `docs/share.md` 都没有把 GitHub 资产下载次数写成用户数或安装人数。页面主包旁边的数字是字节大小，不是下载次数。README 徽章没有 stars 或 downloads。`docs/share.md` 写的 2 stars 和 `2026-12-21` 核对日期，到 `2026-12-21T20:57:57Z` 仍是 2 stars、2 forks，没有过期。`docs/distribution-channels.md` 同一行也仍是 2 stars、2 forks。
+
+缺口在 `docs/architecture.md` 的探测段。它只写标签已在时去读已发布清单，没写这次读取走 `browser_download_url`。`scripts/probe_release.py` 的 `release_manifest_asset` 对那条地址发 GET。GitHub 把这一次计进 `release-manifest.json` 的 `download_count`。同一标签已在、未 force 时，每次探测都会再拉一次。在线安装也会再拉这一份：`scripts/install-windows.ps1` 的 `Receive-ReleasePackages` 每次都 `Save-ReleaseFileUnlessCurrent` 下载 `release-manifest.json`。所以清单的下载次数高于主包，不能当成装过 Muse 的人数。现在探测段写明：这一次读取会计进该文件的下载次数，是核对已发布版本，不是有人安装了 Muse，也不能当成用户数；在线安装脚本每次还会再拉同一份清单。声明原文没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 212 项通过、1 项跳过。这次 diff 里的私钥块是零真命中。`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 只出现在这句计数说明里，没有真密钥。
+
+没有 429，没有 502。本轮没有暂停轮换。
