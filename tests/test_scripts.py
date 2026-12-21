@@ -2077,6 +2077,201 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("matches the published release again", calls[2][-1])
         self.assertNotIn("Mirror schedule was absent", " ".join(" ".join(call) for call in calls))
 
+    def test_success_closes_every_open_copy_and_ignores_other_titles(self):
+        calls, fake = self.gh(
+            [
+                (
+                    '[{"number":11,"title":"Mirror workflow failed"},'
+                    '{"number":4,"title":"Mirror workflow failed"},'
+                    '{"number":14,"title":"Mirror runtime version changed"},'
+                    '{"number":273,"title":"Mirror schedule was absent"}]\n',
+                    0,
+                ),
+                ("", 0),
+                ("", 0),
+                ("", 0),
+                ("", 0),
+                (
+                    '[{"number":14,"title":"Mirror runtime version changed"},'
+                    '{"number":15,"title":"Mirror runtime version changed"}]\n',
+                    0,
+                ),
+                ("", 0),
+                ("", 0),
+            ]
+        )
+        code = report_workflow.main(
+            [
+                "success",
+                "--repo",
+                "example/repo",
+                "--run-url",
+                "https://example/runs/30",
+                "--event",
+                "push",
+            ],
+            fake,
+        )
+        self.assertEqual(code, 0)
+        closed = [call[2] for call in calls if call[:2] == ["issue", "close"]]
+        self.assertEqual(closed, ["11", "4", "14", "15"])
+        joined = " ".join(" ".join(call) for call in calls)
+        self.assertNotIn("issue close 273", joined)
+        self.assertNotIn("issue comment 273", joined)
+        self.assertNotIn("issue comment 14", joined)
+        self.assertEqual(joined.count("issue create"), 0)
+
+    def test_repeat_failure_comments_on_one_open_issue_only(self):
+        calls, fake = self.gh(
+            [
+                (
+                    '[{"number":11,"title":"Mirror workflow failed"},'
+                    '{"number":4,"title":"Mirror workflow failed"}]\n',
+                    0,
+                ),
+                ("", 0),
+            ]
+        )
+        result = report_workflow.report_failure(
+            "example/repo",
+            "https://example/runs/31",
+            "again\n",
+            fake,
+        )
+        self.assertEqual(result, "commented:11")
+        self.assertEqual(calls[1][:3], ["issue", "comment", "11"])
+        self.assertEqual(sum(1 for call in calls if call[:2] == ["issue", "comment"]), 1)
+        self.assertNotIn("create", [item for call in calls for item in call])
+
+    def test_gap_comments_on_the_open_absence_issue_and_does_not_open_another(self):
+        calls, fake = self.gh(
+            [
+                (
+                    '[{"databaseId":1,"createdAt":"2026-12-21T06:27:27Z","event":"schedule","status":"completed","conclusion":"success","url":"https://example/runs/1"}]\n',
+                    0,
+                ),
+                ('[{"number":273,"title":"Mirror schedule was absent"}]\n', 0),
+                ("", 0),
+            ]
+        )
+        result = report_workflow.report_schedule_absence(
+            "example/repo",
+            "https://example/runs/50844478204",
+            "50844478204",
+            "2026-12-21T16:19:23Z",
+            "schedule",
+            fake,
+        )
+        self.assertEqual(result, "commented:273")
+        self.assertEqual(calls[-1][:3], ["issue", "comment", "273"])
+        self.assertNotIn("create", [item for call in calls for item in call])
+        self.assertNotIn("close", [item for call in calls for item in call])
+
+    def test_on_time_schedule_closes_every_absence_copy_and_leaves_other_alerts(self):
+        calls, fake = self.gh(
+            [
+                ("[]\n", 0),
+                ("[]\n", 0),
+                (
+                    '[{"databaseId":50844478204,"createdAt":"2026-12-21T16:19:23Z","event":"schedule","status":"completed","conclusion":"success","url":"https://example/runs/50844478204"}]\n',
+                    0,
+                ),
+                (
+                    '[{"number":273,"title":"Mirror schedule was absent"},'
+                    '{"number":300,"title":"Mirror schedule was absent"},'
+                    '{"number":4,"title":"Mirror workflow failed"}]\n',
+                    0,
+                ),
+                ("", 0),
+                ("", 0),
+            ]
+        )
+        code = report_workflow.main(
+            [
+                "success",
+                "--repo",
+                "example/repo",
+                "--run-id",
+                "50910000000",
+                "--run-url",
+                "https://example/runs/50910000000",
+                "--event",
+                "schedule",
+                "--created-at",
+                "2026-12-21T22:19:23Z",
+            ],
+            fake,
+        )
+        self.assertEqual(code, 0)
+        closed = [call[2] for call in calls if call[:2] == ["issue", "close"]]
+        self.assertEqual(closed, ["273", "300"])
+        joined = " ".join(" ".join(call) for call in calls)
+        self.assertNotIn("issue close 4", joined)
+        self.assertNotIn("issue create", joined)
+        self.assertIn("within 6 hours again", calls[-1][-1])
+
+    def test_push_success_does_not_close_an_open_absence_issue(self):
+        calls, fake = self.gh(
+            [
+                ("[]\n", 0),
+                ("[]\n", 0),
+            ]
+        )
+        code = report_workflow.main(
+            [
+                "success",
+                "--repo",
+                "example/repo",
+                "--run-url",
+                "https://example/runs/push",
+                "--event",
+                "push",
+            ],
+            fake,
+        )
+        self.assertEqual(code, 0)
+        joined = " ".join(" ".join(call) for call in calls)
+        self.assertNotIn("Mirror schedule was absent", joined)
+        self.assertNotIn("issue close", joined)
+        self.assertNotIn("issue create", joined)
+
+    def test_closing_words_in_an_issue_body_do_not_select_another_title(self):
+        calls, fake = self.gh(
+            [
+                (
+                    '[{"number":4,"title":"Mirror workflow failed"},'
+                    '{"number":273,"title":"Notes say close #14 and fix the runtime"}]\n',
+                    0,
+                ),
+                ("", 0),
+                ("", 0),
+            ]
+        )
+        result = report_workflow.close_failure("example/repo", "https://example/runs/32", fake)
+        self.assertEqual(result, "closed:4")
+        closed = [call[2] for call in calls if call[:2] == ["issue", "close"]]
+        self.assertEqual(closed, ["4"])
+        self.assertNotIn("273", [call[2] for call in calls if len(call) > 2 and call[1] in {"close", "comment"}])
+
+    def test_runtime_match_closes_every_runtime_copy_only(self):
+        calls, fake = self.gh(
+            [
+                (
+                    '[{"number":14,"title":"Mirror runtime version changed"},'
+                    '{"number":16,"title":"Mirror runtime version changed"},'
+                    '{"number":4,"title":"Mirror workflow failed"},'
+                    '{"number":273,"title":"Mirror schedule was absent"}]\n',
+                    0,
+                ),
+                ("", 0),
+                ("", 0),
+            ]
+        )
+        result = report_workflow.close_runtime_change("example/repo", "https://example/runs/33", fake)
+        self.assertEqual(result, "closed:14,16")
+        closed = [call[2] for call in calls if call[:2] == ["issue", "close"]]
+        self.assertEqual(closed, ["14", "16"])
+
     def test_failure_lookup_does_not_use_the_runtime_title(self):
         calls, fake = self.gh([("[]\n", 0)])
         self.assertIsNone(report_workflow.open_failure_issue("example/repo", fake))
