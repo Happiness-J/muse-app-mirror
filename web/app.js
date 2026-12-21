@@ -743,7 +743,7 @@
       if (pendingButton && !loadError) {
         pendingButton.classList.add("is-pending");
         pendingButton.setAttribute("aria-busy", "true");
-        pendingButton.setAttribute("aria-disabled", "true");
+        pendingButton.removeAttribute("aria-disabled");
       }
     }
     textOf("dep-label", strings.depLabel);
@@ -1004,7 +1004,7 @@
     if (mainButton && !latestRelease && !loadError) {
       mainButton.classList.add("is-pending");
       mainButton.setAttribute("aria-busy", "true");
-      mainButton.setAttribute("aria-disabled", "true");
+      mainButton.removeAttribute("aria-disabled");
       var pendingLabel = byId("main-download-label");
       if (pendingLabel) pendingLabel.textContent = t().downloadPending;
       var pendingMeta = byId("main-download-meta");
@@ -1013,10 +1013,19 @@
     if (mainButton && !mainButton.dataset.bound) {
       mainButton.dataset.bound = "1";
       mainButton.addEventListener("click", function (event) {
-        if (mainButton.classList.contains("is-pending") || mainButton.classList.contains("disabled") || mainButton.getAttribute("aria-disabled") === "true" || mainButton.getAttribute("href") === "#") {
+        if (mainButton.classList.contains("is-pending")) {
+          mainButton.classList.remove("is-pending");
+          mainButton.removeAttribute("aria-busy");
+          mainButton.removeAttribute("aria-disabled");
+          var waitingLabel = byId("main-download-label");
+          if (waitingLabel) waitingLabel.textContent = t().downloadWaiting;
+          var waitingMeta = byId("main-download-meta");
+          if (waitingMeta) waitingMeta.textContent = t().waitingMeta;
+          return;
+        }
+        if (mainButton.classList.contains("disabled") || mainButton.getAttribute("aria-disabled") === "true" || mainButton.getAttribute("href") === "#") {
           event.preventDefault();
-          if (mainButton.classList.contains("is-pending")) setStatus(t().loading, "");
-          else if (mainButton.classList.contains("disabled") && latestRelease) {
+          if (mainButton.classList.contains("disabled") && latestRelease) {
             var releasedAssets = Array.isArray(latestRelease.assets) ? latestRelease.assets : [];
             var releasedMain = releasedAssets.some(function (asset) {
               return /\.msixbundle$/i.test(asset.name);

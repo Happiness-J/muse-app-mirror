@@ -139,7 +139,6 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   left: 16px;
   top: 76px;
   z-index: 20;
-  transform: translateY(-140%);
   padding: 8px 12px;
   border: 1px solid var(--panel-border);
   border-radius: 10px;
@@ -147,9 +146,23 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   color: var(--text);
   font-weight: 700;
   box-shadow: var(--shadow);
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
 }
 .skip-link:focus {
-  transform: none;
+  clip-path: none;
+  width: auto;
+  height: auto;
+  padding: 8px 12px;
+  border-width: 1px;
+  overflow: visible;
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
   box-shadow: 0 0 0 5px var(--focus-gap);
@@ -466,7 +479,8 @@ h2 { letter-spacing: -0.2px; }
   .skip-link { top: 168px; }
   .nav { gap: 8px 12px; justify-content: flex-start; }
   .nav a, .lang-switch button, .command-head button, #theme-toggle,
-  .text-link, .footer-links a, .asset-link, #help-stuck-link, .skip-link { min-height: 44px; }
+  .text-link, .footer-links a, .asset-link, #help-stuck-link { min-height: 44px; }
+  .skip-link:focus { min-height: 44px; }
   .nav a, .text-link, .footer-links a, #help-stuck-link { display: inline-flex; align-items: center; }
   .hero { margin-top: 20px; }
   .download-card, .step-card, .info-card, .feature { padding: 18px; }
