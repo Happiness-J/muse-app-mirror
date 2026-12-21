@@ -149,9 +149,9 @@
       readyEnd: " 个发布文件已就绪。",
       noRepo: "尚未配置 GitHub 仓库。请在 web/config.js 中填写 repo（例如 \"yourname/muse-app-mirror\"），或通过 GitHub Pages 访问本页面。",
       fetchFail: "读取最新 Release 失败：",
-      fetchFailMid: "。请直接前往 ",
-      openReleases: "打开 Releases 页面",
-      fetchFailEnd: " 下载。",
+      fetchFailMid: "。请打开 ",
+      openReleases: "最新 Release 页面",
+      fetchFailEnd: "，在 Assets 里下载名字以 Facebook.Muse 开头、以 .msixbundle 结尾的主包。列表按文件名排序，主包不在最上面。不要下 Install-Muse.ps1 或 release-notes.md 当安装包。",
       locale: "zh-CN"
     },
     en: {
@@ -294,9 +294,9 @@
       readyEnd: " release files are ready.",
       noRepo: "No GitHub repository is configured. Set repo in web/config.js (for example \"yourname/muse-app-mirror\"), or open this page on GitHub Pages.",
       fetchFail: "Could not read the latest Release: ",
-      fetchFailMid: ". Go to ",
-      openReleases: "the Releases page",
-      fetchFailEnd: " to download.",
+      fetchFailMid: ". Open ",
+      openReleases: "the latest Release page",
+      fetchFailEnd: ", then in Assets download the main package whose name starts with Facebook.Muse and ends in .msixbundle. Assets are sorted by file name, so that package is not the first file. Do not download Install-Muse.ps1 or release-notes.md as the installer.",
       locale: "en-US"
     }
   };
@@ -693,9 +693,10 @@
     textOf("hero-lead", strings.lead);
     textOf("download-title", strings.downloadTitle);
     textOf("release-page-link", strings.releasePage);
-    if (!latestRelease) {
-      textOf("main-download-label", loadError ? strings.downloadWaiting : strings.downloadPending);
-      textOf("main-download-meta", loadError ? strings.waitingMeta : strings.pendingMeta);
+    if (loadError) showLoadError(loadError);
+    else if (!latestRelease) {
+      textOf("main-download-label", strings.downloadPending);
+      textOf("main-download-meta", strings.pendingMeta);
       var pendingButton = byId("main-download");
       if (pendingButton && !loadError) {
         pendingButton.classList.add("is-pending");
@@ -778,7 +779,6 @@
     if (en) en.setAttribute("aria-pressed", lang === "en" ? "true" : "false");
     var status = byId("status");
     if (status && !latestRelease && !loadError) status.textContent = strings.loading;
-    if (loadError) showLoadError(loadError);
     if (latestRelease && latestRepo) renderRelease(latestRepo, latestRelease);
   }
 

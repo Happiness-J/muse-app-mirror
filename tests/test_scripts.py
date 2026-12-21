@@ -3028,6 +3028,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("Windows PowerShell 或 PowerShell 7", faq)
         self.assertLess(self.page.index('id="guide-errors"'), self.page.index("app.js?"))
         self.assertIn("没有脚本时，主按钮写着正在读取这一版，点它不会下载安装包。", faq)
+        self.assertIn("列表按文件名排序，主包不在最上面。", faq)
+        self.assertIn("不要把 Install-Muse.ps1 或 release-notes.md 当成安装包。", faq)
         self.assertNotIn("版本号和主按钮要等脚本读到 GitHub Release。", faq)
 
     def test_download_and_command_work_before_javascript(self):
@@ -3103,6 +3105,12 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("cursor: progress", pending_rule)
         self.assertNotIn("pointer-events: none", pending_rule)
         self.assertIn("loadingFailed", self.script)
+        self.assertEqual(self.script.count("最新 Release 页面"), 1)
+        self.assertEqual(self.script.count("the latest Release page"), 1)
+        self.assertIn("列表按文件名排序，主包不在最上面。", self.script)
+        self.assertIn("Assets are sorted by file name, so that package is not the first file.", self.script)
+        self.assertNotIn("打开 Releases 页面", self.script)
+        self.assertNotIn("the Releases page", self.script)
         self.assertEqual(self.script.count("这一版没有主包，这一钮不会下载。"), 1)
         self.assertEqual(self.script.count("This version has no main package, so this button does not download."), 1)
         self.assertEqual(self.script.count("这一版的 Release 里没有 .msixbundle 主包，按钮打不开安装包。"), 1)
@@ -5297,6 +5305,16 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("2026-12-18 的 latest 是 Release `muse-app-6.31.0.0`", text)
         self.assertIn("三个包管理渠道当前都不提交", text)
         self.assertIn("没有向 winget-pkgs、Scoop 或 Chocolatey 提交", text)
+        submission = text.split("## 搜索引擎提交材料", 1)[1]
+        self.assertIn("https://happiness-j.github.io/muse-app-mirror/", submission)
+        self.assertIn("https://happiness-j.github.io/muse-app-mirror/sitemap.xml", submission)
+        self.assertIn("https://happiness-j.github.io/muse-app-mirror/robots.txt", submission)
+        self.assertIn("不要填 GitHub 仓库地址", submission)
+        self.assertIn("Bing 在 Webmaster Tools 的 Sitemaps", submission)
+        self.assertIn("Google 在 Search Console 的站点地图", submission)
+        self.assertIn("也不代为提交", submission)
+        self.assertIn("Dependabot 的漏洞告警要仓库管理员", submission)
+        self.assertIn(".github/dependabot.yml", submission)
 
     def test_operations_does_not_call_every_unreadable_manifest_a_skip(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
