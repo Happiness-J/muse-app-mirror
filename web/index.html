@@ -184,7 +184,7 @@
             </details>
             <details open>
               <summary>没有 JavaScript 时，下载和安装说明仍在这一页</summary>
-              <p>没有脚本时，主按钮写着正在读取这一版，点它不会下载安装包。版本号也要等脚本读到 GitHub Release。要先看文件，打开本页的 GitHub 仓库，进入最新 Release 的 Assets，下载 Facebook.Muse 开头的 .msixbundle、两个 Windows App Runtime（x64 与 arm64）、SHA256SUMS-windows.txt 和 Install-Muse.ps1，放进同一个文件夹。在该文件夹地址栏输入 powershell 后回车，粘贴 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1，不要加 -Online。</p>
+              <p>没有脚本时，主按钮写着正在读取这一版，点它不会下载安装包。版本号也要等脚本读到 GitHub Release。要先看文件，打开本页的「查看 Release 页面」，进入最新 Release 的 Assets。列表按文件名排序，主包不在最上面。下载名字以 Facebook.Muse 开头、以 .msixbundle 结尾的主包，以及两个 Windows App Runtime（x64 与 arm64）、SHA256SUMS-windows.txt 和 Install-Muse.ps1，放进同一个文件夹。不要把 Install-Muse.ps1 或 release-notes.md 当成安装包。在该文件夹地址栏输入 powershell 后回车，粘贴 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1，不要加 -Online。</p>
             </details>
             <details>
               <summary>红字说磁盘空间不够，或 Not enough free disk space</summary>
@@ -351,6 +351,6 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=674a33eaf005" defer></script>
+  <script src="./app.js?v=710bf4d9eb38" defer></script>
 </body>
 </html>

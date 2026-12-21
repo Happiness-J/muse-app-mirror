@@ -96,3 +96,24 @@ Chocolatey 社区包通常是 nuspec 加 `chocolateyInstall.ps1`，由脚本下�
 - 没有核实普通贡献者提交 `Markets` 是否会被拒绝。
 - Scoop 的 Nonportable 目录列表只看了接口返回的 135 个文件名；精确包名路径和代码搜索是分开做的。
 - Chocolatey 的 `Search()` 函数返回 HTTP 400；没有用它作为“没有包”的证据。
+
+
+## 搜索引擎提交材料
+
+这一节只核对用户自己提交时要用的地址和步骤。本仓库不登录 Bing Webmaster 或 Google Search Console，也不代为提交。
+
+| 项 | 值 |
+| --- | --- |
+| 站点 | `https://happiness-j.github.io/muse-app-mirror/` |
+| Sitemap | `https://happiness-j.github.io/muse-app-mirror/sitemap.xml` |
+| robots | `https://happiness-j.github.io/muse-app-mirror/robots.txt` |
+
+`web/sitemap.xml` 只有上面这一个地址，`lastmod` 是页面最近一次改动的日期。`web/robots.txt` 允许抓取，并指向这份 sitemap。下载页、sitemap 和 robots 都由 GitHub Pages 提供，不是仓库首页 `https://github.com/Happiness-J/muse-app-mirror`。
+
+用户自己提交时：
+
+1. 用上面的站点地址添加资源，不要填 GitHub 仓库地址。
+2. 提交上面的 sitemap 地址。Bing 在 Webmaster Tools 的 Sitemaps；Google 在 Search Console 的站点地图。
+3. 提交后看工具里的抓取结果。公开搜索名次不由这次提交保证。
+
+Dependabot 的漏洞告警要仓库管理员在 Settings → Advanced Security 里打开。只读接口返回的是告警未启用，本仓库不能代为打开。版本更新配置在 `.github/dependabot.yml`，已经覆盖 github-actions 和 pip。
