@@ -3736,6 +3736,18 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(readme_en.count("Red text says `Download for` and a file name, then says `did not produce a file`"), 1)
         self.assertEqual(notes.count("`Download for` 并点出文件名，说 `did not produce a file`"), 1)
         self.assertEqual(notes.count("Red text says `Download for` and a file name, then says `did not produce a file`"), 1)
+        published_land_zh = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）红字只到 `did not produce a file`。"
+        published_land_en = "The published Install-Muse.ps1 (ScriptVersion 2026-12-19) stops at `did not produce a file`."
+        published_land_page = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）红字只到 did not produce a file。"
+        self.assertEqual(readme_zh.count(published_land_zh), 1)
+        self.assertEqual(readme_en.count(published_land_en), 1)
+        self.assertEqual(self.page.count(published_land_page), 1)
+        self.assertEqual(self.script.count(published_land_page), 1)
+        self.assertEqual(self.script.count(published_land_en.replace("`", "")), 1)
+        self.assertNotIn(published_land_zh, notes)
+        self.assertNotIn(published_land_en, notes)
+        self.assertIn("这一版附带的 Install-Muse.ps1 才在这句后面写上没有安装、再跑同一条、已经对得上的文件会留下。", notes)
+        self.assertIn("The Install-Muse.ps1 shipped with this release is the copy that adds, after that sentence, that nothing was installed, to run the same command again, and that files that already match stay.", notes)
         self.assertEqual(readme_zh.count("黄色提醒 `No dependency packages for architecture`"), 1)
         self.assertEqual(readme_en.count("A yellow warning says `No dependency packages for architecture`"), 1)
         self.assertEqual(notes.count("黄色提醒 `No dependency packages for architecture`"), 1)
@@ -5775,6 +5787,32 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             plan = publish_release_assets.plan_release_assets(assets, incoming)
             upload = next(item for item in plan if item["name"] == "Install-Muse.ps1")
             self.assertEqual(Path(upload["path"]).read_bytes(), source.read_bytes())
+            notes = (incoming / "release-notes.md").read_text(encoding="utf-8")
+            self.assertIn("才在这句后面写上没有安装、再跑同一条、已经对得上的文件会留下", notes)
+            self.assertNotIn("红字只到 `did not produce a file`", notes)
+
+    def test_plan_stops_when_install_script_body_is_not_the_repository_script(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            published = incoming / "Install-Muse.ps1"
+            source = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+            published.write_text(
+                source.replace(
+                    "Download for $FileName did not produce a file. Nothing was installed. Run the same command again. Files that already match are kept.",
+                    "Download for $FileName did not produce a file.",
+                    2,
+                ),
+                encoding="utf-8",
+            )
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "ScriptVersion 2026-12-20, not the repository script 2026-12-20"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            shortened = published.read_text(encoding="utf-8")
+            self.assertEqual(shortened.count("Download for $FileName did not produce a file."), 2)
+            self.assertNotIn("Download for $FileName did not produce a file. Nothing was installed.", shortened)
 
     def test_plan_stops_when_an_extra_file_is_not_in_the_checksum_list(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -6074,6 +6112,21 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("50729416886", section)
         self.assertIn("should_release: false", section)
         self.assertIn("已发布的 Release 资产没有改", section)
+
+    def test_operations_records_the_unpublished_download_sentence(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M256（2026-12-22，已发布脚本的「没有落成文件」后半句还没发出去）", 1)[1]
+        self.assertIn("2026-12-21T16:42:14Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("50844478204", section)
+        self.assertIn("absence:commented:273", section)
+        self.assertIn("absence-close:skipped", section)
+        self.assertIn("36900", section)
+        self.assertIn("ScriptVersion: 2026-12-19", section)
+        self.assertIn("6665b07d4f83dd09537d9cc1b02955e5162a50c6ca0dfd290d0f17ee9165b6d0", section)
+        self.assertIn("did not produce a file", section)
+        self.assertIn("已发布的 `6.36.100.0` 不改、不重发", section)
+        self.assertIn("2 stars、2 forks", section)
 
     def test_operations_records_the_channel_recheck(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
