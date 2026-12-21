@@ -4061,6 +4061,20 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(notes.count("Red text stops on `Installing Facebook.Muse` and says `Muse was not installed`"), 1)
         self.assertEqual(readme_zh.count("红字说校验清单没有点名主包"), 1)
         self.assertEqual(readme_en.count("Red text says the checksum list does not name the main package"), 1)
+        published_bundle_zh = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）红字是 `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`。主包名字以 `Facebook.Muse_` 开头，以 `.msixbundle` 结尾。"
+        published_bundle_en = "The published Install-Muse.ps1 (ScriptVersion 2026-12-19) says `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`. The main package name starts with `Facebook.Muse_` and ends with `.msixbundle`."
+        published_bundle_page = published_bundle_zh.replace("`", "")
+        published_bundle_page_en = published_bundle_en.replace("`", "")
+        self.assertEqual(readme_zh.count(published_bundle_zh), 1)
+        self.assertEqual(readme_en.count(published_bundle_en), 1)
+        self.assertEqual(self.page.count(published_bundle_page), 1)
+        self.assertEqual(self.script.count(published_bundle_page), 1)
+        self.assertEqual(self.script.count(published_bundle_page_en), 1)
+        self.assertNotIn("后面跟着这一版的包名", self.page)
+        self.assertNotIn("后面跟着这一版的包名", self.script)
+        self.assertNotIn("this release's package name", self.script)
+        self.assertEqual(notes.count("后面跟着这一版的包名和 `msixbundle`"), 1)
+        self.assertEqual(notes.count("then this release's package name and `msixbundle`"), 1)
         self.assertEqual(notes.count("SHA256SUMS-windows.txt does not name a"), 2)
         
         exit_45_zh = "45 是清单缺失、读不了，或没有可用的包名，所以分不出哪个是主包"

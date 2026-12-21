@@ -235,7 +235,7 @@
             </details>
             <details>
               <summary>红字说校验清单没有点名主包</summary>
-              <p>红字是 SHA256SUMS-windows.txt does not name a，后面跟着这一版的包名和 msixbundle。校验清单里没有点名这一版清单里的主包。主包名字以那个包名加下划线开头，以 .msixbundle 结尾。这份清单不能用来安装。核对会停，不会安装。从 Release 页把 SHA256SUMS-windows.txt、release-manifest.json 和那个主包下到同一个文件夹，运行 Install-Muse.ps1 时不要加 -Online。</p>
+              <p>已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）红字是 SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle。主包名字以 Facebook.Muse_ 开头，以 .msixbundle 结尾。这份清单不能用来安装。核对会停，不会安装。从 Release 页把 SHA256SUMS-windows.txt、release-manifest.json 和那个主包下到同一个文件夹，运行 Install-Muse.ps1 时不要加 -Online。</p>
             </details>
             <details>
               <summary>红字 SHA-256 mismatch，或 Missing file listed 点出的名字和 Release 页不一样</summary>
@@ -359,6 +359,6 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=a8d4bd76cc6c" defer></script>
+  <script src="./app.js?v=12927f7396f8" defer></script>
 </body>
 </html>

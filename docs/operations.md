@@ -1524,3 +1524,19 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T21:14:36Z`，`event
 本地 `python3 -m unittest discover -s tests` 是 212 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M278（2026-12-22，已发布脚本的主包红字被写成下一版包名）
+
+只读探测（`2026-12-21T21:21:54Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T21:26:03Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z` 到记录时都没有 schedule run。`20:47Z` 已过，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`21:47Z` 到 `2026-12-21T21:26:03Z` 还没到。`21:19:22Z` 的 `50901608862` 是 push，不是定时档。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T21:25:45Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T21:22:00Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 49。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 266。`release-notes.md` 38112 字节，下载 23。`SHA256SUMS-windows.txt` 387 字节，下载 78。已发布资产没有改。
+
+下载页 32 条 FAQ 与已发布的 `Install-Muse.ps1`（ScriptVersion 2026-12-19，36900 字节）逐条对照。中英各 32 条，无脚本中文也是这 32 条。对得上的包括：磁盘满写 `the 212 MB package and its runtimes`，空间不足写 `about 212 MB for Muse, plus the runtime packages`，至少 700 MB；下载中断是 6 次、`exit 22` 配 407/403/429、`exit 60`，还不把 `exit 23` 写成磁盘已满；没有落成文件的红字停在 `did not produce a file`；0 字节和清单没写大小还不会停在那一句；最低 Windows 的 16、17，以及较高版本的 51，现在这份红字停住时进程退出码是 1。仓库脚本里 10 到 54、220 MB、`exit 23` 写成磁盘已满、0 字节停住，都还没发布，没有写成现行。
+
+对不上的一处是「校验清单没有点名主包」。已发布脚本的红字是 `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`，主包以 `Facebook.Muse_` 开头、以 `.msixbundle` 结尾。下载页中英 FAQ、无脚本中文 FAQ，以及中英 README 写成了后面跟着这一版的包名。那是仓库下一版脚本的口径，发布说明模板仍留着那句，给下一版用。现行这四处改回已发布的固定文件名。下载页 `app.js` 的 `?v=` 换成 `12927f7396f8`。声明原文没有改。
+
+本地预览看了桌面 1440 浅色中文、深色英文，以及 390 宽浅色中文和深色英文。改过的条目在卡片内换行，没有横向溢出。本地 `python3 -m unittest discover -s tests` 是 212 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
+
+没有 429，没有 502。本轮没有暂停轮换。
