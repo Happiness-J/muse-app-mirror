@@ -920,3 +920,16 @@ winget 源索引 `source2.msix` HTTP 200，`last-modified` `2026-12-20T02:17:22Z
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。已发布的 Release 资产没有改。
 
 PR #264（`2e3bc71`，合并 `e031433`，`2026-12-21T04:53:08Z`）只改 sitemap 日期、渠道核对和这条记录。合并后的 push run `50731179560`（`2026-12-21T04:53:12Z`，`e031433`，success）摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。下载、清单校验和发布都跳过。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。Pages run `50731179682` success。`2026-12-21T04:54:07Z` 线上 sitemap HTTP 200，`Last-Modified` 是 `Mon, 21 Dec 2026 04:53:45 GMT`，`lastmod` 是 `2026-12-21`。
+
+
+## M234（2026-12-21，社交预览与 About）
+
+只读探测（`2026-12-21T05:01:07Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T05:03:54Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z`、`04:47:00Z`、`05:47:00Z` 都没有 schedule run。`05:47:00Z` 记为丢掉，到记录时已过点，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50731654844`（`2026-12-21T04:57:26Z`，`749b097`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。没有手动触发 mirror。没有 open 的 **Mirror schedule was absent**，也没有 open 的 **Mirror workflow failed**。下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开缺席 issue。
+
+About 只读核对，没有改。description 仍是「非官方镜像。Muse Windows 下载与安装：一条命令安装官方 .msixbundle，字节不改。微软商店打不开时用这一页，不是官方下载。手机、Mac、Linux 装不了。Unofficial mirror. Not an official download. A phone, Mac, or Linux machine cannot install it.」。homepage 仍是 `https://happiness-j.github.io/muse-app-mirror/`。topics 仍是 `direct-download`、`microsoft-store`、`mirror`、`msix`、`msixbundle`、`muse`、`windows`、`windows-install`。description 不写版本号，也不写探测间隔。latest 仍是 `muse-app-6.36.100.0`。这三项和现状一致，没有调用修改接口。GraphQL `usesCustomOpenGraphImage` 仍是 `false`，社交预览仍是 GitHub 自动图。
+
+缺口是这张自动图。本轮放进仓库的是 `assets/social-preview.png`，`1280×640`，RGB。图上是四格标记、`UNOFFICIAL MIRROR`、`Muse App Mirror`、`Windows 一行命令安装 · 官方包原样，可校验`、`Install-Muse.ps1 -Online`，以及「非官方镜像」「SHA-256 可核对」「手机、Mac、Linux 装不了」。页脚是「与 Meta、Microsoft 无隶属关系 · 不是官方下载」。浅底和深底上都看过，缩到 640 宽后命令和三枚芯片仍可读。上传步骤写在 `docs/distribution-channels.md`：Settings → General → Social preview → Edit → Upload an image，选 `assets/social-preview.png`，不要选 `web/og.png`。本轮没有登录网页，也没有代为上传。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。已发布的 Release 资产没有改。
