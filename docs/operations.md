@@ -1109,4 +1109,6 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:59:36Z`，`event
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T09:16:14Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z`、`08:47:00Z` 都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`09:47Z` 到这次记录还没到点。mirror workflow `456781084` 仍是 `active`。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。记录前最近的 `push` run 是 `50766868190`（`2026-12-21T09:09:33Z`，`0cc5687`，success）。摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。下载、清单校验和发布都跳过。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。
 
+PR #284（`42a2162`，合并 `9b5d8da`，`2026-12-21T09:19:27Z`）让探测记下运行库版本。版本变了才打开 **Mirror runtime version changed**，不把 `shouldRelease` 改成 true。合并后的 push run `50768565321`（`2026-12-21T09:19:30Z`，`9b5d8da`，success）摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`、`runtime_changed: false`。下载、清单校验和发布都跳过。关闭步骤打印 `none`，下一行是 `runtime:none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。
+
 没有 429，没有 502。本轮没有暂停轮换。
