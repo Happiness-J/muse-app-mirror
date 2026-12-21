@@ -1242,3 +1242,20 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T17:55:33Z`，`event
 本地 `python3 -m unittest discover -s tests` 是 207 项通过、1 项跳过。本地页面 1448 和 390 宽、浅色和深色、中文和英文，`documentElement.scrollWidth` 都不超过视口。PR #297（`fd102a4`，合并 `fe37044`，`2026-12-21T17:55:10Z`）只改这一处说明和对应测试。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+
+## M262（2026-12-22，装不上时的求助入口停在模板选择页）
+
+只读探测（`2026-12-21T17:57:37Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T18:04:32Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`16:47Z` 和 `17:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T18:04:32Z` 这一轮是 2 stars、2 forks。
+
+`releases/latest` 只有 `muse-app-6.36.100.0`，不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T18:04:32Z`，主包 222633742 字节，下载 173。`Install-Muse.ps1` 36900 字节，下载 47。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 224。`release-notes.md` 38112 字节，下载 21。`SHA256SUMS-windows.txt` 387 字节，下载 76。已发布资产没有改，虚拟机没有真装。
+
+陌生人从下载页走求助，只读、没有提交 issue。已发布页面 `https://happiness-j.github.io/muse-app-mirror/` 的 `help-stuck` 已经链到 `issues/new?template=bug_report.yml`，不经过选择页。未登录打开这个地址会先到 GitHub 登录，`return_to` 仍带这个模板，登录后才是表单。仓库里的 Bug report 模板必填版本、Windows 版本、架构（x64、arm64 或不确定）、退出码、执行的命令、报错原文和预期结果。模板开头写不要贴令牌、密钥、cookie、密码、账户、本机路径、WinRM 地址或登录后的内容。`config.yml` 关了空白 issue，并把登录、账户、订阅指到 `https://muse.ai/support`。CONTRIBUTING 的「报告问题」写了同样的该贴字段和不该贴的令牌、路径、密码。维护者拿到这些就能对上版本、架构、红字和退出码。
+
+缺口在中英 README 和下一版发布说明模板。这两处写打开 `issues/new/choose` 再选 Bug report。选择页上 Bug report 和 Feature request 并列，装不上的人可以停在这里，或开成功能建议，表单上的必填栏就不会出现。已发布的 `muse-app-6.36.100.0` `release-notes.md` 仍是选择页链接，而且那两句还没写窗口退出码。那份已发布说明没有改。仓库里的下一版说明现在改成直接打开 `issues/new?template=bug_report.yml`，并写明不用再选模板。中英 README 同步。下载页本来就是这个地址；语言切换时脚本按「Bug report」把链接挂回去，中英文都还在。
+
+本地 `python3 -m unittest discover -s tests` 是 207 项通过、1 项跳过。本地页面 1448 和 390 宽、浅色和深色、中文和英文，`documentElement.scrollWidth` 都不超过视口。非官方声明原文没有改。已发布资产没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。

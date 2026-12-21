@@ -121,7 +121,7 @@
         { q: "红字 is registered for this account, not，并说不是这一份登记上的", a: "这个账户上登记的 Muse 版本，和这个文件夹里的安装包不是同一个。电脑上原来的应用不改。去掉 -ReleaseTag，再跑一次，装最新一版。" },
         { q: "窗口打开了，里面却是白的", a: "这种情况多见于只有虚拟显卡的虚拟机。同一份已经装好的包，在普通电脑上会显示欢迎页。" }
       ],
-      helpStuck: "上面这些对不上、窗口停住，或红字不在上面时：打开本仓库的 Issues，选 Bug report。写上这一版的版本号（例如 muse-app-6.33.100.0）、窗口退出码、红字原句、Windows 版本，以及这台电脑是 x64 还是 arm64。不要贴账号、密码、令牌、聊天记录，也不要贴用户文件夹的完整路径。登录、账号和订阅问题不在这里处理。这里不承诺回复时间。",
+      helpStuck: "上面这些对不上、窗口停住，或红字不在上面时：打开本仓库的 Bug report。这一步直接打开安装失败表单，不用再选模板。写上这一版的版本号（例如 muse-app-6.33.100.0）、窗口退出码、红字原句、Windows 版本，以及这台电脑是 x64 还是 arm64。不要贴账号、密码、令牌、聊天记录，也不要贴用户文件夹的完整路径。登录、账号和订阅问题不在这里处理。这里不承诺回复时间。",
       infoTitle: "安装包信息",
       factId: "包标识",
       factArchLabel: "架构",
@@ -269,7 +269,7 @@
         { q: "It says is registered for this account, not the package in this folder", a: "The Muse version registered for this account is not the package in this folder. Apps already on this PC stay as they are. Run the command again without -ReleaseTag to install the latest release." },
         { q: "The window opens, but the inside stays white", a: "That showed up on a virtual machine with only a basic virtual display. On a normal PC the same installed package shows the welcome page." }
       ],
-      helpStuck: "If none of the notes above match, the window stays still, or the red text is not listed: open this repository's Issues and choose Bug report. Include this release version (for example muse-app-6.33.100.0), the window exit code, the red text as printed, the Windows version, and whether this PC is x64 or arm64. Do not include an account, a password, a token, chat history, or the full path of your user folder. Sign-in, account, and subscription questions are not handled here. This page does not promise a reply time.",
+      helpStuck: "If none of the notes above match, the window stays still, or the red text is not listed: open this repository's Bug report. That opens the install-failure form directly. There is no template list to choose from. Include this release version (for example muse-app-6.33.100.0), the window exit code, the red text as printed, the Windows version, and whether this PC is x64 or arm64. Do not include an account, a password, a token, chat history, or the full path of your user folder. Sign-in, account, and subscription questions are not handled here. This page does not promise a reply time.",
       infoTitle: "Package",
       factId: "Identity",
       factArchLabel: "Architecture",
@@ -755,32 +755,17 @@
     var stuck = byId("help-stuck");
     if (stuck) {
       stuck.textContent = strings.helpStuck;
-      if (lang === "zh") {
-        var mark = "本仓库的 Issues";
-        var at = strings.helpStuck.indexOf(mark);
-        if (at >= 0) {
-          stuck.textContent = "";
-          stuck.appendChild(document.createTextNode(strings.helpStuck.slice(0, at)));
-          var link = document.createElement("a");
-          link.id = "help-stuck-link";
-          link.href = reportHref;
-          link.textContent = mark;
-          stuck.appendChild(link);
-          stuck.appendChild(document.createTextNode(strings.helpStuck.slice(at + mark.length)));
-        }
-      } else {
-        var markEn = "Issues";
-        var atEn = strings.helpStuck.indexOf(markEn);
-        if (atEn >= 0) {
-          stuck.textContent = "";
-          stuck.appendChild(document.createTextNode(strings.helpStuck.slice(0, atEn)));
-          var linkEn = document.createElement("a");
-          linkEn.id = "help-stuck-link";
-          linkEn.href = reportHref;
-          linkEn.textContent = markEn;
-          stuck.appendChild(linkEn);
-          stuck.appendChild(document.createTextNode(strings.helpStuck.slice(atEn + markEn.length)));
-        }
+      var mark = "Bug report";
+      var at = strings.helpStuck.indexOf(mark);
+      if (at >= 0) {
+        stuck.textContent = "";
+        stuck.appendChild(document.createTextNode(strings.helpStuck.slice(0, at)));
+        var link = document.createElement("a");
+        link.id = "help-stuck-link";
+        link.href = reportHref;
+        link.textContent = mark;
+        stuck.appendChild(link);
+        stuck.appendChild(document.createTextNode(strings.helpStuck.slice(at + mark.length)));
       }
     }
     fillSteps();
