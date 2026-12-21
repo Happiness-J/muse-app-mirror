@@ -190,7 +190,7 @@ powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1 -Online
    - 名字以 `Facebook.Muse_` 开头、以 `.msixbundle` 结尾的那个。近年大约 220 MB，下载页上这一版旁边的数字才是这一版的大小。这是 Muse 本体，里面同时有普通 64 位和 ARM 两种。
    - 两个名字以 `Microsoft.WindowsAppRuntime.2_` 开头、以 `.appx` 结尾的文件。一个名字里有 `_x64_`，一个有 `_arm64_`。两个都下。普通电脑用 x64 那个；只有 ARM 电脑（例如部分 Surface）才用 arm64 那个。不确定就两个都留下，安装脚本会自己挑。
    - `SHA256SUMS-windows.txt`。这是核对文件有没有下完整的清单。
-   - `release-manifest.json`。脚本靠它认出哪一个 `.msixbundle` 是这一版的 Muse。没有它，不加 `-Online` 时脚本会停，不会安装。
+   - `release-manifest.json`。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）离线安装不读 release-manifest.json，文件夹里没有它也不会因此停下。下一版 Release 带上仓库里的新脚本后，没有它才会停，红字点出这个文件名，不会安装。
    - `Install-Muse.ps1`。下面第 4 步用得到。浏览器如果把它存成 `Install-Muse (1).ps1`，先改回 `Install-Muse.ps1`。
    - `release-notes.md` 不用下。
 3. 上面这些文件必须在同一个文件夹。不要只下主包。

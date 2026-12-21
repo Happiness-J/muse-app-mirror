@@ -190,7 +190,7 @@ Use this if you do not want to paste the command, or if you need to copy the fil
    - The file whose name starts with `Facebook.Muse_` and ends with `.msixbundle`. Recent packages are about 220 MB. The number next to this version on the download page is this version's size. That is Muse itself, and it contains both ordinary 64-bit and ARM builds.
    - Both files whose names start with `Microsoft.WindowsAppRuntime.2_` and end with `.appx`. One name contains `_x64_`, the other `_arm64_`. Download both. A normal PC uses the x64 one. Only an ARM PC (some Surface models) uses the arm64 one. If you are not sure, keep both; the install script picks the right one.
    - `SHA256SUMS-windows.txt`. This is the list used to check that the downloads are complete.
-   - `release-manifest.json`. The script uses it to tell which `.msixbundle` is this version of Muse. Without it, the script stops and does not install when you do not add `-Online`.
+   - `release-manifest.json`. The published Install-Muse.ps1 (ScriptVersion 2026-12-19) does not read release-manifest.json for an offline install, and a folder without it does not stop for that reason. After the next Release carries the newer script from this repository, a missing copy is what stops the script. The red text names that file, and nothing is installed.
    - `Install-Muse.ps1`. Step 4 uses it. If the browser saved it as `Install-Muse (1).ps1`, rename it back to `Install-Muse.ps1`.
    - You do not need `release-notes.md`.
 3. All of those files have to sit in the same folder. Do not download only the main package.

@@ -164,7 +164,7 @@
           <ol id="steps-offline" class="steps">
             <li>在本页或 Release 的 Assets 里，把 Facebook.Muse 开头的 .msixbundle、两个 Windows App Runtime（x64 和 arm64）、SHA256SUMS-windows.txt、release-manifest.json，以及 Install-Muse.ps1，下到同一个新文件夹。release-notes.md 不用下。浏览器如果把脚本存成 Install-Muse (1).ps1，先改回 Install-Muse.ps1。</li>
             <li>在那个文件夹的地址栏输入 powershell 并回车，粘贴下面这一行后回车，不要加 -Online：<code id="offline-command">powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1</code></li>
-            <li>脚本先核对每个文件。有一个对不上就停，不会安装。没有 release-manifest.json 也会停，红字会点出这个文件名，不会安装。核对通过后，它只装和这台电脑匹配的那个运行库，再装 Muse。</li>
+            <li>脚本先核对每个文件。有一个对不上就停，不会安装。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）不读 release-manifest.json，文件夹里没有它也不会因此停下。下一版 Release 带上仓库里的新脚本后，没有它才会停，红字点出这个文件名，不会安装。核对通过后，它只装和这台电脑匹配的那个运行库，再装 Muse。</li>
             <li>不想用脚本就先双击带 x64 的 .appx（ARM 电脑用带 arm64 的），再双击 .msixbundle。只双击主包会被 Windows 拒绝。双击 Install-Muse.ps1 不会开始安装，窗口一闪就关，或用记事本打开。用上面那一行。</li>
           </ol>
         </article>
@@ -359,6 +359,6 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=3bfd261f8193" defer></script>
+  <script src="./app.js?v=1d1dea8601c6" defer></script>
 </body>
 </html>

@@ -75,7 +75,7 @@
       stepsOffline: [
         "点本页「查看 Release 页面」，在 Assets 里把这些文件下到同一个新建文件夹：名字以 Facebook.Muse 开头、以 .msixbundle 结尾的主包；两个 Windows App Runtime（文件名里分别有 x64 和 arm64）；SHA256SUMS-windows.txt；release-manifest.json；Install-Muse.ps1。release-notes.md 不用下。浏览器如果把脚本存成 Install-Muse (1).ps1，先改回 Install-Muse.ps1。不要只下主包。",
         "打开这个新文件夹，点窗口顶部的地址栏，输入 powershell，按回车。出现蓝色窗口后，把下面这一整行贴进去再回车。行尾不要自己加上 -Online。",
-        "脚本会先核对每个文件。有一个对不上就停，屏幕上会写文件名，这时不会安装。没有 release-manifest.json 也会停，红字会点出这个文件名，不会安装。核对通过后，它只安装和这台电脑匹配的那个运行库，再安装 Muse。",
+        "脚本会先核对每个文件。有一个对不上就停，屏幕上会写文件名，这时不会安装。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）不读 release-manifest.json，文件夹里没有它也不会因此停下。下一版 Release 带上仓库里的新脚本后，没有它才会停，红字点出这个文件名，不会安装。核对通过后，它只安装和这台电脑匹配的那个运行库，再安装 Muse。",
         "不想用脚本：普通电脑先双击文件名里有 x64 的 .appx，装完再双击 .msixbundle。ARM 电脑改用文件名里有 arm64 的 .appx。只双击主包，Windows 会拒绝。双击 Install-Muse.ps1 不会开始安装，窗口一闪就关，或用记事本打开。用上面那一行。"
       ],
       doneTitle: "怎么确认装好了",
@@ -224,7 +224,7 @@
       stepsOffline: [
         "Open View the Release on this page. In Assets, download these files into one new folder: the main package whose name starts with Facebook.Muse and ends in .msixbundle; both Windows App Runtime files (one name contains x64, the other arm64); SHA256SUMS-windows.txt; release-manifest.json; Install-Muse.ps1. You do not need release-notes.md. If the browser saved the script as Install-Muse (1).ps1, rename it back to Install-Muse.ps1. Do not download only the main package.",
         "Open that new folder, click the address bar at the top, type powershell, and press Enter. In the blue window, paste the whole line below and press Enter. Do not add -Online at the end.",
-        "The script checks every file first. If one does not match, it stops, prints that file name, and does not install. It also stops when release-manifest.json is missing, names that file, and does not install. After the check, it installs only the runtime that matches this PC, then Muse.",
+        "The script checks every file first. If one does not match, it stops, prints that file name, and does not install. The published Install-Muse.ps1 (ScriptVersion 2026-12-19) does not read release-manifest.json, and a folder without it does not stop for that reason. After the next Release carries the newer script from this repository, a missing copy is what stops the script. The red text names that file, and nothing is installed. After the check, it installs only the runtime that matches this PC, then Muse.",
         "To click instead of using the script, double-click the .appx whose name contains x64 (arm64 on an ARM PC), then double-click the .msixbundle. Windows refuses the main package if you double-click only that. Double-clicking Install-Muse.ps1 does not start the install. The window flashes closed, or the file opens in Notepad. Use the line above."
       ],
       doneTitle: "How to tell it installed",
