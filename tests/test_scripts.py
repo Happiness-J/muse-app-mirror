@@ -5991,6 +5991,20 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("lastmod", recheck)
         self.assertIn("三项用户决定之前不提交", recheck)
         self.assertNotIn("已经向 winget-pkgs 提交", recheck)
+        about = text.split("`2026-12-22` 只改了 description。", 1)[1].split("Dependabot", 1)[0]
+        description = (
+            "非官方镜像。Muse Windows 下载与安装：一条命令安装官方 .msixbundle，字节不改。"
+            "微软商店打不开、或商店里搜不到时用这一页，不是官方下载，也不改系统地区。"
+            "手机、Mac、Linux 装不了。Unofficial mirror. Not an official download, "
+            "and it does not change the Windows region. A phone, Mac, or Linux machine cannot install it."
+        )
+        self.assertIn(description, about)
+        self.assertLessEqual(len(description), 350)
+        self.assertNotIn("改地区", description)
+        self.assertNotIn("绕过", description)
+        self.assertIn("https://happiness-j.github.io/muse-app-mirror/", about)
+        self.assertIn("`direct-download`", about)
+        self.assertIn("`windows-install`", about)
 
     def test_operations_does_not_call_every_unreadable_manifest_a_skip(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
