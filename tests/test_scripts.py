@@ -6529,6 +6529,10 @@ class DocumentLinkTests(unittest.TestCase):
         probe = text.split("## 探测", 1)[1].split("## ", 1)[0]
         self.assertIn("GitHub 没有列出资产，或清单地址不是 https，探测停，不发。", probe)
         self.assertNotIn("或清单读不到，仍跳过。", probe)
+        self.assertIn("这一次读取走清单的 `browser_download_url`", probe)
+        self.assertIn("GitHub 把它计进 `release-manifest.json` 的下载次数", probe)
+        self.assertIn("不是有人安装了 Muse，也不能当成用户数", probe)
+        self.assertIn("在线安装脚本每次也会再拉同一份清单", probe)
 
     def test_operations_records_the_readme_opening_command_wrap(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
