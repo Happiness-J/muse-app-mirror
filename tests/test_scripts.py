@@ -5869,6 +5869,20 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
                 {"state": "uploaded", "size": 14},
             )
 
+    def test_architecture_says_digest_stops_before_old_asset_delete(self):
+        architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        publish = architecture.split("## 发布", 1)[1].split("## 定时与失败", 1)[0]
+        self.assertIn("响应里的 `digest` 若是 `sha256:`，还必须等于刚上传的本地文件", publish)
+        self.assertIn("不相等就停在这一步，不删除同名的旧资产", publish)
+        self.assertIn("没有 `digest` 时仍只核 `state` 和字节数", publish)
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        checked = workflow.index("publisher.uploaded_asset_matches")
+        same_name_delete = workflow.index(
+            "$_.action -eq 'delete' -and -not $_.name.StartsWith('uploading-')"
+        )
+        self.assertLess(checked, same_name_delete)
+        self.assertLess(same_name_delete, workflow.index('$_.action -eq \'rename\''))
+
     def test_cli_adds_local_paths_for_each_upload(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
