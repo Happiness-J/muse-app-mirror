@@ -1098,3 +1098,15 @@ Learn 下载页（`https://learn.microsoft.com/en-us/windows/apps/windows-app-sd
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:59:36Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z` 与 `08:47:00Z` 都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`09:47Z` 到这次记录还没到点。mirror workflow `456781084` 仍是 `active`。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M249（2026-12-21，同版只换运行库仍不重发）
+
+只读探测（`2026-12-21T09:15:49Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T09:15:49Z`，latest 下载次数：主包 141，`Install-Muse.ps1` 35，运行时 x64 50、arm64 17，清单 187，说明 14，校验文件 65。探测仍只在主包有新版本，或同一版主包 SHA-256 变了时 `shouldRelease=true`。同一版 Muse 只换运行库，不重发。
+
+已发布 `release-manifest.json` 里，主包声明的包依赖最低版本是 `Microsoft.WindowsAppRuntime.2` `2.5.1.0`。同一次清单附带的两份运行库都是 `2.7.2.0`，x64 与 arm64。附带包高于声明的最低版本。用户拿到的是这一版发布时附带的 `2.7.2.0`，不是商店里后来单独换上的另一份，也不是低于 `2.5.1.0` 的旧包。安装脚本在本机已有同架构、状态为 Ok、且不低于这一份时会跳过。所以一份更新的官方运行库不会被镜像里的 `2.7.2.0` 盖掉。一份更旧、但仍不低于 `2.5.1.0` 的已装运行库，才会被这一份装上。这不是把用户降到最低版本以下。
+
+官方运行库出了安全更新、而 Muse 仍是这一版时，原先的探测只看主包版本和主包哈希，运行库版本不进 `probe.json`，也不开 issue。维护者要另开商店解析才看得见。现在探测带上依赖，把每个名称加架构的最高版本写进 `runtimeVersions`。已发布清单里同一份的版本不同时，`runtimeChanged` 为 true，成功运行打开或评论 **Mirror runtime version changed**。`shouldRelease` 仍是 false，不下载包体，不重发同一版。下一版 Muse 发布时，`mirror_windows.py` 仍会带上当时商店里能解析出版本的最高运行库。已发布清单没有这份依赖，或商店这一侧没有这份依赖，不叫变化。非官方声明没有改。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T09:16:14Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z`、`08:47:00Z` 都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`09:47Z` 到这次记录还没到点。mirror workflow `456781084` 仍是 `active`。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。记录前最近的 `push` run 是 `50766868190`（`2026-12-21T09:09:33Z`，`0cc5687`，success）。摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。下载、清单校验和发布都跳过。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。
+
+没有 429，没有 502。本轮没有暂停轮换。

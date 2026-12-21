@@ -48,6 +48,9 @@ class ProbeReleaseTests(unittest.TestCase):
         )
         self.assertFalse(result["shouldRelease"])
         self.assertIn("already exists", result["skipReason"])
+        self.assertEqual(result["runtimeVersions"], {})
+        self.assertFalse(result["runtimeChanged"])
+        self.assertEqual(result["runtimeChanges"], [])
 
     def test_build_probe_result_force(self):
         main = {"version": "6.22.0.0", "packageMoniker": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt", "bundle": True}
@@ -65,6 +68,83 @@ class ProbeReleaseTests(unittest.TestCase):
         self.assertEqual(result["releaseTag"], "muse-app-custom")
         self.assertEqual(result["version"], "6.22.0.0")
 
+
+    def test_runtime_version_change_is_recorded_and_does_not_republish(self):
+        current = {
+            "Microsoft.WindowsAppRuntime.2/x64": "2.8.0.0",
+            "Microsoft.WindowsAppRuntime.2/arm64": "2.7.2.0",
+        }
+        published = {
+            "Microsoft.WindowsAppRuntime.2/x64": "2.7.2.0",
+            "Microsoft.WindowsAppRuntime.2/arm64": "2.7.2.0",
+            "Microsoft.WindowsAppRuntime.2/neutral": "2.7.2.0",
+        }
+        self.assertEqual(
+            probe_release.runtime_version_changes(current, published),
+            ["Microsoft.WindowsAppRuntime.2/x64 2.7.2.0 -> 2.8.0.0"],
+        )
+        self.assertEqual(probe_release.runtime_version_changes(current, {}), [])
+        packages = [
+            {"version": "2.7.2.0", "packageMoniker": "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe"},
+            {"version": "2.8.0.0", "packageMoniker": "Microsoft.WindowsAppRuntime.2_2.8.0.0_x64__8wekyb3d8bbwe"},
+            {"version": "2.7.2.0", "packageMoniker": "Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe"},
+            {"version": "not-a-version", "packageMoniker": "Other_1_x64__publisher"},
+            "not-a-package",
+        ]
+        self.assertEqual(
+            probe_release.runtime_versions(packages),
+            {
+                "Microsoft.WindowsAppRuntime.2/arm64": "2.7.2.0",
+                "Microsoft.WindowsAppRuntime.2/x64": "2.8.0.0",
+            },
+        )
+
+        def resolve(*_args, **kwargs):
+            self.assertTrue(kwargs.get("include_dependencies"))
+            return {
+                "main": {
+                    "version": "6.36.100.0",
+                    "packageMoniker": "Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt",
+                    "architecture": "neutral",
+                    "bundle": True,
+                },
+                "dependencies": [
+                    {
+                        "version": "2.8.0.0",
+                        "architecture": "x64",
+                        "packageMoniker": "Microsoft.WindowsAppRuntime.2_2.8.0.0_x64__8wekyb3d8bbwe",
+                    },
+                    {
+                        "version": "2.7.2.0",
+                        "architecture": "arm64",
+                        "packageMoniker": "Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe",
+                    },
+                ],
+            }
+
+        published_manifest = {
+            "windows": {
+                "sha256": "ab" * 32,
+                "dependencies": [
+                    {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": "x64"},
+                    {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": "arm64"},
+                ],
+            }
+        }
+        probe = probe_release.probe_release(
+            product_id="9PPFK9B2FP5M",
+            package_identity="Facebook.Muse",
+            repo="example/mirror",
+            resolve=resolve,
+            release_lookup=lambda *_args: True,
+            manifest_lookup=lambda *_args: published_manifest,
+            catalog=lambda _product: {},
+        )
+        self.assertFalse(probe["shouldRelease"])
+        self.assertEqual(probe["skipReason"], "release muse-app-6.36.100.0 already exists")
+        self.assertTrue(probe["runtimeChanged"])
+        self.assertEqual(probe["runtimeChanges"], ["Microsoft.WindowsAppRuntime.2/x64 2.7.2.0 -> 2.8.0.0"])
+        self.assertEqual(probe["runtimeVersions"]["Microsoft.WindowsAppRuntime.2/arm64"], "2.7.2.0")
 
     def test_probe_stops_when_release_lookup_fails(self):
         def resolve(*_args, **_kwargs):
@@ -1744,6 +1824,62 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertTrue(any("Mirror schedule was absent" in item for item in joined))
         self.assertNotIn("issue close", " ".join(joined))
 
+    def test_runtime_change_opens_one_issue_and_does_not_republish(self):
+        calls, fake = self.gh(
+            [
+                ("[]\n", 0),
+                ("[]\n", 0),
+                ("https://github.com/example/repo/issues/14\n", 0),
+            ]
+        )
+        code = report_workflow.main(
+            [
+                "success",
+                "--repo",
+                "example/repo",
+                "--run-url",
+                "https://example/runs/4",
+                "--event",
+                "push",
+                "--runtime-changes",
+                "Microsoft.WindowsAppRuntime.2/x64 2.7.2.0 -> 2.8.0.0",
+            ],
+            fake,
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(calls[-1][0:2], ["issue", "create"])
+        self.assertIn("Mirror runtime version changed", calls[-1])
+        self.assertIn("does not republish", calls[-1][-1])
+        self.assertIn("2.7.2.0 -> 2.8.0.0", calls[-1][-1])
+        joined = [" ".join(call) for call in calls]
+        self.assertFalse(any("Mirror schedule was absent" in item for item in joined))
+
+    def test_unchanged_runtime_prints_none(self):
+        calls, fake = self.gh([("[]\n", 0)])
+        code = report_workflow.main(
+            ["success", "--repo", "example/repo", "--run-url", "https://example/runs/5", "--event", "push"],
+            fake,
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(report_workflow.report_runtime_change("example/repo", "https://example/runs/5", "", fake), "none")
+        self.assertEqual(len(calls), 1)
+
+    def test_mirror_workflow_records_runtime_changes_without_releasing(self):
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        self.assertIn("MIRROR_RUNTIME_CHANGES: ${{ steps.probe.outputs.runtime_changes }}", workflow)
+        self.assertIn("runtime_changed: ${{ steps.probe.outputs.runtime_changed }}", workflow)
+        self.assertIn("A runtime version change is recorded and alerted. It does not republish.", workflow)
+        architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        self.assertIn("Mirror runtime version changed", architecture)
+        self.assertIn("runtimeVersions", architecture)
+        self.assertIn("--include-dependencies", architecture)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn("Mirror runtime version changed", readme)
+        self.assertIn("Mirror runtime version changed", readme_en)
+        self.assertIn("不重发同一版", readme)
+        self.assertIn("does not republish the same version", readme_en)
+
 
 class DiscoverabilityTests(unittest.TestCase):
     def test_readme_openings_name_the_windows_package(self):
@@ -2863,6 +2999,9 @@ class OfflinePipelineTests(unittest.TestCase):
         self.assertFalse(probe["shouldRelease"])
         self.assertEqual(probe["skipReason"], f"release muse-app-{self.VERSION} already exists")
         self.assertNotEqual(resolution["main"]["updateId"], published["windows"]["source"]["updateId"])
+        self.assertIn("Microsoft.WindowsAppRuntime.2/x64", probe["runtimeVersions"])
+        self.assertFalse(probe["runtimeChanged"])
+        self.assertEqual(probe["runtimeChanges"], [])
 
     def test_same_version_without_recorded_hash_is_not_republished(self):
         files, resolution, catalog = self.fixtures()
