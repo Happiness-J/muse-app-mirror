@@ -1113,6 +1113,27 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("SHA256SUMS-windows.txt", self.script)
         self.assertIn("does not name a $packageIdentity msixbundle", self.script)
 
+    def test_exit_code_42_covers_a_zero_byte_file_already_in_the_folder(self):
+        zero_at = self.script.index("File listed in SHA256SUMS-windows.txt is 0 bytes: $fileName")
+        missing_at = self.script.index("Missing file listed in SHA256SUMS-windows.txt: $fileName")
+        self.assertLess(missing_at, zero_at)
+        self.assertIn("Stop-Install -Code 42", self.script[zero_at - 220:zero_at])
+        self.assertNotIn("Stop-Install -Code 31", self.script[zero_at - 220:zero_at])
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        self.assertEqual(readme.count("42 是清单点名的文件缺失，或那个文件是 0 字节"), 1)
+        self.assertEqual(readme_en.count("42 is a file named by the checksum list that is missing, or that file is 0 bytes"), 1)
+        self.assertEqual(page.count("42 是文件缺失或是 0 字节"), 1)
+        self.assertEqual(app.count("42 是文件缺失或是 0 字节"), 1)
+        self.assertEqual(app.count("42 is a missing file or that file is 0 bytes"), 1)
+        self.assertEqual(notes.count("42 是文件缺失或是 0 字节"), 1)
+        self.assertEqual(notes.count("42 is a missing file or that file is 0 bytes"), 1)
+        self.assertNotIn("42 是清单点名的文件缺失；", readme)
+        self.assertNotIn("42 is a file named by the checksum list that is missing;", readme_en)
+
     def test_script_supports_preview_and_verify_only(self):
         self.assertIn("[switch]$VerifyOnly", self.script)
         self.assertIn("SupportsShouldProcess", self.script)
@@ -6796,6 +6817,7 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("lastmod", recheck)
         sitemap_row = text.split("| sitemap | ", 1)[1].split(" |", 1)[0]
         self.assertIn("`2026-12-22`", sitemap_row)
+        self.assertIn("退出码 42 补上了 0 字节", sitemap_row)
         self.assertIn("https://happiness-j.github.io/muse-app-mirror/sitemap.xml", sitemap_row)
         self.assertNotIn("把它改成 `2026-12-21`", sitemap_row)
         self.assertIn("三项用户决定之前不提交", recheck)

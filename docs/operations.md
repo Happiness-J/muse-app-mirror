@@ -1713,3 +1713,21 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 226 项通过、1 项跳过。这次 diff 里没有私钥块，也没有云厂商访问密钥或 GitHub 令牌。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M289（2026-12-22，退出码 42 漏了 0 字节）
+
+只读探测（`2026-12-21T23:40:24Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T23:42:27Z`，`event=schedule` 最近一次仍是 `50923411268`（`2026-12-21T23:17:22Z`，success，当时 main 是 `076c779`）。上一档成功 schedule 是 `50844478204`（`2026-12-21T16:19:23Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T23:18:16Z`，3 条评论。这一档距上一档成功超过 6 小时，workflow 只加了评论，没有关闭。`23:47Z` 到记录时还没到。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `23:17:22Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`gh api` 在 `2026-12-21T23:42:27Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T23:44:46Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 51。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 292。`release-notes.md` 38112 字节，下载 23。`SHA256SUMS-windows.txt` 387 字节，下载 78。已发布资产没有改。
+
+仓库 `scripts/install-windows.ps1` 仍是 `ScriptVersion: 2026-12-20`，没有改这一份，也没有改已发布的 `Install-Muse.ps1`。静态核对的是错误路径、退出码和参数组合，没有真装。`Stop-Install` 用到的数字是 10 到 17、20 到 24、30 到 37、40 到 45、50 到 54。`-Architecture` 不在 auto、x64、arm64 里时，PowerShell 在进入这些数字之前退出，码是 1。`-VerifyOnly` 在最低 Windows 检查之前返回，所以 16 和 17 不是核对路径。`-WhatIf` 只预览，退出码是 0。`-Online` 配一个不像发布名称的 `-ReleaseTag` 在下载前停，码是 13。
+
+缺口在退出码 42。校验清单点名的文件不在文件夹里时是 42。那个文件已经在，但长度是 0 字节时也是 42，红字是 `File listed in SHA256SUMS-windows.txt is 0 bytes`。下载过程中下到 0 字节，或清单没写大小，才是 31。中英 README、下载页、英文切换和下一版说明模板原先把 42 只写成文件缺失。现在这几处都写上「缺失，或那个文件是 0 字节」。`web/app.js` 的查询串改成 `ec2108aaa60b`。`web/sitemap.xml` 的 `lastmod` 仍是 `2026-12-22`。声明原文没有改。
+
+本地预览看了 1440 与 390，中文和英文都展开「看退出码」。新的 42 在卡片里换行，`scrollWidth` 与视口同宽，没有横向溢出。截图在本机 `/tmp/m289`，没有放进仓库。
+
+本地 `python3 -m unittest discover -s tests` 是 227 项通过、1 项跳过。这次 diff 里没有私钥块，也没有云厂商访问密钥或 GitHub 令牌。
+
+没有 429，没有 502。本轮没有暂停轮换。
