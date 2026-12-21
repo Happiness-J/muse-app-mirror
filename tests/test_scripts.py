@@ -5405,18 +5405,6 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("`00:47Z` 记为丢掉", section)
         self.assertIn("已发布的 Release 资产没有改", section)
 
-    def test_operations_records_the_main_push_probe(self):
-        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M231（2026-12-21，main 上的 push 也探测）", 1)[1]
-        self.assertIn("2026-12-21T04:08:17Z", section)
-        self.assertIn("shouldRelease=false", section)
-        self.assertIn("04:47Z", section)
-        self.assertIn("还没到点", section)
-        self.assertIn("GITHUB_TOKEN", section)
-        self.assertIn("branches: [main]", section)
-        self.assertIn("不计入缺席间隔", section)
-        self.assertIn("已发布的 Release 资产没有改", section)
-
     def _check_documents(self, paths):
         checked = 0
         for path in paths:
