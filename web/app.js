@@ -145,6 +145,7 @@
       noBundle: "这一版的 Release 里没有 .msixbundle 主包，按钮打不开安装包。请点「查看 Release 页面」看 Assets。",
       emptyBundle: "这一版的主包是 0 字节，按钮没有链接，不会下载。到 Release 页面看 Assets，不要安装 0 字节的文件。",
       emptyAsset: "0 字节，未提供下载",
+      fileListCleared: "版本号没读到，这一版的依赖和校验链接已清掉。",
       noDeps: "此 Release 未附带依赖包",
       checksum: "SHA-256 校验和",
       ready: "已找到 ",
@@ -292,6 +293,7 @@
       noBundle: "This Release has no .msixbundle main package, so the button does not open an installer. Use View the Release and look at Assets.",
       emptyBundle: "This version's main package is 0 bytes, so the button has no link and does not download. Open the Release page and look at Assets. Do not install a 0-byte file.",
       emptyAsset: "0 bytes, no download",
+      fileListCleared: "The version did not load, so this version's dependency and checksum links were cleared.",
       noDeps: "This Release has no dependency packages",
       checksum: "SHA-256 checksums",
       ready: "Found ",
@@ -529,7 +531,15 @@
         var asset = assets.find(function (candidate) {
           return item.test.test(candidate.name);
         });
-        if (asset) verification.appendChild(createAssetLink(asset, item.label));
+        if (!asset) return;
+        if (typeof asset.size === "number" && asset.size > 0 && asset.browser_download_url) {
+          verification.appendChild(createAssetLink(asset, item.label));
+          return;
+        }
+        var blocked = document.createElement("span");
+        blocked.className = "muted";
+        blocked.textContent = item.label + " · " + t().emptyAsset;
+        verification.appendChild(blocked);
       });
       if (!verification.firstChild) {
         var none = document.createElement("span");
@@ -940,6 +950,15 @@
     if (failedMeta) failedMeta.textContent = t().waitingMeta;
     var meta = byId("release-meta");
     if (meta) meta.textContent = t().loadingFailed;
+    ["dependencies", "verification-links"].forEach(function (id) {
+      var list = byId(id);
+      if (!list) return;
+      clearElement(list);
+      var note = document.createElement("span");
+      note.className = "muted";
+      note.textContent = t().fileListCleared;
+      list.appendChild(note);
+    });
     setStructuredVersion("");
   }
 

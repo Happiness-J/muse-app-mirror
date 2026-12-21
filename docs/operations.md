@@ -1129,3 +1129,16 @@ M249 起，运行库版本和已发布清单不同时，成功运行打开 **Mir
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T09:36:09Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z`、`08:47:00Z` 都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`09:47Z` 到这次记录还没到点。mirror workflow `456781084` 仍是 `active`。编号 273 仍 open。没有 open 的 **Mirror workflow failed**，也没有 open 的 **Mirror runtime version changed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。记录前最近的 `push` run 是 `50770148284`（`2026-12-21T09:28:31Z`，`5ec3247`，success）。摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`、`runtime_changed: false`。下载、清单校验和发布都跳过。关闭步骤打印 `none`，下一行是 `runtime:none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+
+## M254（2026-12-22，下载页失败后仍留着上一版链接）
+
+只读探测（`2026-12-21T16:12:29Z`，本机已安装的 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+模拟下载页在 GitHub API 失败、离线、慢、资产为 0 字节或没有大小时怎么显示。版本号和主包按钮在失败时会丢掉，不把写在页面里的 `6.36.100.0` 当成刚读到的版本。缺口是校验与脚本、安装依赖这两行。先读到一版再失败时，页面写着「下面还不是某一版的文件清单」，这两行仍留着上一版的链接。校验文件、清单或脚本的大小是 0、缺失或不是正数时，仍给出下载链接。主包和运行库遇到 0 字节已经不给链接。现在校验、清单和脚本也一样：没有正数大小就不做链接，只写 0 字节、未提供下载。读取失败时清掉这两行，改写版本号没读到、这一版的依赖和校验链接已清掉。sitemap 的 `lastmod` 改成 `2026-12-22`。
+
+本地 `python3 -m unittest discover -s tests` 是 201 项通过、1 项跳过。非官方声明没有改。已发布的 Release 资产没有改。
+
+cron `47 * * * *` 仍在默认分支生效。到记录时，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success）。它打开了 **Mirror schedule was absent**，编号 273 仍 open。上一档成功 schedule 是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z` 到 `15:47:00Z` 都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`16:47Z` 到这次记录还没到点。mirror workflow `456781084` 仍是 `active`。没有 open 的 **Mirror workflow failed**，也没有 open 的 **Mirror runtime version changed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。记录前最近的 `push` run 是 `50772055611`（`2026-12-21T09:39:26Z`，`1bd5dd1`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。`gh repo view` 在 `2026-12-21T16:12Z` 这一轮是 2 stars、2 forks。
+
+没有 429，没有 502。本轮没有暂停轮换。

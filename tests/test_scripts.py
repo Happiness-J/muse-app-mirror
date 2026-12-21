@@ -3481,8 +3481,8 @@ class LandingPageStaticTests(unittest.TestCase):
     def test_sitemap_names_the_download_page_and_its_last_change(self):
         sitemap = (ROOT / "web" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertIn("<loc>https://happiness-j.github.io/muse-app-mirror/</loc>", sitemap)
-        self.assertIn("<lastmod>2026-12-21</lastmod>", sitemap)
-        self.assertNotIn("<lastmod>2026-12-20</lastmod>", sitemap)
+        self.assertIn("<lastmod>2026-12-22</lastmod>", sitemap)
+        self.assertNotIn("<lastmod>2026-12-21</lastmod>", sitemap)
         robots = (ROOT / "web" / "robots.txt").read_text(encoding="utf-8")
         self.assertIn("Sitemap: https://happiness-j.github.io/muse-app-mirror/sitemap.xml", robots)
         self.assertNotIn("noindex", (self.page + robots).lower())
@@ -6168,6 +6168,58 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertNotIn("9.9.9.9", loaded[1]["meta"])
         self.assertNotIn("6.36.100.0", loaded[1]["meta"])
         self.assertNotIn("6.36.100.0", loaded[1]["label"])
+
+    def test_failed_reload_clears_the_previous_file_list_and_an_empty_checksum_has_no_link(self):
+        def asset(name, size, url):
+            body = {"name": name, "browser_download_url": url}
+            if size is not None:
+                body["size"] = size
+            return body
+
+        ready = {
+            "tag_name": "muse-app-6.36.100.0",
+            "published_at": "2026-12-19T01:48:20Z",
+            "assets": [
+                asset("Facebook.Muse_6.36.100.0_neutral_~_x.msixbundle", 222633742, "https://example.test/main"),
+                asset("Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx", 1048576, "https://example.test/x64"),
+                asset("SHA256SUMS-windows.txt", 400, "https://example.test/sums"),
+                asset("release-manifest.json", 800, "https://example.test/manifest"),
+                asset("Install-Muse.ps1", 12000, "https://example.test/script"),
+            ],
+        }
+        empty_checksum = {
+            "tag_name": "muse-app-6.36.100.0",
+            "published_at": "2026-12-19T01:48:20Z",
+            "assets": [
+                asset("Facebook.Muse_6.36.100.0_neutral_~_x.msixbundle", 222633742, "https://example.test/main"),
+                asset("SHA256SUMS-windows.txt", 0, "https://example.test/sums"),
+                asset("release-manifest.json", None, "https://example.test/manifest"),
+                asset("Install-Muse.ps1", 12000, "https://example.test/script"),
+            ],
+        }
+        loaded = self.run_page_fetch(
+            [
+                {"status": 200, "body": ready},
+                {"status": 200, "body": {"workflow_runs": [{"created_at": "2026-12-21T06:27:27Z", "event": "schedule"}]}},
+                {"status": 200, "body": empty_checksum},
+                {"status": 200, "body": {"workflow_runs": []}},
+                {"status": 500, "body": {"message": "unavailable"}},
+            ]
+        )
+        self.assertEqual(loaded[0]["links"][0]["href"], "https://example.test/sums")
+        self.assertEqual(loaded[1]["softwareVersion"], "6.36.100.0")
+        self.assertEqual(loaded[1]["links"][0]["text"], "SHA-256 校验和 · 0 字节，未提供下载")
+        self.assertEqual(loaded[1]["links"][0]["href"], "")
+        self.assertEqual(loaded[1]["links"][1]["text"], "release-manifest.json · 0 字节，未提供下载")
+        self.assertNotIn("https://example.test/sums", str(loaded[1]["links"]))
+        self.assertNotIn("https://example.test/manifest", str(loaded[1]["links"]))
+        self.assertEqual(loaded[1]["links"][2]["href"], "https://example.test/script")
+        self.assertIsNone(loaded[2]["softwareVersion"])
+        self.assertIn("HTTP 500", loaded[2]["status"])
+        self.assertEqual(loaded[2]["links"], [{"text": "版本号没读到，这一版的依赖和校验链接已清掉。", "href": ""}])
+        self.assertEqual(loaded[2]["deps"], [{"text": "版本号没读到，这一版的依赖和校验链接已清掉。", "href": ""}])
+        self.assertNotIn("example.test", loaded[2]["status"])
+        self.assertNotIn("https://example.test", str(loaded[2]["links"] + loaded[2]["deps"]))
 
 
     def run_page_fetch(self, responses):
