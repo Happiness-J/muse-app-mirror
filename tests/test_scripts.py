@@ -6189,6 +6189,16 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("jsonschema==", workflow)
         self.assertIn("contents: write", workflow)
         self.assertIn("issues: write", workflow)
+        main_only = "if: github.ref == 'refs/heads/main' && steps.probe.outputs.should_release == 'true'"
+        self.assertEqual(workflow.count(main_only), 3)
+        for step_name in (
+            "      - name: Download and verify installers\n",
+            "      - name: Validate release manifest schema\n",
+            "      - name: Publish GitHub Release\n",
+        ):
+            step = workflow.split(step_name, 1)[1].split("      - name:", 1)[0]
+            self.assertIn(main_only, step)
+        self.assertNotIn("if: steps.probe.outputs.should_release == 'true'", workflow)
         self.assertNotIn("*/3", workflow)
         self.assertEqual(script.count("A GitHub scheduled run can arrive late or be dropped. That is not a promise to publish within a set number of hours. A merge to main also probes."), 1)
         self.assertEqual(readme_zh.count("GitHub 的定时档可能迟到，也可能整档丢掉，这不是承诺几小时内跟上。合并到 `main` 也会顺带探测一次"), 1)
