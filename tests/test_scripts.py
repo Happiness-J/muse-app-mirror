@@ -2422,8 +2422,66 @@ class PagesPermissionTests(unittest.TestCase):
         self.assertNotIn("enablement:", workflow)
 
 
+class ActionPinTests(unittest.TestCase):
+    def test_actions_are_pinned_to_full_shas_with_version_comments(self):
+        expected = {
+            "actions/checkout": (
+                "3d3c42e5aac5ba805825da76410c181273ba90b1",
+                "v7.0.1",
+            ),
+            "actions/setup-dotnet": (
+                "0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+                "v6.1.0",
+            ),
+            "actions/setup-python": (
+                "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+                "v7.1.0",
+            ),
+            "actions/configure-pages": (
+                "45bfe0192ca1faeb007ade9deae92b16b8254a0d",
+                "v6.0.0",
+            ),
+            "actions/upload-pages-artifact": (
+                "184611a949513b20f61dfa428290541c8711cfdf",
+                "v5.0.1",
+            ),
+            "actions/deploy-pages": (
+                "368f82528645a54fb793d4d04e342629a3f51346",
+                "v5.0.1",
+            ),
+        }
+        workflows = ROOT / ".github" / "workflows"
+        seen = {name: 0 for name in expected}
+        for path in sorted(workflows.glob("*.yml")):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                stripped = line.strip()
+                if stripped.startswith("- "):
+                    stripped = stripped[2:].strip()
+                if not stripped.startswith("uses:"):
+                    continue
+                value = stripped.split(":", 1)[1].strip()
+                self.assertNotIn("@latest", value)
+                action, ref = value.split("@", 1)
+                self.assertIn(action, expected)
+                sha, version = expected[action]
+                self.assertEqual(ref, f"{sha} # {version}")
+                self.assertRegex(sha, r"^[0-9a-f]{40}$")
+                seen[action] += 1
+        self.assertEqual(
+            seen,
+            {
+                "actions/checkout": 5,
+                "actions/setup-dotnet": 3,
+                "actions/setup-python": 4,
+                "actions/configure-pages": 1,
+                "actions/upload-pages-artifact": 1,
+                "actions/deploy-pages": 1,
+            },
+        )
+
+
 class DependabotConfigTests(unittest.TestCase):
-    def test_dependabot_covers_actions_and_pip_without_sha_pins(self):
+    def test_dependabot_covers_actions_and_pip(self):
         config = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
         requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
         self.assertTrue(config.startswith("version: 2\n"))
@@ -2444,8 +2502,8 @@ class DependabotConfigTests(unittest.TestCase):
         workflows = ROOT / ".github" / "workflows"
         for name in ("ci.yml", "mirror.yml", "pages.yml", "arm64-install.yml"):
             text = (workflows / name).read_text(encoding="utf-8")
-            self.assertNotRegex(text, r"uses: .+@[0-9a-f]{40}")
             self.assertNotIn("@latest", text)
+            self.assertNotRegex(text, r"uses:\s+[^\s#]+@v\d+")
 
 
 class RecoveryDocTests(unittest.TestCase):
