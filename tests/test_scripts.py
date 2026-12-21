@@ -1809,6 +1809,10 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("50738167117", m237)
         self.assertIn("超过 6 小时", m237)
         self.assertIn("event=push", m237)
+        self.assertIn("91ab181", m237)
+        self.assertIn("50743110248", m237)
+        self.assertIn("50743050102", m237)
+        self.assertIn("#273", m237)
 
     def test_future_release_title_names_windows_and_stays_unofficial(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")

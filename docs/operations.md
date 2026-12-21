@@ -974,3 +974,9 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T06:24:11Z`，`event
 M236 的下载页改动还在本分支，尚未合并。本地 `python3 -m unittest discover -s tests` 是 187 项通过、1 项跳过。`/tmp/m236` 的预览还在：1440 浅色中文、1440 深色中文、390 浅色中文、390 深色英文。探测时间在卡片内换行，没有横向溢出，没有裁字。已发布的 `6.36.100.0` 不改、不重发。非官方声明没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+PR #272（`da6f751`、`fdfed33`，合并 `91ab181`，`2026-12-21T06:27:52Z`）改下载页、中英 README、架构说明和 M236/M237 记录。合并前 CI `50742823299` 的 `test`、`test-arm64`、`test-linux` 都是 success。Pages run `50743110288` success。`2026-12-21T06:29:40Z` 线上页 HTTP 200，`Last-Modified` 是 `Mon, 21 Dec 2026 06:28:42 GMT`，含 `app.js?v=684f43a8e126` 和「有新包才发布」。
+
+合并前，schedule run `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 仍是 `ee72827`）打开了 **Mirror schedule was absent** #273。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`）。关闭步骤打印 `absence:created:https://github.com/Happiness-J/muse-app-mirror/issues/273`，随后 `absence-close:skipped`。这次探测也是 `should_release: false`、`version: 6.36.100.0`，下载、清单校验和发布都跳过。
+
+合并后的 push run `50743110248`（`2026-12-21T06:27:55Z`，`91ab181`，success）摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。下载、清单校验和发布都跳过。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭 #273。#273 仍 open。没有 open 的 **Mirror workflow failed**。
