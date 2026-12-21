@@ -1082,3 +1082,19 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:51:34Z`，`event
 缺口是磁盘满。已发布脚本在 `Not enough free disk space` 里写 `about 212 MB for Muse, plus the runtime packages`，磁盘满保存或建文件夹时写 `the 212 MB package and its runtimes`。中英 README 和下载页写成近年大约 220 MB 再加大约 50 MB，那是仓库里下一版脚本的句子，这一条命令还下不到。现在这三处都改成已发布脚本的原句，并写明下一版才改成 220 MB。已发布的 `6.36.100.0` 不改、不重发。非官方声明没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M248（2026-12-21，运行库发布者对不上仍会发布）
+
+只读探测（`2026-12-21T08:59:24Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T08:59:24Z`，latest 下载次数：主包 141，`Install-Muse.ps1` 35，运行时 x64 50、arm64 17，清单 184，说明 14，校验文件 65。
+
+已发布 `release-manifest.json` 里，主包声明的包依赖最低版本仍是 `Microsoft.WindowsAppRuntime.2` `2.5.1.0`，发布者是 `CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US`。同一次清单附带的两份运行库都是 `2.7.2.0`，x64 与 arm64，文件名发布者标识都是 `8wekyb3d8bbwe`。这串标识等于该发布者 UTF-16LE 的 SHA-256 前 8 字节，末尾补一个 0 位后再按包名字母表编码。最低系统版本仍是 `10.0.19041.0`。可选的外部依赖仍是 `Microsoft.WebView2` `1.1.1.1`，不在附带包里。
+
+Learn 下载页（`https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads`，本轮读取）稳定频道第一行仍是 `2.7.2`（`2026-12-08`），安装器和可再发行包都在 `https://aka.ms/windowsappsdk/2.7/2.7.2/`。页面上没有 `2.7.3` 或 `2.8` 的稳定包。NuGet `Microsoft.WindowsAppSDK` 的稳定版本最新仍是 `2.7.2`。winget 源 `manifests/m/Microsoft/WindowsAppRuntime/2` 本轮目录仍只到 `2.7.0`，没有 `2.7.2`。索引落后于官方稳定包，不能把 `2.7.0` 写成商店现行运行库。镜像附带的 `2.7.2.0` 与官方稳定包、与清单最低版本 `2.5.1.0` 的关系是：附带包高于最低版本，也等于官方稳定包这一版。已发布的 `6.36.100.0` 不改、不重发。
+
+探测只看主包版本和主包哈希，不看运行库版本。同一版 Muse 只换运行库时不会因此重发。发布发生在主包有新版本，或同一版主包哈希变了的时候。`SelectDependencies` 按运行库身份和架构取能解析出版本的最高一份，x64 与 arm64 各留一份。`mirror_packages` 把选中的包写入清单、校验文件和说明。模拟一份 `2.8.0.0`、最低版本写成 `2.8`、发布者标识仍是 `8wekyb3d8bbwe` 的运行库时，清单依赖版本变成 `2.8.0.0`，声明最低版本变成 `2.8`，说明带上新文件名。版本低于声明最低版本，或少一份架构，仍停在发布前。
+
+缺口是发布者。版本够新、但包名里的发布者标识换成 `otherpublisher` 时，校验仍通过。现在声明里的发布者是完整主体（含 `, C=`）时，包名标识必须等于这个主体算出来的标识。截短的旧夹具主体仍只比版本。另一家发布者的 `2.8.0.0` 停在发布前，不会写进清单。微软这家 `8wekyb3d8bbwe` 的更高版本仍会写进清单和说明。非官方声明没有改。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:59:36Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z` 与 `08:47:00Z` 都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`09:47Z` 到这次记录还没到点。mirror workflow `456781084` 仍是 `active`。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。
+
+没有 429，没有 502。本轮没有暂停轮换。
