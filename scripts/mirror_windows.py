@@ -886,6 +886,19 @@ def format_byte_size_english(content_length) -> str:
     return _format_byte_size(content_length, "about {amount} MB ({size} bytes)", "about {amount} KB ({size} bytes)")
 
 
+def listed_byte_size(content_length, english: bool = False) -> str:
+    """Return a size label only when the byte count is a non-negative integer.
+
+    A missing length is not a size. Notes must not print ``None`` or an empty
+    pair of parentheses for it.
+    """
+    if isinstance(content_length, bool) or not isinstance(content_length, int) or content_length < 0:
+        return ""
+    if english:
+        return format_byte_size_english(content_length)
+    return format_byte_size(content_length)
+
+
 def _format_byte_size(content_length, mebibyte_template: str, kibibyte_template: str) -> str:
     try:
         size = int(content_length)
@@ -916,24 +929,36 @@ def render_release_notes(manifest: dict) -> str:
     size_label = format_byte_size(windows["contentLength"])
     english_size_label = format_byte_size_english(windows["contentLength"])
     dependencies = windows.get("dependencies") or []
-    file_lines = [f"- `{note_code(filename)}`（Muse 主安装包）", f"  SHA-256：`{note_code(sha256)}`"]
-    english_file_lines = [f"- `{note_code(filename)}` (Muse package)", f"  SHA-256: `{note_code(sha256)}`"]
+    file_lines = [
+        f"- `{note_code(filename)}`（Muse 主安装包，{size_label}）",
+        f"  SHA-256：`{note_code(sha256)}`",
+    ]
+    english_file_lines = [
+        f"- `{note_code(filename)}` (Muse package, {english_size_label})",
+        f"  SHA-256: `{note_code(sha256)}`",
+    ]
     for dependency in dependencies:
+        dependency_size = listed_byte_size(dependency.get("contentLength"))
+        english_dependency_size = listed_byte_size(dependency.get("contentLength"), english=True)
+        chinese_size = f"，{dependency_size}" if dependency_size else ""
+        english_size = f", {english_dependency_size}" if english_dependency_size else ""
         file_lines.append(
-            "- `{file_name}`（{name} {version} / {architecture}）".format(
+            "- `{file_name}`（{name} {version} / {architecture}{size}）".format(
                 file_name=note_code(dependency["fileName"]),
                 name=note_code(dependency["name"]),
                 version=note_code(dependency["version"]),
                 architecture=note_code(dependency["architecture"]),
+                size=chinese_size,
             )
         )
         file_lines.append(f"  SHA-256：`{note_code(dependency['sha256'])}`")
         english_file_lines.append(
-            "- `{file_name}` ({name} {version} / {architecture})".format(
+            "- `{file_name}` ({name} {version} / {architecture}{size})".format(
                 file_name=note_code(dependency["fileName"]),
                 name=note_code(dependency["name"]),
                 version=note_code(dependency["version"]),
                 architecture=note_code(dependency["architecture"]),
+                size=english_size,
             )
         )
         english_file_lines.append(f"  SHA-256: `{note_code(dependency['sha256'])}`")
@@ -1160,7 +1185,7 @@ def render_release_notes(manifest: dict) -> str:
         "",
         f"These notes do not update Muse in the background, and they do not leave a scheduled task on your PC. This version is the number in the Asset file name that starts with `Facebook.Muse_` (this Release is `{version}`). A line that is still reading, or that says it did not load, is not a version yet. There is a newer version only when that number is higher than the one in the Start menu.",
         "",
-        "To switch to the latest version, paste the same whole line again and do not add `-ReleaseTag`. Files that already match stay, then Muse is replaced in place and the Start menu version changes. Older Releases stay in this repository. Assets on those older tags are sorted by file name, so the Muse package is not the first one. Some older notes say to download only four files, or that the manifest is not needed. Following that stops the script, and nothing is installed. An older tag also needs release-manifest.json in the same folder as the main package, both runtimes, SHA256SUMS-windows.txt, and Install-Muse.ps1. You do not need release-notes.md. To install an older one, remove Muse for this account first, then add `-ReleaseTag` and that older tag at the end of the same line, for example `-ReleaseTag muse-app-6.31.0.0`. If this PC already has a newer Muse, The Install-Muse.ps1 shipped with this release is the copy that uses these numbers. If this PC already has a newer Muse, the script stops with exit code 51 and says it will not replace it with an older version. When the red text has no `-ReleaseTag`, the installed copy is left as it is. When the red text includes `-ReleaseTag` and that older tag, remove Muse for this account only, then run the same line again with that same `-ReleaseTag`.",
+        "To switch to the latest version, paste the same whole line again and do not add `-ReleaseTag`. Files that already match stay, then Muse is replaced in place and the Start menu version changes. Older Releases stay in this repository. Assets on those older tags are sorted by file name, so the Muse package is not the first one. Some older notes say to download only four files, or that the manifest is not needed. Following that stops the script, and nothing is installed. An older tag also needs release-manifest.json in the same folder as the main package, both runtimes, SHA256SUMS-windows.txt, and Install-Muse.ps1. You do not need release-notes.md. To install an older one, remove Muse for this account first, then add `-ReleaseTag` and that older tag at the end of the same line, for example `-ReleaseTag muse-app-6.31.0.0`. The Install-Muse.ps1 shipped with this release is the copy that uses these numbers. If this PC already has a newer Muse, the script stops with exit code 51 and says it will not replace it with an older version. When the red text has no `-ReleaseTag`, the installed copy is left as it is. When the red text includes `-ReleaseTag` and that older tag, remove Muse for this account only, then run the same line again with that same `-ReleaseTag`.",
         "",
         "Run it again on the same version with Status Ok and the green line is `Muse <version> is already installed (Status Ok). Nothing changed.` The next line also starts with `Success:`. That is success. Do not install again. A registered copy whose Status is not Ok is installed again. Run only one window for the same folder at a time. A second window stops and says `Another install is already using this folder.` That window did not download or install anything. Wait until the first window finishes, then run the same command again.",
         "",
