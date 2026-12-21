@@ -3719,6 +3719,14 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("Windows PowerShell 或 PowerShell 7", faq)
         self.assertLess(self.page.index('id="guide-errors"'), self.page.index("app.js?"))
         self.assertIn("没有脚本时，主按钮写着正在读取这一版，点它不会下载安装包。", faq)
+        icons = self.page.split("<svg ")
+        self.assertEqual(len(icons) - 1, 4)
+        for tag in icons[1:]:
+            opening = tag.split(">", 1)[0]
+            self.assertIn('class="feature-icon"', opening)
+            self.assertIn('width="36"', opening)
+            self.assertIn('height="36"', opening)
+            self.assertIn('aria-hidden="true"', opening)
         self.assertIn("列表按文件名排序，主包不在最上面。", faq)
         self.assertIn("不要把 Install-Muse.ps1 或 release-notes.md 当成安装包。", faq)
         self.assertNotIn("版本号和主按钮要等脚本读到 GitHub Release。", faq)
@@ -3732,7 +3740,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertNotIn('href="#"', hero)
         self.assertNotIn(" disabled", hero)
         self.assertIn("is-pending", hero)
-        self.assertIn('aria-disabled="true"', hero)
+        self.assertIn('aria-busy="true"', hero)
+        self.assertNotIn('aria-disabled="true"', hero)
         self.assertIn("正在读取这一版", hero)
         self.assertNotIn("下载 Muse 安装包", hero)
         self.assertIn("这一钮还没有这一版的直链。没有脚本时，它打开最新 Release 页面，不是安装包。", self.page)
@@ -3783,6 +3792,11 @@ class LandingPageStaticTests(unittest.TestCase):
         load = self.script.split("function load()", 1)[1]
         self.assertLess(load.index('classList.add("is-pending")'), load.index("fetch("))
         self.assertIn('classList.contains("is-pending")', load)
+        self.assertIn('removeAttribute("aria-disabled")', load.split('classList.add("is-pending")', 1)[1].split("fetch(", 1)[0])
+        self.assertNotIn('setAttribute("aria-disabled", "true")', load.split('classList.add("is-pending")', 1)[1].split("if (mainButton && !mainButton.dataset.bound)", 1)[0])
+        pending_click = load.split('classList.contains("is-pending")', 1)[1].split('classList.contains("disabled")', 1)[0]
+        self.assertNotIn("preventDefault()", pending_click)
+        self.assertIn('textContent = t().downloadWaiting', pending_click)
         render = self.script.split("function renderRelease", 1)[1].split("function setStructuredVersion", 1)[0]
         self.assertIn('classList.remove("disabled", "is-busy", "is-pending")', render)
         self.assertIn('removeAttribute("aria-busy")', render)
@@ -4571,7 +4585,19 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(css.count("--focus-gap: #141828"), 2)
         self.assertIn(".visually-hidden", css)
         self.assertIn(".skip-link:focus", css)
+        skip_base = css.split(".skip-link {", 1)[1].split("}", 1)[0]
+        self.assertIn("clip-path: inset(50%)", skip_base)
+        self.assertIn("width: 1px", skip_base)
+        self.assertIn("height: 1px", skip_base)
+        self.assertIn("min-width: 0", skip_base)
+        self.assertIn("min-height: 0", skip_base)
+        self.assertIn("padding: 0", skip_base)
+        self.assertNotIn("transform: translateY(-140%)", skip_base)
         skip_focus = css.split(".skip-link:focus", 1)[1].split("}", 1)[0]
+        self.assertIn("clip-path: none", skip_focus)
+        self.assertIn("width: auto", skip_focus)
+        self.assertIn("height: auto", skip_focus)
+        self.assertIn("padding: 8px 12px", skip_focus)
         self.assertIn("outline: 2px solid var(--focus-ring)", skip_focus)
         self.assertIn("box-shadow: 0 0 0 5px var(--focus-gap)", skip_focus)
         self.assertIn(".skip-link { display: none !important; }", css)
@@ -4583,10 +4609,12 @@ class LandingPageStaticTests(unittest.TestCase):
             narrow.index("scroll-margin-top: 176px"),
             narrow.index(".nav a, .lang-switch button, .command-head button, #theme-toggle,"),
         )
-        self.assertIn(".text-link, .footer-links a, .asset-link, #help-stuck-link, .skip-link { min-height: 44px; }", narrow)
+        self.assertIn(".text-link, .footer-links a, .asset-link, #help-stuck-link { min-height: 44px; }", narrow)
+        self.assertIn(".skip-link:focus { min-height: 44px; }", narrow)
+        self.assertNotIn(".skip-link { min-height: 44px; }", narrow)
         self.assertIn(".skip-link { top: 168px; }", narrow)
         self.assertLess(
-            narrow.index(".text-link, .footer-links a, .asset-link, #help-stuck-link, .skip-link { min-height: 44px; }"),
+            narrow.index(".text-link, .footer-links a, .asset-link, #help-stuck-link { min-height: 44px; }"),
             narrow.index("scroll-margin-top: 176px"),
         )
 

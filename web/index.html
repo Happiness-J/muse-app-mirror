@@ -58,7 +58,7 @@
   <meta name="twitter:description" content="非官方镜像，只在 Windows 电脑上安装。手机和平板不能装，把链接转到电脑再打开。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。">
   <meta name="twitter:image" content="https://happiness-j.github.io/muse-app-mirror/og.png">
   <meta name="twitter:image:alt" content="Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。">
-  <link rel="stylesheet" href="./styles.css?v=2204016e4ff8">
+  <link rel="stylesheet" href="./styles.css?v=448459813dd7">
 </head>
 <body>
   <a class="skip-link" href="#content">跳到主内容</a>
@@ -102,7 +102,7 @@
       </div>
       <aside class="hero-panel card">
         <p id="release-meta" class="version-line">还没有读到版本号。正在读取 GitHub Release，读到之前这不是某一版。</p>
-        <a id="main-download" class="button primary is-pending" href="https://github.com/Happiness-J/muse-app-mirror/releases/latest" aria-describedby="main-download-meta" aria-disabled="true">
+        <a id="main-download" class="button primary is-pending" href="https://github.com/Happiness-J/muse-app-mirror/releases/latest" aria-describedby="main-download-meta" aria-busy="true">
           <span id="main-download-label">正在读取这一版</span>
         </a>
         <p id="main-download-meta" class="file-meta">这一钮还没有这一版的直链。没有脚本时，它打开最新 Release 页面，不是安装包。要先看文件，用下面的「查看 Release 页面」。</p>
@@ -113,22 +113,22 @@
 
     <section class="grid four" aria-label="特性说明">
       <article class="card feature">
-        <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="18" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 11h8M9 15.5h8M9 20h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M18.5 18.5l3.2 3.2 6-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="feature-icon" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><rect x="3" y="4" width="18" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 11h8M9 15.5h8M9 20h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M18.5 18.5l3.2 3.2 6-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <h2 id="card-1-title">官方原样</h2>
         <p id="card-1-body" class="muted">安装包从 Microsoft Store 原样下载，字节不改，数字签名还在。</p>
       </article>
       <article class="card feature">
-        <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4.5l9 3.2v7.6c0 5.4-3.6 9.4-9 11.2-5.4-1.8-9-5.8-9-11.2V7.7L16 4.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M11.2 16.2l3.1 3.1 6.5-6.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="feature-icon" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><path d="M16 4.5l9 3.2v7.6c0 5.4-3.6 9.4-9 11.2-5.4-1.8-9-5.8-9-11.2V7.7L16 4.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M11.2 16.2l3.1 3.1 6.5-6.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <h2 id="card-2-title">SHA-256 可校验</h2>
         <p id="card-2-body" class="muted">每个文件都有公开的 SHA-256。对不上就不要安装。</p>
       </article>
       <article class="card feature">
-        <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 9.5V16l4.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M22.5 6.2l1.2 3.6H27" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="feature-icon" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 9.5V16l4.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M22.5 6.2l1.2 3.6H27" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <h2 id="card-3-title">自动跟新版</h2>
         <p id="card-3-body" class="muted">名义每小时探测一次。GitHub 定时档可能迟到或丢掉，这不是承诺几小时内跟上。合并到 main 也会顺带探测。版本行上的探测时间是最近一次成功的探测，不是承诺下一档还在。有新包才发布，旧版本仍保留。</p>
       </article>
       <article class="card feature">
-        <svg class="feature-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="24" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 12l2.4 2.2L8.5 16.5M13 17h5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 26h8M16 22v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <svg class="feature-icon" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><rect x="4" y="6" width="24" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 12l2.4 2.2L8.5 16.5M13 17h5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 26h8M16 22v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         <h2 id="card-4-title">一条命令安装</h2>
         <p id="card-4-body" class="muted">PowerShell 里贴一行：先核对，再装运行库，最后装 Muse。</p>
       </article>
@@ -359,6 +359,6 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=1d1dea8601c6" defer></script>
+  <script src="./app.js?v=a911f50cc9d7" defer></script>
 </body>
 </html>

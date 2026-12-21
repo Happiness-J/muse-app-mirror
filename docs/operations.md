@@ -1369,3 +1369,23 @@ PR #304（`0fdb0ec`，合并 `eaf4303`，`2026-12-21T19:17:34Z`）的 push run `
 当前这次合并新增的 30 行里，私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 都是零真命中。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M269（2026-12-22，慢网与无脚本时首屏仍要能下）
+
+只读探测（`2026-12-21T19:25:46Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T19:36:00Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`。`17:47Z`、`18:47Z`、`19:47Z` 到记录时都没有 schedule run。`19:47Z` 当时已过 49 分，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`20:47Z` 还没到点。mirror workflow `456781084` 仍是 `active`。没有别的 open issue，也没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T19:36:00Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T19:36:00Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 48。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 246。`release-notes.md` 38112 字节，下载 22。`SHA256SUMS-windows.txt` 387 字节，下载 77。已发布资产没有改。
+
+线上页（`https://happiness-j.github.io/muse-app-mirror/`，`2026-12-21T19:27:04Z`，`Last-Modified` `Mon, 21 Dec 2026 19:18:02 GMT`）实测：首页原文 42650 字节，gzip 后 12951。`styles.css?v=2204016e4ff8` 原文 18655，gzip 4635。`app.js?v=1d1dea8601c6` 原文 99531，gzip 28331。`config.js?v=8489f3695d3b` 原文 295，gzip 286。`Accept-Encoding: br` 时这四份仍没有 brotli。`Cache-Control` 都是 `max-age=600`，`Vary: Accept-Encoding`。这和 M215 记的缓存策略一样，本轮不改缓存。图标仍是 `favicon-16.png` 247 字节、`favicon-32.png` 378 字节、`favicon.ico` 663 字节、`apple-touch-icon.png` 7107 字节。`og.png` 115715 字节，只在分享元数据里。
+
+禁用 JavaScript 后，首屏仍有「Muse for Windows 直链下载」、Release 链接和一行安装命令。可见版本行仍写「还没有读到版本号」，不把页头 JSON-LD 里的 `6.36.100.0` 当成已经读到的版本。主按钮的地址本来就是 `releases/latest`。M215 已经去掉 `pointer-events: none`。缺口是脚本：API 还没返回时，点击会 `preventDefault`，慢网下这颗钮打不开它已经写着的最新 Release。静态标记还有 `aria-disabled="true"`，没有脚本的读屏也会把它当成不可用。现在等待时不再取消点击，也不再写 `aria-disabled`。点下去仍打开 `releases/latest`，文字改成「下载 Muse 安装包」，说明改成没有脚本时打开最新 Release。真的没有主包或是 0 字节时仍取消点击，不下载。
+
+另一处缺口是 CSS 没加载。四个特性图标只有 `viewBox`，没有宽高。无样式时第一张图标按浏览器默认撑开，1280 宽的首屏被它占满，一行安装命令要滚过整张图才看见。现在四个 `<svg>` 都写 `width="36"`、`height="36"`。去掉样式后再看，下载链接和 Release 链接留在首屏，图标回到小块。
+
+窄屏还有一处。390 宽时 `.skip-link` 被写成 `min-height: 44px`，盖过原来的上移，未聚焦也占着页头，浅色和深色都挡住品牌。现在未聚焦用 `clip-path: inset(50%)`，宽高 1px，`min-width` 和 `min-height` 是 0，内边距是 0。聚焦才展开。390 宽实测未聚焦是 1×1，没有横向溢出（`scrollWidth` 390）。聚焦后高 44px，出现在导航下面，不盖标题。1280 宽未聚焦也是 1×1。声明原文没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 208 项通过、1 项跳过。
+
+没有 429，没有 502。本轮没有暂停轮换。
