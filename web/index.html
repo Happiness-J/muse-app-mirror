@@ -58,9 +58,10 @@
   <meta name="twitter:description" content="非官方镜像，只在 Windows 电脑上安装。手机和平板不能装，把链接转到电脑再打开。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。">
   <meta name="twitter:image" content="https://happiness-j.github.io/muse-app-mirror/og.png">
   <meta name="twitter:image:alt" content="Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。">
-  <link rel="stylesheet" href="./styles.css?v=0cea36f68199">
+  <link rel="stylesheet" href="./styles.css?v=2204016e4ff8">
 </head>
 <body>
+  <a class="skip-link" href="#content">跳到主内容</a>
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="./">
@@ -82,7 +83,7 @@
     </div>
   </header>
 
-  <main class="container">
+  <main id="content" class="container" tabindex="-1">
     <section class="hero">
       <div class="hero-copy">
         <span id="badge" class="badge">非官方开源镜像</span>
@@ -332,8 +333,9 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
         <div class="hash-box">
           <div class="command-head">
             <span id="hash-label">主包文件名</span>
-            <button id="copy-hash" type="button" aria-label="复制主包文件名" aria-describedby="copy-status">复制</button>
+            <button id="copy-hash" type="button" aria-label="复制主包文件名" aria-describedby="copy-name-status">复制</button>
           </div>
+          <div id="copy-name-status" class="visually-hidden" role="status" aria-live="polite"></div>
           <p id="hash-value" class="filename">读取 Release 后显示主包文件名。SHA-256 在下方校验文件里，一行一个。</p>
         </div>
         <div class="assist-row"><span id="verify-label">校验与脚本：</span><span id="verification-links" class="asset-list"></span></div>
@@ -357,6 +359,6 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=3830ba702392" defer></script>
+  <script src="./app.js?v=3bfd261f8193" defer></script>
 </body>
 </html>

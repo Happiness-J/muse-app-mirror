@@ -134,6 +134,26 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   outline-offset: 3px;
   box-shadow: 0 0 0 5px var(--focus-gap);
 }
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: 76px;
+  z-index: 20;
+  transform: translateY(-140%);
+  padding: 8px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: var(--panel-solid);
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: var(--shadow);
+}
+.skip-link:focus {
+  transform: none;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px var(--focus-gap);
+}
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -443,9 +463,10 @@ h2 { letter-spacing: -0.2px; }
   .grid.four, .grid.two, .guide-grid { grid-template-columns: 1fr; }
   .container { width: min(100% - 28px, 1120px); }
   .header-inner { min-height: 0; align-items: flex-start; flex-wrap: wrap; padding: 12px 0; }
+  .skip-link { top: 168px; }
   .nav { gap: 8px 12px; justify-content: flex-start; }
   .nav a, .lang-switch button, .command-head button, #theme-toggle,
-  .text-link, .footer-links a, .asset-link, #help-stuck-link { min-height: 44px; }
+  .text-link, .footer-links a, .asset-link, #help-stuck-link, .skip-link { min-height: 44px; }
   .nav a, .text-link, .footer-links a, #help-stuck-link { display: inline-flex; align-items: center; }
   .hero { margin-top: 20px; }
   .download-card, .step-card, .info-card, .feature { padding: 18px; }
@@ -498,7 +519,7 @@ h2 { letter-spacing: -0.2px; }
   .site-header { position: static; backdrop-filter: none; background: #ffffff; }
   .header-inner, .nav { flex-wrap: wrap; }
   .brand { flex: 0 0 auto; white-space: nowrap; }
-  .lang-switch, #theme-toggle, #copy-command, #copy-hash, .button { display: none !important; }
+  .lang-switch, #theme-toggle, #copy-command, #copy-hash, .button, .skip-link { display: none !important; }
   a { color: #1d2a8a; text-decoration: underline; }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 11px; word-break: break-all; }
   .hero, .grid, .guide-grid { display: block; }

@@ -4504,15 +4504,35 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertNotIn("area.focus()", copy_fn)
         self.assertIn('setAttribute("aria-hidden", "true")', copy_fn)
         self.assertIn("button.focus()", copy_fn)
-        self.assertIn('byId("copy-status")', copy_fn)
+        self.assertIn('getAttribute("aria-describedby")', copy_fn)
+        self.assertNotIn('byId("copy-status")', copy_fn)
         self.assertNotIn('setAttribute("aria-label", message)', copy_fn)
         self.assertIn("live.textContent = message", copy_fn)
         self.assertIn("execCommand", copy_fn)
         self.assertIn('id="copy-status"', self.page)
         self.assertIn('role="status"', self.page.split('id="copy-status"', 1)[1].split(">", 1)[0])
         self.assertIn('aria-live="polite"', self.page.split('id="copy-status"', 1)[1].split(">", 1)[0])
+        self.assertIn('id="copy-name-status"', self.page)
+        self.assertIn('role="status"', self.page.split('id="copy-name-status"', 1)[1].split(">", 1)[0])
+        self.assertIn('aria-live="polite"', self.page.split('id="copy-name-status"', 1)[1].split(">", 1)[0])
         self.assertIn('aria-describedby="copy-status"', self.page)
-        self.assertEqual(self.page.count('aria-describedby="copy-status"'), 2)
+        self.assertEqual(self.page.count('aria-describedby="copy-status"'), 1)
+        self.assertIn('aria-describedby="copy-name-status"', self.page)
+        self.assertEqual(self.page.count('aria-describedby="copy-name-status"'), 1)
+        self.assertIn('class="skip-link" href="#content"', self.page)
+        self.assertLess(self.page.index('class="skip-link"'), self.page.index("<header"))
+        self.assertIn('id="content"', self.page.split("<main", 1)[1].split(">", 1)[0])
+        self.assertIn('tabindex="-1"', self.page.split("<main", 1)[1].split(">", 1)[0])
+        self.assertIn('skip: "跳到主内容"', self.script)
+        self.assertIn('skip: "Skip to main content"', self.script)
+        self.assertIn('querySelector(".skip-link")', self.script)
+        self.assertIn("target.focus({ preventScroll: true })", self.script)
+        skip_fn = self.script.split('querySelector(".skip-link")', 1)[1].split("function fillWrapped", 1)[0]
+        self.assertIn("event.preventDefault()", skip_fn)
+        self.assertIn("target.focus({ preventScroll: true })", skip_fn)
+        copy_fn = self.script.split("function copyText", 1)[1].split("function bindHashCopy", 1)[0]
+        self.assertIn('getAttribute("aria-describedby")', copy_fn)
+        self.assertNotIn('byId("copy-status")', copy_fn)
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
         self.assertIn("a:focus-visible, button:focus-visible, summary:focus-visible", css)
         focus_ring = css.split("a:focus-visible, button:focus-visible, summary:focus-visible", 1)[1].split("}", 1)[0]
@@ -4530,6 +4550,11 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(css.count("--focus-ring: #f4f7ff"), 2)
         self.assertEqual(css.count("--focus-gap: #141828"), 2)
         self.assertIn(".visually-hidden", css)
+        self.assertIn(".skip-link:focus", css)
+        skip_focus = css.split(".skip-link:focus", 1)[1].split("}", 1)[0]
+        self.assertIn("outline: 2px solid var(--focus-ring)", skip_focus)
+        self.assertIn("box-shadow: 0 0 0 5px var(--focus-gap)", skip_focus)
+        self.assertIn(".skip-link { display: none !important; }", css)
         narrow = css.split("@media (max-width: 720px)", 1)[1].split("@media", 1)[0]
         self.assertIn("html { scroll-padding-top: 176px; }", narrow)
         self.assertIn("#faq-uninstall", narrow)
@@ -4538,9 +4563,10 @@ class LandingPageStaticTests(unittest.TestCase):
             narrow.index("scroll-margin-top: 176px"),
             narrow.index(".nav a, .lang-switch button, .command-head button, #theme-toggle,"),
         )
-        self.assertIn(".text-link, .footer-links a, .asset-link, #help-stuck-link { min-height: 44px; }", narrow)
+        self.assertIn(".text-link, .footer-links a, .asset-link, #help-stuck-link, .skip-link { min-height: 44px; }", narrow)
+        self.assertIn(".skip-link { top: 168px; }", narrow)
         self.assertLess(
-            narrow.index(".text-link, .footer-links a, .asset-link, #help-stuck-link { min-height: 44px; }"),
+            narrow.index(".text-link, .footer-links a, .asset-link, #help-stuck-link, .skip-link { min-height: 44px; }"),
             narrow.index("scroll-margin-top: 176px"),
         )
 
