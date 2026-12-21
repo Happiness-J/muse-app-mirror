@@ -1466,7 +1466,8 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
     object stops here too. Each package named by the checksum
     list must also be the bytes sitting next to it, and the manifest must give
     that same size. The manifest and notes themselves must be those listed bytes too.
-    ``Install-Muse.ps1`` must be this checkout's ``scripts/install-windows.ps1``,
+    When the checksum list also names ``Install-Muse.ps1``, that file must be
+    those listed bytes. ``Install-Muse.ps1`` must be this checkout's ``scripts/install-windows.ps1``,
     including the ScriptVersion stamp. Returns the published name and the local
     path for each file.
     """
@@ -1507,6 +1508,7 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
     missing = [name for name, candidate in required if not candidate.is_file()]
     if missing:
         raise RuntimeError("release metadata is missing: " + ", ".join(missing))
+    release_metadata_match_checksums(directory, checksum_path.read_text(encoding="utf-8"))
     release_install_script_matches_repository(directory)
     for name, candidate in required:
         if candidate.stat().st_size == 0:
@@ -1520,7 +1522,6 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
     manifest = parsed
     notes = notes_path.read_text(encoding="utf-8")
     checksums = checksum_path.read_text(encoding="utf-8")
-    release_metadata_match_checksums(directory, checksums)
     release_notes_match_metadata(manifest, notes, checksums)
     release_directory_matches_checksums(directory, checksums)
     release_files_match_checksums(directory, manifest, checksums)
@@ -1583,13 +1584,15 @@ def unused_upload_name(filename: str, occupied: set[str], temporary_name, attemp
 
 
 def release_metadata_match_checksums(directory: Path, checksums: str) -> None:
-    """Stop when the manifest or notes are not the bytes named by the checksum list.
+    """Stop when the manifest, notes, or named install script are not the listed bytes.
 
     A missing line or a missing file stays with the text check. A listed file
     whose digest is not 64 hex characters, or whose bytes differ, stops the plan.
+    The install script is included when the checksum list names it. A list that
+    does not name it still publishes the script next to the packages.
     """
     directory = Path(directory)
-    for filename in ("release-manifest.json", "release-notes.md"):
+    for filename in ("release-manifest.json", "release-notes.md", INSTALL_SCRIPT_NAME):
         digest = checksum_digest_for(checksums, filename)
         if digest is None:
             continue
