@@ -933,3 +933,5 @@ About 只读核对，没有改。description 仍是「非官方镜像。Muse Win
 缺口是这张自动图。本轮放进仓库的是 `assets/social-preview.png`，`1280×640`，RGB。图上是四格标记、`UNOFFICIAL MIRROR`、`Muse App Mirror`、`Windows 一行命令安装 · 官方包原样，可校验`、`Install-Muse.ps1 -Online`，以及「非官方镜像」「SHA-256 可核对」「手机、Mac、Linux 装不了」。页脚是「与 Meta、Microsoft 无隶属关系 · 不是官方下载」。浅底和深底上都看过，缩到 640 宽后命令和三枚芯片仍可读。上传步骤写在 `docs/distribution-channels.md`：Settings → General → Social preview → Edit → Upload an image，选 `assets/social-preview.png`，不要选 `web/og.png`。本轮没有登录网页，也没有代为上传。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。已发布的 Release 资产没有改。
+
+PR #266（`eaf7e5c`，合并 `038101c`，`2026-12-21T05:12:01Z`）只加社交预览图、上传步骤和这条记录。合并后的 push run `50733380481`（`2026-12-21T05:12:03Z`，`038101c`，success）摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。下载、清单校验和发布都跳过。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。

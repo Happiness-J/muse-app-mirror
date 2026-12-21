@@ -1780,6 +1780,11 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("General", upload)
         self.assertIn("本轮没有登录网页，也没有代为上传", upload)
         self.assertIn("Install-Muse.ps1 -Online", upload)
+        ops = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        m234 = ops.split("## M234", 1)[1]
+        self.assertIn("50733380481", m234)
+        self.assertIn("038101c", m234)
+        self.assertIn("event=push", m234)
 
     def test_future_release_title_names_windows_and_stays_unofficial(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
