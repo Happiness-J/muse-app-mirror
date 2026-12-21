@@ -367,7 +367,7 @@ If Meta publishes an official Linux desktop client, it will be mirrored the same
 
 ## Contributing
 
-How to report issues and send changes is in [CONTRIBUTING.md](CONTRIBUTING.md).
+How to report issues and send changes is in [CONTRIBUTING.en.md](CONTRIBUTING.en.md). That page has the local test command, the branch and pull-request rules, the privacy line, and the rule not to change official packages or the disclaimer.
 
 ## Local development
 
