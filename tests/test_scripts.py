@@ -5612,6 +5612,26 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             self.assertTrue(published.is_file())
             self.assertIn("d" * 64, (incoming / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"))
 
+    def test_plan_stops_when_named_install_script_bytes_do_not_match_checksum(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            script = incoming / "Install-Muse.ps1"
+            script.write_bytes(b"script-bytes")
+            digest = hashlib.sha256(b"script-bytes").hexdigest()
+            checksum_path = incoming / "SHA256SUMS-windows.txt"
+            checksum_path.write_text(
+                checksum_path.read_text(encoding="utf-8") + f"{digest}  Install-Muse.ps1\n",
+                encoding="utf-8",
+            )
+            script.write_bytes(b"script-replaced")
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "metadata bytes do not match checksum list: Install-Muse.ps1"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            self.assertEqual(script.read_bytes(), b"script-replaced")
+
     def test_plan_stops_when_manifest_bytes_do_not_match_checksum(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

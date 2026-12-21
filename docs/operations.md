@@ -1156,3 +1156,17 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T16:46:39Z`，`event
 本地 `python3 -m unittest discover -s tests` 是 202 项通过、1 项跳过。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M257（2026-12-22，校验清单点名的安装脚本对不上仍会排上传）
+
+只读探测（`2026-12-21T16:58:27Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到记录时，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`16:47Z` 到这次记录还没到点。mirror workflow `456781084` 仍是 `active`。没有 open 的 **Mirror workflow failed**，也没有 open 的 **Mirror runtime version changed**。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。记录前最近的 `push` run 是 `50851273412`（`2026-12-21T16:53:34Z`，`589f5ee`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。`gh repo view` 在 `2026-12-21T17:07Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。API 的 `size` 与 `digest`、已下载小文件的字节，以及 `HEAD` 跟随一次 302 后的 `Content-Length`，三处相同。终点都是 `release-assets.githubusercontent.com`，HTTP 200，下载字节数是 0。主包 `Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle` 222633742 字节，`sha256:8832e08475288b6ab9a06d132e7f73f9e7e13bcb93dbeb3adcba517fdb54cde2`，下载 167。`Install-Muse.ps1` 36900 字节，`sha256:6665b07d4f83dd09537d9cc1b02955e5162a50c6ca0dfd290d0f17ee9165b6d0`，下载 38，整文件哈希与 API 一致。arm64 运行库 49794469 字节，`sha256:2a6f2974dba9dcfd7b799902a5db272d3a647ec6d4932fabee5ed1d02061b507`，下载 17。x64 运行库 50489205 字节，`sha256:f99a9ffd89127a866954843869845b9ef813245ca023f9fa0390b358babb42bf`，下载 57。`release-manifest.json` 6211 字节，`sha256:7bdb0d6ff45e197ae0c9f6c2bffc312e3e2ca63f0da18dd1fbd6085ff3c3928b`，下载 205。`release-notes.md` 38112 字节，`sha256:a52da2126602b64c24cd8396b9433f9631907a9f33ba0463ea311309ce0564a5`，下载 15。`SHA256SUMS-windows.txt` 387 字节，`sha256:e857a506de0f1ed3ca419b1d39d90b3250afc09a689be64255f372c41074ef87`，下载 69。校验清单只点名主包和两份运行库，三行都是 64 位小写哈希、两个空格、文件名，摘要与 API digest 去掉 `sha256:` 后相同。清单里主包 `contentLength` 222633742、`sha256` 与主包那一行相同；两份运行库的 `contentLength` 与 `sha256` 也和校验清单、API 相同。已发布说明写出主包约 212.3 MB（222633742 bytes），并写出这三个 SHA-256。中英 README 写出同一主包字节数，校验方法是 `Get-FileHash -Algorithm SHA256`，拿 `Hash` 对 `SHA256SUMS-windows.txt` 里该文件名那一行，清单小写、命令大写，大小写不同仍算相同。主包没有整文件下载。已发布资产没有改。
+
+模拟把 `SHA256SUMS-windows.txt` 多写一行 `Install-Muse.ps1` 的 SHA-256，再把旁边的脚本换成另一份字节。原先 `release_metadata_match_checksums` 只看 `release-manifest.json` 和 `release-notes.md`。脚本先被 `release_install_script_matches_repository` 以没有 `ScriptVersion` 拦下，对不上的摘要还没报。清单点名的那一行因此不会单独停住。现在这一步改到版本核对之前，点名的脚本字节对不上就报 `metadata bytes do not match checksum list: Install-Muse.ps1`，不排上传。清单没有点名脚本时仍和以前一样，脚本只跟仓库里的 `scripts/install-windows.ps1` 对。非官方声明没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 204 项通过、1 项跳过。
+
+没有 429，没有 502。本轮没有暂停轮换。
