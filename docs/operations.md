@@ -909,7 +909,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T04:34:24Z`，`event
 
 只读探测（`2026-12-21T04:44:48Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 115，`Install-Muse.ps1` 30，运行时 x64 44、arm64 16，清单 147，说明 13，校验文件 58。
 
-cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T04:47:50Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z`、`04:47:00Z` 都没有 schedule run。`04:47:00Z` 记为丢掉，刚过点仍无，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。最近的 `push` run 是 `50729863965`（`2026-12-21T04:41:33Z`，`710db4f`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。没有手动触发 mirror。没有 open 的 **Mirror schedule was absent**，也没有 open 的 **Mirror workflow failed**。下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开缺席 issue。
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T04:47:50Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z`、`04:47:00Z` 都没有 schedule run。`04:47:00Z` 记为丢掉，刚过点仍无，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50729863965`（`2026-12-21T04:41:33Z`，`710db4f`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。没有手动触发 mirror。没有 open 的 **Mirror schedule was absent**，也没有 open 的 **Mirror workflow failed**。下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开缺席 issue。
 
 渠道再核对，只读公开来源，没有登录，没有向 winget、Scoop 或 Chocolatey 提交。仓库 2 stars、2 forks。description 和 homepage 已指向下载页。topics 已有 `direct-download`、`microsoft-store`、`mirror`、`msix`、`msixbundle`、`muse`、`windows`、`windows-install`，没有再改。GitHub 仓库搜索：「Muse 下载」27 条，本仓库第 3；「Muse Windows 安装」13 条，本仓库第 4，第 1 是 `geisusu/muse-phone-control`（17 stars）；「Muse 微软商店」2 条，本仓库第 2；「不用微软商店装 Muse」0 条；精确名 `muse-app-mirror` 第 1。Bing RSS（zh-CN）这五个词的前 10 都没有本仓库。
 
@@ -918,3 +918,5 @@ winget 源索引 `source2.msix` HTTP 200，`last-modified` `2026-12-20T02:17:22Z
 缺口是 sitemap。下载页在 `2026-12-21` 改过，`web/sitemap.xml` 的 `lastmod` 仍是 `2026-12-20`，和「页面最近一次改动的日期」不一致。本轮把它改成 `2026-12-21`。分享标题、描述和 `1200×630` 的 `og.png` 都在，线上图 HTTP 200，没有改图。仓库 About 的社交预览图是空的，要在网页设置里上传，留给用户。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。已发布的 Release 资产没有改。
+
+PR #264（`2e3bc71`，合并 `e031433`，`2026-12-21T04:53:08Z`）只改 sitemap 日期、渠道核对和这条记录。合并后的 push run `50731179560`（`2026-12-21T04:53:12Z`，`e031433`，success）摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。下载、清单校验和发布都跳过。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。Pages run `50731179682` success。`2026-12-21T04:54:07Z` 线上 sitemap HTTP 200，`Last-Modified` 是 `Mon, 21 Dec 2026 04:53:45 GMT`，`lastmod` 是 `2026-12-21`。
