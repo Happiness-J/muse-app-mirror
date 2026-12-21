@@ -1786,6 +1786,13 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("038101c", m234)
         self.assertIn("event=push", m234)
 
+        m235 = ops.split("## M235", 1)[1]
+        self.assertIn("2026-12-21T05:26:32Z", m235)
+        self.assertIn("ScriptVersion: 2026-12-19", m235)
+        self.assertIn("05:47:00Z", m235)
+        self.assertIn("50734916155", m235)
+        self.assertIn("event=push", m235)
+
     def test_future_release_title_names_windows_and_stays_unofficial(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         title = 'Muse for Windows $env:VERSION (unofficial mirror)'
@@ -3694,6 +3701,60 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count("Red text This PC is 32-bit (x86)"), 1)
         self.assertEqual(self.script.count("看退出码"), 1)
         self.assertEqual(self.script.count("Read the exit code"), 1)
+        published_exit_zh = "现在这条命令下载的仍是已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）。红字停住时，这一份的进程退出码是 1，不是 16 或 17。"
+        published_exit_en = "The command on this page still downloads the published Install-Muse.ps1 (ScriptVersion 2026-12-19). When red text stops that copy, the process exit code is 1, not 16 or 17."
+        published_exit_51_zh = "这一份的进程退出码是 1，不是 51。"
+        published_exit_51_en = "the process exit code is 1, not 51."
+        self.assertEqual(self.page.count(published_exit_zh), 2)
+        self.assertEqual(self.script.count(published_exit_zh), 2)
+        self.assertEqual(self.script.count(published_exit_en), 2)
+        self.assertEqual(readme_zh.count(published_exit_zh), 2)
+        self.assertEqual(readme_en.count(published_exit_en), 2)
+        self.assertEqual(self.page.count(published_exit_51_zh), 2)
+        self.assertEqual(self.script.count(published_exit_51_zh), 2)
+        self.assertEqual(self.script.count(published_exit_51_en), 2)
+        self.assertEqual(readme_zh.count(published_exit_51_zh), 2)
+        self.assertEqual(readme_en.count(published_exit_51_en), 2)
+        self.assertNotIn(published_exit_zh, notes)
+        self.assertNotIn("not 16 or 17", notes)
+        self.assertIn("这一版附带的 Install-Muse.ps1 才用这些数字。", notes)
+        self.assertIn("The Install-Muse.ps1 shipped with this release is the copy that uses these numbers.", notes)
+
+        published_gap_zh = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）还不检查最低 Windows"
+        published_gap_en = "does not check the minimum Windows version"
+        published_zero_zh = "还不会因为 0 字节或清单没写大小而停在这句"
+        published_zero_en = "does not stop on a 0-byte file or a missing size"
+        published_curl_zh = "还不会把 curl.exe 的 exit 23 写成磁盘已满"
+        published_curl_en = "does not yet describe curl.exe exit 23 as a full disk"
+        published_busy_zh = "还不会单独写出 PackagesInUseClosed"
+        published_busy_en = "does not yet name PackagesInUseClosed by itself"
+        self.assertEqual(readme_zh.count(published_gap_zh), 1)
+        self.assertEqual(self.page.count(published_gap_zh), 1)
+        self.assertEqual(self.script.count(published_gap_zh), 1)
+        self.assertEqual(readme_en.count(published_gap_en), 1)
+        self.assertEqual(self.script.count(published_gap_en), 1)
+        self.assertEqual(readme_zh.count(published_zero_zh), 1)
+        self.assertEqual(readme_en.count(published_zero_en), 1)
+        self.assertEqual(self.script.count(published_zero_zh), 1)
+        self.assertEqual(self.script.count(published_zero_en), 1)
+        self.assertEqual(readme_zh.count(published_curl_zh), 1)
+        self.assertEqual(readme_en.count(published_curl_en), 1)
+        self.assertEqual(self.page.count(published_curl_zh), 1)
+        self.assertEqual(self.script.count(published_curl_zh), 1)
+        self.assertEqual(self.script.count(published_curl_en), 1)
+        self.assertEqual(readme_zh.count(published_busy_zh), 2)
+        self.assertEqual(readme_en.count(published_busy_en), 2)
+        self.assertEqual(self.page.count(published_busy_zh), 2)
+        self.assertEqual(self.script.count(published_busy_zh), 2)
+        self.assertEqual(self.script.count(published_busy_en), 2)
+        future_sentence = "这一版附带的 Install-Muse.ps1 才有这一句。"
+        future_sentence_en = "The Install-Muse.ps1 shipped with this release is the copy that has this sentence."
+        self.assertGreaterEqual(notes.count(future_sentence), 4)
+        self.assertGreaterEqual(notes.count(future_sentence_en), 4)
+        self.assertNotIn(published_gap_zh, notes)
+        self.assertNotIn(published_busy_zh, notes)
+
+
         self.assertIn("最低内部版本看这一版主包清单里的「最低 Windows」，近年是 19041", self.script)
         self.assertIn("The minimum build is the Minimum Windows line in this package's manifest. Recent packages say 19041.", self.script)
         self.assertEqual(self.script.count("低于那一行时脚本会停，退出码是 16"), 1)
