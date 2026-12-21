@@ -1333,3 +1333,19 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 208 项通过、1 项跳过。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M267（2026-12-22，下载页键盘与读屏旅程）
+
+只读探测（`2026-12-21T18:52:54Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T19:02:15Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z` 和 `18:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`19:47Z` 还没到点。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T19:02:15Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T19:02:15Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 47。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 238。`release-notes.md` 38112 字节，下载 22。`SHA256SUMS-windows.txt` 387 字节，下载 76。已发布资产没有改。
+
+键盘只走本地 `web/index.html`，桌面 1280 宽和 390 宽，浅色和深色都看过。M244 已经把焦点环改成先画 `--focus-gap` 再画 `--focus-ring`，这一轮没有再改那一圈。顺序是品牌、安装、校验、常见问题、GitHub、商店、中文、English、深浅色、下载钮、Release 页、复制安装命令，然后各条 FAQ。Enter 能切到英文再切回中文，`aria-pressed` 跟当前语言一致。下载钮的名字是「下载 Muse 6.36.100.0 安装包」，地址是这一版主包，没有 `aria-disabled`。FAQ 的 Enter 能展开再收起。页头按钮的焦点环在画面里，没有被上沿切掉。390 宽没有横向溢出。
+
+缺口有两处。第一处是页头之前没有跳过链接，第一下 Tab 就停在品牌上，读屏要先走过整条导航才能到下载。现在页头前有「跳到主内容」，英文是 Skip to main content。它平时在画面外，聚焦才出现在页头下面，不盖住品牌。Enter 把焦点送到 `main#content`，不把已经滚过的页面拉回顶部。打印时这条链接不出现。第二处是两个复制按钮共用 `#copy-status`。复制主包文件名之后，安装命令那个按钮的说明也变成「已复制」，读屏会把没复制的那一个也说成已经复制。现在安装命令用 `#copy-status`，主包文件名用 `#copy-name-status`，各自是 `role="status"`、`aria-live="polite"`。成功时对应那一条才写入「已复制」，另一个按钮的说明保持原样。声明原文没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 208 项通过、1 项跳过。
+
+没有 429，没有 502。本轮没有暂停轮换。
