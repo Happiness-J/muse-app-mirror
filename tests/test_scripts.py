@@ -5461,6 +5461,9 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("17,470", section)
         self.assertIn("Validation-Domain", section)
         self.assertIn("把它改成 `2026-12-21`", section)
+        self.assertIn("50731179560", section)
+        self.assertIn("e031433", section)
+        self.assertIn("lastmod` 是 `2026-12-21`", section)
         self.assertIn("已发布的 Release 资产没有改", section)
 
     def _check_documents(self, paths):
