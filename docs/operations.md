@@ -935,3 +935,17 @@ About 只读核对，没有改。description 仍是「非官方镜像。Muse Win
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。已发布的 Release 资产没有改。
 
 PR #266（`eaf7e5c`，合并 `038101c`，`2026-12-21T05:12:01Z`）只加社交预览图、上传步骤和这条记录。合并后的 push run `50733380481`（`2026-12-21T05:12:03Z`，`038101c`，success）摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。下载、清单校验和发布都跳过。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。记下这条的 PR 合并后又有一次 push run `50734282405`（`2026-12-21T05:19:04Z`，`fcc94da`，success），摘要同样是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`，关闭步骤打印 `none`。这次也是 `event=push`。
+
+## M235（2026-12-21，安装旅程再验）
+
+只读探测（`2026-12-21T05:26:32Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 122，`Install-Muse.ps1` 31，运行时 x64 45、arm64 16，清单 155，说明 13，校验文件 59。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T05:36:39Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z`、`04:47:00Z`、`05:47:00Z` 都没有 schedule run。`05:47:00Z` 记为丢掉，已过点仍无，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50734916155`（`2026-12-21T05:24:02Z`，`bb5e732`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。没有手动触发 mirror。没有 open 的 **Mirror schedule was absent**，也没有 open 的 **Mirror workflow failed**。下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开缺席 issue。
+
+安装旅程按普通用户冷读下载页、中英 README 和已发布 `release-notes.md`。一条命令、手动下载、确认装好、卸载、升级、常见报错都在。已发布 `Install-Muse.ps1` 只读下载核对，36900 字节，CRLF，`ScriptVersion: 2026-12-19`。失败用 `throw`，进程退出码是 1。它不读最低 Windows，不提 `is 0 bytes`、`does not list a size`、`PackagesInUseClosed`，也不把 `curl.exe` 的 exit 23 写成磁盘已满。仓库脚本是 45340 字节，LF，`ScriptVersion: 2026-12-20`，失败用 `Stop-Install`，退出码 10 到 54。下载页和 README 把 16、17、51 和那几句写成了现在这条命令就会出现。用已发布脚本的人看到的红字对不上，退出码也不是这些数字。
+
+本轮只改现在就能读到的下载页和中英 README：写明这条命令仍下载 `ScriptVersion 2026-12-19`，红字停住时退出码是 1；16、17、51、10 到 54、最低 Windows 那句、0 字节、exit 23 和单独写出的 `PackagesInUseClosed` 都要等下一版。下一版说明模板改成「这一版附带的脚本才用这些数字、才有这一句」，避免再把仓库新脚本写成已经发出去的行为。已发布的 `6.36.100.0` 不改、不重发。非官方声明没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 187 项通过、1 项跳过。本地预览看了 1440 浅色中文、1440 深色中文、390 浅色中文、390 深色英文。退出码说明在卡片内换行，没有横向溢出。
+
+没有 429，没有 502。本轮没有暂停轮换。
