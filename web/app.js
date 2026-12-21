@@ -471,10 +471,12 @@
         fillBreakable(byId("hash-value"), mainAsset.name);
         var verifyCommand = byId("verify-command");
         if (verifyCommand) {
-          verifyCommand.textContent =
-            "Get-FileHash -Algorithm SHA256 -LiteralPath .\\" + mainAsset.name +
-            "\nGet-AuthenticodeSignature -LiteralPath .\\" + mainAsset.name +
-            " |\n  Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate";
+          verifyCommand.textContent = "";
+          verifyCommand.appendChild(document.createTextNode("Get-FileHash -Algorithm SHA256 -LiteralPath .\\"));
+          appendBrokenPackageName(verifyCommand, mainAsset.name);
+          verifyCommand.appendChild(document.createTextNode("\nGet-AuthenticodeSignature -LiteralPath .\\"));
+          appendBrokenPackageName(verifyCommand, mainAsset.name);
+          verifyCommand.appendChild(document.createTextNode(" |\n  Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate"));
         }
       }
     } else if (mainButton && mainLabel && mainMeta) {
@@ -860,16 +862,30 @@
   }
 
 
+  function appendBrokenPackageName(node, name) {
+    var pieces = String(name).split("_");
+    if (pieces.length < 3) {
+      node.appendChild(document.createTextNode(String(name)));
+      return;
+    }
+    var tail = pieces.slice(2).join("_");
+    var mark = "._";
+    var at = tail.lastIndexOf(mark);
+    if (at < 0) {
+      node.appendChild(document.createTextNode(pieces[0] + "_" + pieces[1] + "_" + tail));
+      return;
+    }
+    node.appendChild(document.createTextNode(pieces[0] + "_" + pieces[1] + "_" + tail.slice(0, at + mark.length)));
+    node.appendChild(document.createElement("wbr"));
+    node.appendChild(document.createTextNode(tail.slice(at + mark.length)));
+  }
+
   function fillWrapped(node, text) {
     node.textContent = "";
     node.setAttribute("data-copy", "line");
-    var parts = String(text).split("/");
-    parts.forEach(function (part, index) {
-      if (index) {
-        node.appendChild(document.createTextNode("/"));
-        node.appendChild(document.createElement("wbr"));
-      }
+    String(text).split(/([\/])/).forEach(function (part) {
       node.appendChild(document.createTextNode(part));
+      if (part === "/") node.appendChild(document.createElement("wbr"));
     });
   }
 

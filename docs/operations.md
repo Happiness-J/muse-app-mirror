@@ -1665,3 +1665,17 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `PYTHONPATH` 指向临时安装的 `jsonschema==4.26.0` 后，`python3 -m unittest discover -s tests` 是 226 项通过、1 项跳过。这次 diff 里没有私钥块，也没有云厂商访问密钥或 GitHub 令牌。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M286（2026-12-22，390 宽校验命令把包名从中间拆开）
+
+只读探测（`2026-12-21T23:01:59Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T23:08:59Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z`、`22:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 已经过了，所以下一次准时成功只该评论，再下一次准时成功才关闭。`gh api` 在 `2026-12-21T23:01:41Z` 这一轮是 2 stars、2 forks。
+
+本地用 Chrome 1260 的 headless，视口 390×844、设备像素比 2、触控。浅色中文和深色英文都量过。页面没有横向溢出，`scrollWidth` 是 390。粘性页头高 167。安装命令 `#install-command` 文档顶部是浅色中文 2040.5、深色英文 2224.4，扣掉页头后还要滚 1873.5 和 2057.4。命令在斜线处换行，卡片内可见，复制文本仍是一整行，129 个字符，没有把 `wbr` 复制进去。复制按钮浅色中文 52×44，深色英文 57.7×44。主按钮 300×56.9。导航、语言和主题按钮高都是 44。点「安装」或打开 `#install` 后，复制按钮顶在页头下沿之下，没有被盖住。
+
+缺口在校验命令，不在安装命令。`#verify-command` 里主包文件名有 61 个连续字符，`pre` 内容宽 322。390 宽时它从 `8xx8` 中间断开，浅色中文和深色英文都是。复制这段会把换行带进文件名。现在静态页和脚本读到 Release 之后，都只在 `._` 后面允许换行，`8xx8rvfyw5nnt.msixbundle` 整段落到下一行。复制用的文本仍是 `Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle`，中间没有换行。没有 `._` 的文件名不再插入断点。声明原文没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 226 项通过、1 项跳过。这次 diff 里没有私钥块，也没有云厂商访问密钥或 GitHub 令牌。
+
+没有 429，没有 502。本轮没有暂停轮换。
