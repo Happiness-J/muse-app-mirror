@@ -22,6 +22,7 @@
   --glow-b: rgba(62, 198, 224, 0.12);
   --chip: #eef0fb;
   --focus-ring: #141828;
+  --focus-gap: #f4f7ff;
   --radius: 18px;
   font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
 }
@@ -50,6 +51,7 @@
   --glow-b: rgba(62, 198, 224, 0.14);
   --chip: rgba(255, 255, 255, 0.06);
   --focus-ring: #f4f7ff;
+  --focus-gap: #141828;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -77,6 +79,7 @@
     --glow-b: rgba(62, 198, 224, 0.14);
     --chip: rgba(255, 255, 255, 0.06);
     --focus-ring: #f4f7ff;
+    --focus-gap: #141828;
   }
 }
 
@@ -129,10 +132,7 @@ a:hover { text-decoration: underline; }
 a:focus-visible, button:focus-visible, summary:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
-}
-.button.primary:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--focus-gap);
 }
 .visually-hidden {
   position: absolute;
@@ -334,6 +334,16 @@ h2 { letter-spacing: -0.2px; }
 .button.primary.is-busy { opacity: 0.82; cursor: progress; pointer-events: none; }
 .button.primary.is-pending { background: #5c6a8a; color: #f4f7fb; cursor: progress; box-shadow: none; }
 .button.primary.is-pending:hover, .button.primary.is-pending:active { background: #5c6a8a; color: #f4f7fb; transform: none; box-shadow: none; }
+.button.primary:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--focus-gap);
+}
+.button.primary.is-pending:focus-visible,
+.button.primary.disabled:focus-visible,
+.button.primary.is-busy:focus-visible {
+  box-shadow: 0 0 0 6px var(--focus-gap);
+}
 
 .assist-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
 .asset-list { display: flex; flex-wrap: wrap; gap: 8px; }
