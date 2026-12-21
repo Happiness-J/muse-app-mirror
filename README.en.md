@@ -21,7 +21,7 @@ A green mirror badge only means the latest run of this workflow succeeded. That 
 [![License](https://img.shields.io/badge/license-MIT%20for%20this%20repository-blue)](LICENSE)
 
 > Mirror the official **Muse desktop installer** from Meta onto GitHub Releases, unchanged, verifiable, and traceable.  
-> Windows first. macOS is planned. Linux follows if Meta publishes an official desktop client.
+> Windows only for now. macOS and Linux are not integrated, and no date is promised.
 
 The package in this repository is for Windows only. A Mac or a Linux machine cannot install it. Do not download the `.msixbundle` and try to force it on. Where Meta offers Muse on other platforms is up to Meta's own pages. This page does not add links for those.
 

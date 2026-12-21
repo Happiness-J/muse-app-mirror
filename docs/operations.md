@@ -1259,3 +1259,19 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T18:04:32Z`，`event
 本地 `python3 -m unittest discover -s tests` 是 207 项通过、1 项跳过。本地页面 1448 和 390 宽、浅色和深色、中文和英文，`documentElement.scrollWidth` 都不超过视口。非官方声明原文没有改。已发布资产没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M263（2026-12-22，README 引言把未接入写成规划接入）
+
+只读探测（`2026-12-21T18:11:31Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T18:11:44Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`16:47Z`、`17:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T18:11:44Z` 这一轮是 2 stars、2 forks。description 仍是 241 个字符，homepage 仍是下载页。
+
+`releases/latest` 只有 `muse-app-6.36.100.0`，不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T18:11:44Z`，主包 222633742 字节，下载 173。`Install-Muse.ps1` 36900 字节，下载 47。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 227。`release-notes.md` 38112 字节，下载 22。`SHA256SUMS-windows.txt` 387 字节，下载 76。已发布资产没有改。
+
+非 Windows 访客冷读，只读、没有登录、没有下载安装包。仓库搜索摘要和简介第一句已经写手机、Mac 和 Linux 装不了这一份。平台徽章写 Windows only，phone、Mac、Linux cannot install。下载页首屏在主按钮上方写这一页只在 Windows 电脑上安装，手机和平板打得开但不能安装；主按钮仍会给出 `.msixbundle` 直链，旁边没有单独的 Mac 或 Linux 下载钮。`docs/macos-feasibility.md` 写调研日期 2026-12-17、复核 2026-12-18，并写「这不是接入承诺」。README 的 macOS 专节写没有接入，也没有承诺接入时间。平台表写 macOS **未接入**、Linux **持续关注**。这些和实际一致：没有 macOS 包，也没有日期。
+
+缺口在中英 README 徽章下面那句引言。中文写「Windows 先行，macOS 规划接入，Linux 随官方客户端发布同步支持」。英文写 “Windows first. macOS is planned. Linux follows if Meta publishes an official desktop client.”。冷读会把「规划接入」当成已经排进计划，和同页「未接入、没有承诺接入时间」不一致。这一句改成：现在只有 Windows；macOS 和 Linux 都还没接入，也不承诺哪一天接入。下一句本来就写 Mac 和 Linux 装不了这一份，不要下载 `.msixbundle` 再硬装，没有改。声明原文没有改。没有做 macOS 包。已发布资产没有改。
+
+本地页面按这两句引言渲染，1448 和 390 宽、浅色和深色，`documentElement.scrollWidth` 都不超过视口。
+
+没有 429，没有 502。本轮没有暂停轮换。
