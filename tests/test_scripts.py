@@ -146,6 +146,143 @@ class ProbeReleaseTests(unittest.TestCase):
         self.assertEqual(probe["runtimeChanges"], ["Microsoft.WindowsAppRuntime.2/x64 2.7.2.0 -> 2.8.0.0"])
         self.assertEqual(probe["runtimeVersions"]["Microsoft.WindowsAppRuntime.2/arm64"], "2.7.2.0")
 
+    def test_older_store_version_does_not_publish(self):
+        """A store version below GitHub latest is not a missing release.
+
+        The older tag can be absent. Publishing it would move latest backward.
+        The latest lookup failing is also a stop, not a new version. A newer
+        store version still reaches the tag check. A manual tag override does
+        not ask for latest, so a forced older tag stays a separate decision.
+        """
+
+        def resolve(version):
+            def run(*_args, **_kwargs):
+                return {
+                    "main": {
+                        "version": version,
+                        "packageMoniker": f"Facebook.Muse_{version}_neutral_~_8xx8rvfyw5nnt",
+                        "architecture": "neutral",
+                        "bundle": True,
+                    }
+                }
+
+            return run
+
+        lookups = {"release": 0, "latest": []}
+
+        def release_lookup(*_args):
+            lookups["release"] += 1
+            return False
+
+        def latest_lookup(repo, token):
+            lookups["latest"].append((repo, token))
+            return "6.36.100.0"
+
+        with self.assertRaisesRegex(RuntimeError, "older than published latest 6.36.100.0"):
+            probe_release.probe_release(
+                product_id="9PPFK9B2FP5M",
+                package_identity="Facebook.Muse",
+                repo="Happiness-J/muse-app-mirror",
+                resolve=resolve("6.31.0.0"),
+                release_lookup=release_lookup,
+                latest_lookup=latest_lookup,
+            )
+        self.assertEqual(lookups["release"], 0)
+        self.assertEqual(lookups["latest"], [("Happiness-J/muse-app-mirror", None)])
+
+        lookups["latest"].clear()
+        probe = probe_release.probe_release(
+            product_id="9PPFK9B2FP5M",
+            package_identity="Facebook.Muse",
+            repo="Happiness-J/muse-app-mirror",
+            resolve=resolve("6.37.0.0"),
+            release_lookup=release_lookup,
+            latest_lookup=latest_lookup,
+        )
+        self.assertTrue(probe["shouldRelease"])
+        self.assertFalse(probe["releaseExists"])
+        self.assertEqual(probe["version"], "6.37.0.0")
+        self.assertEqual(lookups["release"], 1)
+
+        def latest_down(*_args):
+            raise RuntimeError("GitHub API failed while reading the latest release: HTTP 403")
+
+        lookups["release"] = 0
+        with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+            probe_release.probe_release(
+                product_id="9PPFK9B2FP5M",
+                package_identity="Facebook.Muse",
+                repo="Happiness-J/muse-app-mirror",
+                resolve=resolve("6.37.0.0"),
+                release_lookup=release_lookup,
+                latest_lookup=latest_down,
+            )
+        self.assertEqual(lookups["release"], 0)
+
+        def refuse_latest(*_args):
+            raise AssertionError("a tag override must not read GitHub latest")
+
+        probe = probe_release.probe_release(
+            product_id="9PPFK9B2FP5M",
+            package_identity="Facebook.Muse",
+            repo="Happiness-J/muse-app-mirror",
+            release_tag="muse-app-6.31.0.0",
+            resolve=resolve("6.31.0.0"),
+            release_lookup=release_lookup,
+            latest_lookup=refuse_latest,
+        )
+        self.assertEqual(probe["releaseTag"], "muse-app-6.31.0.0")
+        self.assertFalse(probe["releaseExists"])
+        architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        self.assertIn("商店版本低于 GitHub latest", architecture)
+        self.assertIn("不把这个更旧、且标签可能不存在的版本当成新包发布", architecture)
+
+    def test_latest_release_reader_rejects_bad_bodies(self):
+        class Response:
+            def __init__(self, status, body):
+                self.status = status
+                self._body = body.encode("utf-8")
+
+            def read(self):
+                return self._body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        def open_url(request, timeout=30):
+            self.assertEqual(timeout, 30)
+            self.assertTrue(request.full_url.endswith("/releases/latest"))
+            code, body = open_url.response
+            if code != 200:
+                error = urllib.error.HTTPError(request.full_url, code, "error", hdrs=None, fp=io.BytesIO(body.encode("utf-8")))
+                original_read = error.read
+
+                def read_and_close():
+                    try:
+                        return original_read()
+                    finally:
+                        error.close()
+
+                error.read = read_and_close
+                raise error
+            return Response(code, body)
+
+        with mock.patch.object(probe_release.urllib.request, "urlopen", open_url):
+            open_url.response = (200, json.dumps({"tag_name": "muse-app-6.36.100.0"}))
+            self.assertEqual(probe_release.latest_published_version("example/mirror", None), "6.36.100.0")
+            open_url.response = (404, json.dumps({"message": "Not Found"}))
+            self.assertEqual(probe_release.latest_published_version("example/mirror", None), "")
+            open_url.response = (200, json.dumps({"tag_name": "draft-note"}))
+            with self.assertRaisesRegex(RuntimeError, "not a muse-app version"):
+                probe_release.latest_published_version("example/mirror", None)
+            open_url.response = (403, json.dumps({"message": "API rate limit exceeded"}))
+            with self.assertRaisesRegex(RuntimeError, "HTTP 403 API rate limit exceeded"):
+                probe_release.latest_published_version("example/mirror", None)
+        self.assertEqual(probe_release.latest_published_version("", None), "")
+
     def test_probe_stops_when_release_lookup_fails(self):
         def resolve(*_args, **_kwargs):
             return {
@@ -160,6 +297,9 @@ class ProbeReleaseTests(unittest.TestCase):
         def lookup(*_args):
             raise urllib.error.URLError("429 rate limit")
 
+        def current_latest(*_args):
+            return "6.31.0.0"
+
         with self.assertRaises(urllib.error.URLError):
             probe_release.probe_release(
                 product_id="9PPFK9B2FP5M",
@@ -167,6 +307,7 @@ class ProbeReleaseTests(unittest.TestCase):
                 repo="Happiness-J/muse-app-mirror",
                 resolve=resolve,
                 release_lookup=lookup,
+                latest_lookup=current_latest,
             )
 
     def test_github_request_rejects_empty_or_non_object_json(self):
