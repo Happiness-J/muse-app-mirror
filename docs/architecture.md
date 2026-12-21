@@ -42,7 +42,7 @@ DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `
 
 任一步失败时，`scripts/report_workflow.py failure` 开一个标题固定为 `Mirror workflow failed` 的 Issue，正文含 run 链接、workflow、event、ref、sha 和失败步骤名。已有同名 open issue 就评论，不新建。整次运行成功时 `success` 评论并关闭该 issue；没有这个 issue 时打印 `none` 并退出 0。维护者靠这条 issue 的通知和 README 上的 mirror 徽章看见失败；徽章在下一次成功后恢复。徽章是绿只说明最近一次运行成功，那一次也可以是合并进 `main` 的 `push`；定时档整档丢掉时徽章仍可以是绿。连续失败留在同一条还开着的 issue 里。报告或关闭步骤自己失败时，同一次运行改走 `step-failure`：重开最近一条已关闭的同名 issue 再评论，没有则新开，避免这一步失败变成静默。被取消的运行不写这条 issue。同一次成功的 schedule 运行还会比较上一次 schedule 的创建时间：间隔超过 6 小时时打开或评论 **Mirror schedule was absent**，间隔回到 6 小时以内时关闭它。手动运行和合并到 `main` 的 `push` 运行都不比较、也不关这条 issue。丢掉的档当时没有事件，所以告警出现在下一次真正执行的 schedule 上。
 
-不带 force 的运行在 probe 后跳过下载和发布，关闭步骤输出 `none`。2026-12-20 的 latest 已是 `muse-app-6.36.100.0`（published `2026-12-19T01:48:20Z`）。`muse-app-6.33.100.0`（published `2026-12-18T01:50:11Z`）与 `muse-app-6.31.0.0`（published `2026-12-17T01:18:08Z`）仍保留，但已不是 latest。某一版的 `release-notes.md` 和 `Install-Muse.ps1` 是发布当时从仓库复制的；仓库里后来改过的说明和脚本，要等下一次发版才写进 Release。
+不带 force 的运行在 probe 后跳过下载和发布，关闭步骤输出 `none`。2026-12-21 的 latest 仍是 `muse-app-6.36.100.0`（published `2026-12-19T01:48:20Z`）。`muse-app-6.33.100.0`（published `2026-12-18T01:50:11Z`）与 `muse-app-6.31.0.0`（published `2026-12-17T01:18:08Z`）仍保留，但已不是 latest。某一版的 `release-notes.md` 和 `Install-Muse.ps1` 是发布当时从仓库复制的；仓库里后来改过的说明和脚本，要等下一次发版才写进 Release。
 
 ## 下载页
 

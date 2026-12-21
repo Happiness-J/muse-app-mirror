@@ -336,7 +336,7 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
 
 ## 版本与发布规则
 
-- 当前 Windows Release 使用 `muse-app-<version>` 作为 tag。2026-12-20 的 latest 是 `muse-app-6.36.100.0`（published `2026-12-19T01:48:20Z`）。`muse-app-6.33.100.0`、`muse-app-6.31.0.0`、`muse-app-6.27.0.0` 与 `muse-app-6.25.0.0` 仍保留，但已不是 latest。不带 `-ReleaseTag` 的一行命令和下载页都只跟 latest。旧标签还在，不会被新版本清掉。
+- 当前 Windows Release 使用 `muse-app-<version>` 作为 tag。2026-12-21 的 latest 仍是 `muse-app-6.36.100.0`（published `2026-12-19T01:48:20Z`）。`muse-app-6.33.100.0`、`muse-app-6.31.0.0`、`muse-app-6.27.0.0` 与 `muse-app-6.25.0.0` 仍保留，但已不是 latest。不带 `-ReleaseTag` 的一行命令和下载页都只跟 latest。旧标签还在，不会被新版本清掉。
 - 已发布的版本按发布时间从新到旧：`6.36.100.0` 发布于 `2026-12-19T01:48:20Z`，主包 222633742 字节，是 latest；`6.33.100.0` 发布于 `2026-12-18T01:50:11Z`，主包 222408499 字节；`6.31.0.0` 发布于 `2026-12-17T01:18:08Z`，主包 222340482 字节；`6.27.0.0` 发布于 `2026-12-16T19:02:00Z`，主包 222307897 字节；`6.25.0.0` 发布于 `2026-12-16T16:31:28Z`，主包 222129201 字节。这些数字只说明镜像何时留下这一包、包有多大。本仓库没有 Muse 应用的更新日志，也不描述官方应用里改了什么。
 - Release 标题、body、`release-manifest.json` 和 `SHA256SUMS-windows.txt` 与该次包版本一致。安装脚本按这份校验清单决定装哪个包，脚本头注释不写包版本。
 - 如果某次探测发现 Release 已经存在，默认跳过，避免重复上传；需要重发时可使用 `force_release`。
@@ -422,6 +422,7 @@ python -m unittest discover -s tests -v
 │   ├── architecture.md         # 探测、下载、发布和下载页怎么串起来
 │   ├── operations.md           # 发布、失败处理和旧版本保留
 │   ├── distribution-channels.md  # winget / Scoop / Chocolatey 是否适合，当前都不提交
+│   ├── share.md                  # 可转发的短介绍，中文和英文各一段
 │   └── macos-feasibility.md    # 2026-12-18 复核的 macOS 调研，不是已支持
 ├── schemas/
 │   └── release-manifest.schema.json

@@ -3697,8 +3697,10 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("半截文件在 Windows 临时文件夹", self.page)
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
-        self.assertIn("2026-12-20 的 latest 是 `muse-app-6.36.100.0`", readme_zh)
-        self.assertIn("On 2026-12-20, latest is `muse-app-6.36.100.0`", readme_en)
+        self.assertIn("2026-12-21 的 latest 仍是 `muse-app-6.36.100.0`", readme_zh)
+        self.assertNotIn("2026-12-20 的 latest 是 `muse-app-6.36.100.0`", readme_zh)
+        self.assertIn("On 2026-12-21, latest is still `muse-app-6.36.100.0`", readme_en)
+        self.assertNotIn("On 2026-12-20, latest is `muse-app-6.36.100.0`", readme_en)
         self.assertNotIn("2026-12-18 的 latest 是 `muse-app-6.33.100.0`", readme_zh)
         self.assertNotIn("On 2026-12-18, latest is `muse-app-6.33.100.0`", readme_en)
         self.assertIn("用户文件夹里的 `MuseAppMirror` 安装包还在。", readme_zh)
@@ -5447,6 +5449,7 @@ class LayoutGuideTests(unittest.TestCase):
             "docs/architecture.md",
             "docs/operations.md",
             "docs/distribution-channels.md",
+            "docs/share.md",
             "docs/macos-feasibility.md",
             "web/index.html",
             "web/styles.css",
@@ -5477,6 +5480,7 @@ class DocumentLinkTests(unittest.TestCase):
                 ROOT / "docs" / "architecture.md",
                 ROOT / "docs" / "operations.md",
                 ROOT / "docs" / "distribution-channels.md",
+                ROOT / "docs" / "share.md",
                 ROOT / "docs" / "macos-feasibility.md",
                 ROOT / "web" / "index.html",
             ]
@@ -5490,6 +5494,28 @@ class DocumentLinkTests(unittest.TestCase):
         ids = set(re.findall(r"\bid=\"([^\"]+)\"", page))
         for href in re.findall(r"href=\"(#[^\"]+)\"", page):
             self.assertIn(href[1:], ids)
+
+    def test_share_blurb_matches_the_checked_release(self):
+        text = (ROOT / "docs" / "share.md").read_text(encoding="utf-8")
+        zh, en = text.split("## English", 1)
+        for part in (zh, en):
+            self.assertIn("https://happiness-j.github.io/muse-app-mirror/", part)
+            self.assertIn("Install-Muse.ps1))) -Online", part)
+            self.assertIn("`6.36.100.0`", part)
+            self.assertIn("2026-12-19T01:48:20Z", part)
+            self.assertIn("50652361914", part)
+        self.assertIn("非官方镜像", zh)
+        self.assertIn("unofficial mirror", en)
+        self.assertIn("手机、Mac 和 Linux 装不了", zh)
+        self.assertIn("Windows only", en)
+        self.assertIn("名义上每小时一次", zh)
+        self.assertIn("nominal hourly", en)
+        self.assertIn("2 stars", zh)
+        self.assertIn("2 stars", en)
+        self.assertIn("不是以后每一版都保证能装", zh)
+        self.assertIn("not a promise for every later build", en)
+        self.assertIn("这一步没有测成", zh)
+        self.assertNotIn("6.33.100.0", text)
 
     def test_version_history_lists_publish_time_and_keeps_older_tags(self):
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -5569,7 +5595,8 @@ class DocumentLinkTests(unittest.TestCase):
 
     def test_distribution_channels_do_not_call_an_older_release_latest(self):
         text = (ROOT / "docs" / "distribution-channels.md").read_text(encoding="utf-8")
-        self.assertIn("2026-12-20 的 latest 是 Release `muse-app-6.36.100.0`", text)
+        self.assertIn("2026-12-21 的 latest 仍是 Release `muse-app-6.36.100.0`", text)
+        self.assertNotIn("2026-12-20 的 latest 是 Release `muse-app-6.36.100.0`", text)
         self.assertIn("222,633,742 字节", text)
         self.assertIn("`muse-app-6.31.0.0` 的主包是 222,340,482 字节，仍保留，但已不是 latest", text)
         self.assertNotIn("2026-12-18 的 latest 是 Release `muse-app-6.31.0.0`", text)
@@ -5605,6 +5632,8 @@ class DocumentLinkTests(unittest.TestCase):
         text = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         download = text.split("## 下载页", 1)[1]
         self.assertIn("latest `6.36.100.0`", download)
+        self.assertIn("2026-12-21 的 latest 仍是 `muse-app-6.36.100.0`", text)
+        self.assertNotIn("2026-12-20 的 latest 已是 `muse-app-6.36.100.0`", text)
         self.assertIn("页头 JSON-LD 的 `softwareVersion` 是跟 latest 的仓库提交写上的当前版", download)
         self.assertIn("最近一次 `status=success` 的 `created_at`", download)
         self.assertIn("不把 Release 的发布时间当成探测时间", download)
