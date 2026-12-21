@@ -1473,6 +1473,10 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("Mirror schedule was absent", (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8"))
         self.assertIn("超过 6 小时", readme)
         self.assertIn("more than 6 hours older", readme_en)
+        self.assertIn("手动 `workflow_dispatch` 和合并到 `main` 的 `push` 都不参与这次比较", text)
+        self.assertIn("手动运行和合并到 `main` 的 `push` 运行都不比较", (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8"))
+        self.assertIn("手动运行和 `push` 运行都不开关这条 issue", readme)
+        self.assertIn("A manual run and a `push` run neither open nor close that issue.", readme_en)
 
     def test_schedule_absence_comments_when_the_gap_is_over_six_hours(self):
         calls, fake = self.gh(
@@ -1536,6 +1540,38 @@ class WorkflowReportTests(unittest.TestCase):
         )
         self.assertEqual(result, "skipped:not-schedule")
         self.assertEqual(calls, [])
+
+    def test_push_success_does_not_judge_schedule_absence(self):
+        calls, fake = self.gh([("[]\n", 0)])
+        result = report_workflow.report_schedule_absence(
+            "example/repo",
+            "https://example/runs/4",
+            "4",
+            "2026-12-21T04:08:17Z",
+            "push",
+            fake,
+        )
+        self.assertEqual(result, "skipped:not-schedule")
+        self.assertEqual(calls, [])
+        calls, fake = self.gh([("[]\n", 0)])
+        code = report_workflow.main(
+            [
+                "success",
+                "--repo",
+                "example/repo",
+                "--run-id",
+                "4",
+                "--run-url",
+                "https://example/runs/4",
+                "--event",
+                "push",
+            ],
+            fake,
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(calls[0][0:2], ["issue", "list"])
+        self.assertIn("example/repo", calls[0])
+        self.assertNotIn("Mirror schedule was absent", " ".join(" ".join(call) for call in calls))
 
     def test_success_reports_absence_only_for_schedule(self):
         calls, fake = self.gh(
@@ -5272,8 +5308,8 @@ class DocumentLinkTests(unittest.TestCase):
         script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
-        self.assertIn("GitHub 定时档可能迟到，这不是承诺几小时内跟上。", page)
-        self.assertEqual(script.count("GitHub 定时档可能迟到，这不是承诺几小时内跟上。"), 1)
+        self.assertIn("GitHub 定时档可能迟到或丢掉，这不是承诺几小时内跟上。合并到 main 也会顺带探测。", page)
+        self.assertEqual(script.count("GitHub 定时档可能迟到或丢掉，这不是承诺几小时内跟上。合并到 main 也会顺带探测。"), 1)
         self.assertIn(">每小时跟新版<", page)
         self.assertEqual(script.count('feat3: "每小时跟新版"'), 1)
         self.assertEqual(script.count('feat3: "Checked hourly"'), 1)
@@ -5286,16 +5322,20 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertEqual(schedule.count("- cron:"), 1)
         self.assertNotIn('- cron: "23 * * * *"', workflow)
         self.assertNotIn("*/3", workflow)
-        self.assertNotRegex(workflow, r"(?m)^\s*push:\s*$")
+        trigger = workflow.split("on:", 1)[1].split("permissions:", 1)[0]
+        push = trigger.split("push:", 1)[1]
+        self.assertEqual(push.count("branches: [main]"), 1)
+        self.assertNotIn("pull_request:", trigger)
+        self.assertNotIn("paths:", push)
         self.assertIn("persist-credentials: false", workflow)
         self.assertIn("python -m pip install --disable-pip-version-check -r requirements.txt", workflow)
         self.assertNotIn("jsonschema==", workflow)
         self.assertIn("contents: write", workflow)
         self.assertIn("issues: write", workflow)
         self.assertNotIn("*/3", workflow)
-        self.assertEqual(script.count("A GitHub scheduled run can arrive late. That is not a promise to publish within a set number of hours."), 1)
-        self.assertEqual(readme_zh.count("GitHub 的定时档可能迟到，这不是承诺几小时内跟上。"), 1)
-        self.assertEqual(readme_en.count("A GitHub scheduled run can arrive late. That is not a promise to publish within a set number of hours."), 1)
+        self.assertEqual(script.count("A GitHub scheduled run can arrive late or be dropped. That is not a promise to publish within a set number of hours. A merge to main also probes."), 1)
+        self.assertEqual(readme_zh.count("GitHub 的定时档可能迟到，也可能整档丢掉，这不是承诺几小时内跟上。合并到 `main` 也会顺带探测一次"), 1)
+        self.assertEqual(readme_en.count("A GitHub scheduled run can arrive late or be dropped. That is not a promise to publish within a set number of hours. A merge to `main` also probes once."), 1)
 
     def test_distribution_channels_do_not_call_an_older_release_latest(self):
         text = (ROOT / "docs" / "distribution-channels.md").read_text(encoding="utf-8")
@@ -5363,6 +5403,18 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("app.js?v=710bf4d9eb38", section)
         self.assertIn("2026-12-21T00:47:00Z", section)
         self.assertIn("`00:47Z` 记为丢掉", section)
+        self.assertIn("已发布的 Release 资产没有改", section)
+
+    def test_operations_records_the_main_push_probe(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M231（2026-12-21，main 上的 push 也探测）", 1)[1]
+        self.assertIn("2026-12-21T04:08:17Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("04:47Z", section)
+        self.assertIn("还没到点", section)
+        self.assertIn("GITHUB_TOKEN", section)
+        self.assertIn("branches: [main]", section)
+        self.assertIn("不计入缺席间隔", section)
         self.assertIn("已发布的 Release 资产没有改", section)
 
     def _check_documents(self, paths):
