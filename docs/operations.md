@@ -1608,3 +1608,23 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 220 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M283（2026-12-22，依赖版本与供应链再核）
+
+只读探测（`2026-12-21T22:31:04Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T22:33:08Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`22:47Z` 到 `2026-12-21T22:33:08Z` 还没到。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 已经过了，所以下一次准时成功只该评论，再下一次准时成功才关闭。`gh api` 在 `2026-12-21T22:33:08Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T22:31:40Z` 左右，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 50。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 277。`release-notes.md` 38112 字节，下载 23。`SHA256SUMS-windows.txt` 387 字节，下载 78。已发布资产没有改。
+
+供应链再核，只读，没有登录改设置。`requirements.txt` 仍是一行 `jsonschema==4.26.0`。PyPI 在 `2026-12-21` 的最新版仍是 `4.26.0`，`yanked=false`，`requires_python>=3.10`，上传时间 `2026-01-07T13:41:05.306692Z`。直接依赖是 `attrs>=22.2.0`、`jsonschema-specifications>=2023.03.6`、`referencing>=0.28.4`、`rpds-py>=0.25.0`；`format` 和 `format-nongpl` 是 extra，仓库不用。本机默认环境是 `jsonschema 4.19.2`，和钉版不一致；按 `requirements.txt` 装到临时目录后是 `4.26.0`。仓库没有 `pyproject.toml`、`package.json`、`packages.config`、`*.nuspec`、`go.mod`、`Cargo.toml`、`Gemfile` 或 `composer.json`。两个 `.csproj` 都没有 `PackageReference`，NuGet 不该加进 Dependabot。Pillow 只在测试里可选导入，没装就跳过，不进 `requirements.txt`。
+
+15 处 `uses` 仍是 40 位提交加版本注释，和 `2026-12-21` 当天核对过的标签一致。`2026-12-21T22:32Z` 再查 Git 标签：`actions/checkout` v7 与 `v7.0.1` 都是 `3d3c42e5aac5ba805825da76410c181273ba90b1`，`actions/setup-dotnet` v6 与 `v6.1.0` 都是 `0f4a354dd5547a28c70b7853dbd95d5b67886e73`，`actions/setup-python` v7 与 `v7.1.0` 都是 `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`，`actions/configure-pages` v6 与 `v6.0.0` 都是 `45bfe0192ca1faeb007ade9deae92b16b8254a0d`，`actions/upload-pages-artifact` v5 与 `v5.0.1` 都是 `184611a949513b20f61dfa428290541c8711cfdf`，`actions/deploy-pages` v5 与 `v5.0.1` 都是 `368f82528645a54fb793d4d04e342629a3f51346`。这些主版本后面没有更新的版本标签。`arm64-install.yml` 没有 action。`sha_pinning_required` 仍是 false，`allowed_actions` 仍是 all，没有为了强制钉版去改设置。
+
+`.github/dependabot.yml` 仍是每周一、根目录、github-actions 和 pip 各一组、最多 5 个 PR、`Bump` 前缀。Dependabot Updates workflow `456942362` 仍是 `active`。最近一次 pip 更新运行是 `50739733920`（`2026-12-21T06:02:09Z`，success），最近一次 github-actions 更新运行是 `50739724260`（`2026-12-21T06:02:04Z`，success）。没有 open 的 Dependabot PR。历史 PR 18 仍是 closed。`GET /repos/Happiness-J/muse-app-mirror/dependabot/alerts` 仍是 HTTP 403，正文是 `Dependabot alerts are disabled for this repository.`，随后 `gh` 还写需要 `admin:repo_hook`。`vulnerability-alerts` 是 HTTP 404。`automated-security-fixes` 是 `enabled: false`。`security_and_analysis.dependabot_security_updates.status` 是 `disabled`。漏洞告警开关仍要管理员在网页里打开，本轮只备料，没有登录。
+
+缺口在文档，不在钉版。`scripts/probe_release.py` 只用标准库。`scripts/mirror_windows.py` 写出 `release-manifest.json` 前会 `import jsonschema`，没装就停。中英 README 的本地开发仍写「仅使用标准库」，项目结构把 `requirements.txt` 说成只给 CI。中英 CONTRIBUTING 的本地测试也写成只用标准库。按那个说明在本机跑完整镜像，会在写清单时失败。现在写明：探测和单元测试只用标准库；写出发布清单前先 `python3 -m pip install -r requirements.txt`，版本仍是 `jsonschema==4.26.0`。声明原文没有改。公开页面没有改。
+
+本地 `PYTHONPATH` 指向临时安装的 `jsonschema==4.26.0` 后，`python3 -m unittest discover -s tests` 是 220 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
+
+没有 429，没有 502。本轮没有暂停轮换。

@@ -374,7 +374,7 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
 环境要求：
 
 - .NET 10 SDK
-- Python 3.12+（仅使用标准库）
+- Python 3.12+。探测只用标准库。下载并写出发布清单前，先装 `requirements.txt` 里的 `jsonschema==4.26.0`
 - Windows PowerShell 5.1 或 PowerShell 7（验证签名所需）
 
 ```powershell
@@ -435,7 +435,7 @@ python -m unittest discover -s tests -v
 ├── tests/
 │   ├── test_scripts.py
 │   └── store_link_selection/   # 解析器选择逻辑的 C# 测试，不参与发布
-├── requirements.txt            # CI 里的 jsonschema；探测和镜像脚本只用标准库
+├── requirements.txt            # 钉住 jsonschema==4.26.0；探测只用标准库，写出发布清单时才需要它
 ├── CONTRIBUTING.md
 ├── CONTRIBUTING.en.md
 ├── SECURITY.md

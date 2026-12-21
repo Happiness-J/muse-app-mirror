@@ -374,7 +374,7 @@ How to report issues and send changes is in [CONTRIBUTING.en.md](CONTRIBUTING.en
 Requirements:
 
 - .NET 10 SDK
-- Python 3.12+ (standard library only)
+- Python 3.12+. The probe uses the standard library only. Install `jsonschema==4.26.0` from `requirements.txt` before a download writes the release manifest
 - Windows PowerShell 5.1 or PowerShell 7 (needed to verify signatures)
 
 ```powershell
@@ -435,7 +435,7 @@ Notes:
 ├── tests/
 │   ├── test_scripts.py
 │   └── store_link_selection/   # C# tests for resolver selection; not part of a release
-├── requirements.txt            # jsonschema for CI; the probe and mirror scripts use the standard library
+├── requirements.txt            # pins jsonschema==4.26.0; the probe stays on the standard library, and writing the release manifest needs it
 ├── CONTRIBUTING.md
 ├── CONTRIBUTING.en.md
 ├── SECURITY.md
