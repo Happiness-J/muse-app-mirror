@@ -1758,6 +1758,29 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn('property="og:image:height" content="630"', page)
         self.assertIn("非官方镜像。", page)
 
+    def test_social_preview_is_1280x640_and_docs_name_the_upload(self):
+        image = ROOT / "assets" / "social-preview.png"
+        self.assertTrue(image.is_file())
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow is not installed")
+        with Image.open(image) as opened:
+            self.assertEqual(opened.size, (1280, 640))
+            self.assertEqual(opened.format, "PNG")
+            self.assertEqual(opened.mode, "RGB")
+        docs = (ROOT / "docs" / "distribution-channels.md").read_text(encoding="utf-8")
+        upload = docs.split("## 仓库社交预览图", 1)[1].split("Dependabot", 1)[0]
+        self.assertIn("`assets/social-preview.png`", upload)
+        self.assertIn("https://github.com/Happiness-J/muse-app-mirror/settings", upload)
+        self.assertIn("Social preview", upload)
+        self.assertIn("Upload an image", upload)
+        self.assertIn("`1280×640`", upload)
+        self.assertIn("不要改用 `web/og.png`", upload)
+        self.assertIn("General", upload)
+        self.assertIn("本轮没有登录网页，也没有代为上传", upload)
+        self.assertIn("Install-Muse.ps1 -Online", upload)
+
     def test_future_release_title_names_windows_and_stays_unofficial(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         title = 'Muse for Windows $env:VERSION (unofficial mirror)'

@@ -122,7 +122,7 @@ Chocolatey 社区包通常是 nuspec 加 `chocolateyInstall.ps1`，由脚本下�
 | winget 规则 | Policies 仍写明脚本安装器不允许，所以 `Install-Muse.ps1` 不能当安装器。Validation 的 URL Domain Validation 要求 `InstallerUrl` 来自出版方官网可发现的域名，第三方镜像会被标成 `Validation-Domain`。本仓库的 GitHub Release 不是这个域名。 |
 | Scoop | 主库 `bucket/muse-code.json` 仍是另一个 Meta 产品，单文件 `muse.exe`，不是这个 `.msixbundle`。代码搜索 `Facebook.Muse` 是 0 条。Scoop 按便携清单放一个可执行文件；本包还要带 Windows App Runtime，并且不能改官方包。 |
 | Chocolatey | 不重查包页。上一节的结论不变：要自写脚本并长期维护，不做。 |
-| 下载页分享信息 | `og:image` 是 `1200×630` 的 `web/og.png`，线上 HTTP 200。标题、描述和 Twitter 大图卡都在。仓库 About 的社交预览图是空的，GitHub 用自动图。改它要在网页设置里上传，这一项留给用户。 |
+| 下载页分享信息 | `og:image` 仍是 `1200×630` 的 `web/og.png`。仓库 About 的社交预览图仍是空的，GitHub 用自动图。可上传的 `1280×640` 图在 `assets/social-preview.png`，上传步骤见下一节。 |
 | sitemap | 页面在 `2026-12-21` 改过，`web/sitemap.xml` 的 `lastmod` 仍是 `2026-12-20`。同一次改动把它改成 `2026-12-21`。 |
 
 渠道结论不变：winget 格式上能写 `.msixbundle`，但安装地址过不了官方域名规则，而且不能把依赖脚本当成安装器。Scoop 和 Chocolatey 仍不适合。三项用户决定之前不提交。
@@ -135,4 +135,27 @@ Chocolatey 社区包通常是 nuspec 加 `chocolateyInstall.ps1`，由脚本下�
 2. 提交上面的 sitemap 地址。Bing 在 Webmaster Tools 的 Sitemaps；Google 在 Search Console 的站点地图。
 3. 提交后看工具里的抓取结果。公开搜索名次不由这次提交保证。
 
+
+
+## 仓库社交预览图
+
+仓库 About 的社交预览图要在网页里上传。GitHub 不接受用仓库文件代替这次上传，所以把图放进仓库不会自动换掉社交卡。上传由仓库管理员自己做。本轮没有登录网页，也没有代为上传。
+
+用这一张：`assets/social-preview.png`。尺寸是 `1280×640`。图上写的是 Windows 一行命令安装，官方包原样、可校验，以及 `Install-Muse.ps1 -Online`。也写了非官方镜像，手机、Mac、Linux 装不了。不要改用 `web/og.png`，那是下载页的 `1200×630` 分享图。
+
+1. 打开 `https://github.com/Happiness-J/muse-app-mirror/settings`。
+2. 在 General 里找到 Social preview。
+3. 点 Edit，再点 Upload an image。
+4. 选仓库里的 `assets/social-preview.png`。
+5. 保存后，仓库首页和分享出去的卡片会换成这一张。GitHub 可能要过一会儿才刷新缓存。
+
+`2026-12-21` 只读核对过 About，没有改这些字段：
+
+| 字段 | 现状 |
+| --- | --- |
+| description | `非官方镜像。Muse Windows 下载与安装：一条命令安装官方 .msixbundle，字节不改。微软商店打不开时用这一页，不是官方下载。手机、Mac、Linux 装不了。Unofficial mirror. Not an official download. A phone, Mac, or Linux machine cannot install it.` |
+| homepage | `https://happiness-j.github.io/muse-app-mirror/` |
+| topics | `direct-download`、`microsoft-store`、`mirror`、`msix`、`msixbundle`、`muse`、`windows`、`windows-install` |
+
+description 没有写版本号，也没有写探测间隔。latest 仍是 `muse-app-6.36.100.0`。homepage 是下载页，不是仓库地址。topics 和上面这 8 个一致。这三项都没有不一致，所以没有调用修改接口。
 Dependabot 的漏洞告警要仓库管理员在 Settings → Advanced Security 里打开。只读接口返回的是告警未启用，本仓库不能代为打开。版本更新配置在 `.github/dependabot.yml`，已经覆盖 github-actions 和 pip。
