@@ -855,3 +855,19 @@ cron `47 * * * *` 从合并 `7367c8e`（`2026-12-20T20:24:19Z`）起在默认分
 PR #255（`d2782fb`，合并 `1db3a56`，`2026-12-20T21:17:37Z`）只改中英 README 开头那一条命令，以及钉住它的测试。命令改成普通段落，网址在斜杠后插入 `<wbr>`。复制时仍是一行，中间没有换行。后面「要整行一次贴完」那一块围栏代码块没改。本地 `python3 -m unittest discover -s tests` 是 176 项通过、1 项跳过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。合并后 main 上 390 宽中文和英文都能看全这条命令，包括 `Install-Muse.ps1))) -Online`。已发布的 Release 资产没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明原文没有改。
+
+## M230（2026-12-21，曝光与下载哪个文件）
+
+只读探测（`2026-12-21T03:36:10Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+
+cron `47 * * * *` 从合并 `7367c8e`（`2026-12-20T20:24:19Z`）起在默认分支生效。到 `2026-12-21T03:55:17Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z` 都没有 schedule run。`00:47Z` 记为丢掉，到记录时已晚约 3 小时 8 分，不是脚本跳过。`03:47Z` 记为丢掉，晚约 8 分仍无。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。仓库最近推送是 `2026-12-21T03:30:35Z`，没有到公开仓库 60 天无活动而停用 schedule 的条件。没有手动触发 mirror。缺席告警要等下一次真正跑起来的 schedule；间隔超过 6 小时才会打开 **Mirror schedule was absent**。这次记录时还没有这条 open issue。
+
+可发现性（`2026-12-21` 约 `03:40Z`，只读）：仓库 2 stars、2 forks。GitHub 仓库搜索「Muse 下载」27 条，本仓库第 3，第 1 仍是曲谱下载器。「Muse Windows 安装」13 条，本仓库第 4，第 1 是 `YOIMIYA66/muse-windows-install`（6 stars）。「Muse 微软商店」2 条，本仓库第 2。「不用微软商店装 Muse」0 条。精确名 `muse-app-mirror` 第 1。Bing 公开 RSS（zh-CN）这五个词的前 10 都没有本仓库：「Muse 下载」换成抖音结果，「Muse Windows 安装」前 10 含商店页和上面两个 GitHub 仓库，「Muse 微软商店」换成无关医学词。
+
+缺口：读不到 latest 时，状态只写「打开 Releases 页面」去下载。GitHub 的 Assets 按文件名排序，`Facebook.Muse_….msixbundle` 不在最上面，排在前面的是 `Install-Muse.ps1` 和 `release-notes.md`。没有脚本的说明也只让人去仓库再进 Release，没有说主包不在第一项。
+
+PR #258（`ae1d111`，合并 `06ee32d`，`2026-12-21T03:54:12Z`）把失败状态改成：打开最新 Release 页面，在 Assets 里下载名字以 `Facebook.Muse` 开头、以 `.msixbundle` 结尾的主包；列表按文件名排序，主包不在最上面；不要下 `Install-Muse.ps1` 或 `release-notes.md` 当安装包。没有 JavaScript 的那一段写同一句。切语言时失败说明留在状态里，不会被「没有脚本时打开最新 Release」盖掉。`docs/distribution-channels.md` 补上用户自己提交搜索引擎时要用的地址：站点 `https://happiness-j.github.io/muse-app-mirror/`，sitemap `https://happiness-j.github.io/muse-app-mirror/sitemap.xml`，robots `https://happiness-j.github.io/muse-app-mirror/robots.txt`。不要填 GitHub 仓库地址。Bing 在 Webmaster Tools 的 Sitemaps，Google 在 Search Console 的站点地图。本轮没有登录，也没有代为提交。Dependabot 漏洞告警仍是管理员项：`dependabot/alerts` 是 HTTP 403，正文是告警未启用，随后还要 `admin:repo_hook`；`vulnerability-alerts` 是 HTTP 404；`automated-security-fixes` 是 `enabled: false`。版本更新配置 `.github/dependabot.yml` 已覆盖 github-actions 和 pip，Dependabot Updates `456942362` 仍是 `active`。
+
+本地 `python3 -m unittest discover -s tests` 是 181 项通过、1 项跳过。PR 的 `test`、`test-arm64`、`test-linux` 都通过后才合并。本地预览看了 1440 与 390、浅色与深色、中文与英文。失败说明在卡片内换行，没有横向溢出，没有裁字。截图在本机 `/tmp/m230`，没有放进仓库。Pages run `50724310592` success。`2026-12-21T03:55:17Z` 线上页 HTTP 200，`Last-Modified` 是 `Mon, 21 Dec 2026 03:54:44 GMT`，HTML 含「列表按文件名排序，主包不在最上面」，脚本是 `app.js?v=710bf4d9eb38`。sitemap 与 robots 同一次部署，仍是 HTTP 200。已发布的 Release 资产没有改。非官方声明原文没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。
