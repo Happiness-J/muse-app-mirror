@@ -6529,8 +6529,30 @@ class LayoutGuideTests(unittest.TestCase):
             self.assertTrue((ROOT / name).exists() or any(ROOT.rglob(name.rstrip("/"))), name)
         self.assertIn("不会自动换掉 GitHub 的图", section_zh)
         self.assertIn("does not replace GitHub's card", section_en)
-        self.assertIn("只用标准库", section_zh)
-        self.assertIn("standard library", section_en)
+        self.assertIn("jsonschema==4.26.0", section_zh)
+        self.assertIn("写出发布清单时才需要它", section_zh)
+        self.assertIn("探测只用标准库", section_zh)
+        self.assertIn("jsonschema==4.26.0", section_en)
+        self.assertIn("writing the release manifest needs it", section_en)
+        self.assertIn("the probe stays on the standard library", section_en)
+        dev_zh = readme_zh.split("## 本地开发", 1)[1].split("\n## ", 1)[0]
+        dev_en = readme_en.split("## Local development", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("requirements.txt", dev_zh)
+        self.assertIn("jsonschema==4.26.0", dev_zh)
+        self.assertIn("探测只用标准库", dev_zh)
+        self.assertNotIn("仅使用标准库", dev_zh)
+        self.assertIn("requirements.txt", dev_en)
+        self.assertIn("jsonschema==4.26.0", dev_en)
+        self.assertIn("The probe uses the standard library only", dev_en)
+        self.assertNotIn("standard library only)", dev_en)
+        contrib_zh = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+        contrib_en = (ROOT / "CONTRIBUTING.en.md").read_text(encoding="utf-8")
+        self.assertIn("python3 -m pip install -r requirements.txt", contrib_zh)
+        self.assertIn("jsonschema==4.26.0", contrib_zh)
+        self.assertNotIn("只用标准库：", contrib_zh)
+        self.assertIn("python3 -m pip install -r requirements.txt", contrib_en)
+        self.assertIn("jsonschema==4.26.0", contrib_en)
+        self.assertNotIn("standard library only:", contrib_en)
 
 
 class DocumentLinkTests(unittest.TestCase):

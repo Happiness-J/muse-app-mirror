@@ -26,7 +26,7 @@ Report security issues privately, as [SECURITY.md](SECURITY.md) says. Do not ope
 
 ## Local tests
 
-Python 3.12 or newer, standard library only:
+Python 3.12 or newer. Unit tests and the probe use the standard library only. To run a full local mirror and write `release-manifest.json`, first run `python3 -m pip install -r requirements.txt` (`jsonschema==4.26.0`).
 
 ```bash
 python3 -m unittest discover -s tests -v

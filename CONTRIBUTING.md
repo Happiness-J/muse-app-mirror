@@ -26,7 +26,7 @@
 
 ## 本地测试
 
-Python 3.12 或更新版本，只用标准库：
+Python 3.12 或更新版本。单元测试和探测只用标准库。要本地跑完整镜像、写出 `release-manifest.json`，先执行 `python3 -m pip install -r requirements.txt`（`jsonschema==4.26.0`）。
 
 ```bash
 python3 -m unittest discover -s tests -v
