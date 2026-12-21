@@ -1434,7 +1434,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 中文读者从 README「参与贡献」进 `CONTRIBUTING.md`，能读到本地测试命令 `python3 -m unittest discover -s tests -v`，从最新 `main` 建分支、一项改动一个 Pull Request、不要直推 `main`，隐私段「这些内容不能进入 Git、Issue、PR 或文档」，以及「不要提交会改写、重打包或绕过」。声明原文在 `DISCLAIMER.md`，CONTRIBUTING 没有写「不要改声明」。这次不改中文入口，也不重复 M262 的求助链接。
 
-缺口在英文 README。`## Contributing` 只链到中文 `CONTRIBUTING.md`。英文读者读不到测试命令、分支和 PR 规矩、隐私红线，也读不到不要改官方包或声明。现在新增 `CONTRIBUTING.en.md`，英文 README 改链这一份，并在同一段点出这四项。中文 CONTRIBUTING 顶部加 `[English](CONTRIBUTING.en.md)`，英文页顶部加 `[中文](CONTRIBUTING.md)`。英文页写同样的测试命令、从最新 `main` 建分支、不要直推 `main`、不要提交会改写重打包或绕过的改动、隐私不能进入 Git、Issue、PR 或文档，并写声明全文在 `DISCLAIMER.md`、不要改那段文字。提到流水线 issue 时仍写纯文本「number 273」，不用完成关键词紧跟井号。声明原文没有改。
+缺口在英文 README。`## Contributing` 只链到中文 `CONTRIBUTING.md`。英文读者读不到测试命令、分支和 PR 规矩、隐私红线，也读不到不要改官方包或声明。现在新增 `CONTRIBUTING.en.md`，英文 README 改链这一份，并在同一段点出这四项。中文 CONTRIBUTING 顶部加指向 CONTRIBUTING.en.md 的 English 链接，英文页顶部加指向 CONTRIBUTING.md 的中文链接。英文页写同样的测试命令、从最新 `main` 建分支、不要直推 `main`、不要提交会改写重打包或绕过的改动、隐私不能进入 Git、Issue、PR 或文档，并写声明全文在 `DISCLAIMER.md`、不要改那段文字。提到流水线 issue 时仍写纯文本「number 273」，不用完成关键词紧跟井号。声明原文没有改。
 
 本地 `python3 -m unittest discover -s tests` 是 210 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
 
