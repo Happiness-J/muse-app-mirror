@@ -3713,7 +3713,23 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("The `MuseAppMirror` packages in your user folder stay.", readme_en)
         self.assertIn("Run only one window for the same folder at a time.", readme_en)
         self.assertIn("Recent Muse packages are about 220 MB, and one runtime is about 50 MB", readme_en)
-        self.assertNotIn("212 MB", readme_zh + readme_en + self.page + self.script)
+        published_disk_zh = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）写的是 `about 212 MB for Muse, plus the runtime packages`"
+        published_disk_en = "The published Install-Muse.ps1 (ScriptVersion 2026-12-19) says `about 212 MB for Muse, plus the runtime packages`."
+        published_disk_page = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）写的是 about 212 MB for Muse, plus the runtime packages"
+        self.assertEqual(readme_zh.count(published_disk_zh), 1)
+        self.assertEqual(readme_zh.count("212 MB"), 2)
+        self.assertEqual(readme_en.count(published_disk_en), 1)
+        self.assertEqual(readme_en.count("212 MB"), 2)
+        self.assertEqual(self.page.count(published_disk_page), 1)
+        self.assertEqual(self.script.count(published_disk_page), 1)
+        self.assertEqual(
+            self.script.count(
+                "The published Install-Muse.ps1 (ScriptVersion 2026-12-19) says about 212 MB for Muse, plus the runtime packages."
+            ),
+            1,
+        )
+        self.assertEqual(self.page.count("212 MB"), 2)
+        self.assertEqual(self.script.count("212 MB"), 4)
         self.assertNotIn("约 222 MB", readme_zh)
         self.assertNotIn("about 222 MB", readme_en)
         self.assertIn("近年大约 220 MB", readme_zh)

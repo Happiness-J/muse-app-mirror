@@ -1069,3 +1069,16 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:41:27Z`，`event
 缺口是上传计划。校验清单、清单或说明缺一份时，计划仍把剩下的文件算成要上传。清单不是 JSON 对象时，异常不是发布前的停止说明。空的校验清单或空的说明先抛出 `KeyError`，不是「文件是空的」。现在这三份缺一不可，空文件在读内容前停下，坏清单和不是对象的清单都写成停止原因。已发布的 `6.36.100.0` 不改、不重发。非官方声明没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+
+## M247（2026-12-21，磁盘满红字仍写 212 MB）
+
+只读探测（`2026-12-21T08:47:34Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T08:51:34Z`，latest 下载次数：主包 141，`Install-Muse.ps1` 35，运行时 x64 49、arm64 17，清单 184，说明 14，校验文件 65。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:51:34Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z` 这一档没有 schedule run，记为丢掉，不是脚本跳过。`2026-12-21T08:47:00Z` 到这次记录也没有 schedule run，同样记为丢掉，已过点仍无，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50762980389`（`2026-12-21T08:45:14Z`，`2373114`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。
+
+冷读只看中英 README 从首屏到安装完成：一条命令、手动那一行、成功时的绿色两行、`Get-AppxPackage`、卸载那一行，以及常见报错里点名的红字。已发布的 `Install-Muse.ps1` 是 ScriptVersion `2026-12-19`，仓库脚本是 `2026-12-20`。对照 Release 上下来的那一份，`Downloading release files`、`keep`、`replace`、`skip`、`Downloaded packages for release latest`、`Verifying package checksums`、`Muse <版本> is installed`、`already installed (Status Ok)`、`-VerifyOnly` 的 `Success:`、`Nothing was installed`、`32-bit`、`-Architecture`、`was not found`、`Muse was not registered`、`is registered for this account, not` 都还在已发布脚本里。最低 Windows、0 字节、`PackagesInUseClosed` 和退出码 10 到 54，README 已写明要等下一版，已发布那一份红字停住时退出码是 1。
+
+缺口是磁盘满。已发布脚本在 `Not enough free disk space` 里写 `about 212 MB for Muse, plus the runtime packages`，磁盘满保存或建文件夹时写 `the 212 MB package and its runtimes`。中英 README 和下载页写成近年大约 220 MB 再加大约 50 MB，那是仓库里下一版脚本的句子，这一条命令还下不到。现在这三处都改成已发布脚本的原句，并写明下一版才改成 220 MB。已发布的 `6.36.100.0` 不改、不重发。非官方声明没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。

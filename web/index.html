@@ -188,7 +188,7 @@
             </details>
             <details>
               <summary>红字说磁盘空间不够，或 Not enough free disk space</summary>
-              <p>Muse 主包近年大约 220 MB，还要加上大约 50 MB 的运行库。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下，不会重下。没有任何包被安装。</p>
+              <p>已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）写的是 about 212 MB for Muse, plus the runtime packages，磁盘满时写 the 212 MB package and its runtimes。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下，不会重下。没有任何包被安装。下一版脚本才改成近年大约 220 MB，再加大约 50 MB 的运行库。</p>
             </details>
             <details>
               <summary>红字说这个文件夹拒绝写入，或 Could not save / Could not create the download folder</summary>
@@ -351,6 +351,6 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=35308ddeac82" defer></script>
+  <script src="./app.js?v=41ac301fa494" defer></script>
 </body>
 </html>
