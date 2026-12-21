@@ -1315,3 +1315,21 @@ Dependabot 仍能提 PR。当前 `dependabot-core` 的 `updated_ref` 在引用�
 当前跟踪的 47 个文本文件，以及这次合并新增行里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_`，都是零真命中。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M266（2026-12-22，下载页结构化数据缺发布者和字节数）
+
+只读探测（`2026-12-21T18:42:27Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T18:42:44Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z` 和 `18:47Z` 到记录时都没有 schedule run：`18:47Z` 还没到点，`17:47Z` 记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T18:42:44Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T18:42:58Z`，主包 222633742 字节，下载 173。`Install-Muse.ps1` 36900 字节，下载 47。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 235。`release-notes.md` 38112 字节，下载 22。`SHA256SUMS-windows.txt` 387 字节，下载 76。已发布资产没有改。清单里的版本仍是 `6.36.100.0`，主包仍是 `MsixBundle`，架构是 x64 和 arm64，`minWindowsVersion` 是 `10.0.19041.0`。
+
+下载页 JSON-LD 仍是 `SoftwareApplication`，`name` 是 `Muse App Mirror`，`operatingSystem` 是 `Windows`，`fileFormat` 是 `.msixbundle`，`softwareVersion` 是 `6.36.100.0`，`downloadUrl` 指向本仓库 `releases/latest`。说明里写了非官方、与 Meta 和 Microsoft 无关、不是微软商店入口。原先没有 `publisher`，也没有 `fileSize`。搜索引擎读到软件名和当前版本时，发布者是空的，主包大小也是空的，会把这一份和 Meta 的 Muse 混成同一个软件，或者只留下没有字节数的版本。现在 `publisher` 是 `Organization`，名字是 `muse-app-mirror (unofficial)`，地址是本仓库。`fileSize` 是 `222633742`，和 latest 主包字节数一致。`app.js` 读到 latest 后，除了改 `softwareVersion`，也把主包的 `size` 写成 `fileSize`。主包没有正数字节数、版本读不到，或 GitHub API 失败时，这两项一起删掉，不留下上一份的大小。声明原文没有改。
+
+其余字段对得上。canonical、`og:url` 和 sitemap 的 `loc` 都是 `https://happiness-j.github.io/muse-app-mirror/`。hreflang 是 `zh-CN`、`en`（`?lang=en`）和 `x-default`，没有写成别的语言版本或别的平台页。页面没有 `noindex`。`web/robots.txt` 允许抓取，并指向这份 sitemap。sitemap 只有这一个地址，`lastmod` 仍是 `2026-12-22`，本轮没有改它。线上这三个地址在 `2026-12-21T18:42:53Z` 到 `18:42:56Z` 都是 HTTP 200。线上 HTML 42089 字节，和当时仓库里的 `web/index.html` 相同。`og:image` 和 `twitter:image` 都是 `https://happiness-j.github.io/muse-app-mirror/og.png`，线上 HTTP 200，115715 字节。文件是 1200×630、8-bit RGB，和 `og:image:width`、`og:image:height` 一致。图上写着 `UNOFFICIAL MIRROR`、`Muse App Mirror`、`官方安装包镜像 · 直接下载 · SHA-256 可校验`、`名义每小时，定时可能迟到`、`非官方镜像 · 与 Meta、Microsoft 无隶属关系`。没有版本号，没有写成全平台，也没有写成官方下载。`og:title` 和 `twitter:title` 写的是 Windows 电脑直链，并写手机不能装。`og:description` 和 `twitter:description` 写非官方、只在 Windows 电脑上安装、手机和平板不能装、安装包按 Microsoft Store 原样提供。`og:type` 是 `website`，不是 `product`。仓库 description 仍写手机、Mac、Linux 装不了。没有会把这一页标成官方、全平台或旧版本的字段。
+
+公开页只改了页头 JSON-LD 和 `app.js` 的缓存参数。本地截了 1280×800 和 390×844，浅色和深色各一张。四种都没有横向溢出。页头仍是「非官方开源镜像」，标题仍是「Muse for Windows 直链下载」，橙色提示仍写只在 Windows 电脑上安装。没有登录 Bing 或 Search Console。社交预览图仍不上传。
+
+本地 `python3 -m unittest discover -s tests` 是 208 项通过、1 项跳过。
+
+没有 429，没有 502。本轮没有暂停轮换。

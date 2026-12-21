@@ -92,16 +92,22 @@ windowObject.window = windowObject;
 function snapshot() {
   let version = null;
   let present = false;
+  let fileSize = null;
+  let sizePresent = false;
   try {
     const data = JSON.parse(structured.textContent || "");
     present = Object.prototype.hasOwnProperty.call(data, "softwareVersion");
     version = present ? data.softwareVersion : null;
+    sizePresent = Object.prototype.hasOwnProperty.call(data, "fileSize");
+    fileSize = sizePresent ? data.fileSize : null;
   } catch (error) {
     version = "unreadable";
+    fileSize = "unreadable";
   }
   return {
     softwareVersion: version,
     versionPresent: present,
+    fileSize: fileSize,
     href: button.href || button.getAttribute("href"),
     label: elements["main-download-label"].textContent,
     meta: elements["release-meta"].textContent,
