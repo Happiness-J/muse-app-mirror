@@ -609,13 +609,22 @@
   function fillFaq(items) {
     var list = byId("guide-errors");
     if (!list || !items) return;
+    var openByIndex = [];
+    var seenQuestions = {};
+    var position = 0;
+    Array.prototype.forEach.call(list.querySelectorAll("details"), function (node) {
+      var summary = node.querySelector("summary");
+      var question = summary ? summary.textContent || "" : "";
+      if (!question || seenQuestions[question]) return;
+      seenQuestions[question] = true;
+      openByIndex[position] = node.open === true || node.getAttribute("open") !== null;
+      position += 1;
+    });
     clearElement(list);
-    items.forEach(function (item) {
+    items.forEach(function (item, index) {
       var details = document.createElement("details");
-      if (item.id) {
-        details.id = item.id;
-        details.open = true;
-      }
+      if (item.id) details.id = item.id;
+      if (item.id || openByIndex[index]) details.open = true;
       var summary = document.createElement("summary");
       summary.textContent = item.q;
       var body = document.createElement("p");
@@ -750,15 +759,28 @@
     textOf("verify-label", strings.verifyLabel);
     textOf("command-label", strings.commandLabel);
     var copyButton = byId("copy-command");
-    if (copyButton && !copyButton.classList.contains("is-copied") && copyButton.textContent !== strings.copyFailed) {
-      copyButton.textContent = strings.copy;
+    if (copyButton) {
+      if (copyButton.classList.contains("is-copied")) copyButton.textContent = strings.copied;
+      else if (copyButton.textContent === strings.copyFailed || copyButton.dataset.copyState === "failed") copyButton.textContent = strings.copyFailed;
+      else copyButton.textContent = strings.copy;
       copyButton.setAttribute("aria-label", strings.copyCommandLabel);
     }
     var copyName = byId("copy-hash");
-    if (copyName && !copyName.classList.contains("is-copied") && copyName.textContent !== strings.copyFailed) {
-      copyName.textContent = strings.copy;
+    if (copyName) {
+      if (copyName.classList.contains("is-copied")) copyName.textContent = strings.copied;
+      else if (copyName.textContent === strings.copyFailed || copyName.dataset.copyState === "failed") copyName.textContent = strings.copyFailed;
+      else copyName.textContent = strings.copy;
       copyName.setAttribute("aria-label", strings.copyNameLabel);
     }
+    ["copy-status", "copy-name-status"].forEach(function (id) {
+      var live = byId(id);
+      if (!live || !live.textContent) return;
+      var owner = document.querySelector('[aria-describedby="' + id + '"]');
+      if (!owner && id === "copy-status") owner = byId("copy-command");
+      if (!owner && id === "copy-name-status") owner = byId("copy-hash");
+      if (owner && owner.classList.contains("is-copied")) live.textContent = strings.copied;
+      else if (owner && owner.dataset.copyState === "failed") live.textContent = strings.copyFailed;
+    });
     textOf("command-note", strings.commandNote);
     textOf("info-title", strings.infoTitle);
     textOf("fact-id-label", strings.factId);
@@ -856,11 +878,14 @@
     var flash = function (message, ok) {
       button.textContent = message;
       button.classList.toggle("is-copied", !!ok);
+      if (ok) delete button.dataset.copyState;
+      else button.dataset.copyState = "failed";
       var live = liveId ? byId(liveId) : null;
       if (live) live.textContent = message;
       window.setTimeout(function () {
         button.textContent = t().copy;
         button.classList.remove("is-copied");
+        delete button.dataset.copyState;
         if (live && live.textContent === message) live.textContent = "";
       }, 1600);
     };
@@ -906,23 +931,55 @@
     return match ? match[1] : "";
   }
 
+  function rememberLanguage(code) {
+    try { window.localStorage.setItem("muse-mirror-lang", code); } catch (error) {}
+  }
+
+  function writeLanguageLocation(code) {
+    if (!window.history || !window.history.replaceState || !window.location) return;
+    var search = "";
+    var hash = "";
+    try {
+      search = window.location.search || "";
+      hash = window.location.hash || "";
+    } catch (error) {
+      return;
+    }
+    var next = search.replace(/^[?]/, "");
+    next = next
+      .replace(/(?:^|&)lang=(?:en|zh)(?=&|$)/g, "")
+      .replace(/^&/, "")
+      .replace(/&&+/g, "&")
+      .replace(/&$/, "");
+    if (code === "en") next = next ? next + "&lang=en" : "lang=en";
+    var query = next ? "?" + next : "";
+    if ((search || "") === query) return;
+    window.history.replaceState(null, "", query + hash);
+  }
+
   function bindLanguage() {
     var fromLink = languageFromLocation();
     var stored = "";
     try { stored = window.localStorage.getItem("muse-mirror-lang") || ""; } catch (error) { stored = ""; }
     if (fromLink === "en" || fromLink === "zh") {
       lang = fromLink;
-      try { window.localStorage.setItem("muse-mirror-lang", fromLink); } catch (error) {}
+      rememberLanguage(fromLink);
     } else if (stored === "en" || stored === "zh") {
       lang = stored;
+    } else {
+      var browser = "";
+      try { browser = (window.navigator.language || "").toLowerCase(); } catch (error) { browser = ""; }
+      if (browser && browser.indexOf("zh") !== 0) lang = "en";
     }
+    if (lang === "en") writeLanguageLocation(lang);
     ["zh", "en"].forEach(function (code) {
       var button = byId("lang-" + code);
       if (!button || button.dataset.bound) return;
       button.dataset.bound = "1";
       button.addEventListener("click", function () {
         lang = code;
-        try { window.localStorage.setItem("muse-mirror-lang", code); } catch (error) {}
+        rememberLanguage(code);
+        writeLanguageLocation(code);
         applyLanguage();
       });
     });

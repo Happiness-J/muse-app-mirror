@@ -4545,9 +4545,10 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count('q: "How to uninstall"'), 1)
         self.assertLess(self.script.index('q: "怎么卸载"'), self.script.index("提示磁盘空间不够"))
         self.assertLess(self.script.index('q: "How to uninstall"'), self.script.index("It says Not enough free disk space"))
-        self.assertIn("if (item.id) {", self.script)
+        self.assertIn("if (item.id) details.id = item.id;", self.script)
         self.assertIn("details.id = item.id;", self.script)
         self.assertIn("details.open = true;", self.script)
+        self.assertIn("openByIndex[index]", self.script)
         self.assertIn('document.createElement("code")', self.script.split("function fillFaq", 1)[1].split("function fillSteps", 1)[0])
         self.assertEqual(self.script.count("要卸掉，用上面「常见问题」里的「怎么卸载」。"), 1)
         self.assertEqual(self.script.count("To remove it, use How to uninstall under FAQ above."), 1)
@@ -7226,6 +7227,132 @@ process.stdout.write(JSON.stringify(seen));
         self.assertFalse(ready_result["prevented"])
         self.assertIn("1.2.3.4", ready_result["status"])
         self.assertIn("Windows App Runtime (x64)", ready_result["deps"])
+
+
+class DownloadPageLanguageSwitchTests(unittest.TestCase):
+    """Switching language keeps the anchor and rewrites copy feedback and the share query."""
+
+    def test_language_switch_keeps_the_anchor_and_translates_copy_feedback(self):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node is not on PATH")
+        page = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        cut = page.rfind("  bindTheme();")
+        page = page[:cut] + "  bindTheme();\n  bindHashCopy();\n  bindLanguage();\n  load();\n})();\n"
+        harness = r"""
+const fs = require("fs");
+const vm = require("vm");
+const pageSource = fs.readFileSync(process.env.M282_PAGE, "utf8");
+function element(tag) {
+  const node = {
+    tagName: tag, id: "", children: [], attributes: {}, dataset: {}, style: {}, listeners: {}, parentNode: null, _text: "",
+    set textContent(value) { this._text = String(value); this.children = []; },
+    get textContent() { return this.children.length ? this.children.map((child) => child.textContent || "").join("") : (this._text || ""); },
+    appendChild(child) { child.parentNode = this; this.children.push(child); this.firstChild = this.children[0]; return child; },
+    removeChild(child) { this.children = this.children.filter((item) => item !== child); this.firstChild = this.children[0] || null; return child; },
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null; },
+    removeAttribute(name) { delete this.attributes[name]; },
+    addEventListener(type, handler) { this.listeners[type] = handler; },
+    click() { if (this.listeners.click) this.listeners.click({ preventDefault() {} }); },
+    focus() {}, select() {},
+    querySelector(selector) { return selector === "summary" ? (this.children[0] || null) : null; },
+    querySelectorAll() { return []; }
+  };
+  node.classList = { names: new Set(), add(...v){v.forEach((x)=>this.names.add(x));}, remove(...v){v.forEach((x)=>this.names.delete(x));}, contains(x){return this.names.has(x);}, toggle(x,on){const next=on===undefined?!this.names.has(x):!!on; if(next)this.names.add(x); else this.names.delete(x); return next;} };
+  if (tag === "details") {
+    Object.defineProperty(node, "open", { get(){return node.getAttribute("open")!==null;}, set(v){ if(v) node.setAttribute("open",""); else node.removeAttribute("open"); } });
+  }
+  return node;
+}
+const elements = {};
+function make(id, tag) { const node = element(tag || "button"); node.id = id; elements[id] = node; return node; }
+["status","release-meta","main-download","main-download-label","main-download-meta","dependencies","verification-links","release-page-link","hash-value","hash-label","copy-hash","copy-command","copy-status","copy-name-status","install-command","lang-zh","lang-en","nav-faq","hero-title","guide-errors"].forEach((id)=>make(id));
+elements["copy-command"].setAttribute("aria-describedby","copy-status");
+elements["copy-hash"].setAttribute("aria-describedby","copy-name-status");
+elements["nav-faq"].setAttribute("href","#faq-uninstall");
+elements["guide-errors"].querySelectorAll = function(selector){
+  if (selector !== "details") return [];
+  return this.children.filter((child)=>child.tagName==="details");
+};
+elements["guide-errors"].querySelector = function(){ return null; };
+const storage = {};
+const locationState = { hostname:"example.test", pathname:"/", search:"?utm=share", hash:"#faq-uninstall" };
+const document = {
+  getElementById(id){ return elements[id] || null; },
+  createElement(tag){ return element(tag || "div"); },
+  createTextNode(text){ return { textContent:String(text), children:[] }; },
+  documentElement: { lang:"zh-CN", setAttribute(name,value){ if(name==="lang") this.lang=String(value); }, getAttribute(name){ return name==="lang"?this.lang:null; }, hasAttribute(){ return false; } },
+  title: "",
+  body: element("body"),
+  querySelector(selector){
+    if (selector === '[aria-describedby="copy-status"]') return elements["copy-command"];
+    if (selector === '[aria-describedby="copy-name-status"]') return elements["copy-hash"];
+    if (selector === ".lang-switch") return { setAttribute(){} };
+    return { setAttribute(){}, getAttribute(){ return ""; } };
+  },
+  querySelectorAll(){ return []; },
+  execCommand(){ return false; },
+  activeElement: null
+};
+document.body.removeChild = function(child){ this.children = this.children.filter((item)=>item!==child); return child; };
+const windowObject = {
+  MUSE_MIRROR_CONFIG: { repo:"fixture/mirror" },
+  location: locationState,
+  navigator: { language:"zh-CN", languages:["zh-CN"], clipboard:{ writeText(){ return Promise.reject(new Error("blocked")); } } },
+  localStorage: { getItem(key){ return Object.prototype.hasOwnProperty.call(storage,key)?storage[key]:null; }, setItem(key,value){ storage[key]=String(value); } },
+  history: { replaceState(_s,_t,url){ const value=String(url); const at=value.indexOf("#"); locationState.search=at===-1?value:value.slice(0,at); locationState.hash=at===-1?"":value.slice(at); } },
+  matchMedia(){ return { matches:false }; },
+  setTimeout(){ return 0; },
+  addEventListener(){}
+};
+windowObject.window = windowObject;
+const context = vm.createContext({ window: windowObject, document, navigator: windowObject.navigator, console, fetch(){ return Promise.reject(new Error("fixture fetch blocked")); } });
+vm.runInContext(pageSource, context, { filename:"app.js" });
+const guide = elements["guide-errors"];
+const rows = guide.children.filter((child)=>child.tagName==="details");
+rows[1].open = true;
+elements["copy-command"].click();
+setImmediate(() => {
+  const failed = elements["copy-command"].textContent;
+  const live = elements["copy-status"].textContent;
+  elements["lang-en"].click();
+  const english = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})) };
+  const fresh = guide.children.filter((child)=>child.tagName==="details");
+  english.open = fresh.filter((row)=>row.open).map((row)=>row.children[0] ? row.children[0].textContent : "");
+  elements["lang-zh"].click();
+  const chinese = { lang: document.documentElement.lang, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent };
+  process.stdout.write(JSON.stringify({ failed, live, english, chinese, stored: storage["muse-mirror-lang"] || "", rowCount: rows.length }));
+});
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            page_path = root / "app.js"
+            harness_path = root / "harness.js"
+            page_path.write_text(page, encoding="utf-8")
+            harness_path.write_text(harness, encoding="utf-8")
+            env = os.environ.copy()
+            env["M282_PAGE"] = str(page_path)
+            completed = subprocess.run([node, str(harness_path)], env=env, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=30)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        seen = json.loads(completed.stdout)
+        self.assertGreater(seen["rowCount"], 8)
+        self.assertEqual(seen["failed"], "没复制上，请手动选中复制")
+        self.assertEqual(seen["live"], "没复制上，请手动选中复制")
+        self.assertEqual(seen["english"]["lang"], "en")
+        self.assertEqual(seen["english"]["title"], "Muse for Windows, direct download")
+        self.assertEqual(seen["english"]["search"], "?utm=share&lang=en")
+        self.assertEqual(seen["english"]["hash"], "#faq-uninstall")
+        self.assertEqual(seen["english"]["copy"], "Not copied. Select the text and copy it yourself.")
+        self.assertEqual(seen["english"]["live"], "Not copied. Select the text and copy it yourself.")
+        self.assertEqual(seen["english"]["nav"], "#faq-uninstall")
+        self.assertEqual(seen["english"]["open"], ["How to uninstall", "It says Not enough free disk space"])
+        self.assertEqual(seen["chinese"]["lang"], "zh-CN")
+        self.assertEqual(seen["chinese"]["search"], "?utm=share")
+        self.assertEqual(seen["chinese"]["hash"], "#faq-uninstall")
+        self.assertEqual(seen["chinese"]["copy"], "没复制上，请手动选中复制")
+        self.assertEqual(seen["chinese"]["live"], "没复制上，请手动选中复制")
+        self.assertEqual(seen["stored"], "zh")
 
 
 if __name__ == "__main__":
