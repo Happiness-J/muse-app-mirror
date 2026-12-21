@@ -1508,3 +1508,19 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 212 项通过、1 项跳过。这次 diff 里的私钥块是零真命中。`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 只出现在这句计数说明里，没有真密钥。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M277（2026-12-22，旧 Release 说明把主包说成不在最上面）
+
+只读探测（`2026-12-21T21:06:35Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T21:14:36Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z` 到记录时，`21:47Z` 还没到，前四档都没有 schedule run。`17:47Z` 到 `20:47Z` 记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T21:14:36Z` 这一轮是 2 stars、2 forks。
+
+五个 Release 都不是草稿，各有 7 份 `uploaded` 资产。到 `2026-12-21T21:14:36Z`，latest `muse-app-6.36.100.0`（发布于 `2026-12-19T01:48:20Z`）主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 48。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 263。`release-notes.md` 38112 字节，下载 22。`SHA256SUMS-windows.txt` 387 字节，下载 77。已发布资产和已发布说明都没有改。
+
+核对的是这五份已发布说明，对照各标签的 `release-notes.md`、`SHA256SUMS-windows.txt`、`release-manifest.json`，以及发布页展开后的 Assets。版本号、主包字节数、主包 SHA-256、两个运行库的 SHA-256，两边都对得上。校验清单只点名主包和两个运行库，和 manifest 一致。在线安装命令都指向 `releases/latest/download/Install-Muse.ps1`，没有写死旧标签。声明原文没有改。
+
+缺口在排序。`2026-12-21T21:08Z` 前后打开五个标签的 Assets，计数都是 9：上传的 7 个文件，再加上 GitHub 自动附的 Source code（zip）和 Source code（tar.gz）。展开后第一行都是 `Facebook.Muse_` 开头的 `.msixbundle`，不是说明写的「按文件名排序，主包不在最上面」。`6.36.100.0` 第一行是 212 MB 的主包，后面才是 `Install-Muse.ps1`。`6.33.100.0`、`6.31.0.0`、`6.27.0.0`、`6.25.0.0` 的展开列表同样是主包在第一行。已发布的 `release-notes.md` 和发布页正文仍写着 7 个文件、主包不在最上面，或写着只下四个文件、清单不用下。那些正文不能改，记为遗留。仓库模板和还在用的页面改了：下一版说明改成展开 Assets 后主包在最上面，并写明计数会把 Source code 算进去，所以比这 7 个文件多。中英 README、下载页无脚本说明，以及旧标签提示，同样改成展开后主包在最上面。下载页 `app.js` 的 `?v=` 换成 `a8d4bd76cc6c`。
+
+本地 `python3 -m unittest discover -s tests` 是 212 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
+
+没有 429，没有 502。本轮没有暂停轮换。
