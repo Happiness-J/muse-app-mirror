@@ -33,6 +33,16 @@ def run_gh(args: list[str], env: dict[str, str] | None = None) -> subprocess.Com
     )
 
 
+def issue_title_query(title: str) -> str:
+    """Search one exact title, not the words inside it.
+
+    GitHub treats an unquoted title as separate words. ``Mirror workflow failed``
+    then also matches ``Mirror runtime version changed``. The quotes keep the
+    failure lookup on the failure issue, and the runtime lookup on its own.
+    """
+    return f'in:title \"{title}\"'
+
+
 def open_failure_issue(repo: str, gh=run_gh) -> dict | None:
     completed = gh(
         [
@@ -43,7 +53,7 @@ def open_failure_issue(repo: str, gh=run_gh) -> dict | None:
             "--state",
             "open",
             "--search",
-            f"in:title {FAILURE_TITLE}",
+            issue_title_query(FAILURE_TITLE),
             "--json",
             "number,title",
             "--limit",
@@ -152,7 +162,7 @@ def report_step_failure(repo: str, run_url: str, body: str, gh=run_gh) -> str:
             "--state",
             "closed",
             "--search",
-            f"in:title {FAILURE_TITLE}",
+            issue_title_query(FAILURE_TITLE),
             "--json",
             "number,title",
             "--limit",
@@ -249,7 +259,7 @@ def open_titled_issue(repo: str, title: str, state: str, gh) -> dict | None:
             "--state",
             state,
             "--search",
-            f"in:title {title}",
+            issue_title_query(title),
             "--json",
             "number,title",
             "--limit",
@@ -344,7 +354,12 @@ def runtime_change_body(run_url: str, changes: str, probe_path: str = "probe.jso
 
 
 def report_runtime_change(repo: str, run_url: str, changes: str, gh=run_gh, probe_path: str = "probe.json") -> str:
-    """Open or comment when a runtime version moved. No change prints none."""
+    """Open or comment when a runtime version moved.
+
+    A later probe with the same difference comments on the open issue. It does
+    not open another one. An empty change is not handled here: the caller closes
+    the open issue when the runtime matches the published release again.
+    """
     if not str(changes or "").strip():
         return "none"
     body = runtime_change_body(run_url, changes, probe_path)
@@ -359,6 +374,36 @@ def report_runtime_change(repo: str, run_url: str, changes: str, gh=run_gh, prob
     if completed.returncode != 0:
         raise RuntimeError((completed.stderr or completed.stdout).strip())
     return "created:" + (completed.stdout or "").strip()
+
+
+def close_runtime_change(repo: str, run_url: str, gh=run_gh) -> str:
+    """Close the runtime issue once the store matches the published release.
+
+    That match is the next Muse release carrying the new runtime, or the store
+    runtime returning to the version already published. No open issue prints
+    none. This does not close the failure issue or the absence issue.
+    """
+    existing = open_titled_issue(repo, RUNTIME_TITLE, "open", gh)
+    if not existing:
+        return "none"
+    number = str(existing["number"])
+    closed = gh(
+        [
+            "issue",
+            "close",
+            number,
+            "--repo",
+            repo,
+            "--reason",
+            "completed",
+            "--comment",
+            "Closed because the store runtime matches the published release again: "
+            f"{run_url}",
+        ]
+    )
+    if closed.returncode != 0:
+        raise RuntimeError((closed.stderr or closed.stdout).strip())
+    return f"closed:{number}"
 
 
 def close_schedule_absence(repo: str, run_url: str, gh=run_gh) -> str:
@@ -470,7 +515,10 @@ def main(argv: list[str] | None = None, gh=run_gh) -> int:
     run_url = args.run_url or f"{server}/{args.repo}/actions/runs/{args.run_id}"
     if args.action == "success":
         print(close_failure(args.repo, run_url, gh))
-        runtime = report_runtime_change(args.repo, run_url, args.runtime_changes, gh, args.probe)
+        if str(args.runtime_changes or "").strip():
+            runtime = report_runtime_change(args.repo, run_url, args.runtime_changes, gh, args.probe)
+        else:
+            runtime = close_runtime_change(args.repo, run_url, gh)
         print(f"runtime:{runtime}")
         if args.event == "schedule":
             created_at = args.created_at or os.environ.get("MIRROR_RUN_CREATED_AT", "")

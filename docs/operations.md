@@ -35,6 +35,7 @@ GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**�
 - 记下这条 issue 时不要写 GitHub 的完成关键词再接 issue 号。`close`、`closes`、`closed`、`fix`、`fixes`、`fixed`、`resolve`、`resolves`、`resolved` 后面紧跟 `#编号`，合并进默认分支就会把那条 issue 标成已完成。2026-12-21 的记录 PR 就是这样在 `2026-12-21T06:33:22Z` 标完成了 **Mirror schedule was absent**，而当时还没有下一次准时的 schedule。正文和提交说明都只写纯文本编号，例如「编号 273」，不要写成带 `#` 的自动关闭写法。PR 模板有同一条提醒。测试会扫描 PR 模板、贡献说明和运维手册里的这段边界。
 - 比较上一次 schedule 时不能只看最近 20 条。`gh run list --limit 20` 是一页。丢掉的档多于 20 个时，上一档成功 schedule 会落到下一页；若只读第一页，脚本会当成没有上一档，缺席 issue 就开不出来。`previous_scheduled_run` 会按创建时间再向后翻页，直到看见另一条 schedule，或这一页已经不满。
 - **Deploy Download Page** 失败不会开 **Mirror workflow failed**。入口是 Actions 里的 **Deploy Download Page** 和 mirror 旁边的 CI 徽章不管它。页面失败按同一节的 Pages 段落重跑。
+- 商店运行库版本变了、Muse 主包没变时，同一次成功运行打开或评论 **Mirror runtime version changed**。已经开着就只评论，不另开，也不重发这一版。商店运行库回到已发布清单的版本，或下一版 Muse 发布并带上新运行库之后再探测，成功步骤才关掉它。没有这条 open issue 时打印 `runtime:none`。这条不关 **Mirror workflow failed**，也不关 **Mirror schedule was absent**。查找用带引号的完整标题：不带引号时，`Mirror workflow failed` 的词会命中 `Mirror runtime version changed`。
 
 ## 虚拟机真测
 
@@ -1112,5 +1113,19 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T09:16:14Z`，`event
 PR #284（`42a2162`，合并 `9b5d8da`，`2026-12-21T09:19:27Z`）让探测记下运行库版本。版本变了才打开 **Mirror runtime version changed**，不把 `shouldRelease` 改成 true。合并后的 push run `50768565321`（`2026-12-21T09:19:30Z`，`9b5d8da`，success）摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`、`runtime_changed: false`。下载、清单校验和发布都跳过。关闭步骤打印 `none`，下一行是 `runtime:none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。
 
 记下这条的 PR 合并后又有一次 push run `50769315981`（`2026-12-21T09:23:46Z`，`f3d5628`，success）。摘要同样是 `should_release: false`、`runtime_changed: false`，关闭步骤打印 `none` 和 `runtime:none`。下载和发布都跳过。这次也是 `event=push`。
+
+没有 429，没有 502。本轮没有暂停轮换。
+
+## M250（2026-12-21，运行库告警会关、重复只评论）
+
+只读探测（`2026-12-21T09:31:16Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T09:34:01Z`，latest 下载次数：主包 141，`Install-Muse.ps1` 35，运行时 x64 50、arm64 17，清单 192，说明 14，校验文件 65。与 M249 记下的次数相比，只有清单从 187 增到 192，主包和两份运行库没变。
+
+M249 起，运行库版本和已发布清单不同时，成功运行打开 **Mirror runtime version changed**。到这次记录，这条 issue 还没有被打开过，所以也还没有被关掉。原先成功步骤只在有差异时打开或评论；差异消失时打印 `runtime:none`，不关闭。模拟核对：商店运行库回到已发布版本，或下一版 Muse 发布并带上新运行库之后再探测，`runtimeChanges` 为空。这时成功步骤应关掉这条 open issue。已经开着、下一次探测仍有同一差异时，只评论，不另开。这条不关 **Mirror workflow failed**，也不关 **Mirror schedule was absent**。缺席 issue 也不关它。
+
+查找用的是不带引号的标题词。`Mirror workflow failed` 与 `Mirror runtime version changed` 都有 Mirror。GitHub 搜索把不带引号的标题拆成词。本轮用一条临时标题核对：标题含 `Mirror runtime version changed` 再加一个词时，`in:title Mirror runtime version changed` 能命中；`in:title Mirror workflow failed` 没有命中这条。核对后已删除，没有留下。仓库里仍没有这条运行库 issue。失败查找仍按返回标题再精确比对，所以多出来的搜索命中不会被当成失败 issue 关掉。缺口是搜索词本身会把两条 issue 放进同一次查找。现在失败、缺席和运行库三条查找都改成带引号的完整标题。
+
+本地 `python3 -m unittest discover -s tests` 是 200 项通过、1 项跳过。非官方声明没有改。已发布的 Release 资产没有改。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T09:36:09Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z`、`08:47:00Z` 都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`09:47Z` 到这次记录还没到点。mirror workflow `456781084` 仍是 `active`。编号 273 仍 open。没有 open 的 **Mirror workflow failed**，也没有 open 的 **Mirror runtime version changed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。记录前最近的 `push` run 是 `50770148284`（`2026-12-21T09:28:31Z`，`5ec3247`，success）。摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`、`runtime_changed: false`。下载、清单校验和发布都跳过。关闭步骤打印 `none`，下一行是 `runtime:none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。
 
 没有 429，没有 502。本轮没有暂停轮换。
