@@ -1795,6 +1795,21 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("50737664687", m235)
         self.assertIn("event=push", m235)
 
+        m236 = ops.split("## M236", 1)[1]
+        self.assertIn("2026-12-21T05:53:59Z", m236)
+        self.assertIn("05:47:00Z", m236)
+        self.assertIn("50738167117", m236)
+        self.assertIn("mirror: passing", m236)
+        self.assertIn("有新包才发布", m236)
+        self.assertIn("event=push", m236)
+
+        m237 = ops.split("## M237", 1)[1]
+        self.assertIn("2026-12-21T06:23:52Z", m237)
+        self.assertIn("05:47:00Z", m237)
+        self.assertIn("50738167117", m237)
+        self.assertIn("超过 6 小时", m237)
+        self.assertIn("event=push", m237)
+
     def test_future_release_title_names_windows_and_stays_unofficial(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         title = 'Muse for Windows $env:VERSION (unofficial mirror)'
@@ -5423,9 +5438,21 @@ class DocumentLinkTests(unittest.TestCase):
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
         self.assertIn("GitHub 定时档可能迟到或丢掉，这不是承诺几小时内跟上。合并到 main 也会顺带探测。", page)
         self.assertEqual(script.count("GitHub 定时档可能迟到或丢掉，这不是承诺几小时内跟上。合并到 main 也会顺带探测。"), 1)
-        self.assertIn(">每小时跟新版<", page)
-        self.assertEqual(script.count('feat3: "每小时跟新版"'), 1)
-        self.assertEqual(script.count('feat3: "Checked hourly"'), 1)
+        self.assertIn(">有新包才发布<", page)
+        self.assertNotIn(">每小时跟新版<", page)
+        self.assertEqual(script.count('feat3: "有新包才发布"'), 1)
+        self.assertEqual(script.count('feat3: "Published when new"'), 1)
+        self.assertNotIn('feat3: "每小时跟新版"', script)
+        self.assertNotIn('feat3: "Checked hourly"', script)
+        self.assertIn('checkedLabel: "最近一次成功探测："', script)
+        self.assertIn('checkedLabel: "Last successful probe: "', script)
+        self.assertIn("actions/workflows/mirror.yml/runs?status=success&per_page=1", script)
+        self.assertIn("最近一次成功探测时间没读到", script)
+        self.assertIn("The last successful probe time did not load", script)
+        self.assertIn("mirror 徽章是绿，只说明这个 workflow 最近一次运行成功", readme_zh)
+        self.assertIn("A green mirror badge only means the latest run of this workflow succeeded", readme_en)
+        self.assertIn("定时档整档丢掉时徽章仍可以是绿", readme_zh)
+        self.assertIn("A dropped scheduled slot can leave the badge green", readme_en)
         self.assertNotIn("每 3 小时", page)
         self.assertNotIn("every 3 hours", script)
         self.assertNotIn("3-hour", script)
@@ -5449,6 +5476,8 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertEqual(script.count("A GitHub scheduled run can arrive late or be dropped. That is not a promise to publish within a set number of hours. A merge to main also probes."), 1)
         self.assertEqual(readme_zh.count("GitHub 的定时档可能迟到，也可能整档丢掉，这不是承诺几小时内跟上。合并到 `main` 也会顺带探测一次"), 1)
         self.assertEqual(readme_en.count("A GitHub scheduled run can arrive late or be dropped. That is not a promise to publish within a set number of hours. A merge to `main` also probes once."), 1)
+        self.assertIn("这个徽章变绿只说明最近一次运行成功", readme_zh)
+        self.assertIn("Green only means the latest run succeeded", readme_en)
 
     def test_distribution_channels_do_not_call_an_older_release_latest(self):
         text = (ROOT / "docs" / "distribution-channels.md").read_text(encoding="utf-8")
@@ -5489,6 +5518,8 @@ class DocumentLinkTests(unittest.TestCase):
         download = text.split("## 下载页", 1)[1]
         self.assertIn("latest `6.36.100.0`", download)
         self.assertIn("页头 JSON-LD 的 `softwareVersion` 是跟 latest 的仓库提交写上的当前版", download)
+        self.assertIn("最近一次 `status=success` 的 `created_at`", download)
+        self.assertIn("不把 Release 的发布时间当成探测时间", download)
         self.assertIn("`mirror.yml` 只发 GitHub Release，不改 `web/`", download)
         self.assertNotIn("是发布页时写上的当前版", download)
         self.assertIn("GitHub API 失败或离线时删掉它", download)
@@ -5633,6 +5664,7 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         loaded = self.run_page_fetch(
             [
                 {"status": 200, "body": newer},
+                {"status": 200, "body": {"workflow_runs": [{"created_at": "2026-12-21T05:49:38Z", "conclusion": "success"}]}},
                 {"status": 403, "body": {"message": "API rate limit exceeded"}},
             ]
         )
@@ -5640,6 +5672,7 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertEqual(loaded[0]["href"], "https://example.test/muse-app-9.9.9.9.msixbundle")
         self.assertIn("9.9.9.9", loaded[0]["label"])
         self.assertNotIn("6.36.100.0", loaded[0]["meta"])
+        self.assertIn("最近一次成功探测", loaded[0]["meta"])
         self.assertFalse(loaded[1]["versionPresent"])
         self.assertIsNone(loaded[1]["softwareVersion"])
         self.assertEqual(loaded[1]["href"], "https://github.com/fixture/mirror/releases/latest")
