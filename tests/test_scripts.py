@@ -1696,7 +1696,7 @@ class WorkflowReportTests(unittest.TestCase):
         )
         self.assertEqual(result, "skipped:not-schedule")
         self.assertEqual(calls, [])
-        calls, fake = self.gh([("[]\n", 0)])
+        calls, fake = self.gh([("[]\n", 0), ("[]\n", 0)])
         code = report_workflow.main(
             [
                 "success",
@@ -1794,6 +1794,7 @@ class WorkflowReportTests(unittest.TestCase):
         calls, fake = self.gh(
             [
                 ("[]\n", 0),
+                ("[]\n", 0),
                 (
                     '[{"databaseId":1,"createdAt":"2026-12-20T12:37:37Z","event":"schedule","status":"completed","conclusion":"success","url":"https://example/runs/1"},{"databaseId":2,"createdAt":"2026-12-20T23:56:36Z","event":"schedule","status":"completed","conclusion":"success","url":"https://example/runs/2"}]\n',
                     0,
@@ -1855,14 +1856,81 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertFalse(any("Mirror schedule was absent" in item for item in joined))
 
     def test_unchanged_runtime_prints_none(self):
-        calls, fake = self.gh([("[]\n", 0)])
+        calls, fake = self.gh([("[]\n", 0), ("[]\n", 0)])
         code = report_workflow.main(
             ["success", "--repo", "example/repo", "--run-url", "https://example/runs/5", "--event", "push"],
             fake,
         )
         self.assertEqual(code, 0)
-        self.assertEqual(report_workflow.report_runtime_change("example/repo", "https://example/runs/5", "", fake), "none")
-        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][0:2], ["issue", "list"])
+        self.assertIn('in:title "Mirror workflow failed"', calls[0])
+        self.assertIn('in:title "Mirror runtime version changed"', calls[1])
+        self.assertEqual(len(calls), 2)
+
+    def test_repeat_runtime_change_comments_and_does_not_open_another(self):
+        calls, fake = self.gh(
+            [
+                ("[]\n", 0),
+                ('[{"number":14,"title":"Mirror runtime version changed"}]\n', 0),
+                ("", 0),
+            ]
+        )
+        code = report_workflow.main(
+            [
+                "success",
+                "--repo",
+                "example/repo",
+                "--run-url",
+                "https://example/runs/6",
+                "--event",
+                "push",
+                "--runtime-changes",
+                "Microsoft.WindowsAppRuntime.2/x64 2.7.2.0 -> 2.8.0.0",
+            ],
+            fake,
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(calls[1][0:2], ["issue", "list"])
+        self.assertEqual(calls[2][0:3], ["issue", "comment", "14"])
+        self.assertIn("2.7.2.0 -> 2.8.0.0", calls[2][-1])
+        joined = " ".join(" ".join(call) for call in calls)
+        self.assertNotIn("issue create", joined)
+        self.assertNotIn("issue close", joined)
+        self.assertNotIn("Mirror schedule was absent", joined)
+
+    def test_matching_runtime_closes_only_the_runtime_issue(self):
+        calls, fake = self.gh(
+            [
+                ("[]\n", 0),
+                ('[{"number":14,"title":"Mirror runtime version changed"}]\n', 0),
+                ("", 0),
+            ]
+        )
+        code = report_workflow.main(
+            [
+                "success",
+                "--repo",
+                "example/repo",
+                "--run-url",
+                "https://example/runs/7",
+                "--event",
+                "push",
+            ],
+            fake,
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(calls[0][0:4], ["issue", "list", "--repo", "example/repo"])
+        self.assertIn('in:title "Mirror workflow failed"', calls[0])
+        self.assertIn('in:title "Mirror runtime version changed"', calls[1])
+        self.assertEqual(calls[2][0:3], ["issue", "close", "14"])
+        self.assertIn("matches the published release again", calls[2][-1])
+        self.assertNotIn("Mirror schedule was absent", " ".join(" ".join(call) for call in calls))
+
+    def test_failure_lookup_does_not_use_the_runtime_title(self):
+        calls, fake = self.gh([("[]\n", 0)])
+        self.assertIsNone(report_workflow.open_failure_issue("example/repo", fake))
+        self.assertIn('in:title "Mirror workflow failed"', calls[0])
+        self.assertNotIn("Mirror runtime version changed", " ".join(calls[0]))
 
     def test_mirror_workflow_records_runtime_changes_without_releasing(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
@@ -1879,6 +1947,14 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("Mirror runtime version changed", readme_en)
         self.assertIn("不重发同一版", readme)
         self.assertIn("does not republish the same version", readme_en)
+        self.assertIn("重复探测只评论", readme)
+        self.assertIn("comments on that issue and does not open another", readme_en)
+        self.assertIn("运行库回到已发布版本", readme)
+        self.assertIn("matches the published release again", readme_en)
+        operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        self.assertIn("已经开着就只评论，不另开", operations)
+        self.assertIn("带引号的完整标题", operations)
+        self.assertIn("带引号的完整标题", architecture)
 
 
 class DiscoverabilityTests(unittest.TestCase):
