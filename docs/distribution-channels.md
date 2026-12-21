@@ -149,13 +149,13 @@ Chocolatey 社区包通常是 nuspec 加 `chocolateyInstall.ps1`，由脚本下�
 4. 选仓库里的 `assets/social-preview.png`。
 5. 保存后，仓库首页和分享出去的卡片会换成这一张。GitHub 可能要过一会儿才刷新缓存。
 
-`2026-12-21` 只读核对过 About，没有改这些字段：
+`2026-12-22` 只改了 description。homepage 和 topics 与下表一致，没有调用修改接口。
 
 | 字段 | 现状 |
 | --- | --- |
-| description | `非官方镜像。Muse Windows 下载与安装：一条命令安装官方 .msixbundle，字节不改。微软商店打不开时用这一页，不是官方下载。手机、Mac、Linux 装不了。Unofficial mirror. Not an official download. A phone, Mac, or Linux machine cannot install it.` |
+| description | `非官方镜像。Muse Windows 下载与安装：一条命令安装官方 .msixbundle，字节不改。微软商店打不开、或商店里搜不到时用这一页，不是官方下载，也不改系统地区。手机、Mac、Linux 装不了。Unofficial mirror. Not an official download, and it does not change the Windows region. A phone, Mac, or Linux machine cannot install it.` |
 | homepage | `https://happiness-j.github.io/muse-app-mirror/` |
 | topics | `direct-download`、`microsoft-store`、`mirror`、`msix`、`msixbundle`、`muse`、`windows`、`windows-install` |
 
-description 没有写版本号，也没有写探测间隔。latest 仍是 `muse-app-6.36.100.0`。homepage 是下载页，不是仓库地址。topics 和上面这 8 个一致。这三项都没有不一致，所以没有调用修改接口。
+description 仍没有写版本号，也没有写探测间隔。补上的是商店里可能搜不到，以及这一页不改系统地区。这两句 README 里已经有，仓库简介之前没有。241 个字符，低于 350。latest 仍是 `muse-app-6.36.100.0`。homepage 是下载页，不是仓库地址。topics 仍是上面这 8 个。
 Dependabot 的漏洞告警要仓库管理员在 Settings → Advanced Security 里打开。只读接口返回的是告警未启用，本仓库不能代为打开。版本更新配置在 `.github/dependabot.yml`，已经覆盖 github-actions 和 pip。
