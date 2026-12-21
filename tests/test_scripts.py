@@ -1803,6 +1803,13 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("有新包才发布", m236)
         self.assertIn("event=push", m236)
 
+        m237 = ops.split("## M237", 1)[1]
+        self.assertIn("2026-12-21T06:23:52Z", m237)
+        self.assertIn("05:47:00Z", m237)
+        self.assertIn("50738167117", m237)
+        self.assertIn("超过 6 小时", m237)
+        self.assertIn("event=push", m237)
+
     def test_future_release_title_names_windows_and_stays_unofficial(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         title = 'Muse for Windows $env:VERSION (unofficial mirror)'

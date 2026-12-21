@@ -964,3 +964,13 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T06:01:19Z`，`event
 本轮改下载页、中英 README 和架构说明。芯片改成「有新包才发布」/ `Published when new`。版本行在发布时间后面加上 `mirror.yml` 最近一次 `status=success` 的 `created_at`，中文是「最近一次成功探测：」。这次查询失败或没有成功运行时，写明探测时间没读到，不把 Release 的发布时间当成探测时间。README 写明徽章是绿只说明最近一次运行成功，那一次也可以是 `push`，丢掉的定时档不会把徽章打红。下载页上的探测时间是最近一次成功探测，不区分 schedule 和 `push`，也不是承诺下一档还在。已发布的 `6.36.100.0` 不改、不重发。非官方声明没有改。
 
 本地 `python3 -m unittest discover -s tests` 在开 PR 前跑过。本地预览看了 1440 浅色中文、1440 深色中文、390 浅色中文、390 深色英文。探测时间在卡片内换行，没有横向溢出，没有裁字。
+
+## M237（2026-12-21，收尾 M236）
+
+只读探测（`2026-12-21T06:23:52Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 122，`Install-Muse.ps1` 32，运行时 x64 45、arm64 16，清单 162，说明 14，校验文件 59。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T06:24:11Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z`、`04:47:00Z`、`05:47:00Z` 都没有 schedule run。`05:47:00Z` 记为丢掉，已过点仍无，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 仍是 `50738167117`（`2026-12-21T05:49:38Z`，`ee72827`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。没有手动触发 mirror。没有 open issue。没有 **Mirror schedule was absent**，也没有 **Mirror workflow failed**。下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开缺席 issue。到这条记录时，间隔已超过 6 小时，但还没有下一次成功的 schedule，所以这条 issue 还没有被打开。
+
+M236 的下载页改动还在本分支，尚未合并。本地 `python3 -m unittest discover -s tests` 是 187 项通过、1 项跳过。`/tmp/m236` 的预览还在：1440 浅色中文、1440 深色中文、390 浅色中文、390 深色英文。探测时间在卡片内换行，没有横向溢出，没有裁字。已发布的 `6.36.100.0` 不改、不重发。非官方声明没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。
