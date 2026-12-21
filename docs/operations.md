@@ -1297,3 +1297,21 @@ fork：最近 20 个 PR 的 head 都是 `Happiness-J/muse-app-mirror`，不是 f
 本地 `python3 -m unittest discover -s tests` 是 207 项通过、1 项跳过。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M265（2026-12-22，action 钉到完整提交）
+
+只读探测（`2026-12-21T18:30:56Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T18:38:03Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z` 和 `18:47Z` 到记录时都没有 schedule run：`18:47Z` 还没到点，`17:47Z` 记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T18:38:03Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T18:37:50Z`，主包 222633742 字节，下载 173。`Install-Muse.ps1` 36900 字节，下载 47。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 232。`release-notes.md` 38112 字节，下载 22。`SHA256SUMS-windows.txt` 387 字节，下载 76。已发布资产没有改。
+
+六个 action 原先钉主版本标签。`2026-12-21` 当天这些标签和对应版本标签指向同一提交，而且标签对象类型都是 commit，不是注解标签：`actions/checkout` v7 与 `v7.0.1` 都是 `3d3c42e5aac5ba805825da76410c181273ba90b1`，`actions/setup-dotnet` v6 与 `v6.1.0` 都是 `0f4a354dd5547a28c70b7853dbd95d5b67886e73`，`actions/setup-python` v7 与 `v7.1.0` 都是 `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`，`actions/configure-pages` v6 与 `v6.0.0` 都是 `45bfe0192ca1faeb007ade9deae92b16b8254a0d`，`actions/upload-pages-artifact` v5 与 `v5.0.1` 都是 `184611a949513b20f61dfa428290541c8711cfdf`，`actions/deploy-pages` v5 与 `v5.0.1` 都是 `368f82528645a54fb793d4d04e342629a3f51346`。主版本标签还能被移动。现在 CI、mirror、Pages 的 15 处 `uses` 改成这 40 位提交，行尾保留版本注释。ARM64 workflow 本来就没有 action。仓库 `sha_pinning_required` 仍是 false，没有为了强制钉版去改仓库设置。
+
+Dependabot 仍能提 PR。当前 `dependabot-core` 的 `updated_ref` 在引用已经像提交哈希时，取新版本标签的 `commit_sha` 写回；`VersionCommenter` 认出旧注释里的版本后，改成新提交上最具体的版本标签。本仓库没有 `actions.lock`，所以不会走 lock 重写。`dependabot.yml` 的每周一、github-actions 一组、最多 5 个 PR、`Bump` 前缀都没改。测试 `ActionPinTests` 锁住这 15 处必须是完整 SHA 加对应版本注释，并拒绝主版本标签和 `latest`。原先拒绝 40 位 SHA 的断言已去掉，测试名改成 `test_dependabot_covers_actions_and_pip`。
+
+本地 `python3 -m unittest discover -s tests` 是 208 项通过、1 项跳过。PR #301（`2879efc`，合并 `392f107`，`2026-12-21T18:36:26Z`）的 push run `50870556018` 与 pull_request run `50870569039` 都是 `test`、`test-arm64`、`test-linux` 成功后才合并。合并后的 mirror push `50871040399`（`392f107`，`2026-12-21T18:36:29Z`，success，结束 `2026-12-21T18:37:27Z`）探测到 `shouldRelease=false`，下载、校验和发布三步都是 skipped，没有新建 Release。Pages run `50871040478` 的 build 与 deploy 都成功，部署 `8735687063` 状态 success。`https://happiness-j.github.io/muse-app-mirror/` 在 `2026-12-21T18:38:30Z` 返回 HTTP 200。声明原文没有改。
+
+当前跟踪的 47 个文本文件，以及这次合并新增行里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_`，都是零真命中。
+
+没有 429，没有 502。本轮没有暂停轮换。
