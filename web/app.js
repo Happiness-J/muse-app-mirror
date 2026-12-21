@@ -557,10 +557,10 @@
     if (!mainAsset) setStatus(t().noBundle, "error");
     else if (mainBlocked) setStatus(t().emptyBundle, "error");
     else setStatus(t().ready + version + t().readyMid + assets.length + t().readyEnd, "ok");
-    setStructuredVersion(version);
+    setStructuredVersion(version, mainAsset && typeof mainAsset.size === "number" ? mainAsset.size : 0);
   }
 
-  function setStructuredVersion(version) {
+  function setStructuredVersion(version, byteSize) {
     var blocks = document.querySelectorAll('script[type="application/ld+json"]');
     Array.prototype.forEach.call(blocks, function (block) {
       var data;
@@ -572,8 +572,14 @@
       if (!data || data["@type"] !== "SoftwareApplication") return;
       if (!version || version === "unknown") {
         delete data.softwareVersion;
+        delete data.fileSize;
       } else {
         data.softwareVersion = version;
+        if (typeof byteSize === "number" && byteSize > 0) {
+          data.fileSize = String(byteSize);
+        } else {
+          delete data.fileSize;
+        }
       }
       block.textContent = JSON.stringify(data, null, 2);
     });
