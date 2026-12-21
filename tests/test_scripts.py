@@ -1813,6 +1813,9 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("50743110248", m237)
         self.assertIn("50743050102", m237)
         self.assertIn("#273", m237)
+        self.assertIn("50743869601", m237)
+        self.assertIn("c087605", m237)
+        self.assertIn("重新打开", m237)
 
     def test_future_release_title_names_windows_and_stays_unofficial(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
