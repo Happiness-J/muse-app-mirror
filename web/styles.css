@@ -346,7 +346,8 @@ h2 { letter-spacing: -0.2px; }
 }
 
 .assist-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
-.asset-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.asset-list { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.asset-list .muted { overflow-wrap: anywhere; }
 .asset-link {
   display: inline-flex;
   align-items: center;

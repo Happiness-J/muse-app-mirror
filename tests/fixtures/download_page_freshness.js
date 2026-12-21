@@ -105,7 +105,9 @@ function snapshot() {
     href: button.href || button.getAttribute("href"),
     label: elements["main-download-label"].textContent,
     meta: elements["release-meta"].textContent,
-    status: elements.status.textContent
+    status: elements.status.textContent,
+    links: elements["verification-links"].children.map((child) => ({ text: child.textContent, href: child.href || "" })),
+    deps: elements.dependencies.children.map((child) => ({ text: child.textContent, href: child.href || "" }))
   };
 }
 
@@ -128,11 +130,12 @@ function settle() {
 
 (async () => {
   const seen = [];
-  await settle();
-  seen.push(snapshot());
-  vm.runInContext("window.__reloadDownload();", context, { filename: "reload.js" });
-  await settle();
-  seen.push(snapshot());
+  const steps = Math.max(1, responses.length);
+  for (let step = 0; step < steps; step += 1) {
+    if (step > 0) vm.runInContext("window.__reloadDownload();", context, { filename: "reload.js" });
+    await settle();
+    seen.push(snapshot());
+  }
   process.stdout.write(JSON.stringify(seen));
 })().catch((error) => {
   console.error(error);
