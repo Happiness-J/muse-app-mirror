@@ -240,6 +240,7 @@ internal static class Program
 
         var versioned = matching
             .Where(p => TryParsePackageVersion(p.PackageMoniker, out _))
+            .Where(p => IsMainPackageArchitecture(GetArchitecture(p.PackageMoniker)))
             .OrderByDescending(p => ExtractVersion(p.PackageMoniker))
             .ToList();
 
@@ -751,7 +752,16 @@ internal static class Program
     private static string? GetArchitecture(string packageMoniker)
     {
         var parts = packageMoniker.Split('_');
-        return parts.Length > 2 ? parts[2] : null;
+        return parts.Length > 2 && parts[2].Length > 0 ? parts[2] : null;
+    }
+
+    private static bool IsMainPackageArchitecture(string? architecture)
+    {
+        return architecture is not null
+            && architecture.Equals("neutral", StringComparison.OrdinalIgnoreCase) is false
+            && (architecture.Equals("x64", StringComparison.OrdinalIgnoreCase)
+                || architecture.Equals("arm64", StringComparison.OrdinalIgnoreCase)
+                || architecture.Equals("x86", StringComparison.OrdinalIgnoreCase));
     }
 
     private static string GetIdentity(string packageMoniker)

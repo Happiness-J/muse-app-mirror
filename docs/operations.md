@@ -1679,3 +1679,19 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T23:08:59Z`，`event
 本地 `python3 -m unittest discover -s tests` 是 226 项通过、1 项跳过。这次 diff 里没有私钥块，也没有云厂商访问密钥或 GitHub 令牌。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M287（2026-12-22，中性探测把资源包当成主包）
+
+只读探测（`2026-12-21T23:16:50Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T23:20:18Z`，`event=schedule` 最近一次是 `50923411268`（`2026-12-21T23:17:22Z`，success，当时 main 是 `076c779`）。上一档成功 schedule 是 `50844478204`（`2026-12-21T16:19:23Z`）。这一档距上一档成功超过 6 小时，workflow 只给编号 273 加了评论（`2026-12-21T23:18:15Z`），没有关闭。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T23:18:16Z`，3 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z`、`22:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `23:17:22Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`gh api` 在 `2026-12-21T23:20:04Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T23:20:18Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 50。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 287。`release-notes.md` 38112 字节，下载 23。`SHA256SUMS-windows.txt` 387 字节，下载 78。已发布资产没有改。
+
+离线夹具喂 `SelectMainPackage`。字段齐的中性 bundle 仍优先。指定 `x64` 或 `arm64` 时，同架构包优先，没有才退回 bundle。版本不是四段数字、带前导零、或带后缀时仍不入选。单独的 x64 松散包仍能选出，后面的探测会因为它不是 bundle 停下。
+
+缺口在没有中性 bundle 时的兜底。架构字段空着的 `Facebook.Muse_6.40.0.0__publisher`，以及资源包 `Facebook.Muse_6.40.0.0_neutral_zh-cn_publisher`，都会被中性探测当成主包。旁边若没有 bundle，探测会拿这个版本去对 GitHub。现在兜底只留 `x64`、`arm64`、`x86`。空架构和资源包不再入选。`x64` 请求仍选 x64 包，不改这条路径。声明原文没有改。公开页面没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 226 项通过、1 项跳过。这次 diff 里没有私钥块，也没有云厂商访问密钥或 GitHub 令牌。
+
+没有 429，没有 502。本轮没有暂停轮换。
