@@ -4169,7 +4169,12 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertNotIn('href="https://github.com/"', self.page)
         self.assertNotIn('href="#"', self.page)
         verify = self.page.split('id="verify-command"', 1)[1].split("</code>", 1)[0]
-        self.assertIn(r"-LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle", verify)
+        plain = verify.replace("<wbr>", "")
+        self.assertEqual(plain.count(r"-LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle"), 2)
+        self.assertIn("Facebook.Muse_6.36.100.0_neutral_._<wbr>8xx8rvfyw5nnt.msixbundle", verify)
+        self.assertEqual(verify.count("<wbr>"), 2)
+        self.assertNotIn("8<wbr>", verify)
+        self.assertNotIn(".<wbr>", verify)
         self.assertIn("TimeStamperCertificate", verify)
         self.assertNotIn("Facebook.Muse_*.msixbundle", verify)
         self.assertIn("不要用星号", self.page)
@@ -4185,7 +4190,15 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertNotIn("The second line should show Status Valid", self.script)
         shown_verify = self.script.split("function renderRelease", 1)[1].split("function setStructuredVersion", 1)[0]
         self.assertIn('byId("verify-command")', shown_verify)
+        self.assertIn("appendBrokenPackageName(verifyCommand, mainAsset.name)", shown_verify)
         self.assertIn("Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate", shown_verify)
+        breaks = self.script.split("function appendBrokenPackageName", 1)[1].split("function ", 1)[0]
+        self.assertIn('String(name).split("_")', breaks)
+        self.assertIn('var mark = "._"', breaks)
+        self.assertIn("tail.lastIndexOf(mark)", breaks)
+        self.assertIn('document.createElement("wbr")', breaks)
+        self.assertEqual(shown_verify.count("appendBrokenPackageName(verifyCommand, mainAsset.name)"), 2)
+        self.assertNotIn("verifyCommand.innerHTML", shown_verify)
 
     def test_scripted_faq_names_disk_permission_and_architecture(self):
         self.assertEqual(self.script.count("Not enough free disk space"), 2)
