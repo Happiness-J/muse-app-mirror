@@ -1170,3 +1170,19 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 204 项通过、1 项跳过。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M258（2026-12-22，对外分享材料里的搜索名次过期）
+
+只读探测（`2026-12-21T17:14:08Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）。第一次探测在连 GitHub API 时遇到 `UNEXPECTED_EOF_WHILE_READING`，没有写出新的 `probe.json`。同一条命令再跑一次成功。商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到记录时，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`16:47Z` 到这次记录还没到点。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。记录前最近的 `push` run 是 `50854790411`（`2026-12-21T17:11:06Z`，`510b9c1`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。`gh repo view` 在 `2026-12-21T17:14Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。主包 222633742 字节，`sha256:8832e08475288b6ab9a06d132e7f73f9e7e13bcb93dbeb3adcba517fdb54cde2`，下载 171。`Install-Muse.ps1` 36900 字节，下载 43。arm64 运行库 49794469 字节，下载 21。x64 运行库 50489205 字节，下载 61。`release-manifest.json` 6211 字节，下载 212。`release-notes.md` 38112 字节，下载 20。`SHA256SUMS-windows.txt` 387 字节，下载 74。已发布资产没有改。
+
+分享材料逐句对过 `docs/share.md`、中英 README 开头和安装段、下载页可复制的说明。版本仍是 `6.36.100.0`，主包仍是 222633742 字节。安装方式仍是 Windows PowerShell 一行，从 GitHub Release 下载 `Install-Muse.ps1`，再按公开 SHA-256 核对。声明仍写非官方，和 Meta、微软没有隶属、合作或背书，原文没有改。下载页仍写「名义每小时探测一次」，并写明这不是承诺几小时内跟上。仓库仍是 2 stars、2 forks。description 仍是 241 个字符，homepage 仍是下载页。`web/sitemap.xml` 的 `lastmod` 是 `2026-12-22`，线上 sitemap 也是这一天。公开下载页 HTTP 200，正文 41742 字节，和仓库里的 `web/index.html` 相同。这些句子没有过期。
+
+过期的是 [分发渠道](distribution-channels.md)「2026-12-21 再核对」里的 GitHub 仓库搜索。那一行还写「Muse Windows 安装」13 条、`YOIMIYA66/muse-windows-install` 6 stars 第 2，「Muse 微软商店」2 条、本仓库第 2。2026-12-22 只读再查 GitHub 仓库搜索：`Muse 下载` 仍是 27 条，本仓库第 3，第 1 是 `Xmader/musescore-downloader`（2773 stars）。`Muse Windows 安装` 是 14 条，本仓库仍是第 4，第 1 仍是 `geisusu/muse-phone-control`（17 stars），`YOIMIYA66/muse-windows-install` 已是 9 stars，仍是第 2。`Muse 微软商店` 是 1 条，就是本仓库。`不用微软商店装 Muse` 仍是 0 条。精确名 `muse-app-mirror` 仍是第 1。同一时间 Bing 公开 RSS（zh-CN）这五个词的前 10 仍没有本仓库。「Muse Windows 安装」前 10 仍含商店页、`YOIMIYA66/muse-windows-install` 和 `icecolaa/muse-desktop-install`。只改搜索名次这一行，不改渠道结论，也不登录 Bing、Search Console 或 Dependabot。社交预览图仍不上传。没有对外发帖。可复制表面没有邮箱、手机号或令牌。
+
+本地 `python3 -m unittest discover -s tests` 是 205 项通过、1 项跳过。
+
+没有 429，没有 502。本轮没有暂停轮换。
