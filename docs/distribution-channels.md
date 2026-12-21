@@ -1,6 +1,6 @@
 # Windows 分发渠道调研
 
-调研日期：2026-12-17。2026-12-18 只改过当时过期的包版本，2026-12-20 只改了下面这一段里已经不是 latest 的版本号。2026-12-21 再核对了公开索引，没有改渠道结论。2026-12-22 只改了已经过期的 GitHub 仓库搜索名次。只核实公开来源，没有向 winget-pkgs、Scoop 或 Chocolatey 提交 Issue 或 Pull Request，也没有新建包。这不是接入承诺。
+调研日期：2026-12-17。2026-12-18 只改过当时过期的包版本，2026-12-20 只改了下面这一段里已经不是 latest 的版本号。2026-12-21 再核对了公开索引，没有改渠道结论。2026-12-22 改过已经过期的 GitHub 仓库搜索名次。同日再核对时，精确名不再是唯一结果。只核实公开来源，没有向 winget-pkgs、Scoop 或 Chocolatey 提交 Issue 或 Pull Request，也没有新建包。这不是接入承诺。
 
 对象是本仓库镜像的 Windows 官方原包。2026-12-21 的 latest 仍是 Release `muse-app-6.36.100.0`（published `2026-12-19T01:48:20Z`）里的 `Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle`（222,633,742 字节），以及同一次发布里的 Windows App Runtime 2.7.2.0 x64 / arm64 `.appx`。`muse-app-6.31.0.0` 的主包是 222,340,482 字节，仍保留，但已不是 latest。包清单声明的运行时最低版本是 `Microsoft.WindowsAppRuntime.2` `2.5.1.0`，最低系统版本是 `10.0.19041.0`。更早的 `muse-app-6.27.0.0` 主包是 222,307,897 字节，SHA-256 `b31d43d9f9c8e096c0092ce47765fa519f7c189fc017c689da6bea572ca8ea85`。渠道结论不随这个版本号变化：三个包管理渠道当前都不提交。
 
@@ -115,8 +115,8 @@ Chocolatey 社区包通常是 nuspec 加 `chocolateyInstall.ps1`，由脚本下�
 | 项 | 2026-12-21 的结果 |
 | --- | --- |
 | 仓库 | 2 stars、2 forks。description 和 homepage 已是下载页。topics 是 `direct-download`、`microsoft-store`、`mirror`、`msix`、`msixbundle`、`muse`、`windows`、`windows-install`。没有再改。 |
-| GitHub 仓库搜索 | 2026-12-21 的名次已经过期。2026-12-22 只读再查：「Muse 下载」27 条，本仓库第 3，第 1 仍是 `Xmader/musescore-downloader`（2773 stars）。「Muse Windows 安装」14 条，本仓库第 4，第 1 仍是 `geisusu/muse-phone-control`（17 stars），`YOIMIYA66/muse-windows-install` 已是 9 stars，仍是第 2。「Muse 微软商店」1 条，就是本仓库。「不用微软商店装 Muse」0 条。精确名 `muse-app-mirror` 仍是第 1。 |
-| Bing RSS（zh-CN） | 这五个词的前 10 都没有本仓库。「Muse 下载」前 10 是 Meta 下载页、商店页和应用商店。「Muse Windows 安装」前 10 含商店页、`YOIMIYA66/muse-windows-install` 和 `icecolaa/muse-desktop-install`。 |
+| GitHub 仓库搜索 | 2026-12-22 早些时候的名次已经过期。同日 `2026-12-21T22:40:22Z` 只读再查：「Muse 下载」仍是 27 条，本仓库第 3，第 1 仍是 `Xmader/musescore-downloader`（2773 stars）。「Muse Windows 安装」仍是 14 条，本仓库第 4，第 1 仍是 `geisusu/muse-phone-control`（17 stars），`YOIMIYA66/muse-windows-install` 仍是 9 stars、第 2。「Muse 微软商店」仍是 1 条，就是本仓库。「不用微软商店装 Muse」仍是 0 条。精确名 `muse-app-mirror` 是 3 条，本仓库仍是第 1；早些时候这一词只有本仓库 1 条。 |
+| Bing RSS（zh-CN） | `2026-12-21T22:41:54Z` 用 `format=rss` 与 `setlang=zh-CN`，这五个词的前 10 仍没有本仓库。`cc=CN` 时五个词返回同一组前 10：`muse.ai`、Meta 下载页、商店页、百度百科、`platform.muse.ai` 等，没有上面两个 GitHub 仓库。不带 `cc=CN` 时市场是日文结果，本仓库也不在前 10。 |
 | winget 源索引 | `source2.msix` HTTP 200，`last-modified` `2026-12-20T02:17:22Z`，`Public/index.db` 17,470 个包。没有 `Facebook.Muse`、`Meta.Muse` 或 `9PPFK9B2FP5M`。`pfns2` 里名称含 Muse 的仍只有 `muse.musehub_rb9pth70m6nz6`。GitHub 代码搜索 `9PPFK9B2FP5M` 与 `Facebook.Muse_8xx8rvfyw5nnt` 仍是 0 条。 |
 | Windows App Runtime | 索引里 `Microsoft.WindowsAppRuntime.2` 最新仍是 `2.7.0`。`manifests/m/Microsoft/WindowsAppRuntime/2` 列到 `2.7.0`，没有 `2.7.2`。镜像附带的依赖仍是 `2.7.2.0`。 |
 | winget 规则 | Policies 仍写明脚本安装器不允许，所以 `Install-Muse.ps1` 不能当安装器。Validation 的 URL Domain Validation 要求 `InstallerUrl` 来自出版方官网可发现的域名，第三方镜像会被标成 `Validation-Domain`。本仓库的 GitHub Release 不是这个域名。 |

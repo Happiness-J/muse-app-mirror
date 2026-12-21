@@ -6750,24 +6750,34 @@ class DocumentLinkTests(unittest.TestCase):
 
     def test_distribution_search_ranks_name_the_2026_12_22_recheck(self):
         text = (ROOT / "docs" / "distribution-channels.md").read_text(encoding="utf-8")
-        self.assertIn("2026-12-22 只改了已经过期的 GitHub 仓库搜索名次", text)
+        self.assertIn("2026-12-22 改过已经过期的 GitHub 仓库搜索名次", text)
+        self.assertIn("精确名不再是唯一结果", text)
         row = text.split("| GitHub 仓库搜索 | ", 1)[1].split(" |", 1)[0]
-        self.assertIn("2026-12-21 的名次已经过期", row)
-        self.assertIn("「Muse 下载」27 条，本仓库第 3", row)
+        self.assertIn("2026-12-22 早些时候的名次已经过期", row)
+        self.assertIn("2026-12-21T22:40:22Z", row)
+        self.assertIn("「Muse 下载」仍是 27 条，本仓库第 3", row)
         self.assertIn("`Xmader/musescore-downloader`（2773 stars）", row)
-        self.assertIn("「Muse Windows 安装」14 条，本仓库第 4", row)
+        self.assertIn("「Muse Windows 安装」仍是 14 条，本仓库第 4", row)
         self.assertIn("`geisusu/muse-phone-control`（17 stars）", row)
-        self.assertIn("`YOIMIYA66/muse-windows-install` 已是 9 stars，仍是第 2", row)
+        self.assertIn("`YOIMIYA66/muse-windows-install` 仍是 9 stars、第 2", row)
         self.assertNotIn("（6 stars）第 2", row)
         self.assertNotIn("13 条", row)
-        self.assertIn("「Muse 微软商店」1 条，就是本仓库", row)
+        self.assertIn("「Muse 微软商店」仍是 1 条，就是本仓库", row)
         self.assertNotIn("「Muse 微软商店」2 条", row)
-        self.assertIn("「不用微软商店装 Muse」0 条", row)
-        self.assertIn("精确名 `muse-app-mirror` 仍是第 1", row)
+        self.assertIn("「不用微软商店装 Muse」仍是 0 条", row)
+        self.assertIn("精确名 `muse-app-mirror` 是 3 条，本仓库仍是第 1", row)
+        self.assertIn("早些时候这一词只有本仓库 1 条", row)
         bing = text.split("| Bing RSS（zh-CN） | ", 1)[1].split(" |", 1)[0]
-        self.assertIn("这五个词的前 10 都没有本仓库", bing)
-        self.assertIn("`YOIMIYA66/muse-windows-install`", bing)
-        self.assertIn("`icecolaa/muse-desktop-install`", bing)
+        self.assertIn("这五个词的前 10 仍没有本仓库", bing)
+        self.assertIn("cc=CN", bing)
+        self.assertIn("五个词返回同一组前 10", bing)
+        self.assertNotIn("`YOIMIYA66/muse-windows-install`", bing)
+        self.assertNotIn("`icecolaa/muse-desktop-install`", bing)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        opening = readme.split("# muse-app-mirror", 1)[1].split("[English]", 1)[0]
+        self.assertIn("不用微软商店装 Muse", opening)
+        self.assertIn("这不是微软商店入口", opening)
+        self.assertIn("微软商店打不开", opening)
 
 
     def test_operations_does_not_call_every_unreadable_manifest_a_skip(self):
