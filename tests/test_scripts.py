@@ -5514,7 +5514,16 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("2 stars", en)
         self.assertIn("不是以后每一版都保证能装", zh)
         self.assertIn("not a promise for every later build", en)
-        self.assertIn("这一步没有测成", zh)
+        self.assertIn("整台电脑都没有运行库", zh)
+        self.assertIn("没有测成", zh)
+        self.assertIn("计数 0", zh)
+        self.assertIn("退出码 0", zh)
+        self.assertNotIn("完全没有运行库、再由脚本补装", zh)
+        self.assertIn("this whole PC has no runtime", en)
+        self.assertIn("was not completed", en)
+        self.assertIn("count 0", en)
+        self.assertIn("exit code was 0", en)
+        self.assertNotIn("no runtime at all, then the script installs it", en)
         self.assertNotIn("6.33.100.0", text)
 
     def test_version_history_lists_publish_time_and_keeps_older_tags(self):

@@ -803,6 +803,18 @@ PR #249（`74066d6`，合并 `2f126ec`）只改 Bug report、CONTRIBUTING 和测
 
 没有 429，没有 502。本轮没有暂停轮换。
 
+## M242（2026-12-21，短介绍里的运行库口径）
+
+只读探测（`2026-12-21T07:50:55Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 130，`Install-Muse.ps1` 33，运行时 x64 46、arm64 17，清单 172，说明 14，校验文件 63。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T07:51:37Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z` 这一档到这次记录时已过点，仍没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`00:47Z` 到 `05:47Z` 丢掉的档同样不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50753030586`（`2026-12-21T07:39:03Z`，`2280fdf`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。
+
+短介绍原先把「依赖缺失没有测成」写成一件事。仓库里其实是两次，口径不同，不能互相覆盖。2026-12-18 在这台 x64 虚拟机上，x64 运行库先被别的应用拦住，那些应用卸掉之后包依赖变为 0，删除仍失败，部署日志是 `0x80073D02` / `DynamicDependenciesInUse`。那一次没有进入「整台电脑都没有运行库、再由脚本调用 `Add-AppxPackage`」。M219 是另一个口径：新建的 Windows 账户在安装前 `Microsoft.WindowsAppRuntime.2` 计数 0、`Facebook.Muse` 计数 0，仓库 `scripts/install-windows.ps1`（不是已发布的 36900 字节脚本）离线装上 x64 运行库和 `6.36.100.0`，日志有 `Installing dependency`，没有 `already installed` 跳过，退出码 0。那一次没有卸整机运行库，也不是在线安装。
+
+`docs/share.md` 中英两段改成这两句并列：整机卸载没有测成；新建账户计数 0 之后，仓库脚本离线补装过，退出码 0。不把整机卸载写成已经补装成功，也不把新建账户那一次抹掉。其余已核对的句子不动：latest 仍是 `6.36.100.0`（`2026-12-19T01:48:20Z`）；x64 在线安装是 Windows 11 虚拟机；ARM64 离线安装是 run `50652361914`，运行库当时已在并跳过；`6.27.0.0` 叶子过期后仍装上，签名检查仍是 Valid，只代表那一版；探测名义每小时，合并进 main 的探测不代替定时档；仓库当时 2 stars。声明原文没有改。已发布的 `6.36.100.0` 不改、不重发。
+
+没有 429，没有 502。本轮没有暂停轮换。
+
 ## M222（2026-12-21，定时档离开整点）
 
 只读探测（`2026-12-20T20:20:38Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
@@ -1006,7 +1018,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T07:20:58Z`，`event
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T07:31:19Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z` 这一档到这次探测还没到点，不是丢掉。`00:47Z` 到 `05:47Z` 丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50751406943`（`2026-12-21T07:27:45Z`，`61a2be1`，success）。摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。
 
-核对过 README 首屏、下载页和分发说明。首屏仍写非官方、Windows only、一条命令、官方包原样。下载页版本行仍跟 latest，卡片仍写名义每小时，定时档可能迟到或丢掉，合并到 main 也会顺带探测。JSON-LD 的 `softwareVersion` 仍是 `6.36.100.0`。仓库 2 stars、2 forks。x64 在线安装和 ARM64 离线安装的记录仍是 README 里那两段，证书过期后装上的仍是 `6.27.0.0` 那一次。运行库卸不干净，依赖缺失那一支没有测成，短介绍也这样写，不写成已经补装成功。
+核对过 README 首屏、下载页和分发说明。首屏仍写非官方、Windows only、一条命令、官方包原样。下载页版本行仍跟 latest，卡片仍写名义每小时，定时档可能迟到或丢掉，合并到 main 也会顺带探测。JSON-LD 的 `softwareVersion` 仍是 `6.36.100.0`。仓库 2 stars、2 forks。x64 在线安装和 ARM64 离线安装的记录仍是 README 里那两段，证书过期后装上的仍是 `6.27.0.0` 那一次。整机运行库卸不干净，所以「整台电脑都没有运行库」没有测成。另一次新建账户安装前计数是 0，仓库脚本离线补装过，退出码 0。短介绍把这两次分开写，不把整机卸载写成已经补装成功。
 
 缺口是对外句子把仍在用的 latest 写成「2026-12-20 的」。2026-12-21 这次探测没有新版本，latest 仍是 `muse-app-6.36.100.0`。中英 README、架构说明和分发说明改成「2026-12-21 的 latest 仍是」。`docs/share.md` 是给用户整段转发的短介绍，中文和英文各一段：商店打不开时一行命令、可校验、非官方、只给 Windows。已发布的 `6.36.100.0` 不改、不重发。非官方声明没有改。
 
