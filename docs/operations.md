@@ -30,7 +30,8 @@ GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**�
 - 若「Report workflow failure」自己失败，同一次运行里的下一步改走 `step-failure`：没有 open issue 就重开最近一条已关闭的 **Mirror workflow failed** 再评论；没有关闭过的同名 issue 才新开。重开之后，下一次整次成功仍会关掉它。
 - 「Close workflow failure issue」自己失败时，同一次运行不会被记成成功，下一步同样走 `step-failure`，不把这次失败留成静默。不要为了这一步再手工开同名 issue。
 - 被取消的运行不会开这条 issue。Actions 里结论是 `cancelled`，issue 列表不会出现它。连续取消要看 Actions 列表，不能只看 issue 还关着。
-- 定时档没触发也没有失败结论，issue 和徽章都不变。那是迟到未触发，入口仍是下面「故障时怎么判断、怎么重试」，不是这条 issue。
+- 定时档没触发也没有失败结论，**Mirror workflow failed** 和徽章都不变。那是迟到未触发，不是这条 issue。
+- 一次 schedule 运行成功后，`scripts/report_workflow.py success` 再看上一次 schedule 运行的创建时间。间隔超过 6 小时，就打开或评论 **Mirror schedule was absent**。GitHub 丢掉的档没有 run，所以不能在丢掉的当时告警；下一次真正跑起来的 schedule 才会记下这段空档。间隔回到 6 小时以内时，同一次成功步骤关掉这条 issue。手动 `workflow_dispatch` 不参与这次比较，也不关它。
 - **Deploy Download Page** 失败不会开 **Mirror workflow failed**。入口是 Actions 里的 **Deploy Download Page** 和 mirror 旁边的 CI 徽章不管它。页面失败按同一节的 Pages 段落重跑。
 
 ## 虚拟机真测

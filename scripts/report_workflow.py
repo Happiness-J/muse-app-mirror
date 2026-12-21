@@ -1,4 +1,10 @@
-"""Create, update, or close the fixed mirror-failure issue."""
+"""Create, update, or close the fixed mirror-failure issue.
+
+A successful mirror run also checks how long it has been since the previous
+scheduled run. GitHub drops a scheduled slot without creating a run, so the
+failure issue never opens for that absence. This check opens a separate issue
+when that gap is past the threshold.
+"""
 
 from __future__ import annotations
 
@@ -7,8 +13,11 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 
 FAILURE_TITLE = "Mirror workflow failed"
+ABSENCE_TITLE = "Mirror schedule was absent"
+ABSENCE_GAP = "6 hours"
 
 
 def run_gh(args: list[str], env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
@@ -170,6 +179,156 @@ def report_step_failure(repo: str, run_url: str, body: str, gh=run_gh) -> str:
     return "created:" + (created.stdout or "").strip()
 
 
+def parse_timestamp(value: str) -> datetime:
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        raise ValueError(f"timestamp has no timezone: {value}")
+    return parsed.astimezone(timezone.utc)
+
+
+def previous_scheduled_run(repo: str, current_run_id: str, gh=run_gh) -> dict | None:
+    completed = gh(
+        [
+            "run",
+            "list",
+            "--repo",
+            repo,
+            "--workflow",
+            "mirror.yml",
+            "--event",
+            "schedule",
+            "--limit",
+            "20",
+            "--json",
+            "databaseId,createdAt,event,status,conclusion,url",
+        ]
+    )
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout).strip()
+        raise RuntimeError(f"gh run list failed: {detail}")
+    runs = [
+        run
+        for run in json.loads(completed.stdout or "[]")
+        if run.get("event") == "schedule" and str(run.get("databaseId")) != str(current_run_id)
+    ]
+    if not runs:
+        return None
+    return max(runs, key=lambda run: parse_timestamp(str(run.get("createdAt") or "")))
+
+
+def open_titled_issue(repo: str, title: str, state: str, gh) -> dict | None:
+    completed = gh(
+        [
+            "issue",
+            "list",
+            "--repo",
+            repo,
+            "--state",
+            state,
+            "--search",
+            f"in:title {title}",
+            "--json",
+            "number,title",
+            "--limit",
+            "20",
+        ]
+    )
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout).strip()
+        raise RuntimeError(f"gh issue list failed: {detail}")
+    matches = [
+        issue
+        for issue in json.loads(completed.stdout or "[]")
+        if issue.get("title") == title
+    ]
+    return matches[0] if matches else None
+
+
+def absence_body(run_url: str, previous: dict, current_created_at: str, gap: str) -> str:
+    previous_url = str(previous.get("url") or "")
+    previous_id = str(previous.get("databaseId") or "")
+    previous_at = str(previous.get("createdAt") or "")
+    return (
+        "The previous scheduled mirror run is older than the absence threshold.\n"
+        "\n"
+        "GitHub can drop a scheduled slot without creating a workflow run. "
+        "A dropped slot does not open Mirror workflow failed.\n"
+        "\n"
+        f"- Threshold: {gap}\n"
+        f"- Previous scheduled run: {previous_at} ({previous_id})\n"
+        f"- Previous run URL: {previous_url}\n"
+        f"- This run: {current_created_at}\n"
+        f"- This run URL: {run_url}\n"
+        "\n"
+        "A dropped slot is not retried. The next scheduled slot still probes.\n"
+    )
+
+
+def report_schedule_absence(
+    repo: str,
+    run_url: str,
+    current_run_id: str,
+    current_created_at: str,
+    event_name: str,
+    gh=run_gh,
+) -> str:
+    if event_name != "schedule":
+        return "skipped:not-schedule"
+    if not current_run_id or not current_created_at:
+        return "skipped:missing-run"
+    previous = previous_scheduled_run(repo, current_run_id, gh)
+    if previous is None:
+        return "skipped:no-previous"
+    current_at = parse_timestamp(current_created_at)
+    previous_at = parse_timestamp(str(previous.get("createdAt") or ""))
+    gap = current_at - previous_at
+    if gap <= parse_timestamp_gap(ABSENCE_GAP):
+        return "ok"
+    body = absence_body(run_url, previous, current_created_at, ABSENCE_GAP)
+    existing = open_titled_issue(repo, ABSENCE_TITLE, "open", gh)
+    if existing:
+        number = str(existing["number"])
+        completed = gh(["issue", "comment", number, "--repo", repo, "--body", body])
+        if completed.returncode != 0:
+            raise RuntimeError((completed.stderr or completed.stdout).strip())
+        return f"commented:{number}"
+    completed = gh(["issue", "create", "--repo", repo, "--title", ABSENCE_TITLE, "--body", body])
+    if completed.returncode != 0:
+        raise RuntimeError((completed.stderr or completed.stdout).strip())
+    return "created:" + (completed.stdout or "").strip()
+
+
+def close_schedule_absence(repo: str, run_url: str, gh=run_gh) -> str:
+    existing = open_titled_issue(repo, ABSENCE_TITLE, "open", gh)
+    if not existing:
+        return "none"
+    number = str(existing["number"])
+    closed = gh(
+        [
+            "issue",
+            "close",
+            number,
+            "--repo",
+            repo,
+            "--reason",
+            "completed",
+            "--comment",
+            "Closed because the latest scheduled runs are within "
+            f"{ABSENCE_GAP} again: {run_url}",
+        ]
+    )
+    if closed.returncode != 0:
+        raise RuntimeError((closed.stderr or closed.stdout).strip())
+    return f"closed:{number}"
+
+
+def parse_timestamp_gap(value: str) -> timedelta:
+    amount, unit = value.split()
+    if unit != "hours":
+        raise ValueError(f"unsupported gap: {value}")
+    return timedelta(hours=int(amount))
+
+
 def close_failure(repo: str, run_url: str, gh=run_gh) -> str:
     existing = open_failure_issue(repo, gh)
     if not existing:
@@ -206,7 +365,29 @@ def close_failure(repo: str, run_url: str, gh=run_gh) -> str:
     return f"closed:{number}"
 
 
-def main(argv: list[str] | None = None) -> int:
+
+def scheduled_run_created_at(repo: str, run_id: str, gh=run_gh) -> str:
+    completed = gh(
+        [
+            "run",
+            "view",
+            run_id,
+            "--repo",
+            repo,
+            "--json",
+            "createdAt,event",
+        ]
+    )
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout).strip()
+        raise RuntimeError(f"gh run view failed: {detail}")
+    payload = json.loads(completed.stdout or "{}")
+    if payload.get("event") != "schedule":
+        return ""
+    return str(payload.get("createdAt") or "")
+
+
+def main(argv: list[str] | None = None, gh=run_gh) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("failure", "success", "step-failure"))
     parser.add_argument("--repo", default=os.environ.get("GH_REPO", ""))
@@ -216,20 +397,38 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--event", default=os.environ.get("GITHUB_EVENT_NAME", ""))
     parser.add_argument("--ref", default=os.environ.get("GITHUB_REF", ""))
     parser.add_argument("--sha", default=os.environ.get("GITHUB_SHA", ""))
+    parser.add_argument("--created-at", default=os.environ.get("MIRROR_RUN_CREATED_AT", ""))
     args = parser.parse_args(argv)
     if not args.repo:
         raise RuntimeError("GH_REPO is required")
     server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
     run_url = args.run_url or f"{server}/{args.repo}/actions/runs/{args.run_id}"
     if args.action == "success":
-        print(close_failure(args.repo, run_url))
+        print(close_failure(args.repo, run_url, gh))
+        if args.event == "schedule":
+            created_at = args.created_at or os.environ.get("MIRROR_RUN_CREATED_AT", "")
+            if not created_at and args.run_id:
+                created_at = scheduled_run_created_at(args.repo, args.run_id, gh)
+            absence = report_schedule_absence(
+                args.repo,
+                run_url,
+                args.run_id,
+                created_at,
+                args.event,
+                gh,
+            )
+            print(f"absence:{absence}")
+            if absence == "ok":
+                print(f"absence-close:{close_schedule_absence(args.repo, run_url, gh)}")
+            else:
+                print("absence-close:skipped")
         return 0
-    steps = failed_step_names(args.repo, args.run_id) if args.run_id else []
+    steps = failed_step_names(args.repo, args.run_id, gh) if args.run_id else []
     body = failure_body(run_url, steps, args.workflow, args.event, args.ref, args.sha)
     if args.action == "step-failure":
-        print(report_step_failure(args.repo, run_url, body))
+        print(report_step_failure(args.repo, run_url, body, gh))
         return 0
-    print(report_failure(args.repo, run_url, body))
+    print(report_failure(args.repo, run_url, body, gh))
     return 0
 
 
