@@ -1142,3 +1142,17 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T09:36:09Z`，`event
 cron `47 * * * *` 仍在默认分支生效。到记录时，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success）。它打开了 **Mirror schedule was absent**，编号 273 仍 open。上一档成功 schedule 是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z` 到 `15:47:00Z` 都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`16:47Z` 到这次记录还没到点。mirror workflow `456781084` 仍是 `active`。没有 open 的 **Mirror workflow failed**，也没有 open 的 **Mirror runtime version changed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。记录前最近的 `push` run 是 `50772055611`（`2026-12-21T09:39:26Z`，`1bd5dd1`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。`gh repo view` 在 `2026-12-21T16:12Z` 这一轮是 2 stars、2 forks。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M256（2026-12-22，已发布脚本的「没有落成文件」后半句还没发出去）
+
+只读探测（`2026-12-21T16:42:14Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T16:46:39Z`，`event=schedule` 最近一次是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`、`runtime_changed: false`。下载、清单校验和发布都跳过。关闭步骤打印 `none`，下一行是 `runtime:none`，然后 `absence:commented:273`，再下一行 `absence-close:skipped`。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时，所以编号 273 仍 open，只加了一条评论。`2026-12-21T07:47:00Z` 到 `15:47:00Z` 都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`16:47Z` 到这次记录还没到点。mirror workflow `456781084` 仍是 `active`。没有 open 的 **Mirror workflow failed**，也没有 open 的 **Mirror runtime version changed**。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。记录前最近的 `push` run 是 `50848117098`（`2026-12-21T16:37:32Z`，`9d52e68`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。`gh repo view` 在这一轮是 2 stars、2 forks。
+
+已发布 `Install-Muse.ps1` 只读下载核对，36900 字节，CRLF，`ScriptVersion: 2026-12-19`，SHA-256 `6665b07d4f83dd09537d9cc1b02955e5162a50c6ca0dfd290d0f17ee9165b6d0`。仓库脚本仍是 45340 字节，LF，`ScriptVersion: 2026-12-20`。M213 的九项仍在：退出码 10 到 54、磁盘满不再写死 212 MB、最低 Windows、按清单点名主包、0 字节或清单没写大小、`PackagesInUseClosed`、curl exit 23 写成磁盘满、缺清单时点名 `release-manifest.json` 并写不要加 `-Online`、下载没有落成文件时补上「没有安装、再跑同一条、已经对得上的文件会留下」。下载页、中英 README 和已发布 `release-notes.md` 对前八项已经写明要等下一版，或仍按已发布那一句来写。第九项不是这样。已发布红字是 `Download for <文件名> did not produce a file.`，到此为止。下载页、中英 README 和已发布说明都接着写「没有安装。同一条命令再跑一次。已经对得上的文件会留下。」这三句要等下一版脚本才出现在红字里。
+
+本轮只改现在就能读到的下载页和中英 README：写明已发布这份红字只到 `did not produce a file`，后半句要等下一版。下一版说明模板改成「这一版附带的脚本才在这句后面写上没有安装、再跑同一条、已经对得上的文件会留下」，避免再把仓库新脚本写成已经发出去的行为。已发布的 `6.36.100.0` 不改、不重发。非官方声明没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 202 项通过、1 项跳过。
+
+没有 429，没有 502。本轮没有暂停轮换。

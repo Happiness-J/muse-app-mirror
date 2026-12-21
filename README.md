@@ -253,7 +253,7 @@ Get-AppxPackage Facebook.Muse | Remove-AppxPackage
 - **红字 `Could not download`，并写 `No package was installed`。** 安装包下载中断。脚本已经重试过 6 次，每次都从头下，不会接着半截文件续传。检查网络后再跑同一行命令，已经对得上的文件会写 `keep`，不会重下。同一段红字会点出 `curl.exe` 的退出码：`exit 22` 且上面有 `407`，是这台电脑的代理拒绝了这次下载；`exit 22` 且上面有 `403` 或 `429`，是 GitHub 拒绝或限速；`exit 60` 是 TLS 证书检查没通过。停在这里。不要关掉证书检查，也不要绕过这台网络的策略。`exit 23` 是磁盘写不下这一份。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）还不会把 curl.exe 的 exit 23 写成磁盘已满。腾出 Muse 主包（近年大约 220 MB）和运行库的空间，再跑同一条命令。
 - **红字 `Downloaded`，并点出文件名，说字节数和 `the release lists` 不一样。** 这一份下短了或下多了，没有安装。同一条命令再跑一次。已经对得上的文件会留下。
 - **红字说 `Downloaded` 的文件 `is 0 bytes`，或 `does not list a size`。**这一句要等下一版 Release 的脚本。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）还不会因为 0 字节或清单没写大小而停在这句。 这一份是空的，或这一版清单没写它有多大，所以不安装。同一条命令再跑一次。还是这样，就到 Release 页面下完整文件，不要加 `-Online`。0 字节的文件不要安装。
-- **红字 `Download for`，并点出文件名，说 `did not produce a file`。** 这一份没有落成文件，没有安装。同一条命令再跑一次。已经对得上的文件会留下。
+- **红字 `Download for`，并点出文件名，说 `did not produce a file`。** 已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）红字只到 `did not produce a file`。它还不写「没有安装、再跑同一条、已经对得上的文件会留下」。这三句要等下一版。现在这一份没有落成文件。没有安装。把同一条命令再跑一次。已经对得上的文件会留下，但这份红字还不这么说。
 - **红字出现 `[R] Run once` 和 `[V] Never run`。** 这是 Windows 在问要不要运行这一次网上的脚本。按 `R` 再回车，只放行这一次。不要去改执行策略，也不要关掉安全软件。按 `V` 会记住，下次不再问。本页不能替你关掉这道确认。
 - **浏览器把 `.msixbundle` 或 `.ps1` 标成已阻止，或 Windows 弹出 `Windows protected your PC`。** 这是浏览器或 Windows 安全提示拦下了这份从网页来的文件。停在这里，不要安装，也不要去关安全软件。改用上面那一行命令。命令从本仓库的 GitHub Release 下载，安装包仍由 Microsoft Store 签名。
 - **复制按钮写着没复制上，或这一行被拆成两行。** 按钮写「没复制上，请手动选中复制」时，这一行还在页面上，用鼠标拖过它，再按 `Ctrl+C`。聊天或浏览器把它拆成两行时，删掉中间那个换行，拼回一行再贴。贴进蓝色的 Windows PowerShell 或 PowerShell 7 都可以。不要改引号，也不要自己加空格。还是红字，就改用上面的手动下载：把文件下到同一个文件夹，运行 `Install-Muse.ps1` 时不要加 `-Online`。
