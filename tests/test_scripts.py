@@ -5377,6 +5377,60 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
                 publish_release_assets.plan_release_assets(assets, incoming)
             self.assertIn("约 212.0 MB（1 bytes）", notes_path.read_text(encoding="utf-8"))
 
+    def test_plan_stops_when_release_metadata_is_missing_or_not_json(self):
+        """A missing checksum list or manifest, or a broken manifest, is not an upload plan."""
+        cases = {
+            "checksums": "SHA256SUMS-windows.txt",
+            "manifest": "release-manifest.json",
+            "notes": "release-notes.md",
+        }
+        for name, filename in cases.items():
+            with self.subTest(name=name):
+                with tempfile.TemporaryDirectory() as temp_dir:
+                    root = Path(temp_dir)
+                    incoming = root / "incoming"
+                    self.release_dir(incoming, "6.32.0.0", "c" * 64)
+                    (incoming / filename).unlink()
+                    assets = root / "existing-assets.json"
+                    assets.write_text("[]\n", encoding="utf-8")
+                    with self.assertRaisesRegex(RuntimeError, "release metadata is missing: " + filename):
+                        publish_release_assets.plan_release_assets(assets, incoming)
+                    self.assertFalse(any(path.name.startswith("uploading-") for path in incoming.iterdir()))
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            (incoming / "release-manifest.json").write_text("{not-json", encoding="utf-8")
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "release manifest is not JSON"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            self.assertFalse(any(path.name.startswith("uploading-") for path in incoming.iterdir()))
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            (incoming / "release-manifest.json").write_text("[]\n", encoding="utf-8")
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "release manifest is not a JSON object"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+
+        for filename in ("SHA256SUMS-windows.txt", "release-notes.md"):
+            with self.subTest(empty=filename):
+                with tempfile.TemporaryDirectory() as temp_dir:
+                    root = Path(temp_dir)
+                    incoming = root / "incoming"
+                    self.release_dir(incoming, "6.32.0.0", "c" * 64)
+                    (incoming / filename).write_bytes(b"")
+                    assets = root / "existing-assets.json"
+                    assets.write_text("[]\n", encoding="utf-8")
+                    with self.assertRaisesRegex(RuntimeError, "release file is empty: " + filename):
+                        publish_release_assets.plan_release_assets(assets, incoming)
+                    self.assertFalse(any(path.name.startswith("uploading-") for path in incoming.iterdir()))
+
     def test_plan_stops_when_a_package_is_empty(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

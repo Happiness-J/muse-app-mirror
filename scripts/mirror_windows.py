@@ -1410,8 +1410,10 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
     A name that contains "~" is renamed to the same name with ".". The same
     strings are replaced in the checksum list, manifest, and release notes.
     Those three files must name the same packages before any upload is planned,
-    including when no name contains "~". An empty file, or a file that is not
-    in the checksum list, stops here. Each package named by the checksum
+    including when no name contains "~". A missing checksum list, manifest, or
+    notes file stops before any upload is planned. An empty file, or a file that
+    is not in the checksum list, stops here. A manifest that is not one JSON
+    object stops here too. Each package named by the checksum
     list must also be the bytes sitting next to it, and the manifest must give
     that same size. The manifest and notes themselves must be those listed bytes too.
     ``Install-Muse.ps1`` must be this checkout's ``scripts/install-windows.ps1``,
@@ -1447,15 +1449,31 @@ def prepare_github_asset_names(directory: Path) -> list[tuple[str, str]]:
     manifest_path = directory / "release-manifest.json"
     notes_path = directory / "release-notes.md"
     checksum_path = directory / "SHA256SUMS-windows.txt"
-    if manifest_path.is_file() and notes_path.is_file() and checksum_path.is_file():
-        release_install_script_matches_repository(directory)
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        notes = notes_path.read_text(encoding="utf-8")
-        checksums = checksum_path.read_text(encoding="utf-8")
-        release_metadata_match_checksums(directory, checksums)
-        release_notes_match_metadata(manifest, notes, checksums)
-        release_directory_matches_checksums(directory, checksums)
-        release_files_match_checksums(directory, manifest, checksums)
+    required = (
+        ("SHA256SUMS-windows.txt", checksum_path),
+        ("release-manifest.json", manifest_path),
+        ("release-notes.md", notes_path),
+    )
+    missing = [name for name, candidate in required if not candidate.is_file()]
+    if missing:
+        raise RuntimeError("release metadata is missing: " + ", ".join(missing))
+    release_install_script_matches_repository(directory)
+    for name, candidate in required:
+        if candidate.stat().st_size == 0:
+            raise RuntimeError(f"release file is empty: {name}")
+    try:
+        parsed = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise RuntimeError("release manifest is not JSON") from error
+    if not isinstance(parsed, dict):
+        raise RuntimeError("release manifest is not a JSON object")
+    manifest = parsed
+    notes = notes_path.read_text(encoding="utf-8")
+    checksums = checksum_path.read_text(encoding="utf-8")
+    release_metadata_match_checksums(directory, checksums)
+    release_notes_match_metadata(manifest, notes, checksums)
+    release_directory_matches_checksums(directory, checksums)
+    release_files_match_checksums(directory, manifest, checksums)
     return [
         (path.name, str(path))
         for path in sorted(directory.iterdir(), key=lambda item: item.name.lower())
