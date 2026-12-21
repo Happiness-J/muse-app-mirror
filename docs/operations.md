@@ -951,3 +951,4 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T05:36:39Z`，`event
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。已发布的 Release 资产没有改。
 
 PR #269（`311dc69`，合并 `fb05c97`，`2026-12-21T05:40:39Z`）只改下载页、中英 README、下一版说明模板和这条记录。合并后的 push run `50737053707`（`2026-12-21T05:40:41Z`，`fb05c97`，success）摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。下载、清单校验和发布都跳过。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。Pages run `50737053719` success。`2026-12-21T05:42:24Z` 线上页 HTTP 200，`Last-Modified` 是 `Mon, 21 Dec 2026 05:41:06 GMT`，含 `app.js?v=6b331e25ca6d` 和「ScriptVersion 2026-12-19」。
+记下这条的 PR 合并后又有一次 push run `50737664687`（`2026-12-21T05:45:32Z`，`c115ba7`，success），摘要同样是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`，关闭步骤打印 `none`。这次也是 `event=push`。
