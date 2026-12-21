@@ -5438,6 +5438,8 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("cron `47 * * * *`", section)
         self.assertIn("04:47:00Z", section)
         self.assertIn("50728060340", section)
+        self.assertIn("50729416886", section)
+        self.assertIn("should_release: false", section)
         self.assertIn("已发布的 Release 资产没有改", section)
 
     def _check_documents(self, paths):
