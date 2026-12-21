@@ -1,6 +1,6 @@
 # Windows 分发渠道调研
 
-调研日期：2026-12-17。2026-12-18 只改过当时过期的包版本，2026-12-20 只改了下面这一段里已经不是 latest 的版本号。只核实公开来源，没有向 winget-pkgs、Scoop 或 Chocolatey 提交 Issue 或 Pull Request，也没有新建包。这不是接入承诺。
+调研日期：2026-12-17。2026-12-18 只改过当时过期的包版本，2026-12-20 只改了下面这一段里已经不是 latest 的版本号。2026-12-21 再核对了公开索引，没有改渠道结论。只核实公开来源，没有向 winget-pkgs、Scoop 或 Chocolatey 提交 Issue 或 Pull Request，也没有新建包。这不是接入承诺。
 
 对象是本仓库镜像的 Windows 官方原包。2026-12-20 的 latest 是 Release `muse-app-6.36.100.0`（published `2026-12-19T01:48:20Z`）里的 `Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle`（222,633,742 字节），以及同一次发布里的 Windows App Runtime 2.7.2.0 x64 / arm64 `.appx`。`muse-app-6.31.0.0` 的主包是 222,340,482 字节，仍保留，但已不是 latest。包清单声明的运行时最低版本是 `Microsoft.WindowsAppRuntime.2` `2.5.1.0`，最低系统版本是 `10.0.19041.0`。更早的 `muse-app-6.27.0.0` 主包是 222,307,897 字节，SHA-256 `b31d43d9f9c8e096c0092ce47765fa519f7c189fc017c689da6bea572ca8ea85`。渠道结论不随这个版本号变化：三个包管理渠道当前都不提交。
 
@@ -107,6 +107,25 @@ Chocolatey 社区包通常是 nuspec 加 `chocolateyInstall.ps1`，由脚本下�
 | 站点 | `https://happiness-j.github.io/muse-app-mirror/` |
 | Sitemap | `https://happiness-j.github.io/muse-app-mirror/sitemap.xml` |
 | robots | `https://happiness-j.github.io/muse-app-mirror/robots.txt` |
+
+## 2026-12-21 再核对
+
+只读公开来源，没有登录，没有提交。
+
+| 项 | 2026-12-21 的结果 |
+| --- | --- |
+| 仓库 | 2 stars、2 forks。description 和 homepage 已是下载页。topics 是 `direct-download`、`microsoft-store`、`mirror`、`msix`、`msixbundle`、`muse`、`windows`、`windows-install`。没有再改。 |
+| GitHub 仓库搜索 | 「Muse 下载」27 条，本仓库第 3，第 1 仍是曲谱下载器。「Muse Windows 安装」13 条，本仓库第 4，第 1 是 `geisusu/muse-phone-control`（17 stars），`YOIMIYA66/muse-windows-install`（6 stars）第 2。「Muse 微软商店」2 条，本仓库第 2。「不用微软商店装 Muse」0 条。精确名 `muse-app-mirror` 第 1。 |
+| Bing RSS（zh-CN） | 这五个词的前 10 都没有本仓库。「Muse 下载」前 10 是 Meta 下载页、商店页和应用商店。「Muse Windows 安装」前 10 含商店页、`YOIMIYA66/muse-windows-install` 和 `icecolaa/muse-desktop-install`。 |
+| winget 源索引 | `source2.msix` HTTP 200，`last-modified` `2026-12-20T02:17:22Z`，`Public/index.db` 17,470 个包。没有 `Facebook.Muse`、`Meta.Muse` 或 `9PPFK9B2FP5M`。`pfns2` 里名称含 Muse 的仍只有 `muse.musehub_rb9pth70m6nz6`。GitHub 代码搜索 `9PPFK9B2FP5M` 与 `Facebook.Muse_8xx8rvfyw5nnt` 仍是 0 条。 |
+| Windows App Runtime | 索引里 `Microsoft.WindowsAppRuntime.2` 最新仍是 `2.7.0`。`manifests/m/Microsoft/WindowsAppRuntime/2` 列到 `2.7.0`，没有 `2.7.2`。镜像附带的依赖仍是 `2.7.2.0`。 |
+| winget 规则 | Policies 仍写明脚本安装器不允许，所以 `Install-Muse.ps1` 不能当安装器。Validation 的 URL Domain Validation 要求 `InstallerUrl` 来自出版方官网可发现的域名，第三方镜像会被标成 `Validation-Domain`。本仓库的 GitHub Release 不是这个域名。 |
+| Scoop | 主库 `bucket/muse-code.json` 仍是另一个 Meta 产品，单文件 `muse.exe`，不是这个 `.msixbundle`。代码搜索 `Facebook.Muse` 是 0 条。Scoop 按便携清单放一个可执行文件；本包还要带 Windows App Runtime，并且不能改官方包。 |
+| Chocolatey | 不重查包页。上一节的结论不变：要自写脚本并长期维护，不做。 |
+| 下载页分享信息 | `og:image` 是 `1200×630` 的 `web/og.png`，线上 HTTP 200。标题、描述和 Twitter 大图卡都在。仓库 About 的社交预览图是空的，GitHub 用自动图。改它要在网页设置里上传，这一项留给用户。 |
+| sitemap | 页面在 `2026-12-21` 改过，`web/sitemap.xml` 的 `lastmod` 仍是 `2026-12-20`。同一次改动把它改成 `2026-12-21`。 |
+
+渠道结论不变：winget 格式上能写 `.msixbundle`，但安装地址过不了官方域名规则，而且不能把依赖脚本当成安装器。Scoop 和 Chocolatey 仍不适合。三项用户决定之前不提交。
 
 `web/sitemap.xml` 只有上面这一个地址，`lastmod` 是页面最近一次改动的日期。`web/robots.txt` 允许抓取，并指向这份 sitemap。下载页、sitemap 和 robots 都由 GitHub Pages 提供，不是仓库首页 `https://github.com/Happiness-J/muse-app-mirror`。
 

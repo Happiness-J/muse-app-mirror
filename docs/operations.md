@@ -904,3 +904,17 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T04:34:24Z`，`event
 缺口在「故障时怎么判断、怎么重试」和「新版本发布演练」。重试段仍写 cron `23 * * * *`，按它去对 `event=schedule` 会对错档。演练只记了 2026-12-17 的假 `gh`，没有写下一版从探测到虚拟机升级的顺序。本轮补上现行 cron `47 * * * *`，并写明：探测未 force 且不下载包体；`shouldRelease=false` 就停；下载校验 SHA-256 和 Authenticode；说明先中文再英文；7 份资产都要 `uploaded`；`Install-Muse.ps1` 的戳和正文必须等于仓库脚本；虚拟机只跑 latest 的 `-Online`，装完版本等于探测版本且 Status Ok，测完关机。本地 `python3 -m unittest discover -s tests` 是 184 项通过、1 项跳过。
 
 没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。已发布的 Release 资产没有改。
+
+## M233（2026-12-21，分发渠道再核对）
+
+只读探测（`2026-12-21T04:44:48Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 115，`Install-Muse.ps1` 30，运行时 x64 44、arm64 16，清单 147，说明 13，校验文件 58。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T04:47:50Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z`、`04:47:00Z` 都没有 schedule run。`04:47:00Z` 记为丢掉，刚过点仍无，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。最近的 `push` run 是 `50729863965`（`2026-12-21T04:41:33Z`，`710db4f`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。没有手动触发 mirror。没有 open 的 **Mirror schedule was absent**，也没有 open 的 **Mirror workflow failed**。下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开缺席 issue。
+
+渠道再核对，只读公开来源，没有登录，没有向 winget、Scoop 或 Chocolatey 提交。仓库 2 stars、2 forks。description 和 homepage 已指向下载页。topics 已有 `direct-download`、`microsoft-store`、`mirror`、`msix`、`msixbundle`、`muse`、`windows`、`windows-install`，没有再改。GitHub 仓库搜索：「Muse 下载」27 条，本仓库第 3；「Muse Windows 安装」13 条，本仓库第 4，第 1 是 `geisusu/muse-phone-control`（17 stars）；「Muse 微软商店」2 条，本仓库第 2；「不用微软商店装 Muse」0 条；精确名 `muse-app-mirror` 第 1。Bing RSS（zh-CN）这五个词的前 10 都没有本仓库。
+
+winget 源索引 `source2.msix` HTTP 200，`last-modified` `2026-12-20T02:17:22Z`，17,470 个包。没有 `Facebook.Muse`、`Meta.Muse` 或 `9PPFK9B2FP5M`。`Microsoft.WindowsAppRuntime.2` 最新仍是 `2.7.0`，manifest 目录没有 `2.7.2`。Policies 仍不允许把 `.ps1` 当安装器。Validation 的 URL Domain Validation 要求安装地址来自出版方官网可发现的域名，第三方镜像会被标成 `Validation-Domain`。本仓库 Release 不是这个域名。Scoop 主库的 `muse-code.json` 仍是另一个单文件产品。所以 winget 格式能写 `.msixbundle`，但这个镜像包加依赖脚本的形态不能提交；Scoop 和 Chocolatey 也不适配。三项用户决定之前不提交。
+
+缺口是 sitemap。下载页在 `2026-12-21` 改过，`web/sitemap.xml` 的 `lastmod` 仍是 `2026-12-20`，和「页面最近一次改动的日期」不一致。本轮把它改成 `2026-12-21`。分享标题、描述和 `1200×630` 的 `og.png` 都在，线上图 HTTP 200，没有改图。仓库 About 的社交预览图是空的，要在网页设置里上传，留给用户。
+
+没有 429，没有 502。本轮没有暂停轮换。非官方声明没有改。已发布的 Release 资产没有改。

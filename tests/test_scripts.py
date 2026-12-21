@@ -3062,7 +3062,8 @@ class LandingPageStaticTests(unittest.TestCase):
     def test_sitemap_names_the_download_page_and_its_last_change(self):
         sitemap = (ROOT / "web" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertIn("<loc>https://happiness-j.github.io/muse-app-mirror/</loc>", sitemap)
-        self.assertRegex(sitemap, r"<lastmod>\d{4}-\d{2}-\d{2}</lastmod>")
+        self.assertIn("<lastmod>2026-12-21</lastmod>", sitemap)
+        self.assertNotIn("<lastmod>2026-12-20</lastmod>", sitemap)
         robots = (ROOT / "web" / "robots.txt").read_text(encoding="utf-8")
         self.assertIn("Sitemap: https://happiness-j.github.io/muse-app-mirror/sitemap.xml", robots)
         self.assertNotIn("noindex", (self.page + robots).lower())
@@ -5376,6 +5377,14 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("也不代为提交", submission)
         self.assertIn("Dependabot 的漏洞告警要仓库管理员", submission)
         self.assertIn(".github/dependabot.yml", submission)
+        recheck = text.split("## 2026-12-21 再核对", 1)[1].split("## 搜索引擎提交材料", 1)[0]
+        self.assertIn("17,470 个包", recheck)
+        self.assertIn("Validation-Domain", recheck)
+        self.assertIn("bucket/muse-code.json", recheck)
+        self.assertIn("2.7.2", recheck)
+        self.assertIn("lastmod", recheck)
+        self.assertIn("三项用户决定之前不提交", recheck)
+        self.assertNotIn("已经向 winget-pkgs 提交", recheck)
 
     def test_operations_does_not_call_every_unreadable_manifest_a_skip(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
@@ -5440,6 +5449,18 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("50728060340", section)
         self.assertIn("50729416886", section)
         self.assertIn("should_release: false", section)
+        self.assertIn("已发布的 Release 资产没有改", section)
+
+    def test_operations_records_the_channel_recheck(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M233（2026-12-21，分发渠道再核对）", 1)[1]
+        self.assertIn("2026-12-21T04:44:48Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("04:47:00Z", section)
+        self.assertIn("记为丢掉", section)
+        self.assertIn("17,470", section)
+        self.assertIn("Validation-Domain", section)
+        self.assertIn("把它改成 `2026-12-21`", section)
         self.assertIn("已发布的 Release 资产没有改", section)
 
     def _check_documents(self, paths):
