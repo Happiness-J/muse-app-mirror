@@ -408,7 +408,8 @@ Notes:
 ├── .github/workflows/
 │   ├── ci.yml                  # build, Python syntax check, unit tests
 │   ├── mirror.yml              # scheduled probe, download, verify, publish
-│   └── pages.yml               # publish web/ to GitHub Pages
+│   ├── pages.yml               # publish web/ to GitHub Pages
+│   └── arm64-install.yml       # manual install of the latest Release on windows-11-arm; not a probe
 ├── scripts/
 │   ├── store-link/             # DisplayCatalog → FE3 → Microsoft CDN resolver (C#)
 │   ├── probe_release.py        # version probe and whether to publish
@@ -428,11 +429,15 @@ Notes:
 │   ├── mirror-banner.svg            # Chinese README banner for wide screens
 │   ├── mirror-banner-narrow.svg     # Chinese README banner for narrow screens
 │   ├── mirror-banner.en.svg         # English README banner for wide screens
-│   └── mirror-banner-narrow.en.svg  # English README banner for narrow screens
-├── web/                        # download page source: index.html, styles.css, app.js, config.js
+│   ├── mirror-banner-narrow.en.svg  # English README banner for narrow screens
+│   └── social-preview.png           # prepared 1280×640 repo social image; committing it does not replace GitHub's card
+├── web/                        # download page source: index.html, styles.css, app.js, config.js, robots.txt, sitemap.xml
 ├── tests/
-│   └── test_scripts.py
+│   ├── test_scripts.py
+│   └── store_link_selection/   # C# tests for resolver selection; not part of a release
+├── requirements.txt            # jsonschema for CI; the probe and mirror scripts use the standard library
 ├── CONTRIBUTING.md
+├── CONTRIBUTING.en.md
 ├── SECURITY.md
 ├── DISCLAIMER.md
 ├── THIRD_PARTY_NOTICES.md
@@ -488,6 +493,6 @@ The full disclaimer is [DISCLAIMER.md](DISCLAIMER.md).
 
 ## License
 
-- Source and docs in this repository: MIT, see [LICENSE](LICENSE).
+- Source and docs in this repository: MIT, see [LICENSE](LICENSE). The repository page shows License as Other because the license text says it does not cover the mirrored official installers, so GitHub's detector does not match the standard MIT template. The body is still MIT, and it covers only what this repository wrote.
 - Third-party code attribution is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Upstream installers (Muse, Windows App Runtime, and others) remain under their own copyright and licenses. They are not covered by this repository's MIT License.
