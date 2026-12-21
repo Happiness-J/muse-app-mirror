@@ -33,6 +33,9 @@ def run_gh(args: list[str], env: dict[str, str] | None = None) -> subprocess.Com
     )
 
 
+ISSUE_LIST_LIMIT = 20
+
+
 def issue_title_query(title: str) -> str:
     """Search one exact title, not the words inside it.
 
@@ -43,7 +46,14 @@ def issue_title_query(title: str) -> str:
     return f'in:title \"{title}\"'
 
 
-def open_failure_issue(repo: str, gh=run_gh) -> dict | None:
+def list_titled_issues(repo: str, title: str, state: str, gh) -> list[dict]:
+    """Return every issue in this search whose title matches exactly.
+
+    ``gh issue list --search`` returns at most 20 rows, in search order, and the
+    words inside another alert title can share that page. A quoted title avoids
+    the cross-title match. Closing still walks every exact row on the page, so
+    one open copy is not left behind when a second copy is also open.
+    """
     completed = gh(
         [
             "issue",
@@ -51,25 +61,28 @@ def open_failure_issue(repo: str, gh=run_gh) -> dict | None:
             "--repo",
             repo,
             "--state",
-            "open",
+            state,
             "--search",
-            issue_title_query(FAILURE_TITLE),
+            issue_title_query(title),
             "--json",
             "number,title",
             "--limit",
-            "20",
+            str(ISSUE_LIST_LIMIT),
         ]
     )
     if completed.returncode != 0:
         detail = (completed.stderr or completed.stdout).strip()
         raise RuntimeError(f"gh issue list failed: {detail}")
-    matches = [
+    return [
         issue
         for issue in json.loads(completed.stdout or "[]")
-        if issue.get("title") == FAILURE_TITLE
+        if issue.get("title") == title
     ]
-    return matches[0] if matches else None
 
+
+def open_failure_issue(repo: str, gh=run_gh) -> dict | None:
+    matches = list_titled_issues(repo, FAILURE_TITLE, "open", gh)
+    return matches[0] if matches else None
 
 def failed_step_names(repo: str, run_id: str, gh=run_gh) -> list[str]:
     completed = gh(
@@ -153,30 +166,7 @@ def report_step_failure(repo: str, run_url: str, body: str, gh=run_gh) -> str:
         if completed.returncode != 0:
             raise RuntimeError((completed.stderr or completed.stdout).strip())
         return f"commented:{number}"
-    completed = gh(
-        [
-            "issue",
-            "list",
-            "--repo",
-            repo,
-            "--state",
-            "closed",
-            "--search",
-            issue_title_query(FAILURE_TITLE),
-            "--json",
-            "number,title",
-            "--limit",
-            "20",
-        ]
-    )
-    if completed.returncode != 0:
-        detail = (completed.stderr or completed.stdout).strip()
-        raise RuntimeError(f"gh issue list failed: {detail}")
-    matches = [
-        issue
-        for issue in json.loads(completed.stdout or "[]")
-        if issue.get("title") == FAILURE_TITLE
-    ]
+    matches = list_titled_issues(repo, FAILURE_TITLE, "closed", gh)
     if matches:
         number = str(matches[0]["number"])
         reopen_failure(repo, number, gh)
@@ -250,31 +240,12 @@ def previous_scheduled_run(repo: str, current_run_id: str, gh=run_gh) -> dict | 
 
 
 def open_titled_issue(repo: str, title: str, state: str, gh) -> dict | None:
-    completed = gh(
-        [
-            "issue",
-            "list",
-            "--repo",
-            repo,
-            "--state",
-            state,
-            "--search",
-            issue_title_query(title),
-            "--json",
-            "number,title",
-            "--limit",
-            "20",
-        ]
-    )
-    if completed.returncode != 0:
-        detail = (completed.stderr or completed.stdout).strip()
-        raise RuntimeError(f"gh issue list failed: {detail}")
-    matches = [
-        issue
-        for issue in json.loads(completed.stdout or "[]")
-        if issue.get("title") == title
-    ]
+    matches = list_titled_issues(repo, title, state, gh)
     return matches[0] if matches else None
+
+
+def open_titled_issues(repo: str, title: str, gh) -> list[dict]:
+    return list_titled_issues(repo, title, "open", gh)
 
 
 def absence_body(run_url: str, previous: dict, current_created_at: str, gap: str) -> str:
@@ -383,51 +354,57 @@ def close_runtime_change(repo: str, run_url: str, gh=run_gh) -> str:
     runtime returning to the version already published. No open issue prints
     none. This does not close the failure issue or the absence issue.
     """
-    existing = open_titled_issue(repo, RUNTIME_TITLE, "open", gh)
+    existing = open_titled_issues(repo, RUNTIME_TITLE, gh)
     if not existing:
         return "none"
-    number = str(existing["number"])
-    closed = gh(
-        [
-            "issue",
-            "close",
-            number,
-            "--repo",
-            repo,
-            "--reason",
-            "completed",
-            "--comment",
-            "Closed because the store runtime matches the published release again: "
-            f"{run_url}",
-        ]
-    )
-    if closed.returncode != 0:
-        raise RuntimeError((closed.stderr or closed.stdout).strip())
-    return f"closed:{number}"
+    numbers: list[str] = []
+    for issue in existing:
+        number = str(issue["number"])
+        closed = gh(
+            [
+                "issue",
+                "close",
+                number,
+                "--repo",
+                repo,
+                "--reason",
+                "completed",
+                "--comment",
+                "Closed because the store runtime matches the published release again: "
+                f"{run_url}",
+            ]
+        )
+        if closed.returncode != 0:
+            raise RuntimeError((closed.stderr or closed.stdout).strip())
+        numbers.append(number)
+    return "closed:" + ",".join(numbers)
 
 
 def close_schedule_absence(repo: str, run_url: str, gh=run_gh) -> str:
-    existing = open_titled_issue(repo, ABSENCE_TITLE, "open", gh)
+    existing = open_titled_issues(repo, ABSENCE_TITLE, gh)
     if not existing:
         return "none"
-    number = str(existing["number"])
-    closed = gh(
-        [
-            "issue",
-            "close",
-            number,
-            "--repo",
-            repo,
-            "--reason",
-            "completed",
-            "--comment",
-            "Closed because the latest scheduled runs are within "
-            f"{ABSENCE_GAP} again: {run_url}",
-        ]
-    )
-    if closed.returncode != 0:
-        raise RuntimeError((closed.stderr or closed.stdout).strip())
-    return f"closed:{number}"
+    numbers: list[str] = []
+    for issue in existing:
+        number = str(issue["number"])
+        closed = gh(
+            [
+                "issue",
+                "close",
+                number,
+                "--repo",
+                repo,
+                "--reason",
+                "completed",
+                "--comment",
+                "Closed because the latest scheduled runs are within "
+                f"{ABSENCE_GAP} again: {run_url}",
+            ]
+        )
+        if closed.returncode != 0:
+            raise RuntimeError((closed.stderr or closed.stdout).strip())
+        numbers.append(number)
+    return "closed:" + ",".join(numbers)
 
 
 def parse_timestamp_gap(value: str) -> timedelta:
@@ -438,39 +415,42 @@ def parse_timestamp_gap(value: str) -> timedelta:
 
 
 def close_failure(repo: str, run_url: str, gh=run_gh) -> str:
-    existing = open_failure_issue(repo, gh)
+    existing = list_titled_issues(repo, FAILURE_TITLE, "open", gh)
     if not existing:
         return "none"
-    number = str(existing["number"])
-    comment = gh(
-        [
-            "issue",
-            "comment",
-            number,
-            "--repo",
-            repo,
-            "--body",
-            f"Mirror workflow succeeded again.\n\n- Run: {run_url}\n",
-        ]
-    )
-    if comment.returncode != 0:
-        raise RuntimeError((comment.stderr or comment.stdout).strip())
-    closed = gh(
-        [
-            "issue",
-            "close",
-            number,
-            "--repo",
-            repo,
-            "--reason",
-            "completed",
-            "--comment",
-            f"Closed after a successful mirror run: {run_url}",
-        ]
-    )
-    if closed.returncode != 0:
-        raise RuntimeError((closed.stderr or closed.stdout).strip())
-    return f"closed:{number}"
+    numbers: list[str] = []
+    for issue in existing:
+        number = str(issue["number"])
+        comment = gh(
+            [
+                "issue",
+                "comment",
+                number,
+                "--repo",
+                repo,
+                "--body",
+                f"Mirror workflow succeeded again.\n\n- Run: {run_url}\n",
+            ]
+        )
+        if comment.returncode != 0:
+            raise RuntimeError((comment.stderr or comment.stdout).strip())
+        closed = gh(
+            [
+                "issue",
+                "close",
+                number,
+                "--repo",
+                repo,
+                "--reason",
+                "completed",
+                "--comment",
+                f"Closed after a successful mirror run: {run_url}",
+            ]
+        )
+        if closed.returncode != 0:
+            raise RuntimeError((closed.stderr or closed.stdout).strip())
+        numbers.append(number)
+    return "closed:" + ",".join(numbers)
 
 
 

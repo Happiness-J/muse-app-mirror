@@ -35,7 +35,7 @@ GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**�
 - 记下这条 issue 时不要写 GitHub 的完成关键词再接 issue 号。`close`、`closes`、`closed`、`fix`、`fixes`、`fixed`、`resolve`、`resolves`、`resolved` 后面紧跟 `#编号`，合并进默认分支就会把那条 issue 标成已完成。2026-12-21 的记录 PR 就是这样在 `2026-12-21T06:33:22Z` 标完成了 **Mirror schedule was absent**，而当时还没有下一次准时的 schedule。正文和提交说明都只写纯文本编号，例如「编号 273」，不要写成带 `#` 的自动关闭写法。PR 模板有同一条提醒。测试会扫描 PR 模板、贡献说明和运维手册里的这段边界。
 - 比较上一次 schedule 时不能只看最近 20 条。`gh run list --limit 20` 是一页。丢掉的档多于 20 个时，上一档成功 schedule 会落到下一页；若只读第一页，脚本会当成没有上一档，缺席 issue 就开不出来。`previous_scheduled_run` 会按创建时间再向后翻页，直到看见另一条 schedule，或这一页已经不满。
 - **Deploy Download Page** 失败不会开 **Mirror workflow failed**。入口是 Actions 里的 **Deploy Download Page** 和 mirror 旁边的 CI 徽章不管它。页面失败按同一节的 Pages 段落重跑。
-- 商店运行库版本变了、Muse 主包没变时，同一次成功运行打开或评论 **Mirror runtime version changed**。已经开着就只评论，不另开，也不重发这一版。商店运行库回到已发布清单的版本，或下一版 Muse 发布并带上新运行库之后再探测，成功步骤才关掉它。没有这条 open issue 时打印 `runtime:none`。这条不关 **Mirror workflow failed**，也不关 **Mirror schedule was absent**。查找用带引号的完整标题：不带引号时，`Mirror workflow failed` 的词会命中 `Mirror runtime version changed`。
+- 商店运行库版本变了、Muse 主包没变时，同一次成功运行打开或评论 **Mirror runtime version changed**。已经开着就只评论，不另开，也不重发这一版。商店运行库回到已发布清单的版本，或下一版 Muse 发布并带上新运行库之后再探测，成功步骤才关掉每一条同标题的 open issue。没有时打印 `runtime:none`。这一步不关 **Mirror workflow failed**，也不关 **Mirror schedule was absent**。查找用带引号的完整标题：不带引号时，`Mirror workflow failed` 的词会命中 `Mirror runtime version changed`。
 
 ## 虚拟机真测
 
@@ -1578,3 +1578,17 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`。�
 本地 `python3 -m unittest discover -s tests` 是 212 项通过、1 项跳过。这次 diff 里的私钥块、`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 是零真命中。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M281（2026-12-22，告警只关掉搜索页的第一条）
+
+只读探测（`2026-12-21T22:03:38Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T22:03:53Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。`22:47Z` 这一档到 `22:03:53Z` 还没到点，不是丢掉。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T22:03:53Z` 这一轮是 2 stars、2 forks。同一分钟里第一次 `gh api repos/Happiness-J/muse-app-mirror` 是 HTTP 503，正文是 `No server is currently available to service your request`。重试一次得到 2 stars、2 forks。没有 429，没有 502。本轮没有暂停轮换。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T22:03:53Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 50。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 272。`release-notes.md` 38112 字节，下载 23。`SHA256SUMS-windows.txt` 387 字节，下载 78。已发布资产没有改。
+
+告警生命周期只在桌面夹具里走，没有在线上新建或删除 issue。三条标题是 **Mirror workflow failed**、**Mirror schedule was absent**、**Mirror runtime version changed**。夹具给 `gh` 返回固定 JSON。间隔超过 6 小时且缺席 issue 已开时，只评论编号 273，不新建，也不关闭。间隔回到 6 小时以内的 schedule 成功会关掉每一条同标题 open issue。`push` 成功不查找、不关闭缺席 issue。运行库有差异时已开着就只评论第一条，不另开。运行库回到已发布版本时只关运行库标题。失败已有 open issue 时只评论第一条。成功时关掉失败标题的每一条 open issue。正文里出现 `close` 和 `#` 的另一条标题不会被选中。
+
+缺口是关闭只取查找结果的第一条。`gh issue list --limit 20` 的搜索顺序不是 issue 号。同一标题有两条 open issue 时，成功步骤评论并关闭先返回的那条，另一条还开着。下一次失败或运行库差异看见剩下的那条，就只评论，不把漏掉的那条补上。现在失败、缺席、运行库三条关闭都走过这一页里每一条精确标题。评论和新建仍只碰第一条，所以同一次事件不会再开一条。查找仍用带引号的完整标题，另一条告警标题即使出现在同一页也不会被关。声明原文没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 219 项通过、1 项跳过。这次 diff 里的私钥块是零真命中。`AKIA`、`github_pat_`、`ghp_`、`gho_`、`ghu_`、`ghs_`、`ghr_` 只出现在这句计数说明里，没有真密钥。
