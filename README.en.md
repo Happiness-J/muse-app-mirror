@@ -1,6 +1,6 @@
 # muse-app-mirror
 
-Muse for Windows download and install: an unofficial mirror. One PowerShell command installs the official `.msixbundle`, unchanged. The latest version is the [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest). A phone, Mac, or Linux machine cannot install it.
+Muse for Windows download and install: an unofficial mirror. One PowerShell command installs the official `.msixbundle`, unchanged, when the Microsoft Store will not open, or when Muse is installed without the Microsoft Store. This is not the Microsoft Store entry. The latest version is the [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest). A phone, Mac, or Linux machine cannot install it.
 
 One command (Windows PowerShell, installs the latest version):
 
