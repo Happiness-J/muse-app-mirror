@@ -2536,6 +2536,9 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("One PowerShell command", opening_en)
         self.assertIn("The latest version is the [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)", opening_en)
         self.assertIn("A phone, Mac, or Linux machine cannot install it.", opening_en)
+        self.assertIn("when the Microsoft Store will not open", opening_en)
+        self.assertIn("installed without the Microsoft Store", opening_en)
+        self.assertIn("This is not the Microsoft Store entry.", opening_en)
         self.assertIn("platform-Windows%20only-2ea44f", readme_en)
         self.assertNotIn("macOS%20planned", readme_en)
 
