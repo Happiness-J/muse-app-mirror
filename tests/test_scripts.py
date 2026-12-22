@@ -5030,11 +5030,13 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("box-shadow: 0 0 0 5px var(--focus-gap)", skip_focus)
         self.assertIn(".skip-link { display: none !important; }", css)
         narrow = css.split("@media (max-width: 720px)", 1)[1].split("@media", 1)[0]
-        self.assertIn("html { scroll-padding-top: 176px; }", narrow)
+        self.assertIn("html { scroll-padding-top: var(--header-offset, 176px); }", narrow)
         self.assertIn("#faq-uninstall", narrow)
-        self.assertIn("scroll-margin-top: 176px", narrow)
+        self.assertIn("scroll-margin-top: var(--header-offset, 176px)", narrow)
+        self.assertNotIn("scroll-padding-top: 176px;", narrow)
+        self.assertNotIn("scroll-margin-top: 176px;", narrow)
         self.assertGreater(
-            narrow.index("scroll-margin-top: 176px"),
+            narrow.index("scroll-margin-top: var(--header-offset, 176px)"),
             narrow.index(".nav a, .lang-switch button, .command-head button, #theme-toggle,"),
         )
         self.assertIn(".text-link, .footer-links a, .asset-link, #help-stuck-link { min-height: 44px; }", narrow)
@@ -5043,14 +5045,27 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertNotIn(".skip-link { top: 168px; }", narrow)
         self.assertIn(".skip-link { top: var(--header-offset, 8px); }", narrow)
         self.assertIn("#content { padding-top: 52px; }", narrow)
-        self.assertIn("var placeSkipLink = function ()", self.script)
+        self.assertIn("placeSkipLink = placeHeaderOffset = function ()", self.script)
         self.assertIn('setProperty("--header-offset"', self.script)
         self.assertIn('addEventListener("resize", placeSkipLink)', self.script)
-        self.assertLess(self.script.index("var placeSkipLink = function ()"), self.script.index("function fillWrapped"))
+        self.assertLess(self.script.index("placeSkipLink = placeHeaderOffset = function ()"), self.script.index("function fillWrapped"))
         self.assertLess(
             narrow.index(".text-link, .footer-links a, .asset-link, #help-stuck-link { min-height: 44px; }"),
-            narrow.index("scroll-margin-top: 176px"),
+            narrow.index("scroll-margin-top: var(--header-offset, 176px)"),
         )
+        self.assertIn("var placeHeaderOffset = function () {}", self.script)
+        self.assertIn("placeSkipLink = placeHeaderOffset = function ()", self.script)
+        self.assertIn('addEventListener("change", placeSkipLink)', self.script)
+        self.assertIn("placeHeaderOffset()", self.script.split("function applyLanguage", 1)[1].split("function bindTheme", 1)[0])
+        self.assertIn("function keepHashInView()", self.script)
+        keep = self.script.split("function keepHashInView()", 1)[1].split("function bindTheme", 1)[0]
+        self.assertIn("window.scrollTo(0, Math.max(0, top))", keep)
+        self.assertIn("requestAnimationFrame(align)", keep)
+        self.assertNotIn("target.scrollIntoView()", keep)
+        self.assertIn('hash === "#content"', keep)
+        self.assertIn("keepHashInView()", self.script.split("function applyLanguage", 1)[1].split("function keepHashInView", 1)[0])
+        theme_click = self.script.split("function bindTheme", 1)[1].split("function appendBrokenPackageName", 1)[0]
+        self.assertLess(theme_click.index('setItem("muse-mirror-theme"'), theme_click.index("keepHashInView()"))
 
     def assert_asset_query_matches_file(self, filename):
         import hashlib
@@ -6938,6 +6953,9 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("`mirror.yml` 只发 GitHub Release，不改 `web/`", download)
         self.assertNotIn("是发布页时写上的当前版", download)
         self.assertIn("GitHub API 失败或离线时删掉它", download)
+        self.assertIn("滚动留白用 `--header-offset`", download)
+        self.assertIn("不再固定 176 像素", download)
+        self.assertIn("选中文也会把地址写成 `lang=zh`", download)
         self.assertNotIn("版本号不是构建时写进 HTML 的", download)
         self.assertIn(
             "releases/download/muse-app-6.39.200.0/Facebook.Muse_6.39.200.0_neutral_._8xx8rvfyw5nnt.msixbundle",
@@ -7613,7 +7631,7 @@ setImmediate(() => {
         self.assertEqual(seen["english"]["nav"], "#faq-uninstall")
         self.assertEqual(seen["english"]["open"], ["How to uninstall", "It says Not enough free disk space"])
         self.assertEqual(seen["chinese"]["lang"], "zh-CN")
-        self.assertEqual(seen["chinese"]["search"], "?utm=share")
+        self.assertEqual(seen["chinese"]["search"], "?utm=share&lang=zh")
         self.assertEqual(seen["chinese"]["hash"], "#faq-uninstall")
         self.assertEqual(seen["chinese"]["copy"], "没复制上，请手动选中复制")
         self.assertEqual(seen["chinese"]["live"], "没复制上，请手动选中复制")
