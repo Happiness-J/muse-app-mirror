@@ -2475,19 +2475,22 @@ class DiscoverabilityTests(unittest.TestCase):
     def test_readme_first_screen_puts_the_download_before_the_badge_note(self):
         download_zh = "**下载：** [打开下载页](https://happiness-j.github.io/muse-app-mirror/) · [最新 Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)"
         download_en = "**Download:** [download page](https://happiness-j.github.io/muse-app-mirror/) · [latest Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)"
-        short_platform = "![Platform](https://img.shields.io/badge/platform-Windows%20only-2ea44f)"
+        short_platform = "https://img.shields.io/badge/platform-Windows%20only-2ea44f"
         long_platform = "phone%2C%20Mac%2C%20Linux%20cannot%20install"
-        for path, download, note in (
-            (ROOT / "README.md", download_zh, "mirror 徽章是绿"),
-            (ROOT / "README.en.md", download_en, "A green mirror badge only means"),
+        for path, download, note, platform_link in (
+            (ROOT / "README.md", download_zh, "mirror 徽章是绿", "](#平台支持状态)"),
+            (ROOT / "README.en.md", download_en, "A green mirror badge only means", "](#platform-status)"),
         ):
             text = path.read_text(encoding="utf-8")
             opening = text.split("\n## ", 1)[0]
+            platform = "[![Platform](" + short_platform + ")" + platform_link
             self.assertEqual(text.count(download), 1)
+            self.assertEqual(text.count(platform), 1)
             self.assertLess(opening.index("<picture>"), opening.index(download))
             self.assertLess(opening.index(download), opening.index(note))
-            self.assertLess(opening.index(short_platform), opening.index(download))
+            self.assertLess(opening.index(platform), opening.index(download))
             self.assertNotIn(long_platform, text)
+            self.assertNotIn("![Platform](" + short_platform + ")\n", text)
             self.assertNotIn('<p align="center">', opening)
             self.assertIn('width="720"', opening)
             self.assertNotIn('width="100%"', opening)

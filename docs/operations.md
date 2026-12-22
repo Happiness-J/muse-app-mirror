@@ -1748,3 +1748,19 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地 `python3 -m unittest discover -s tests` 是 228 项通过、1 项跳过。这次 diff 里没有私钥块，也没有云厂商访问密钥或 GitHub 令牌。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M291（2026-12-22，平台徽章点不了）
+
+只读探测（`2026-12-22T00:11:06Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-22T00:17:05Z`，`event=schedule` 最近一次仍是 `50923411268`（`2026-12-21T23:17:22Z`，success，当时 main 是 `076c779`）。上一档成功 schedule 是 `50844478204`（`2026-12-21T16:19:23Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T23:18:16Z`，3 条评论。`23:47Z` 到 `2026-12-22T00:17:20Z` 没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `23:17:22Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成，也就是 `2026-12-22T05:17:22Z` 之前。`gh api` 在 `2026-12-22T00:17:05Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-22T00:13Z` 这一轮，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 51。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 296。`release-notes.md` 38112 字节，下载 23。`SHA256SUMS-windows.txt` 387 字节，下载 78。已发布资产没有改。
+
+中英 README 六枚徽章和现状对得上，链接原先只有五枚能点。`2026-12-22T00:12:44Z` shields 返回：CI 是 `CI: passing`，mirror 是 `mirror: passing`。同一分钟 GitHub 默认分支最近一次 CI 是 run `50932017262`（`2026-12-22T00:08:24Z`，push，`730de97`，success，`test`、`test-linux`、`test-arm64` 都 success）。最近一次 mirror 是 run `50932017265`（同一时间，push，`730de97`，success）。加上 `event=schedule` 后 mirror 仍是 `mirror: passing`，对应 schedule `50923411268`。release 徽章是 `release: muse-app-6.36.100.0`，`/releases/latest` 返回 HTTP 302，位置是 `releases/tag/muse-app-6.36.100.0`。download 徽章是 `download: GitHub Pages`，下载页 HTTP 200，43132 字节。license 徽章是 `license: MIT for this repository`，链到 `LICENSE`。`GET /repos/Happiness-J/muse-app-mirror/license` 仍是 `key=other`、`name=Other`、`spdx=NOASSERTION`，和 License 一节写的检测器对不上标准模板一致，徽章没有改成 Other。platform 徽章是 `platform: Windows only`，和平台表一致：Windows 已可用，macOS 未接入，Linux 持续关注。GitHub 自己的 workflow 徽章也是 HTTP 200：CI 是 `CI - passing`，mirror 是 `Mirror Muse Windows Installer - passing`。
+
+失效时 shields 不留空白图。不存在的 workflow 文件返回 HTTP 200，标题是 `missing: repo or workflow not found`，右侧是红色。存在的 workflow 配上没有运行的分支，标题是 `mirror: no status`，右侧是灰色。这两枚都不是 passing。本仓库当前没有失败运行，所以没有现场看到 failing。运维手册已写失败时 mirror 徽章变红。下载页和 platform 是静态徽章，不跟运行结论变色。
+
+缺口是 platform 这一枚。它没有链接，点不进去。现在中文 README 链到「平台支持状态」，英文 README 链到 `Platform status`。另外五枚的地址没有改。声明原文没有改。公开页面没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。
