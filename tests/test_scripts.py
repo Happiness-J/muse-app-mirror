@@ -4271,10 +4271,10 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(notes.count("or a Status other than Ok, installs this copy again."), 1)
         self.assertIn("红字停在 Installing Facebook.Muse，并说 Muse was not installed", self.page)
         self.assertIn("红字 Muse 较高版本 is already installed，并说不会用旧版本替换", self.page)
-        self.assertEqual(self.page.count("退出码是 51"), 2)
-        self.assertEqual(self.script.count("退出码是 51"), 2)
+        self.assertEqual(self.page.count("退出码是 51"), 4)
+        self.assertEqual(self.script.count("退出码是 51"), 4)
         self.assertEqual(self.script.count("The exit code is 51"), 1)
-        self.assertEqual(self.script.count("exit code is 51"), 1)
+        self.assertEqual(self.script.count("exit code is 51"), 3)
         self.assertEqual(self.script.count("stops with exit code 51"), 1)
         self.assertIn("红字里有 -ReleaseTag 和那个旧标签时，先只卸当前账户里的 Muse", self.page)
         self.assertIn("When the red text includes -ReleaseTag and that older tag, remove Muse for this account only", self.script)
@@ -4340,9 +4340,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(readme_en.count("Red text says `Download for` and a file name, then says `did not produce a file`"), 1)
         self.assertEqual(notes.count("`Download for` 并点出文件名，说 `did not produce a file`"), 1)
         self.assertEqual(notes.count("Red text says `Download for` and a file name, then says `did not produce a file`"), 1)
-        published_land_zh = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）红字只到 `did not produce a file`。"
-        published_land_en = "The published Install-Muse.ps1 (ScriptVersion 2026-12-19) stops at `did not produce a file`."
-        published_land_page = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）红字只到 did not produce a file。"
+        published_land_zh = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）在 `did not produce a file` 后面写上没有安装、再跑同一条、已经对得上的文件会留下。"
+        published_land_en = "The published Install-Muse.ps1 (ScriptVersion 2026-12-20) adds, after `did not produce a file`, that nothing was installed, to run the same command again, and that matching files stay."
+        published_land_page = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）在 did not produce a file 后面写上没有安装、再跑同一条、已经对得上的文件会留下。"
         self.assertEqual(readme_zh.count(published_land_zh), 1)
         self.assertEqual(readme_en.count(published_land_en), 1)
         self.assertEqual(self.page.count(published_land_page), 1)
@@ -4362,8 +4362,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(notes.count("Red text stops on `Installing Facebook.Muse` and says `Muse was not installed`"), 1)
         self.assertEqual(readme_zh.count("红字说校验清单没有点名主包"), 1)
         self.assertEqual(readme_en.count("Red text says the checksum list does not name the main package"), 1)
-        published_bundle_zh = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）红字是 `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`。主包名字以 `Facebook.Muse_` 开头，以 `.msixbundle` 结尾。"
-        published_bundle_en = "The published Install-Muse.ps1 (ScriptVersion 2026-12-19) says `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`. The main package name starts with `Facebook.Muse_` and ends with `.msixbundle`."
+        published_bundle_zh = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）红字是 `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`。主包名字以 `Facebook.Muse_` 开头，以 `.msixbundle` 结尾。"
+        published_bundle_en = "The published Install-Muse.ps1 (ScriptVersion 2026-12-20) says `SHA256SUMS-windows.txt does not name a Facebook.Muse msixbundle`. The main package name starts with `Facebook.Muse_` and ends with `.msixbundle`."
         published_bundle_page = published_bundle_zh.replace("`", "")
         published_bundle_page_en = published_bundle_en.replace("`", "")
         self.assertEqual(readme_zh.count(published_bundle_zh), 1)
@@ -4584,32 +4584,34 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("还没有读到版本号。正在读取 GitHub Release，读到之前这不是某一版。", self.page)
         self.assertIn("旧 Release 仍留在仓库里", self.page)
         self.assertIn("那些旧标签的 Assets 展开后，主包也在最上面", self.page)
-        self.assertIn("已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）离线安装认 SHA256SUMS-windows.txt，不读 release-manifest.json", self.page)
-        self.assertNotIn("旧标签也要下 release-manifest.json", self.page)
-        self.assertIn("The published Install-Muse.ps1 (ScriptVersion 2026-12-19) installs offline from SHA256SUMS-windows.txt and does not read release-manifest.json", self.script)
-        self.assertNotIn("An older tag also needs release-manifest.json", self.script)
+        self.assertIn("已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）离线安装会读 release-manifest.json。旧标签也要下这一份，不能只下 SHA256SUMS-windows.txt", self.page)
+        self.assertIn("旧标签也要下这一份", self.page)
+        self.assertIn("The published Install-Muse.ps1 (ScriptVersion 2026-12-20) reads release-manifest.json for an offline install. An older tag also needs that file. SHA256SUMS-windows.txt alone is not enough", self.script)
+        self.assertIn("An older tag also needs that file", self.script)
         manual_page = self.page.split('id="steps-offline"', 1)[1].split("</ol>", 1)[0]
-        self.assertIn("已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）不读 release-manifest.json，文件夹里没有它也不会因此停下", manual_page)
+        self.assertIn("已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）会读 release-manifest.json。文件夹里没有它就会停，红字点出这个文件名，不会安装", manual_page)
         self.assertNotIn("没有 release-manifest.json 也会停", manual_page)
         manual_script = self.script.split("stepsOffline:", 1)[1].split("],", 1)[0]
-        self.assertIn("已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）不读 release-manifest.json，文件夹里没有它也不会因此停下", manual_script)
+        self.assertIn("已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）会读 release-manifest.json。文件夹里没有它就会停，红字点出这个文件名，不会安装", manual_script)
         self.assertNotIn("没有 release-manifest.json 也会停", manual_script)
         manual_script_en = self.script.split("stepsOffline:", 2)[2].split("],", 1)[0]
-        self.assertIn("The published Install-Muse.ps1 (ScriptVersion 2026-12-19) does not read release-manifest.json, and a folder without it does not stop for that reason.", manual_script_en)
+        self.assertIn("The published Install-Muse.ps1 (ScriptVersion 2026-12-20) reads release-manifest.json. A folder without it stops the script. The red text names that file, and nothing is installed.", manual_script_en)
         self.assertNotIn("It also stops when release-manifest.json is missing", manual_script_en)
         readme_zh_old = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en_old = (ROOT / "README.en.md").read_text(encoding="utf-8")
-        self.assertEqual(readme_zh_old.count("不读 release-manifest.json"), 2)
-        self.assertEqual(readme_en_old.count("does not read release-manifest.json"), 2)
-        self.assertEqual(readme_en_old.count("does not read release-manifest.json for an offline install"), 1)
+        self.assertEqual(readme_zh_old.count("会读 release-manifest.json"), 2)
+        self.assertEqual(readme_en_old.count("reads release-manifest.json"), 2)
+        self.assertEqual(readme_en_old.count("reads release-manifest.json for an offline install"), 2)
+        self.assertNotIn("不读 release-manifest.json", readme_zh_old)
+        self.assertNotIn("does not read release-manifest.json", readme_en_old)
         manual_readme = readme_zh_old.split("### 手动下载", 1)[1].split("### ", 1)[0]
-        self.assertIn("已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）离线安装不读 release-manifest.json，文件夹里没有它也不会因此停下", manual_readme)
+        self.assertIn("已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）离线安装会读 release-manifest.json。文件夹里没有它就会停，红字点出这个文件名，不会安装", manual_readme)
         self.assertNotIn("没有它，不加 `-Online` 时脚本会停，不会安装。", manual_readme)
         manual_readme_en = readme_en_old.split("### Manual download", 1)[1].split("### ", 1)[0]
-        self.assertIn("The published Install-Muse.ps1 (ScriptVersion 2026-12-19) does not read release-manifest.json for an offline install, and a folder without it does not stop for that reason.", manual_readme_en)
+        self.assertIn("The published Install-Muse.ps1 (ScriptVersion 2026-12-20) reads release-manifest.json for an offline install. A folder without it stops the script. The red text names that file, and nothing is installed.", manual_readme_en)
         self.assertNotIn("Without it, the script stops and does not install when you do not add `-Online`.", manual_readme_en)
-        self.assertNotIn("旧标签也要下 release-manifest.json", readme_zh_old)
-        self.assertNotIn("An older tag also needs release-manifest.json", readme_en_old)
+        self.assertIn("旧标签也要下这一份", readme_zh_old)
+        self.assertIn("An older tag also needs that file", readme_en_old)
         notes_future = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
         self.assertEqual(notes_future.count("这一版附带的 Install-Muse.ps1 才读 `release-manifest.json`。没有它才会停"), 1)
         self.assertEqual(notes_future.count("The Install-Muse.ps1 shipped with this release is the copy that reads `release-manifest.json`."), 1)
@@ -4668,23 +4670,23 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("The `MuseAppMirror` packages in your user folder stay.", readme_en)
         self.assertIn("Run only one window for the same folder at a time.", readme_en)
         self.assertIn("Recent Muse packages are about 220 MB, and one runtime is about 50 MB", readme_en)
-        published_disk_zh = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）写的是 `about 212 MB for Muse, plus the runtime packages`"
-        published_disk_en = "The published Install-Muse.ps1 (ScriptVersion 2026-12-19) says `about 212 MB for Muse, plus the runtime packages`."
-        published_disk_page = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）写的是 about 212 MB for Muse, plus the runtime packages"
+        published_disk_zh = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）在空间不够时写 `about 220 MB for Muse in recent releases, plus about 50 MB for the runtime`"
+        published_disk_en = "The published Install-Muse.ps1 (ScriptVersion 2026-12-20) says `about 220 MB for Muse in recent releases, plus about 50 MB for the runtime` when there is not enough free space."
+        published_disk_page = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）在空间不够时写 about 220 MB for Muse in recent releases, plus about 50 MB for the runtime"
         self.assertEqual(readme_zh.count(published_disk_zh), 1)
-        self.assertEqual(readme_zh.count("212 MB"), 2)
+        self.assertEqual(readme_zh.count("212 MB"), 0)
         self.assertEqual(readme_en.count(published_disk_en), 1)
-        self.assertEqual(readme_en.count("212 MB"), 2)
+        self.assertEqual(readme_en.count("212 MB"), 0)
         self.assertEqual(self.page.count(published_disk_page), 1)
         self.assertEqual(self.script.count(published_disk_page), 1)
         self.assertEqual(
             self.script.count(
-                "The published Install-Muse.ps1 (ScriptVersion 2026-12-19) says about 212 MB for Muse, plus the runtime packages."
+                "The published Install-Muse.ps1 (ScriptVersion 2026-12-20) says about 220 MB for Muse in recent releases, plus about 50 MB for the runtime, when there is not enough free space."
             ),
             1,
         )
-        self.assertEqual(self.page.count("212 MB"), 2)
-        self.assertEqual(self.script.count("212 MB"), 4)
+        self.assertEqual(self.page.count("212 MB"), 0)
+        self.assertEqual(self.script.count("212 MB"), 0)
         self.assertNotIn("约 222 MB", readme_zh)
         self.assertNotIn("about 222 MB", readme_en)
         self.assertIn("近年大约 220 MB", readme_zh)
@@ -4697,7 +4699,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(readme_en.count("Older Releases stay in this repository"), 1)
         self.assertIn("`-ReleaseTag muse-app-6.31.0.0`", readme_zh)
         self.assertIn("`-ReleaseTag muse-app-6.31.0.0`", readme_en)
-        self.assertEqual(readme_zh.count("退出码是 51"), 2)
+        self.assertEqual(readme_zh.count("退出码是 51"), 4)
         self.assertEqual(readme_en.count("The exit code is 51"), 1)
         self.assertEqual(readme_en.count("exit code 51"), 1)
         self.assertEqual((ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8").count("退出码是 51"), 2)
@@ -4779,15 +4781,15 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count("Red text This PC is 32-bit (x86)"), 1)
         self.assertEqual(self.script.count("看退出码"), 1)
         self.assertEqual(self.script.count("Read the exit code"), 1)
-        published_exit_zh = "现在这条命令下载的仍是已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）。红字停住时，这一份的进程退出码是 1，不是 16 或 17。"
-        published_exit_en = "The command on this page still downloads the published Install-Muse.ps1 (ScriptVersion 2026-12-19). When red text stops that copy, the process exit code is 1, not 16 or 17."
-        published_exit_51_zh = "这一份的进程退出码是 1，不是 51。"
-        published_exit_51_en = "the process exit code is 1, not 51."
-        self.assertEqual(self.page.count(published_exit_zh), 2)
-        self.assertEqual(self.script.count(published_exit_zh), 2)
-        self.assertEqual(self.script.count(published_exit_en), 2)
-        self.assertEqual(readme_zh.count(published_exit_zh), 2)
-        self.assertEqual(readme_en.count(published_exit_en), 2)
+        published_exit_zh = "现在这条命令下载的是已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）。低于那一行时脚本会停，退出码是 16，文件已经在文件夹里，但不会安装。"
+        published_exit_en = "The command on this page downloads the published Install-Muse.ps1 (ScriptVersion 2026-12-20). Below that line, the script stops with exit code 16. The files are already in the folder, and nothing is installed."
+        published_exit_51_zh = "这一份的进程退出码是 51。"
+        published_exit_51_en = "the process exit code is 51."
+        self.assertEqual(self.page.count(published_exit_zh), 1)
+        self.assertEqual(self.script.count(published_exit_zh), 1)
+        self.assertEqual(self.script.count(published_exit_en), 1)
+        self.assertEqual(readme_zh.count(published_exit_zh), 1)
+        self.assertEqual(readme_en.count(published_exit_en), 1)
         self.assertEqual(self.page.count(published_exit_51_zh), 2)
         self.assertEqual(self.script.count(published_exit_51_zh), 2)
         self.assertEqual(self.script.count(published_exit_51_en), 2)
@@ -4798,14 +4800,14 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("这一版附带的 Install-Muse.ps1 才用这些数字。", notes)
         self.assertIn("The Install-Muse.ps1 shipped with this release is the copy that uses these numbers.", notes)
 
-        published_gap_zh = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-19）还不检查最低 Windows"
-        published_gap_en = "does not check the minimum Windows version"
-        published_zero_zh = "还不会因为 0 字节或清单没写大小而停在这句"
-        published_zero_en = "does not stop on a 0-byte file or a missing size"
-        published_curl_zh = "还不会把 curl.exe 的 exit 23 写成磁盘已满"
-        published_curl_en = "does not yet describe curl.exe exit 23 as a full disk"
-        published_busy_zh = "还不会单独写出 PackagesInUseClosed"
-        published_busy_en = "does not yet name PackagesInUseClosed by itself"
+        published_gap_zh = "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）会打出这句红字"
+        published_gap_en = "prints this red text"
+        published_zero_zh = "会因为 0 字节或清单没写大小而停在这句"
+        published_zero_en = "stops on a 0-byte file or a missing size"
+        published_curl_zh = "会把 curl.exe 的 exit 23 写成磁盘已满"
+        published_curl_en = "describes curl.exe exit 23 as a full disk"
+        published_busy_zh = "会单独写出 PackagesInUseClosed"
+        published_busy_en = "names PackagesInUseClosed by itself"
         self.assertEqual(readme_zh.count(published_gap_zh), 1)
         self.assertEqual(self.page.count(published_gap_zh), 1)
         self.assertEqual(self.script.count(published_gap_zh), 1)
@@ -6938,6 +6940,18 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("iOS listing `21.0`", readme_en)
         self.assertNotIn("iOS 包 `20.1`", readme_zh)
         self.assertNotIn("iOS listing `20.1`", readme_en)
+
+    def test_operations_records_the_published_script_stamp(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M295（2026-12-23，安装段仍按旧脚本讲退出码）", 1)[1]
+        self.assertIn("2026-12-22T16:39:39Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51053970756", section)
+        self.assertIn("ScriptVersion: 2026-12-20", section)
+        self.assertIn("about 220 MB for Muse in recent releases", section)
+        self.assertIn("stars 2，forks 2", section)
+        self.assertIn("已发布的 Release 资产没有改", section)
+        self.assertNotIn("closes #", section)
 
     def test_operations_records_the_macos_recheck(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
