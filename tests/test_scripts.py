@@ -6972,6 +6972,26 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("lastmod` 是 `2026-12-21`", section)
         self.assertIn("已发布的 Release 资产没有改", section)
 
+    def test_runtime_download_directory_is_not_used_as_the_file(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M248（2026-12-21，运行库发布者对不上仍会发布）", 1)[1].split("## ", 1)[0]
+        self.assertIn(
+            "https://aka.ms/windowsappsdk/2.7/2.7.2/windowsappruntimeinstall-x64.exe",
+            section,
+        )
+        self.assertIn(
+            "https://aka.ms/windowsappsdk/2.7/2.7.2/Microsoft.WindowsAppRuntime.Redist.2.7.zip",
+            section,
+        )
+        self.assertIn("目录短链 `https://aka.ms/windowsappsdk/2.7/2.7.2/` 会打开 Bing", section)
+        self.assertNotIn("都在 `https://aka.ms/windowsappsdk/2.7/2.7.2/`", section)
+        record = text.split("## M290（2026-12-22，运行库目录短链打开的是 Bing）", 1)[1]
+        self.assertIn("2026-12-22T00:04:19Z", record)
+        self.assertIn("125485368", record)
+        self.assertIn("547324961", record)
+        self.assertIn("编号 273", record)
+        self.assertNotIn("closes #", record)
+
     def _check_documents(self, paths):
         checked = 0
         for path in paths:

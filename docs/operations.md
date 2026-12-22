@@ -1094,7 +1094,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:51:34Z`，`event
 
 已发布 `release-manifest.json` 里，主包声明的包依赖最低版本仍是 `Microsoft.WindowsAppRuntime.2` `2.5.1.0`，发布者是 `CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US`。同一次清单附带的两份运行库都是 `2.7.2.0`，x64 与 arm64，文件名发布者标识都是 `8wekyb3d8bbwe`。这串标识等于该发布者 UTF-16LE 的 SHA-256 前 8 字节，末尾补一个 0 位后再按包名字母表编码。最低系统版本仍是 `10.0.19041.0`。可选的外部依赖仍是 `Microsoft.WebView2` `1.1.1.1`，不在附带包里。
 
-Learn 下载页（`https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads`，本轮读取）稳定频道第一行仍是 `2.7.2`（`2026-12-08`），安装器和可再发行包都在 `https://aka.ms/windowsappsdk/2.7/2.7.2/`。页面上没有 `2.7.3` 或 `2.8` 的稳定包。NuGet `Microsoft.WindowsAppSDK` 的稳定版本最新仍是 `2.7.2`。winget 源 `manifests/m/Microsoft/WindowsAppRuntime/2` 本轮目录仍只到 `2.7.0`，没有 `2.7.2`。索引落后于官方稳定包，不能把 `2.7.0` 写成商店现行运行库。镜像附带的 `2.7.2.0` 与官方稳定包、与清单最低版本 `2.5.1.0` 的关系是：附带包高于最低版本，也等于官方稳定包这一版。已发布的 `6.36.100.0` 不改、不重发。
+Learn 下载页（`https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads`，本轮读取）稳定频道第一行仍是 `2.7.2`（`2026-12-08`），安装器是 `https://aka.ms/windowsappsdk/2.7/2.7.2/windowsappruntimeinstall-x64.exe`，可再发行包是 `https://aka.ms/windowsappsdk/2.7/2.7.2/Microsoft.WindowsAppRuntime.Redist.2.7.zip`。目录短链 `https://aka.ms/windowsappsdk/2.7/2.7.2/` 会打开 Bing，不是这两份文件。页面上没有 `2.7.3` 或 `2.8` 的稳定包。NuGet `Microsoft.WindowsAppSDK` 的稳定版本最新仍是 `2.7.2`。winget 源 `manifests/m/Microsoft/WindowsAppRuntime/2` 本轮目录仍只到 `2.7.0`，没有 `2.7.2`。索引落后于官方稳定包，不能把 `2.7.0` 写成商店现行运行库。镜像附带的 `2.7.2.0` 与官方稳定包、与清单最低版本 `2.5.1.0` 的关系是：附带包高于最低版本，也等于官方稳定包这一版。已发布的 `6.36.100.0` 不改、不重发。
 
 探测只看主包版本和主包哈希，不看运行库版本。同一版 Muse 只换运行库时不会因此重发。发布发生在主包有新版本，或同一版主包哈希变了的时候。`SelectDependencies` 按运行库身份和架构取能解析出版本的最高一份，x64 与 arm64 各留一份。`mirror_packages` 把选中的包写入清单、校验文件和说明。模拟一份 `2.8.0.0`、最低版本写成 `2.8`、发布者标识仍是 `8wekyb3d8bbwe` 的运行库时，清单依赖版本变成 `2.8.0.0`，声明最低版本变成 `2.8`，说明带上新文件名。版本低于声明最低版本，或少一份架构，仍停在发布前。
 
@@ -1729,5 +1729,22 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 本地预览看了 1440 与 390，中文和英文都展开「看退出码」。新的 42 在卡片里换行，`scrollWidth` 与视口同宽，没有横向溢出。截图在本机 `/tmp/m289`，没有放进仓库。
 
 本地 `python3 -m unittest discover -s tests` 是 227 项通过、1 项跳过。这次 diff 里没有私钥块，也没有云厂商访问密钥或 GitHub 令牌。
+
+没有 429，没有 502。本轮没有暂停轮换。
+
+
+## M290（2026-12-22，运行库目录短链打开的是 Bing）
+
+只读探测（`2026-12-22T00:04:19Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-22T00:04:41Z`，`event=schedule` 最近一次仍是 `50923411268`（`2026-12-21T23:17:22Z`，success，当时 main 是 `076c779`）。上一档成功 schedule 是 `50844478204`（`2026-12-21T16:19:23Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T23:18:16Z`，3 条评论。`23:47Z` 到 `2026-12-22T00:04:41Z` 没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `23:17:22Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成，也就是 `2026-12-22T05:17:22Z` 之前。`gh api` 在 `2026-12-22T00:04:41Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-22T00:04:41Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 51。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 296。`release-notes.md` 38112 字节，下载 23。`SHA256SUMS-windows.txt` 387 字节，下载 78。已发布资产没有改。
+
+这一轮核对 README、下载页和 `docs/` 里的链接。仓库内的相对路径和标题锚点都能对上。下载页的页内锚点、样式、脚本和图标文件都在。外链里，GitHub Release、下载页、商店页、Meta 帮助两篇、`ai.meta.com/muse/`、`muse.ai`、`muse.ai/support`、维基 `Muse_(AI_agent)`、Learn 下载页、CI 与 mirror 徽章都返回 HTTP 200。`muse.ai/download` 仍是 HTTP 401。`www.meta.com/muse/`、`ai-glasses/muse/`、`help/muse/` 仍是 HTTP 404，和可行性记录一致。Chocolatey 的 `packages/muse` 仍是 HTTP 404，和渠道记录一致。仓库设置页未登录时是 HTTP 404，那是给管理员自己打开的步骤，本轮没有登录。`fe3.delivery.mp.microsoft.com` 这一台机器的证书链校验失败，不是文档里的安装地址。
+
+缺口在运行库那一句。Learn 页上的文件地址带具体文件名。不带文件名的 `https://aka.ms/windowsappsdk/2.7/2.7.2/` 返回 HTTP 302，位置是 `https://www.bing.com?ref=aka&shorturl=windowsappsdk%2F2.7%2F2.7.2%2F`。现在改成 Learn 页上的 x64 安装器 `https://aka.ms/windowsappsdk/2.7/2.7.2/windowsappruntimeinstall-x64.exe`，以及可再发行包 `https://aka.ms/windowsappsdk/2.7/2.7.2/Microsoft.WindowsAppRuntime.Redist.2.7.zip`。前者 HTTP 301 到 `download.microsoft.com` 的 `WindowsAppRuntimeInstall-x64.exe`，范围请求 HTTP 206，文件 125485368 字节。后者 HTTP 301 到 `Microsoft.WindowsAppRuntime.Redist.2.7.2.zip`，范围请求 HTTP 206，文件 547324961 字节。声明原文没有改。公开页面没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 228 项通过、1 项跳过。这次 diff 里没有私钥块，也没有云厂商访问密钥或 GitHub 令牌。
 
 没有 429，没有 502。本轮没有暂停轮换。
