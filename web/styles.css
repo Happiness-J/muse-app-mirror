@@ -203,8 +203,7 @@ img, svg, pre, code { max-width: 100%; }
   position: sticky;
   top: 0;
   z-index: 10;
-  backdrop-filter: blur(16px);
-  background: var(--header-bg);
+  background: var(--panel-solid);
   border-bottom: 1px solid var(--panel-border);
 }
 .header-inner { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
@@ -290,7 +289,6 @@ h2 { letter-spacing: -0.2px; }
   border: 1px solid var(--panel-border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(10px);
 }
 .feature {
   padding: 22px 20px 20px;
@@ -549,7 +547,7 @@ h2 { letter-spacing: -0.2px; }
     color: #141828 !important;
     overflow: visible !important;
   }
-  .site-header { position: static; backdrop-filter: none; background: #ffffff; }
+  .site-header { position: static; background: #ffffff; }
   .header-inner, .nav { flex-wrap: wrap; }
   .brand { flex: 0 0 auto; white-space: nowrap; }
   .lang-switch, #theme-toggle, #copy-command, #copy-hash, .button, .skip-link { display: none !important; }

@@ -1910,3 +1910,13 @@ latest `muse-app-6.39.200.0` 不是草稿，发布于 `2026-12-22T12:11:40Z`，7
 下载页用 Facebook、Twitter、Slack、Discord、Telegram、WhatsApp、LinkedIn 和浏览器这八个 User-Agent 各取一次，HTTP 都是 200，和仓库 `web/index.html` 相同。`og:title`、`og:description`、`og:image`、`og:url`、`twitter:card`、`twitter:title`、`twitter:description`、`twitter:image` 都在。`og.png` 是 1200×630，31592 字节。仓库简介和 README 徽章都指向这一页与 `muse-app-6.39.200.0`：release、CI、mirror 三枚徽章分别是这一标签、passing、passing。
 
 缺口在 `docs/share.md`。中英短文仍写 2026-12-21 的最新版是 `6.36.100.0`。现在写成 `6.39.200.0`（发布于 `2026-12-22T12:11:40Z`），并写明这一版只在 Windows 11 x64 虚拟机上在线装过。ARM64 离线安装仍只覆盖 `6.36.100.0`（run `50652361914`），`6.39.200.0` 没有在 ARM 电脑上装过。stars 仍是 2。已发布资产没有改。非官方声明没有改。
+
+## M312（2026-12-23，下载页去掉首屏毛玻璃）
+
+官方探测一次（`2026-12-22T21:27:59Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51151707788`，创建 `2026-12-22T19:40:04Z`，完成 `2026-12-22T19:41:06Z`，success，head `4945a56`。它比名义档 `2026-12-22T16:47:00Z` 晚了约 2 小时 53 分，是迟到，不是补档。到 `2026-12-22T21:27Z` 没有更新的 schedule run。没有手动补档。编号 331 仍 open，标题是 `Mirror schedule was absent`，评论 1，`updated_at` `2026-12-22T19:41:01Z`。stars 2，forks 2。`open_issues_count` 是 1。
+
+线上页（`https://happiness-j.github.io/muse-app-mirror/`，`Last-Modified` `Tue, 22 Dec 2026 20:32:28 GMT`）实测：首页原文 42114 字节，gzip 12913。`styles.css?v=79bd4281b245` 原文 19650，gzip 4812。`app.js?v=9ebeb3f7deae` 原文 105018，gzip 29409。`config.js?v=8489f3695d3b` 原文 295，gzip 286。`Accept-Encoding: br` 时这四份都没有 brotli，Pages 仍只给 gzip。`Cache-Control` 都是 `max-age=600`，`Vary: Accept-Encoding`。图标仍是 `favicon-16.png` 247 字节、`favicon-32.png` 378 字节、`favicon.ico` gzip 652（原文 663）、`apple-touch-icon.png` 7107 字节。`og.png` 31592 字节、1200×630，只在分享元数据里，不进首屏。页面没有 `<img>`，也没有外链字体。无头 Chrome 首屏请求是 HTML、`styles.css`、`config.js`、`app.js`，随后才是 GitHub API 和 `favicon.ico`，没有字体请求，也没有去拉 `og.png`。样式在 `head` 里，会挡住首屏。两个脚本都有 `defer`。
+
+缺口是首屏样式里的两处 `backdrop-filter`。页头模糊 16px，卡片模糊 10px，正文滚动时每帧都要再模糊一遍。页头和卡片都已经有实色底，模糊不是必须的。现在去掉这两处，页头改用 `--panel-solid`，浅色是 `#ffffff`，深色是 `#121628`，正文不再从页头透出来。卡片仍用 `--panel`。已发布资产没有改。非官方声明没有改。
