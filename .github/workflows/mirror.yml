@@ -170,22 +170,29 @@ jobs:
           foreach ($action in @($plan | Where-Object { $_.action -eq 'upload' })) {
             $encodedName = [System.Uri]::EscapeDataString([string]$action.upload_name)
             # Send the original bytes. A multipart body would be stored as the asset.
-            # GitHub returns this upload URL. Only follow a redirect that stays
-            # on https://uploads.github.com. Other schemes and hosts are refused.
+            # GitHub returns this upload URL. The first request and any redirect
+            # must stay on https://uploads.github.com. --proto =https refuses an
+            # explicit http URL; --proto-default only fills in a missing scheme.
+            # A 3xx response is not a stored asset, so its status is checked
+            # before the body is accepted.
             if ($uploadRoot -notmatch '^https://uploads\.github\.com/') {
               throw "Release upload URL is not https://uploads.github.com."
             }
-            $created = curl.exe --fail-with-body --silent --show-error --request POST `
-              --proto-default https --proto-redir =https `
+            $createdFile = Join-Path $env:RUNNER_TEMP ("muse-created-" + $encodedName + ".json")
+            $uploadStatus = curl.exe --fail-with-body --silent --show-error --request POST `
+              --proto =https --proto-redir =https `
               --header "Authorization: Bearer $env:GH_TOKEN" `
               --header "Accept: application/vnd.github+json" `
               --header "Content-Type: application/octet-stream" `
               --header "X-GitHub-Api-Version: 2022-11-28" `
+              --output $createdFile `
+              --write-out '%{http_code}' `
               --data-binary "@$($action.path)" `
               ($uploadRoot + "?name=" + $encodedName)
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $createdFile = Join-Path $env:RUNNER_TEMP ("muse-created-" + $encodedName + ".json")
-            [System.IO.File]::WriteAllText($createdFile, $created)
+            if ($uploadStatus -notmatch '^2[0-9][0-9]$') {
+              throw "Release upload returned HTTP $uploadStatus, not a stored asset."
+            }
             & $python -c "import json,sys; from pathlib import Path; sys.path.insert(0,'scripts'); import publish_release_assets as publisher; publisher.uploaded_asset_matches(Path(sys.argv[1]), json.loads(Path(sys.argv[2]).read_text(encoding='utf-8')))" $action.path $createdFile
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             $createdAsset = Get-Content -LiteralPath $createdFile -Raw | ConvertFrom-Json

@@ -1,5 +1,6 @@
 import base64
 import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
 import os
@@ -8,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 import urllib.parse
 from unittest import mock
@@ -2805,11 +2807,82 @@ class ReleaseUploadGuardTests(unittest.TestCase):
         publish = publish.split("\n      - name:", 1)[0]
         curl_at = publish.index("curl.exe --fail-with-body")
         curl_line = publish[curl_at:publish.index("($uploadRoot", curl_at)]
-        self.assertIn("--proto-default https", curl_line)
+        self.assertIn("--proto =https", curl_line)
+        self.assertNotIn("--proto-default https", curl_line)
         self.assertIn("--proto-redir =https", curl_line)
-        self.assertLess(curl_line.index("--proto-default https"), curl_line.index("--header"))
+        self.assertIn("--write-out '%{http_code}'", curl_line)
+        self.assertLess(curl_line.index("--proto =https"), curl_line.index("--header"))
         self.assertIn("^https://uploads\\.github\\.com/", publish)
         self.assertLess(publish.index("Release upload URL is not https://uploads.github.com."), curl_at)
+        status_check = publish.index("Release upload returned HTTP $uploadStatus, not a stored asset.")
+        self.assertLess(curl_at, status_check)
+        self.assertLess(status_check, publish.index("publisher.uploaded_asset_matches"))
+
+    def test_upload_curl_refuses_http_and_a_redirect_body(self):
+        """The publish curl line must reject http and must not keep a 302 body."""
+        curl = shutil.which("curl")
+        if curl is None:
+            self.skipTest("curl is not installed")
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        publish = workflow.split("      - name: Publish GitHub Release\n", 1)[1]
+        publish = publish.split("\n      - name:", 1)[0]
+        curl_at = publish.index("curl.exe --fail-with-body")
+        command = publish[curl_at:publish.index("($uploadRoot", curl_at)]
+        self.assertIn("--proto =https", command)
+        self.assertIn("--output $createdFile", command)
+        self.assertIn("--write-out '%{http_code}'", command)
+        self.assertNotIn("--location", command)
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                self.rfile.read(length)
+                self.send_response(302)
+                self.send_header("Content-Length", "4")
+                self.end_headers()
+                self.wfile.write(b"away")
+
+            def log_message(self, *_args):
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.shutdown)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            payload = Path(temp_dir) / "payload.bin"
+            body = Path(temp_dir) / "body.json"
+            payload.write_bytes(b"abc")
+            completed = subprocess.run(
+                [
+                    curl,
+                    "--fail-with-body",
+                    "--silent",
+                    "--show-error",
+                    "--request",
+                    "POST",
+                    "--proto",
+                    "=https",
+                    "--proto-redir",
+                    "=https",
+                    "--output",
+                    str(body),
+                    "--write-out",
+                    "%{http_code}",
+                    "--data-binary",
+                    f"@{payload}",
+                    f"http://127.0.0.1:{port}/upload?name=asset",
+                ],
+                text=True,
+                capture_output=True,
+                timeout=20,
+            )
+            output = completed.stdout + completed.stderr
+            self.assertNotEqual(completed.returncode, 0, output)
+            self.assertRegex(output, r'Protocol "http"( is)? disabled')
+            self.assertFalse(body.exists())
+            self.assertNotIn("away", output)
 
 class ActionPinTests(unittest.TestCase):
     def test_actions_are_pinned_to_full_shas_with_version_comments(self):
@@ -7057,6 +7130,18 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("jsonschema==4.26.0", section)
         self.assertIn("stars 2，forks 2", section)
         self.assertIn("已发布资产没有改", section)
+        self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_upload_status_guard(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M306（2026-12-23，发布上传拒绝 http 和 302）", 1)[1]
+        self.assertIn("2026-12-22T19:54:05Z", section)
+        self.assertIn("51151707788", section)
+        self.assertIn("test_store_selection_rejects_bad_versions_offline", section)
+        self.assertIn("10.0.405", section)
+        self.assertIn("--proto =https", section)
+        self.assertIn("Protocol \"http\" disabled", section)
+        self.assertIn("237", section)
         self.assertNotIn("closes #", section)
 
     def test_operations_records_the_exit_code_31_size_gap(self):

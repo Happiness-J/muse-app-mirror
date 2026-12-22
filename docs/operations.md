@@ -1843,3 +1843,15 @@ latest `muse-app-6.39.200.0` 不是草稿，发布于 `2026-12-22T12:11:40Z`，7
 安装脚本的下载入口是 `curl.exe`，参数是 `--fail --location --proto-redir =https`。没有 `curl.exe` 时才用 `Invoke-WebRequest`。下完先看 0 字节和清单里的字节数，再按 `SHA256SUMS-windows.txt` 逐份核对，然后才安装。发布管线另外用 `Get-AuthenticodeSignature` 或 `osslsigncode` 验签名。已发布的 `Install-Muse.ps1` 这一轮没有改。
 
 缺口在发布步骤那条 `curl.exe`。它把 Release 资产的原始字节 POST 到 `release.uploadUrl`。`muse-app-6.39.200.0` 的这个地址是 `https`，主机是 `uploads.github.com`。这条命令原先没有限制协议，也没有核对主机，重定向可以离开这个地址。现在先要求地址以 `https://uploads.github.com/` 开头，再给 `curl.exe` 加上 `--proto-default https` 和 `--proto-redir =https`。下载、校验、发布三步的条件没变，仍是 `github.ref == refs/heads/main` 且 `should_release == true`。已发布资产没有改。非官方声明没有改。
+
+## M306（2026-12-23，发布上传拒绝 http 和 302）
+
+官方探测一次（`2026-12-22T19:54:05Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`。最近一次成功 schedule 是 run `51151707788`，创建 `2026-12-22T19:40:04Z`，完成 `2026-12-22T19:41:06Z`，success，head `4945a56`。它比名义档 `2026-12-22T16:47:00Z` 晚了约 2 小时 53 分，是迟到，不是补档。没有手动补档。编号 331 仍 open，标题是 `Mirror schedule was absent`，`updated_at` `2026-12-22T19:41:01Z`。stars 2，forks 2。
+
+本地 `python3 -m unittest discover -s tests` 是 237 项通过、1 项跳过。跳过的是 `test_store_selection_rejects_bad_versions_offline`：它找 `DOTNET_EXE`，没有就找 `PATH` 里的 `dotnet`。这一轮探测时 `DOTNET_EXE` 指向本机 SDK `10.0.405`，测试进程没有这个变量，`PATH` 里也没有 `dotnet`。`node`、`openssl`、`jsonschema`、`Pillow`、`tesseract`、`pwsh` 都在，对应测试没有跳过。当前用户写不了 `0555` 目录，那一项也没有跳过。
+
+缺口在发布步骤那条 `curl`。上一轮写了 `--proto-default https` 和 `--proto-redir =https`，测试只断言这两个字符串在 workflow 里。`--proto-default https` 只给没有协议的地址补上 https，写明的 `http://` 仍会发出去。这条命令也没有 `-L`。本机 curl 8.18.0 对 `http://127.0.0.1` 的 POST 返回 302 时，`--fail-with-body` 的退出码仍是 0，正文是 `away`，不是已上传的 JSON。
+
+现在改成 `--proto =https`。同一条 curl 对写明的 `http://127.0.0.1` 退出码是 1，报 `Protocol "http" disabled`，不连接。响应写到文件，`%{http_code}` 单独取出。状态不是 2xx 就停，不把 302 的正文交给后面的摘要核对。已发布资产没有改。非官方声明没有改。
