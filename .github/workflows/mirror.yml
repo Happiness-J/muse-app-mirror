@@ -170,7 +170,13 @@ jobs:
           foreach ($action in @($plan | Where-Object { $_.action -eq 'upload' })) {
             $encodedName = [System.Uri]::EscapeDataString([string]$action.upload_name)
             # Send the original bytes. A multipart body would be stored as the asset.
+            # GitHub returns this upload URL. Only follow a redirect that stays
+            # on https://uploads.github.com. Other schemes and hosts are refused.
+            if ($uploadRoot -notmatch '^https://uploads\.github\.com/') {
+              throw "Release upload URL is not https://uploads.github.com."
+            }
             $created = curl.exe --fail-with-body --silent --show-error --request POST `
+              --proto-default https --proto-redir =https `
               --header "Authorization: Bearer $env:GH_TOKEN" `
               --header "Accept: application/vnd.github+json" `
               --header "Content-Type: application/octet-stream" `

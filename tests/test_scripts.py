@@ -2788,6 +2788,19 @@ class PagesPermissionTests(unittest.TestCase):
         self.assertNotIn("enablement:", workflow)
 
 
+class ReleaseUploadGuardTests(unittest.TestCase):
+    def test_release_upload_stays_on_https_uploads_host(self):
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        publish = workflow.split("      - name: Publish GitHub Release\n", 1)[1]
+        publish = publish.split("\n      - name:", 1)[0]
+        curl_at = publish.index("curl.exe --fail-with-body")
+        curl_line = publish[curl_at:publish.index("($uploadRoot", curl_at)]
+        self.assertIn("--proto-default https", curl_line)
+        self.assertIn("--proto-redir =https", curl_line)
+        self.assertLess(curl_line.index("--proto-default https"), curl_line.index("--header"))
+        self.assertIn("^https://uploads\\.github\\.com/", publish)
+        self.assertLess(publish.index("Release upload URL is not https://uploads.github.com."), curl_at)
+
 class ActionPinTests(unittest.TestCase):
     def test_actions_are_pinned_to_full_shas_with_version_comments(self):
         expected = {
@@ -7019,6 +7032,22 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("iOS listing `21.0`", readme_en)
         self.assertNotIn("iOS 包 `20.1`", readme_zh)
         self.assertNotIn("iOS listing `20.1`", readme_en)
+
+    def test_operations_records_the_upload_host_guard(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M304（2026-12-23，发布上传只走 GitHub 的 https）", 1)[1]
+        self.assertIn("2026-12-22T19:14:04Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51053970756", section)
+        self.assertIn("Contents: read", section)
+        self.assertIn("Contents: write", section)
+        self.assertIn("--proto-default https", section)
+        self.assertIn("--proto-redir =https", section)
+        self.assertIn("https://uploads.github.com/", section)
+        self.assertIn("jsonschema==4.26.0", section)
+        self.assertIn("stars 2，forks 2", section)
+        self.assertIn("已发布资产没有改", section)
+        self.assertNotIn("closes #", section)
 
     def test_operations_records_the_exit_code_31_size_gap(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")

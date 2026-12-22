@@ -37,7 +37,7 @@ DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `
 
 ## 发布
 
-`.github/workflows/mirror.yml` 创建或编辑 `muse-app-<version>`。GitHub 资产名不能保留 `~`，上传前把文件名里的 `~` 换成 `.`，并同步改校验清单、manifest 和发布说明里的同一字符串。同名资产先用 `uploading-` 临时名上传；临时名若和现有资产相同就再取一个。核对之后才删旧名并改成最终名；上传失败时旧文件还在。上传用 `curl` 把原始字节 POST 到 Release 的 upload URL，不走会把 multipart 正文存成资产的方式。响应里的 `digest` 若是 `sha256:`，还必须等于刚上传的本地文件。不相等就停在这一步，不删除同名的旧资产。没有 `digest` 时仍只核 `state` 和字节数。本地模拟会在全部上传、删除和改名完成后再留下新的 `release-notes.md`；中途失败则上一组文件和说明都还在。说明、manifest 和校验清单必须写出同一组文件名与 SHA-256，否则不排上传。没有 `~` 要改时也做这一次核对。`publish_release_assets.py` 先把文件名里的 `~` 换成 `.`，再给每个上传动作附上本地文件路径。包标识里的 `~` 不动。
+`.github/workflows/mirror.yml` 创建或编辑 `muse-app-<version>`。GitHub 资产名不能保留 `~`，上传前把文件名里的 `~` 换成 `.`，并同步改校验清单、manifest 和发布说明里的同一字符串。同名资产先用 `uploading-` 临时名上传；临时名若和现有资产相同就再取一个。核对之后才删旧名并改成最终名；上传失败时旧文件还在。上传用 `curl` 把原始字节 POST 到 Release 的 upload URL。这个地址必须是 `https://uploads.github.com`。`curl` 只走 https，也只跟随仍回到这个主机的重定向。不走会把 multipart 正文存成资产的方式。响应里的 `digest` 若是 `sha256:`，还必须等于刚上传的本地文件。不相等就停在这一步，不删除同名的旧资产。没有 `digest` 时仍只核 `state` 和字节数。本地模拟会在全部上传、删除和改名完成后再留下新的 `release-notes.md`；中途失败则上一组文件和说明都还在。说明、manifest 和校验清单必须写出同一组文件名与 SHA-256，否则不排上传。没有 `~` 要改时也做这一次核对。`publish_release_assets.py` 先把文件名里的 `~` 换成 `.`，再给每个上传动作附上本地文件路径。包标识里的 `~` 不动。
 
 ## 定时与失败
 
