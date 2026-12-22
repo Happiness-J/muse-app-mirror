@@ -1070,6 +1070,9 @@ class ManifestAndSignatureTests(unittest.TestCase):
         self.assertIn(linux, workflow)
         self.assertEqual(workflow.count("persist-credentials: false"), 3)
         self.assertNotIn("persist-credentials: true", workflow)
+        self.assertEqual(workflow.count("cache: pip\n"), 3)
+        self.assertEqual(workflow.count("cache-dependency-path: requirements.txt"), 3)
+        self.assertNotIn("cache: true", workflow)
 
     def test_arm64_real_install_is_manual_only(self):
         workflow = (ROOT / ".github" / "workflows" / "arm64-install.yml").read_text(encoding="utf-8")

@@ -1778,3 +1778,23 @@ macOS 文档和 2026-12-22 当天能打开的公开页面不完全一致，但�
 缺口是文档还把 2026-12-18 的 11 个地址和 iOS `20.1` 写成当前事实。现在在 `docs/macos-feasibility.md` 补上 2026-12-22 再复核，并改中英 README 里还把 iOS 记录停在 `20.1` 的两句。旧的 12 月 17 日和 12 月 18 日记录留着，不当成今天的数字。声明原文没有改。公开页面没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M293（2026-12-22，CI 三次安装依赖，pip 缓存没开）
+
+只读探测（`2026-12-22T00:38:59Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-22T00:39:13Z`，`event=schedule` 最近一次仍是 `50923411268`（`2026-12-21T23:17:22Z`，success，当时 main 是 `076c779`）。上一档成功 schedule 是 `50844478204`（`2026-12-21T16:19:23Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T23:18:16Z`，3 条评论。`23:47Z` 到 `2026-12-22T00:39:13Z` 没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `23:17:22Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成，也就是 `2026-12-22T05:17:22Z` 之前。`gh api` 在 `2026-12-22T00:39:13Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-22T00:41:16Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 52。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 301。`release-notes.md` 38112 字节，下载 23。`SHA256SUMS-windows.txt` 387 字节，下载 79。已发布资产没有改。
+
+CI 是 `.github/workflows/ci.yml` 里三个并行 job，`push` 和 `pull_request` 都会跑，权限只有 `contents: read`。最近一次 main 上的 CI 是 run `50936403494`（`2026-12-22T00:34:58Z`，push，`f18b9fb`，success，结束 `2026-12-22T00:37:11Z`）。`test` 在 `windows-latest`，`00:35:01Z` 到 `00:36:36Z`，95 秒。`test-arm64` 在 `windows-11-arm`，`00:35:02Z` 到 `00:36:46Z`，104 秒。`test-linux` 在 `ubuntu-latest`，`00:35:18Z` 到 `00:37:10Z`，112 秒。三个 job 都 success。
+
+`test` 和 `test-arm64` 的步骤几乎一样：checkout、setup-dotnet `10.0.x`、setup-python `3.12`、`pip install -r requirements.txt`、`dotnet build` StoreLink、`compileall`、`unittest discover -s tests -v`、用 PowerShell 解析 `scripts/install-windows.ps1`。`test-arm64` 多一步 Preview offline install on ARM64。`test-linux` 不装 .NET，不编译 StoreLink，不解析 PowerShell。它先 `apt-get install osslsigncode openssl`，再跑同一套 Python 测试。签名相关测试在没有 openssl 时会跳过，所以 Linux 这一侧多出来的是 osslsigncode 和 openssl 都在的路径。Windows 两个 job 没有这套工具。
+
+`test-arm64` 这次实际看过的不是真安装。run `50936403494` 的预览日志是 `Detected architecture: arm64`，然后 `Microsoft.WindowsAppRuntime.2 2.7.2.0 (arm64) is already installed. Skipping that runtime.`，再是 `WhatIf: would install Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle.`。`transcript-bytes=1372`。没有装 x64 运行库，也没有 `Installing ` 这一行。夹具是临时写的假包，不是 Release 里的官方包。真安装仍只在手动的 `arm64-install.yml`（`workflow_dispatch`，`windows-11-arm`），不在 CI 里。
+
+缓存没有在仓库的 Actions cache 里生效。`2026-12-22T00:39:13Z`，`actions/caches` 是 `total_count=0`，`actions/cache/usage` 是 `active_caches_count=0`、`active_caches_size_in_bytes=0`。setup-dotnet 的日志写着 `cache: false`。SDK 本身来自运行器镜像：`.NET Core Runtime with version '10.0.16' is already installed`，SDK `10.0.405` 也是 `already installed`。StoreLink 工程没有 NuGet 包引用，`dotnet build` 仍做了一次 restore：`test` 用了 72 ms，`test-arm64` 用了 815 ms，两次编译各约 11 到 12 秒。Python 3.12.10 来自 hostedtoolcache，不是本仓库缓存。三个 job 都重新下载并安装了 `jsonschema==4.26.0` 及其依赖，日志是 `Downloading jsonschema-4.26.0` 和 `Successfully installed`。`test` 的安装依赖从 `00:35:14Z` 到 `00:35:24Z`，`test-arm64` 从 `00:35:20Z` 到 `00:35:27Z`，`test-linux` 从 `00:35:48Z` 到 `00:35:53Z`。
+
+缺口是 pip 依赖每次都重新下载。`setup-python@v7.1.0` 的 `cache` 可以指定 `pip`，键来自 `requirements.txt`。现在 CI 三处 setup-python 都写上 `cache: pip` 和 `cache-dependency-path: requirements.txt`。没有改成 `cache: true`。没有加 `actions/cache`，15 处钉死的 action 数量不变。setup-dotnet 仍是默认 `cache: false`：工程没有包可缓存，打开只会多一次空的保存。`test` 和 `test-arm64` 仍各跑一遍单元测试，因为 Windows 夹具按 `PROCESSOR_ARCHITECTURE` 选 x64 或 arm64，Linux 才跑 openssl 路径。合并成一个 job 会丢掉其中一条。声明原文没有改。公开页面没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。
