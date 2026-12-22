@@ -23,6 +23,7 @@ object List(params object[] items)
 var selectMain = program.GetMethod("SelectMainPackage", BindingFlags.NonPublic | BindingFlags.Static)!;
 var selectDependencies = program.GetMethod("SelectDependencies", BindingFlags.NonPublic | BindingFlags.Static)!;
 var tryParse = program.GetMethod("TryParsePackageVersion", BindingFlags.NonPublic | BindingFlags.Static)!;
+var parseCandidates = program.GetMethod("ParsePackageCandidates", BindingFlags.NonPublic | BindingFlags.Static)!;
 
 bool Parses(string moniker)
 {
@@ -118,6 +119,90 @@ Expect("bad dependency version is dropped", dependencyMonikers.All(item => item?
 Expect("changed dependency identity is kept when its version parses", dependencyMonikers.Contains("Microsoft.WindowsAppRuntime.2_2.8.0.0_x64__otherpublisher"));
 Expect("older dependency of that identity is not also selected", !dependencyMonikers.Contains("Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe"));
 Expect("arm64 dependency stays", dependencyMonikers.Contains("Microsoft.WindowsAppRuntime.2_2.9.0.0_arm64__8wekyb3d8bbwe"));
+
+
+string Soap(string body)
+{
+    return "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\"><s:Body>" + body + "</s:Body></s:Envelope>";
+}
+
+string Fragment(string moniker, string updateId, string revision, string packageType, bool secured)
+{
+    var metadata = "<AppxMetadata PackageType=\"" + packageType + "\" PackageMoniker=\"" + moniker + "\" />";
+    var identity = "<UpdateIdentity UpdateID=\"" + updateId + "\" RevisionNumber=\"" + revision + "\" />";
+    var inner = identity + metadata;
+    if (secured)
+    {
+        inner += "<SecuredFragment>kept</SecuredFragment>";
+    }
+
+    return inner;
+}
+
+System.Collections.IList Parsed(string xml)
+{
+    return (System.Collections.IList)parseCandidates.Invoke(null, new object[] { xml })!;
+}
+
+var encoded = Soap("<Xml>" + System.Net.WebUtility.HtmlEncode(Fragment(
+    "Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt",
+    "bundle-update",
+    "1",
+    "UAP",
+    true)) + "</Xml>");
+var encodedRows = Parsed(encoded);
+Expect("encoded sync xml yields the bundle", encodedRows.Count == 1 && Moniker(encodedRows[0]) == "Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt");
+
+var nested = Soap("<Xml>" + Fragment(
+    "Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt",
+    "nested-update",
+    "2",
+    "UAP",
+    true) + "</Xml>");
+Expect("nested elements inside Xml are not a package", Parsed(nested).Count == 0);
+
+var renamed = Soap("<Xml>" + System.Net.WebUtility.HtmlEncode(
+    "<UpdateIdentity UpdateID=\"renamed-update\" RevisionNumber=\"3\" />" +
+    "<AppxPackageInfo PackageType=\"MsixBundle\" PackageMoniker=\"Facebook.Muse_6.40.0.0_neutral_~_8xx8rvfyw5nnt\" />" +
+    "<SecuredFragment>kept</SecuredFragment>") + "</Xml>");
+Expect("a renamed metadata element is not a package", Parsed(renamed).Count == 0);
+
+var unsecured = Soap("<Xml>" + System.Net.WebUtility.HtmlEncode(Fragment(
+    "Facebook.Muse_6.40.0.0_neutral_~_8xx8rvfyw5nnt",
+    "open-update",
+    "4",
+    "UAP",
+    false)) + "</Xml>");
+Expect("a fragment without SecuredFragment is not a package", Parsed(unsecured).Count == 0);
+
+var elementFields = Soap("<Xml>" + System.Net.WebUtility.HtmlEncode(
+    "<UpdateIdentity><UpdateID>element-update</UpdateID><RevisionNumber>5</RevisionNumber></UpdateIdentity>" +
+    "<AppxMetadata><PackageType>UAP</PackageType><PackageMoniker>Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt</PackageMoniker></AppxMetadata>" +
+    "<SecuredFragment>kept</SecuredFragment>") + "</Xml>");
+var elementRows = Parsed(elementFields);
+Expect("element fields still yield the bundle", elementRows.Count == 1 && Moniker(elementRows[0]) == "Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt");
+
+var extraArchitecture = List(
+    Candidate("Facebook.Muse_6.40.0.0_x64__8xx8rvfyw5nnt", updateId: "x64"),
+    Candidate("Facebook.Muse_6.40.0.0_arm64__8xx8rvfyw5nnt", updateId: "arm"),
+    Candidate("Facebook.Muse_6.40.0.0_x86__8xx8rvfyw5nnt", updateId: "x86"),
+    Candidate("Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt", updateId: "bundle"));
+Expect(
+    "neutral still prefers the bundle when x86 appears",
+    Moniker(selectMain.Invoke(null, new object[] { extraArchitecture, "Facebook.Muse", "neutral" })) == "Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt");
+Expect(
+    "arm64 request keeps arm64 and does not take x86",
+    Moniker(selectMain.Invoke(null, new object[] { extraArchitecture, "Facebook.Muse", "arm64" })) == "Facebook.Muse_6.40.0.0_arm64__8xx8rvfyw5nnt");
+
+var versionedDependencies = List(
+    Candidate("Microsoft.WindowsAppRuntime.2_2.9.0.0_x64__8wekyb3d8bbwe", updateId: "nine"),
+    Candidate("Microsoft.WindowsAppRuntime.2_2.10.0.0_x64__8wekyb3d8bbwe", updateId: "ten"),
+    Candidate("Microsoft.WindowsAppRuntime.2_2.10.0.0_x86__8wekyb3d8bbwe", updateId: "x86runtime"));
+var versionedSelected = (System.Collections.IEnumerable)selectDependencies.Invoke(null, new object[] { versionedDependencies, "Facebook.Muse", "neutral" })!;
+var versionedMonikers = versionedSelected.Cast<object>().Select(Moniker).ToList();
+Expect("dependency 2.10 stays ahead of 2.9", versionedMonikers.Contains("Microsoft.WindowsAppRuntime.2_2.10.0.0_x64__8wekyb3d8bbwe"));
+Expect("dependency 2.9 is not also selected", !versionedMonikers.Contains("Microsoft.WindowsAppRuntime.2_2.9.0.0_x64__8wekyb3d8bbwe"));
+Expect("x86 dependency is not selected for neutral", versionedMonikers.All(item => item?.Contains("_x86_") != true));
 
 if (failed)
 {

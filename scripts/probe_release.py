@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -58,11 +59,27 @@ def store_link_command() -> list[str]:
 STORE_LINK_TIMEOUT_SECONDS = 180
 
 
+def store_link_http_status(message: str) -> int | None:
+    """HTTP status printed by StoreLink, or none when the text has no such status.
+
+    The resolver writes ``HTTP 429`` or ``HTTP 502`` before the reason phrase.
+    A revision number or another counter that merely contains those digits is
+    not a status, so it does not change how the probe names the stop.
+    """
+    match = re.search(r"HTTP\s+(\d{3})\b", message)
+    if match is None:
+        return None
+    return int(match.group(1))
+
+
 def classify_store_link_failure(error: BaseException) -> str:
     """Name the failure without turning it into a package.
 
     A timeout, a missing resolver, a non-zero exit, or a body that is not a
     package object all stop the probe. None of them is a version to publish.
+    A rate limit or a gateway error keeps that name after the retries stop.
+    The attempt log used to say ``rate-limit`` and the final stop then said
+    ``resolver-failed``.
     """
     if isinstance(error, subprocess.TimeoutExpired):
         return "network-timeout"
@@ -72,6 +89,11 @@ def classify_store_link_failure(error: BaseException) -> str:
         return "format-changed"
     if isinstance(error, RuntimeError):
         message = str(error)
+        status = store_link_http_status(message)
+        if status == 429:
+            return "rate-limit"
+        if status in {502, 503, 504}:
+            return "gateway-error"
         if "invalid JSON" in message or message.startswith("StoreLink returned invalid JSON"):
             return "format-changed"
         if "missing 'main'" in message or "main package is not an object" in message or "not an object" in message:
@@ -153,7 +175,7 @@ def resolve_store_packages(
             return data
 
         last_error = f"exit={completed.returncode}: {completed.stderr.strip()[-2000:]}"
-        kind = "rate-limit" if "429" in last_error else "resolver-failed"
+        kind = classify_store_link_failure(RuntimeError(last_error))
         print(f"[store-link] failed: {kind}: {last_error}", file=sys.stderr, flush=True)
         if attempt < attempts:
             sleep(5 * attempt)

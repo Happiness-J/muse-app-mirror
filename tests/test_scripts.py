@@ -3199,6 +3199,79 @@ class RetryTests(unittest.TestCase):
             ),
             "format-changed",
         )
+        self.assertEqual(
+            probe_release.classify_store_link_failure(
+                RuntimeError("StoreLink failed after 3 attempts: exit=1: HTTP 429 Too Many Requests")
+            ),
+            "rate-limit",
+        )
+        self.assertEqual(
+            probe_release.classify_store_link_failure(
+                RuntimeError("StoreLink failed after 3 attempts: exit=1: HTTP 502 Bad Gateway")
+            ),
+            "gateway-error",
+        )
+        self.assertEqual(
+            probe_release.classify_store_link_failure(
+                RuntimeError("StoreLink failed after 3 attempts: exit=1: revision 4291 is not a status")
+            ),
+            "resolver-failed",
+        )
+
+    def test_store_link_retry_keeps_rate_limit_and_gateway_names(self):
+        original = probe_release.resolve_dotnet
+        probe_release.resolve_dotnet = lambda: "dotnet"
+        self.addCleanup(lambda: setattr(probe_release, "resolve_dotnet", original))
+
+        def run_with(stderr):
+            calls = {"n": 0, "kinds": []}
+
+            def run(*_args, **kwargs):
+                calls["n"] += 1
+                self.assertEqual(kwargs["timeout"], 4)
+                return subprocess.CompletedProcess(["store-link"], 1, "", stderr)
+
+            return calls, run
+
+        for name, stderr, kind in (
+            ("rate-limit", "HTTP 429 Too Many Requests", "rate-limit"),
+            ("gateway", "HTTP 502 Bad Gateway", "gateway-error"),
+            ("revision", "revision 4291 is not a status", "resolver-failed"),
+        ):
+            calls, run = run_with(stderr)
+            with self.subTest(name=name):
+                stderr_buffer = io.StringIO()
+                with mock.patch("sys.stderr", stderr_buffer):
+                    with self.assertRaises(RuntimeError) as caught:
+                        probe_release.resolve_store_packages(
+                            "pid",
+                            "Facebook.Muse",
+                            attempts=3,
+                            timeout_seconds=4,
+                            sleep=lambda _seconds: None,
+                            run=run,
+                        )
+                self.assertEqual(calls["n"], 3)
+                self.assertEqual(probe_release.classify_store_link_failure(caught.exception), kind)
+                self.assertIn(f"[store-link] failed: {kind}:", stderr_buffer.getvalue())
+                lookups = {"release": 0}
+
+                def release_lookup(*_args, **_kwargs):
+                    lookups["release"] += 1
+                    return False
+
+                def resolve(*_args, **_kwargs):
+                    raise caught.exception
+
+                with self.assertRaises(RuntimeError):
+                    probe_release.probe_release(
+                        product_id="pid",
+                        package_identity="Facebook.Muse",
+                        repo="Happiness-J/muse-app-mirror",
+                        resolve=resolve,
+                        release_lookup=release_lookup,
+                    )
+                self.assertEqual(lookups["release"], 0)
 
     def test_download_retries_then_saves(self):
         calls = {"n": 0, "sleep": []}
@@ -7267,6 +7340,24 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("已发布资产没有改", section)
         self.assertIn("非官方声明没有改", section)
         self.assertNotIn("closes #331", section)
+
+    def test_operations_records_the_store_link_stop_names(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M309（2026-12-23，探测器停因不再把限流收成解析失败）", 1)[1]
+        self.assertIn("2026-12-22T20:38:06Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51151707788", section)
+        self.assertIn("编号 331", section)
+        self.assertIn("stars 2，forks 2", section)
+        self.assertIn("rate-limit", section)
+        self.assertIn("gateway-error", section)
+        self.assertIn("2.10.0.0", section)
+        self.assertIn("已发布资产没有改", section)
+        self.assertNotIn("closes #331", section)
+        architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        self.assertIn("rate-limit", architecture)
+        self.assertIn("gateway-error", architecture)
+        self.assertIn("SecuredFragment", architecture)
 
     def test_operations_records_the_unpublished_download_sentence(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
