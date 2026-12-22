@@ -499,13 +499,19 @@ function Receive-ReleasePackages {
         Stop-Install -Code 35 -Message "Could not create the download folder. No package was installed. Windows reported: $reason"
     }
     $folderRoot = [System.IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $TargetDirectory).Path)
+    # Offline tests name the root after the folder exists. A real install leaves this empty.
+    if ($env:M311_PATH_ROOT) {
+        $folderRoot = [string]$env:M311_PATH_ROOT
+    }
     $driveName = $folderRoot.TrimEnd('\', '/')
+    # A drive letter is "C:\". "/" and a share root are not a drive name.
+    # Get-PSDrive rejects an empty name before -ErrorAction can hide it.
     if ($driveName.Length -ge 2 -and $driveName[1] -eq ':') {
         $driveName = $driveName.Substring(0, 1)
-    }
-    $drive = Get-PSDrive -Name $driveName -ErrorAction SilentlyContinue
-    if ($null -ne $drive -and $null -ne $drive.Free -and $drive.Free -lt 700MB) {
-        Stop-Install -Code 36 -Message "Not enough free disk space to download Muse and its runtime (about 220 MB for Muse in recent releases, plus about 50 MB for the runtime). Free at least 700 MB on $folderRoot, then run the same command again. No package was installed."
+        $drive = Get-PSDrive -Name $driveName -ErrorAction SilentlyContinue
+        if ($null -ne $drive -and $null -ne $drive.Free -and $drive.Free -lt 700MB) {
+            Stop-Install -Code 36 -Message "Not enough free disk space to download Muse and its runtime (about 220 MB for Muse in recent releases, plus about 50 MB for the runtime). Free at least 700 MB on $folderRoot, then run the same command again. No package was installed."
+        }
     }
 
     $downloadBase = Get-ReleaseDownloadBase -Repo $Repo -Tag $Tag

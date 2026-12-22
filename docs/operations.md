@@ -1887,6 +1887,16 @@ latest `muse-app-6.39.200.0` 不是草稿，发布于 `2026-12-22T12:11:40Z`，7
 
 缺口是三次重试之后的停因。单次日志已经把 `HTTP 429` 写成 `rate-limit`，最终异常却被收成 `resolver-failed`。`HTTP 502` 从一开始就算普通解析失败。现在 `HTTP 429` 停在 `rate-limit`，`HTTP 502`、`503`、`504` 停在 `gateway-error`。修订号里的 `4291` 仍是 `resolver-failed`。这几类都不查 Release，也不写 `shouldRelease=true`。已发布资产没有改。非官方声明没有改。
 
+## M311（2026-12-23，安装脚本只在盘符上查剩余空间）
+
+官方探测一次（`2026-12-22T21:06:26Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51151707788`，创建 `2026-12-22T19:40:04Z`，完成 `2026-12-22T19:41:06Z`，success，head `4945a56`。它比名义档 `2026-12-22T16:47:00Z` 晚了约 2 小时 53 分，是迟到，不是补档。到 `2026-12-22T21:06Z` 没有更新的 schedule run。没有手动补档。编号 331 仍 open，标题是 `Mirror schedule was absent`，评论 1，`updated_at` `2026-12-22T19:41:01Z`。stars 2，forks 2。`open_issues_count` 是 1。
+
+安装脚本其余项按现行仓库脚本核对，不改已发布资产。`$ErrorActionPreference` 仍是 `Stop`，没有 `Set-StrictMode`。含空格和中文的 `-Destination` 仍走 `LiteralPath`。脚本不提权，普通账户即可。执行策略只出现在文档里那一次 `powershell -File`，脚本里没有 `Set-ExecutionPolicy`。代理仍由 `curl.exe` 自己读取环境变量，407 仍是退出码 22。下载中断仍删临时文件，空的新文件夹也会删掉。
+
+缺口是剩余空间检查。路径根不是盘符时，`Get-PSDrive` 的名字是空的。严格模式或参数校验会在下载前抛错，红字不是退出码 36。现在只在根是盘符时才查剩余空间。不足 700 MB 仍是退出码 36，并且不下载。不是盘符的根跳过这一查，下载失败仍按原来的红字停。`ScriptVersion` 仍是 `2026-12-20`。已发布资产没有改。非官方声明没有改。
+
 ## M310（2026-12-23，分享短文不再把旧版写成 latest）
 
 官方探测一次（`2026-12-22T20:52:30Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
