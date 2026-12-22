@@ -1423,6 +1423,13 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.index("Get-PSDrive -Name $driveName"),
             self.script.index('"$downloadBase/SHA256SUMS-windows.txt"'),
         )
+        drive_check = self.script.split("$folderRoot = [System.IO.Path]::GetPathRoot", 1)[1].split("$downloadBase = Get-ReleaseDownloadBase", 1)[0]
+        self.assertLess(drive_check.index("if ($env:M311_PATH_ROOT)"), drive_check.index("Get-PSDrive -Name $driveName"))
+        self.assertLess(
+            drive_check.index("if ($driveName.Length -ge 2 -and $driveName[1] -eq ':')"),
+            drive_check.index("Get-PSDrive -Name $driveName"),
+        )
+        self.assertLess(drive_check.index("Get-PSDrive -Name $driveName"), drive_check.index("$drive.Free -lt 700MB"))
         self.assertIn("No package was installed.", self.script)
         self.assertIn("Could not read release-manifest.json", self.script)
         dependency_call = self.script.index("Add-AppxPackage -Path $dependency.FullName -ErrorAction Stop")
@@ -6306,6 +6313,121 @@ function global:Get-PSDrive {
         self.assertLess(save.index("if ($LASTEXITCODE -ne 0)"), finally_at)
         self.assertIn("Remove-Item -LiteralPath $partPath -Force", save[finally_at:])
 
+
+class InstallScriptOfflineSimulationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.script = ROOT / "scripts" / "install-windows.ps1"
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def run_online(self, destination, strict=False, free_bytes=None, path_root=None, interrupt=False):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        prefix = "Set-StrictMode -Version Latest\n" if strict else ""
+        runner = prefix + r"""
+$ErrorActionPreference = 'Stop'
+function global:Get-Command {
+    param(
+        [Parameter(Position = 0)]
+        [string]$Name
+    )
+    if ($Name -eq 'curl.exe') { return $null }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Invoke-WebRequest {
+    param($Uri, $OutFile)
+    if ($env:M311_INTERRUPT -eq '1' -and [string]$Uri -like '*SHA256SUMS-windows.txt') {
+        Set-Content -LiteralPath $env:M311_PARTIAL -Value $OutFile -Encoding ascii
+        Set-Content -LiteralPath $OutFile -Value 'partial' -Encoding ascii
+        throw 'The download was interrupted.'
+    }
+    throw "offline fixture refused $Uri"
+}
+if ($env:M311_FREE) {
+    function global:Get-PSDrive {
+        param([string]$Name)
+        return [pscustomobject]@{ Name = $Name; Free = [int64]$env:M311_FREE }
+    }
+}
+& $env:M311_SCRIPT -Online -VerifyOnly -Destination $env:M311_ROOT
+"""
+        env = os.environ.copy()
+        env["M311_SCRIPT"] = str(self.script)
+        env["M311_ROOT"] = str(destination)
+        if free_bytes is not None:
+            env["M311_FREE"] = str(free_bytes)
+        if path_root:
+            env["M311_PATH_ROOT"] = path_root
+        marker = self.root / "partial-path.txt"
+        if interrupt:
+            env["M311_INTERRUPT"] = "1"
+            env["M311_PARTIAL"] = str(marker)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        return completed.returncode, completed.stdout + completed.stderr
+
+    def test_strict_mode_continues_when_the_path_root_is_not_a_drive(self):
+        """A root that is not a drive letter must not throw before the download."""
+        folder = self.root / "muse 目录"
+        code, output = self.run_online(folder, strict=True)
+        self.assertNotIn("Get-PSDrive", output)
+        self.assertNotIn("Cannot validate argument", output)
+        self.assertIn("Downloading release files", output)
+        self.assertIn("offline fixture refused", output)
+        self.assertNotEqual(code, 36, output)
+        self.assertFalse(folder.exists())
+
+    def test_low_space_on_a_drive_letter_still_stops(self):
+        """A lettered drive with under 700 MB free still stops before any download."""
+        folder = self.root / "lettered"
+        code, output = self.run_online(
+            folder,
+            strict=True,
+            free_bytes=100 * 1024 * 1024,
+            path_root="C:\\",
+        )
+        self.assertEqual(code, 36, output)
+        self.assertIn("Not enough free disk space", output)
+        self.assertIn("Free at least 700 MB", output)
+        self.assertNotIn("Downloading release files", output)
+        self.assertEqual(list(folder.iterdir()), [])
+
+    def test_enough_space_on_a_drive_letter_reaches_the_download(self):
+        """A lettered drive with 700 MB free is not stopped by the space check."""
+        folder = self.root / "room"
+        code, output = self.run_online(
+            folder,
+            strict=True,
+            free_bytes=700 * 1024 * 1024,
+            path_root="D:\\",
+        )
+        self.assertNotEqual(code, 36, output)
+        self.assertIn("Downloading release files", output)
+        self.assertIn("offline fixture refused", output)
+
+    def test_interrupted_download_removes_the_partial_file(self):
+        """A download that stops leaves no partial file in the temp directory."""
+        folder = self.root / "interrupted"
+        code, output = self.run_online(folder, strict=True, interrupt=True)
+        self.assertNotEqual(code, 0, output)
+        self.assertIn("The download was interrupted.", output)
+        self.assertNotIn("Verifying package checksums", output)
+        self.assertFalse(folder.exists())
+        marker = self.root / "partial-path.txt"
+        self.assertTrue(marker.is_file(), output)
+        partial = Path(marker.read_text(encoding="ascii").strip())
+        self.assertFalse(partial.exists(), output)
+
+
 class ReleaseReplacementSimulationTests(unittest.TestCase):
     def files_for(self, root):
         return {path.name: path.read_bytes() for path in root.iterdir() if path.is_file() and path.name != "existing-assets.json"}
@@ -7366,6 +7488,21 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("rate-limit", architecture)
         self.assertIn("gateway-error", architecture)
         self.assertIn("SecuredFragment", architecture)
+
+    def test_operations_records_the_drive_letter_space_check(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M311（2026-12-23，安装脚本只在盘符上查剩余空间）", 1)[1]
+        self.assertIn("2026-12-22T21:06:26Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51151707788", section)
+        self.assertIn("编号 331", section)
+        self.assertIn("Get-PSDrive", section)
+        self.assertIn("700 MB", section)
+        self.assertIn("ScriptVersion", section)
+        self.assertIn("stars 2，forks 2", section)
+        self.assertIn("已发布资产没有改", section)
+        self.assertNotIn("closes #", section)
+        self.assertNotIn("fixes #", section)
 
     def test_operations_records_the_share_blurb_version(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
