@@ -1886,3 +1886,17 @@ latest `muse-app-6.39.200.0` 不是草稿，发布于 `2026-12-22T12:11:40Z`，7
 离线样本不打商店。转义过的 SyncUpdates 片段和已经展开的嵌套片段都能取出 `6.39.200.0` 的 neutral bundle。改名为 `AppxPackageInfo` 的元数据、以及没有 `SecuredFragment` 的片段，都不产生候选。neutral 请求在同时有 x64、arm64、x86 时仍选 bundle；arm64 请求选 arm64，不选 x86。同一运行库的 `2.10.0.0` 高于 `2.9.0.0`，x86 依赖不进 neutral 结果。
 
 缺口是三次重试之后的停因。单次日志已经把 `HTTP 429` 写成 `rate-limit`，最终异常却被收成 `resolver-failed`。`HTTP 502` 从一开始就算普通解析失败。现在 `HTTP 429` 停在 `rate-limit`，`HTTP 502`、`503`、`504` 停在 `gateway-error`。修订号里的 `4291` 仍是 `resolver-failed`。这几类都不查 Release，也不写 `shouldRelease=true`。已发布资产没有改。非官方声明没有改。
+
+## M310（2026-12-23，分享短文不再把旧版写成 latest）
+
+官方探测一次（`2026-12-22T20:52:30Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51151707788`，创建 `2026-12-22T19:40:04Z`，完成 `2026-12-22T19:41:06Z`，success，head `4945a56`。它比名义档 `2026-12-22T16:47:00Z` 晚了约 2 小时 53 分，是迟到，不是补档。到 `2026-12-22T20:52Z` 没有更新的 schedule run。没有手动补档。编号 331 仍 open，标题是 `Mirror schedule was absent`，评论 1，`updated_at` `2026-12-22T19:41:01Z`。stars 2，forks 2。`open_issues_count` 是 1。
+
+`2026-12-22T20:52:58Z` 只读再查 GitHub 仓库搜索：「Muse 下载」仍是 27 条，本仓库第 3，第 1 仍是 `Xmader/musescore-downloader`（2773 stars）。「Muse Windows 安装」变成 15 条，本仓库仍是第 4，第 1 换成 `YOIMIYA66/muse-windows-install`（12 stars），`geisusu/muse-phone-control`（17 stars）降到第 2。「Muse 微软商店」仍是 1 条，就是本仓库。「不用微软商店装 Muse」仍是 0 条。精确名 `muse-app-mirror` 仍是 3 条，本仓库第 1。
+
+`2026-12-22T20:53:15Z` 用 `format=rss` 与 `setlang=zh-CN` 再查 Bing。这五个词的前 10 仍没有本仓库。`cc=CN` 时五个词不再返回同一组前 10。「Muse 下载」这一组里有 Meta 下载页和商店页；不带 `cc=CN` 时「Muse 下载」的第 7 是 `YOIMIYA66/muse-windows-install`，本仓库不在其中。其余四词不带 `cc=CN` 时仍是日文结果。没有登录 Bing Webmaster 或 Google Search Console，也没有代为提交。
+
+下载页用 Facebook、Twitter、Slack、Discord、Telegram、WhatsApp、LinkedIn 和浏览器这八个 User-Agent 各取一次，HTTP 都是 200，和仓库 `web/index.html` 相同。`og:title`、`og:description`、`og:image`、`og:url`、`twitter:card`、`twitter:title`、`twitter:description`、`twitter:image` 都在。`og.png` 是 1200×630，31592 字节。仓库简介和 README 徽章都指向这一页与 `muse-app-6.39.200.0`：release、CI、mirror 三枚徽章分别是这一标签、passing、passing。
+
+缺口在 `docs/share.md`。中英短文仍写 2026-12-21 的最新版是 `6.36.100.0`。现在写成 `6.39.200.0`（发布于 `2026-12-22T12:11:40Z`），并写明这一版只在 Windows 11 x64 虚拟机上在线装过。ARM64 离线安装仍只覆盖 `6.36.100.0`（run `50652361914`），`6.39.200.0` 没有在 ARM 电脑上装过。stars 仍是 2。已发布资产没有改。非官方声明没有改。
