@@ -986,7 +986,7 @@ def render_release_notes(manifest: dict) -> str:
     lines = [
         f"# Muse for Windows {version}（非官方镜像）",
         "",
-        "先下载，再安装。本页 **Assets** 展开后，主包在最上面，名字以 `Facebook.Muse_` 开头。计数把仓库自动附带的 Source code 也算进去，所以会比下面这 7 个文件多。",
+        "先下载，再安装。本页 **Assets** 展开后，主包在最上面，名字以 `Facebook.Muse_` 开头。下面这一节列出 6 个文件。页顶计数还会把本页这份说明和仓库自动附带的两份 Source code（zip、tar.gz）算进去，所以显示的是 9，不是 6。",
         "要装的是名字以 `Facebook.Muse_` 开头、以 `.msixbundle` 结尾的那一个。",
         "运行库是名字以 `Microsoft.WindowsAppRuntime.2_` 开头的 `.appx`：普通 64 位电脑只装名字里有 `_x64_` 的，ARM 电脑只装名字里有 `_arm64_` 的，另一个不用装。",
         "核对和安装还要 `SHA256SUMS-windows.txt`、`release-manifest.json` 和 `Install-Muse.ps1`。`release-notes.md` 不用下。",
@@ -1129,7 +1129,7 @@ def render_release_notes(manifest: dict) -> str:
         "",
         "## English",
         "",
-        f"Download first. Open **Assets** on this page and the Muse package is the first file ({note_code(filename)}, {english_size_label}). The count also includes the Source code archives GitHub adds, so it is higher than these 7 files.",
+        f"Download first. Open **Assets** on this page and the Muse package is the first file ({note_code(filename)}, {english_size_label}). The Files section below lists 6 files. The count at the top of this page also includes these notes and the two Source code archives GitHub adds (zip and tar.gz), so it shows 9, not 6.",
         "The package to install is the one whose name starts with `Facebook.Muse_` and ends with `.msixbundle`.",
         "The runtimes are the `.appx` files whose names start with `Microsoft.WindowsAppRuntime.2_`. A normal 64-bit PC installs only the name that contains `_x64_`. An ARM PC installs only the name that contains `_arm64_`. Leave the other one uninstalled.",
         "Checking and installing also need `SHA256SUMS-windows.txt`, `release-manifest.json`, and `Install-Muse.ps1`. You do not need `release-notes.md`.",
