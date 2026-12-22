@@ -162,10 +162,9 @@ jobs:
           $planJson = & $python scripts/publish_release_assets.py --assets $assetFile --directory 'dist/windows'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $plan = $planJson | ConvertFrom-Json
-          foreach ($action in @($plan | Where-Object { $_.action -eq 'delete' -and $_.name.StartsWith('uploading-') })) {
-            gh release delete-asset $env:RELEASE_TAG $action.name --yes --repo $env:GH_REPO
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
+          # A leftover uploading- name stays through the uploads, the old-name
+          # deletes, and the renames. It is removed only after those renames.
+          # Deleting it earlier drops the only complete copy when a later step stops.
           $uploadedIds = @{}
           foreach ($action in @($plan | Where-Object { $_.action -eq 'upload' })) {
             $encodedName = [System.Uri]::EscapeDataString([string]$action.upload_name)
@@ -209,6 +208,10 @@ jobs:
           foreach ($action in @($plan | Where-Object { $_.action -eq 'rename' })) {
             $assetId = $uploadedIds[[string]$action.from]
             gh api --method PATCH "repos/$env:GH_REPO/releases/assets/$assetId" -f name="$($action.name)" | Out-Null
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          foreach ($action in @($plan | Where-Object { $_.action -eq 'delete' -and $_.name.StartsWith('uploading-') })) {
+            gh release delete-asset $env:RELEASE_TAG $action.name --yes --repo $env:GH_REPO
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
