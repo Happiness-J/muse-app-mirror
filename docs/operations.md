@@ -1930,3 +1930,11 @@ latest `muse-app-6.39.200.0` 不是草稿，发布于 `2026-12-22T12:11:40Z`，7
 冷读只看下载页首屏。脚本读到 latest 之后，版本行是 `6.39.200.0`，发布于 `2026-12-22T12:11:40Z`。主按钮下的大小是 `212.4 MB`，字节数是 `222738263`，文件名是 `Facebook.Muse_6.39.200.0_neutral_._8xx8rvfyw5nnt.msixbundle`。页头 JSON-LD 的 `softwareVersion` 与 `fileSize` 和这两个数字相同。状态行是已找到这一版，7 个发布文件已就绪。绿色成功行仍在「怎么确认装好了」。读失败时状态行写出失败原因，并指向「查看 Release 页面」。
 
 缺口是没有脚本时，按钮旁写「这一钮还没有这一版的直链」，又写「没有脚本时，它打开最新 Release 页面」。按钮的 `href` 一开始就是最新 Release。常见问题同一节写「点它不会下载安装包」，没说点下去会打开那个页面。现在按钮旁写成正在读版本号，点下去打开最新 Release 页面，不是这一版主包。常见问题改成同一句去向。已发布资产没有改。非官方声明没有改。
+
+## M319（2026-12-23，发布页计数把说明算进了 6）
+
+只读探测（`generatedAt` `2026-12-22T23:32:16Z`，`DOTNET_EXE` 指向已安装的 .NET，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库仍是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有发布，虚拟机没有升级。
+
+latest 仍是 `muse-app-6.39.200.0`，不是草稿，也不是预发布。GitHub API 列出 7 个上传资产。小文件的字节数和 API 给出的 SHA-256 对得上：`Install-Muse.ps1` 46168、`release-manifest.json` 6219、`release-notes.md` 57954、`SHA256SUMS-windows.txt` 387。`SHA256SUMS-windows.txt` 三行分别对上主包 222738263 字节、arm64 运行库 49794469 字节、x64 运行库 50489205 字节，和 API 摘要一致。清单里的主包与两份运行库大小、SHA-256 也一致。六个标签的发布页摘要都是 `Assets 9`。展开后先是主包，再是脚本、两份运行库、清单、说明、校验和，最后是 Source code（zip）和 Source code（tar.gz）。旧版 `6.36.100.0`、`6.33.100.0`、`6.31.0.0`、`6.27.0.0`、`6.25.0.0` 同样是 7 个上传资产，校验和三行与 API 摘要一致。`6.31.0.0` 的发布页正文比资产里的 `release-notes.md` 新；已发布正文不改。
+
+缺口在下一版说明模板。它写文件节有 6 个，又把本页这份说明和两份 Source code 算进页顶的 9。文件节的 6 个不含 `release-notes.md`。页顶 9 是上传的 7 个（这 6 个加上 `release-notes.md`）再加两份 Source code。已发布的 `6.39.200.0` 仍写「会比下面这 7 个文件多」，那一份不改。模板中英两句改成这个算法。声明原文没有改。已发布资产没有改。
