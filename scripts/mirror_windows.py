@@ -1740,22 +1740,21 @@ def release_asset_actions(desired_names: list[str], existing_names: set[str], te
     """Plan the uploads, then the replacements.
 
     Existing names include a previous uploaded file and a starter left by a
-    failed upload. Leftover ``uploading-`` assets are removed before anything
-    new is uploaded. The prefix has no leading dot: the release upload API stores
-    a name that starts with "." as "default." plus the rest. A temporary name
-    that matches any current asset, including a leftover ``uploading-`` name,
-    is discarded and another is chosen. The later rename then refers to the
-    file just uploaded. Real assets are deleted only after every replacement
-    upload is part of the plan,
-    so a failed upload does not remove the last good copy.
+    failed upload. A leftover ``uploading-`` name stays until every new upload
+    in this plan has a later rename or a direct final name. Deleting it first
+    drops the only complete copy when the final name was already removed and
+    the next upload stops. The prefix has no leading dot: the release upload
+    API stores a name that starts with "." as "default." plus the rest. A
+    temporary name that matches any current asset, including a leftover
+    ``uploading-`` name, is discarded and another is chosen. The later rename
+    then refers to the file just uploaded. Real assets are deleted only after
+    every replacement upload is part of the plan, so a failed upload does not
+    remove the last good copy.
     """
-    actions: list[dict] = [
-        {"action": "delete", "name": name}
-        for name in sorted(existing_names)
-        if name.startswith("uploading-")
-    ]
-    # Leftover uploading- assets are deleted first, but their names still block
-    # a new upload. The workflow records the new asset id by the planned name.
+    actions: list[dict] = []
+    # A leftover uploading- name still blocks a new upload. The workflow records
+    # the new asset id by the planned name and deletes that leftover only after
+    # the replacements have been renamed.
     occupied = set(existing_names)
     staged: list[tuple[str, str]] = []
     for filename in desired_names:
@@ -1766,11 +1765,17 @@ def release_asset_actions(desired_names: list[str], existing_names: set[str], te
             occupied.add(upload_name)
         actions.append({"action": "upload", "name": filename, "upload_name": upload_name})
         staged.append((filename, upload_name))
+    renamed_to = set()
     for filename, upload_name in staged:
         if upload_name == filename:
             continue
         actions.append({"action": "delete", "name": filename})
         actions.append({"action": "rename", "name": filename, "from": upload_name})
+        renamed_to.add(filename)
+    for leftover in sorted(name for name in existing_names if name.startswith("uploading-")):
+        if leftover in renamed_to:
+            continue
+        actions.append({"action": "delete", "name": leftover})
     return actions
 
 

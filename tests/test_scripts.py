@@ -1700,8 +1700,8 @@ class ReleaseAssetPlanTests(unittest.TestCase):
             self.names,
         )
         kinds = [item["action"] for item in actions]
-        self.assertEqual(kinds, ["delete", "upload", "upload", "delete", "rename"])
-        self.assertTrue(actions[0]["name"].startswith("uploading-"))
+        self.assertEqual(kinds, ["upload", "upload", "delete", "rename", "delete"])
+        self.assertTrue(actions[-1]["name"].startswith("uploading-"))
         uploads = [item for item in actions if item["action"] == "upload"]
         self.assertEqual(uploads[0]["upload_name"], "uploading-00000001-Install-Muse.ps1")
         self.assertEqual(uploads[1]["upload_name"], "SHA256SUMS-windows.txt")
@@ -1733,6 +1733,89 @@ class ReleaseAssetPlanTests(unittest.TestCase):
         deleted = [item["name"] for item in actions if item["action"] == "delete"]
         self.assertIn("uploading-taken-Install-Muse.ps1", deleted)
         self.assertEqual(deleted.count("Install-Muse.ps1"), 1)
+        taken_delete = next(index for index, item in enumerate(actions) if item["name"] == "uploading-taken-Install-Muse.ps1")
+        rename_at = next(index for index, item in enumerate(actions) if item["action"] == "rename")
+        self.assertLess(rename_at, taken_delete)
+
+    def test_interrupted_upload_keeps_the_previous_starter_until_rename(self):
+        """A rerun must not delete the only complete starter before the next upload."""
+        existing = {
+            "Install-Muse.ps1",
+            "SHA256SUMS-windows.txt",
+            "uploading-deadbeef-Install-Muse.ps1",
+        }
+        desired = ["Install-Muse.ps1", "SHA256SUMS-windows.txt"]
+        actions = mirror_windows.release_asset_actions(
+            desired,
+            existing,
+            lambda filename: f"uploading-new-{filename}",
+        )
+        kinds = [item["action"] for item in actions]
+        self.assertEqual(kinds[:2], ["upload", "upload"])
+        self.assertNotIn("delete", kinds[:2])
+        starter_delete = next(
+            index for index, item in enumerate(actions)
+            if item["action"] == "delete" and item["name"] == "uploading-deadbeef-Install-Muse.ps1"
+        )
+        last_rename = max(index for index, item in enumerate(actions) if item["action"] == "rename")
+        self.assertLess(last_rename, starter_delete)
+        self.assertEqual(kinds[-1], "delete")
+        current = {
+            "Install-Muse.ps1": b"old-script",
+            "SHA256SUMS-windows.txt": b"old-sums",
+            "uploading-deadbeef-Install-Muse.ps1": b"complete-starter",
+        }
+        incoming = {
+            "Install-Muse.ps1": b"new-script",
+            "SHA256SUMS-windows.txt": b"new-sums",
+        }
+        first_upload = next(index for index, item in enumerate(actions) if item["action"] == "upload")
+        stopped = mirror_windows.apply_release_replacement(actions, current, incoming, fail_at=first_upload)
+        self.assertEqual(stopped, current)
+        finished = mirror_windows.apply_release_replacement(actions, current, incoming)
+        self.assertEqual(finished["Install-Muse.ps1"], b"new-script")
+        self.assertEqual(finished["SHA256SUMS-windows.txt"], b"new-sums")
+        self.assertNotIn("uploading-deadbeef-Install-Muse.ps1", finished)
+        self.assertNotIn("uploading-new-Install-Muse.ps1", finished)
+        first_final_delete = next(
+            index for index, item in enumerate(actions)
+            if item["action"] == "delete" and not item["name"].startswith("uploading-")
+        )
+        stopped_later = mirror_windows.apply_release_replacement(
+            actions, current, incoming, fail_at=first_final_delete
+        )
+        self.assertEqual(stopped_later["Install-Muse.ps1"], b"old-script")
+        self.assertEqual(stopped_later["SHA256SUMS-windows.txt"], b"old-sums")
+        self.assertEqual(stopped_later["uploading-deadbeef-Install-Muse.ps1"], b"complete-starter")
+        self.assertIn("uploading-new-Install-Muse.ps1", stopped_later)
+
+    def test_one_file_starter_survives_another_files_rename(self):
+        existing = {
+            "Install-Muse.ps1",
+            "SHA256SUMS-windows.txt",
+            "uploading-deadbeef-SHA256SUMS-windows.txt",
+        }
+        actions = mirror_windows.release_asset_actions(
+            ["Install-Muse.ps1", "SHA256SUMS-windows.txt"],
+            existing,
+            lambda filename: f"uploading-new-{filename}",
+        )
+        last_rename = max(index for index, item in enumerate(actions) if item["action"] == "rename")
+        sums_delete = next(index for index, item in enumerate(actions) if item["action"] == "delete" and item["name"] == "uploading-deadbeef-SHA256SUMS-windows.txt")
+        self.assertLess(last_rename, sums_delete)
+        current = {
+            "Install-Muse.ps1": b"old-script",
+            "SHA256SUMS-windows.txt": b"old-sums",
+            "uploading-deadbeef-SHA256SUMS-windows.txt": b"sums-starter",
+        }
+        incoming = {
+            "Install-Muse.ps1": b"new-script",
+            "SHA256SUMS-windows.txt": b"new-sums",
+        }
+        stopped = mirror_windows.apply_release_replacement(actions, current, incoming, fail_at=sums_delete)
+        self.assertEqual(stopped["uploading-deadbeef-SHA256SUMS-windows.txt"], b"sums-starter")
+        self.assertEqual(stopped["SHA256SUMS-windows.txt"], b"new-sums")
+        self.assertEqual(stopped["Install-Muse.ps1"], b"new-script")
 
     def test_replacement_stops_when_every_temporary_name_is_taken(self):
         with self.assertRaises(RuntimeError):
@@ -6592,7 +6675,10 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             "$_.action -eq 'delete' -and -not $_.name.StartsWith('uploading-')"
         )
         self.assertLess(checked, same_name_delete)
-        self.assertLess(same_name_delete, workflow.index('$_.action -eq \'rename\''))
+        rename_at = workflow.index('$_.action -eq \'rename\'')
+        self.assertLess(same_name_delete, rename_at)
+        leftover_delete = workflow.index("$_.action -eq 'delete' -and $_.name.StartsWith('uploading-')")
+        self.assertLess(rename_at, leftover_delete)
 
     def test_cli_adds_local_paths_for_each_upload(self):
         with tempfile.TemporaryDirectory() as temp_dir:
