@@ -5005,7 +5005,13 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn(".text-link, .footer-links a, .asset-link, #help-stuck-link { min-height: 44px; }", narrow)
         self.assertIn(".skip-link:focus { min-height: 44px; }", narrow)
         self.assertNotIn(".skip-link { min-height: 44px; }", narrow)
-        self.assertIn(".skip-link { top: 168px; }", narrow)
+        self.assertNotIn(".skip-link { top: 168px; }", narrow)
+        self.assertIn(".skip-link { top: var(--header-offset, 8px); }", narrow)
+        self.assertIn("#content { padding-top: 52px; }", narrow)
+        self.assertIn("var placeSkipLink = function ()", self.script)
+        self.assertIn('setProperty("--header-offset"', self.script)
+        self.assertIn('addEventListener("resize", placeSkipLink)', self.script)
+        self.assertLess(self.script.index("var placeSkipLink = function ()"), self.script.index("function fillWrapped"))
         self.assertLess(
             narrow.index(".text-link, .footer-links a, .asset-link, #help-stuck-link { min-height: 44px; }"),
             narrow.index("scroll-margin-top: 176px"),

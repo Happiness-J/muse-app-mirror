@@ -697,6 +697,15 @@
       skipLink.textContent = strings.skip;
       if (skipLink.dataset && !skipLink.dataset.bound) {
         skipLink.dataset.bound = "1";
+        var placeSkipLink = function () {
+          var header = document.querySelector(".site-header");
+          if (!header) return;
+          var narrow = window.matchMedia && window.matchMedia("(max-width: 720px)").matches;
+          var gap = narrow ? 8 : 7;
+          document.documentElement.style.setProperty("--header-offset", Math.ceil(header.getBoundingClientRect().height + gap) + "px");
+        };
+        placeSkipLink();
+        window.addEventListener("resize", placeSkipLink);
         skipLink.addEventListener("click", function (event) {
           var target = document.getElementById("content");
           if (!target || !event || typeof event.preventDefault !== "function") return;
