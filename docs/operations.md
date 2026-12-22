@@ -1828,3 +1828,18 @@ latest `muse-app-6.39.200.0` 不是草稿，发布于 `2026-12-22T12:11:40Z`，7
 静态对过脚本全部 `Stop-Install` 和下载页 FAQ、中英 README、运维表。退出码仍是 0、1，以及 10 到 17、20 到 24、30 到 37、40 到 45、50 到 54。参数不在 auto、x64、arm64 里时，PowerShell 在这些数字之前退出，码是 1。`-WhatIf` 和成功都是 0。`-VerifyOnly` 在最低 Windows 检查之前返回。离线缺文件或 0 字节是 42。在线下载到 0 字节、字节数和清单不一致，也是 31。
 
 缺口在退出码 31 的那一句。脚本在 `release-manifest.json` 没有写出这一份大小时也用 31 停下，红字是 `does not list a size`，并且说改去 Release 页下载、不要加 `-Online`。下载页、中英 README、下一版说明模板和运维表原先只写「字节数和清单不一致」，没写「清单没写这一份的大小」。这一句补上。脚本本身没有改，已发布资产没有改，没有重发。非官方声明没有改。安装脚本的改动要等下一次 Release 才进已发布的 `Install-Muse.ps1`；这一轮没有改脚本。
+## M304（2026-12-23，发布上传只走 GitHub 的 https）
+
+官方探测一次（`2026-12-22T19:14:04Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`。最近一次成功 schedule 是 run `51053970756`，创建 `2026-12-22T12:10:35Z`，完成 `2026-12-22T12:12:28Z`，success，head `8ff9ba2`。到 `2026-12-22T19:14Z` 没有更新的 schedule run。其后的 mirror run 都是 `event=push`。名义档 `2026-12-22T16:47:00Z` 仍未出现。没有手动补档。编号 331 仍 open，标题是 `Mirror schedule was absent`。stars 2，forks 2。
+
+权限逐项：仓库 Actions secrets、Dependabot secrets、`github-pages` 环境 secrets、codespaces secrets 都是 0。Actions variables 是 0。四个 workflow 都不引用 `secrets`。CI 顶层是 `contents: read`。最新 CI run `51145211758` 的 `test`、`test-arm64`、`test-linux` 日志都是 `Contents: read`、`Metadata: read`，没有别的权限。ARM64 真装只有 `contents: read`，只 `workflow_dispatch`，不 checkout。Pages 的 build 是 `contents: read`，deploy 才有 `pages: write` 和 `id-token: write`。mirror 顶层仍是 `contents: write` 与 `issues: write`。最新 mirror run `51145211698` 的日志是 `Contents: write`、`Issues: write`、`Metadata: read`。发布步骤要建 Release、上传、改名和删除资产，告警步骤要开、评论、重开和关闭 issue。收成只读会让发布或告警失败，所以不收。
+
+六个 action 的 15 处 `uses` 都是 40 位提交。`2026-12-23` 再对 GitHub：`actions/checkout` `3d3c42e5aac5ba805825da76410c181273ba90b1` 是 `v7` 与 `v7.0.1`，`actions/setup-dotnet` `0f4a354dd5547a28c70b7853dbd95d5b67886e73` 是 `v6` 与 `v6.1.0`，`actions/setup-python` `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` 是 `v7` 与 `v7.1.0`，`actions/configure-pages` `45bfe0192ca1faeb007ade9deae92b16b8254a0d` 是 `v6` 与 `v6.0.0`，`actions/upload-pages-artifact` `184611a949513b20f61dfa428290541c8711cfdf` 是 `v5` 与 `v5.0.1`，`actions/deploy-pages` `368f82528645a54fb793d4d04e342629a3f51346` 是 `v5` 与 `v5.0.1`。没有浮动标签。仓库 `sha_pinning_required` 仍是 false，没有改仓库设置。
+
+第三方依赖只有 `requirements.txt` 里的 `jsonschema==4.26.0`。PyPI 当前版仍是 `4.26.0`，没有被 yank。StoreLink 工程没有 NuGet 包引用。Dependabot 仍覆盖 github-actions 和 pip，每周一、一组、最多 5 个 PR。Dependabot 漏洞告警接口返回 403，告警是关着的。
+
+安装脚本的下载入口是 `curl.exe`，参数是 `--fail --location --proto-redir =https`。没有 `curl.exe` 时才用 `Invoke-WebRequest`。下完先看 0 字节和清单里的字节数，再按 `SHA256SUMS-windows.txt` 逐份核对，然后才安装。发布管线另外用 `Get-AuthenticodeSignature` 或 `osslsigncode` 验签名。已发布的 `Install-Muse.ps1` 这一轮没有改。
+
+缺口在发布步骤那条 `curl.exe`。它把 Release 资产的原始字节 POST 到 `release.uploadUrl`。`muse-app-6.39.200.0` 的这个地址是 `https`，主机是 `uploads.github.com`。这条命令原先没有限制协议，也没有核对主机，重定向可以离开这个地址。现在先要求地址以 `https://uploads.github.com/` 开头，再给 `curl.exe` 加上 `--proto-default https` 和 `--proto-redir =https`。下载、校验、发布三步的条件没变，仍是 `github.ref == refs/heads/main` 且 `should_release == true`。已发布资产没有改。非官方声明没有改。
