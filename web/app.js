@@ -8,6 +8,7 @@
   var latestRepo = "";
   var loadError = null;
   var lastProbeAt = "";
+  var placeHeaderOffset = function () {};
 
   var copy = {
     zh: {
@@ -697,7 +698,7 @@
       skipLink.textContent = strings.skip;
       if (skipLink.dataset && !skipLink.dataset.bound) {
         skipLink.dataset.bound = "1";
-        var placeSkipLink = function () {
+        var placeSkipLink = placeHeaderOffset = function () {
           var header = document.querySelector(".site-header");
           if (!header) return;
           var narrow = window.matchMedia && window.matchMedia("(max-width: 720px)").matches;
@@ -706,6 +707,11 @@
         };
         placeSkipLink();
         window.addEventListener("resize", placeSkipLink);
+        if (window.matchMedia) {
+          var narrowQuery = window.matchMedia("(max-width: 720px)");
+          if (narrowQuery.addEventListener) narrowQuery.addEventListener("change", placeSkipLink);
+          else if (narrowQuery.addListener) narrowQuery.addListener(placeSkipLink);
+        }
         skipLink.addEventListener("click", function (event) {
           var target = document.getElementById("content");
           if (!target || !event || typeof event.preventDefault !== "function") return;
@@ -840,6 +846,26 @@
     var status = byId("status");
     if (status && !latestRelease && !loadError) status.textContent = strings.loading;
     if (latestRelease && latestRepo) renderRelease(latestRepo, latestRelease);
+    placeHeaderOffset();
+    keepHashInView();
+  }
+
+  function keepHashInView() {
+    var hash = "";
+    try { hash = window.location.hash || ""; } catch (error) { hash = ""; }
+    if (!hash || hash === "#content") return;
+    var target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    var align = function () {
+      var header = document.querySelector(".site-header");
+      var headerBottom = header ? header.getBoundingClientRect().bottom : 0;
+      var box = target.getBoundingClientRect();
+      if (box.top >= headerBottom && box.top < window.innerHeight) return;
+      var top = window.scrollY + box.top - headerBottom - 8;
+      window.scrollTo(0, Math.max(0, top));
+    };
+    align();
+    if (window.requestAnimationFrame) window.requestAnimationFrame(align);
   }
 
   function bindTheme() {
@@ -866,6 +892,8 @@
         root.setAttribute("data-theme", next);
         try { window.localStorage.setItem("muse-mirror-theme", next); } catch (error) {}
         syncLabel();
+        placeHeaderOffset();
+        keepHashInView();
       });
     }
   }
@@ -977,6 +1005,7 @@
       .replace(/&&+/g, "&")
       .replace(/&$/, "");
     if (code === "en") next = next ? next + "&lang=en" : "lang=en";
+    else if (code === "zh") next = next ? next + "&lang=zh" : "lang=zh";
     var query = next ? "?" + next : "";
     if ((search || "") === query) return;
     window.history.replaceState(null, "", query + hash);
