@@ -2,6 +2,16 @@
 
 Muse Windows 下载与安装：非官方镜像。微软商店打不开，或不用微软商店装 Muse 时，一条 PowerShell 命令安装官方 `.msixbundle`，字节不改。这不是微软商店入口。最新版在 [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)。手机、Mac 和 Linux 装不了这一份。
 
+一条命令（Windows PowerShell，安装最新版）：
+
+&amp; ([scriptblock]::Create((irm https://github.com/<wbr>Happiness-J/<wbr>muse-app-mirror/<wbr>releases/<wbr>latest/<wbr>download/<wbr>Install-Muse.ps1))) -Online
+
+逐步说明见 [下载与安装](#下载与安装)。
+
+> [!IMPORTANT]
+> **非官方项目**：与 Meta Platforms, Inc.、Microsoft Corporation 无任何隶属、合作或背书关系。  
+> 本项目只原样镜像官方渠道提供的安装包，**不修改、不捆绑、不破解、不绕过**账号、地区、授权或企业策略。如果 Microsoft Store 可直接使用，请优先选择 [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M)。
+
 [English](README.en.md)
 
 <a href="https://happiness-j.github.io/muse-app-mirror/"><picture>
@@ -26,16 +36,6 @@ mirror 徽章是绿，只说明这个 workflow 最近一次运行成功。那一
 现在这个仓库里的安装包只给 Windows。Mac 和 Linux 装不了这一份，也不要下载 `.msixbundle` 再硬装。官方在其他平台怎么提供，以 Meta 官方为准；这里不写那些入口的链接。
 
 面向不习惯使用 Microsoft Store、商店地区受限，或需要直链下载、离线安装、固定版本归档与哈希校验的用户，提供官方安装包、运行时依赖、校验文件、发布清单和安装脚本。
-
-一条命令（Windows PowerShell，安装最新版）：
-
-&amp; ([scriptblock]::Create((irm https://github.com/<wbr>Happiness-J/<wbr>muse-app-mirror/<wbr>releases/<wbr>latest/<wbr>download/<wbr>Install-Muse.ps1))) -Online
-
-逐步说明见 [下载与安装](#下载与安装)。
-
-> [!IMPORTANT]
-> **非官方项目**：与 Meta Platforms, Inc.、Microsoft Corporation 无任何隶属、合作或背书关系。  
-> 本项目只原样镜像官方渠道提供的安装包，**不修改、不捆绑、不破解、不绕过**账号、地区、授权或企业策略。如果 Microsoft Store 可直接使用，请优先选择 [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M)。
 
 ## 为什么做这个项目
 
