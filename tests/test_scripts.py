@@ -2880,7 +2880,7 @@ class ReleaseUploadGuardTests(unittest.TestCase):
             )
             output = completed.stdout + completed.stderr
             self.assertNotEqual(completed.returncode, 0, output)
-            self.assertIn('Protocol "http" disabled', output)
+            self.assertRegex(output, r'Protocol "http"( is)? disabled')
             self.assertFalse(body.exists())
             self.assertNotIn("away", output)
 
