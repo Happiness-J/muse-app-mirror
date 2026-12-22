@@ -860,12 +860,21 @@
       var header = document.querySelector(".site-header");
       var headerBottom = header ? header.getBoundingClientRect().bottom : 0;
       var box = target.getBoundingClientRect();
-      if (box.top >= headerBottom && box.top < window.innerHeight) return;
-      var top = window.scrollY + box.top - headerBottom - 8;
-      window.scrollTo(0, Math.max(0, top));
+      var gap = 8;
+      var top = window.scrollY + box.top - headerBottom - gap;
+      var next = Math.max(0, top);
+      var room = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      if (next > room) next = room;
+      var short = next < top - 1;
+      var hidden = box.top < headerBottom + gap - 1 || box.top >= window.innerHeight;
+      if ((hidden || short) && Math.abs(window.scrollY - next) > 1) window.scrollTo(0, next);
     };
     align();
-    if (window.requestAnimationFrame) window.requestAnimationFrame(align);
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(align);
+      });
+    }
   }
 
   function bindTheme() {
