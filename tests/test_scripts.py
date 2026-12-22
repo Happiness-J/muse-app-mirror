@@ -4385,6 +4385,11 @@ class LandingPageStaticTests(unittest.TestCase):
             self.assertIn('aria-hidden="true"', opening)
         self.assertIn("展开 Assets 后主包在最上面。", faq)
         self.assertIn("不要把 Install-Muse.ps1 或 release-notes.md 当成安装包。", faq)
+        self.assertIn("release-manifest.json", faq)
+        self.assertIn(
+            "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）离线安装会读 release-manifest.json。文件夹里没有它就会停，红字点出这个文件名，不会安装。",
+            faq,
+        )
         self.assertNotIn("版本号和主按钮要等脚本读到 GitHub Release。", faq)
 
     def test_download_and_command_work_before_javascript(self):
