@@ -6906,6 +6906,56 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("不是有人安装了 Muse，也不能当成用户数", probe)
         self.assertIn("在线安装脚本每次也会再拉同一份清单", probe)
 
+    def test_macos_recheck_does_not_keep_the_december_18_package_facts(self):
+        doc = (ROOT / "docs" / "macos-feasibility.md").read_text(encoding="utf-8")
+        recheck = doc.split("## 2026-12-22 再复核", 1)[1].split("## 未实测", 1)[0]
+        self.assertIn("仍不接入，也不承诺哪一天接入", doc)
+        self.assertIn("13 个地址", recheck)
+        self.assertIn("2026-12-18 写的 11 个地址已经过时", recheck)
+        self.assertIn("`version` 从 `20.1` 变为 `21.0`", recheck)
+        self.assertIn("`139863040`", recheck)
+        self.assertIn("`2026-12-20T11:11:01Z`", recheck)
+        self.assertIn("没有名称含 Mac 的设备", recheck)
+        self.assertIn("没有 macOS", recheck)
+        self.assertIn("这仍是 iOS 包，不是 Mac 包", recheck)
+        self.assertIn("返回 12 条", recheck)
+        self.assertIn("没有 `com.facebook.hatch`", recheck)
+        self.assertIn("`allowedPlatforms` 只有 `Windows.Desktop`", recheck)
+        self.assertIn("没有找到 `.dmg` 或 `.pkg`", recheck)
+        self.assertNotIn("站点地图仍是 11 个地址", recheck)
+        difference = doc.split("## 和 Windows 镜像的差别", 1)[1].split("## ", 1)[0]
+        self.assertIn("Windows latest 仍是 `6.36.100.0`", difference)
+        self.assertIn("iOS 记录是 `21.0`", difference)
+        self.assertNotIn("iOS 记录是 `20.1`", difference)
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn("iOS 记录已从 `20.1` 变为 `21.0`", readme_zh)
+        self.assertIn("iOS 包 `21.0`", readme_zh)
+        self.assertIn("from `20.1` to `21.0`", readme_en)
+        self.assertIn("iOS listing `21.0`", readme_en)
+        self.assertNotIn("iOS 包 `20.1`", readme_zh)
+        self.assertNotIn("iOS listing `20.1`", readme_en)
+
+    def test_operations_records_the_macos_recheck(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M292（2026-12-22，macOS 文档还停在 12 月 18 日）", 1)[1]
+        self.assertIn("2026-12-22T00:24:05Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("50923411268", section)
+        self.assertIn("编号 273", section)
+        self.assertIn("2026-12-22T05:17:22Z", section)
+        self.assertIn("2 stars、2 forks", section)
+        self.assertIn("下载 174", section)
+        self.assertIn("下载 52", section)
+        self.assertIn("下载 299", section)
+        self.assertIn("下载 79", section)
+        self.assertIn("13 个", section)
+        self.assertIn("`21.0`", section)
+        self.assertIn("`139863040`", section)
+        self.assertIn("声明原文没有改", section)
+        self.assertNotIn("closes #273", section)
+        self.assertNotIn("fixes #273", section)
+
     def test_operations_records_the_readme_opening_command_wrap(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         section = text.split("## M225（2026-12-21，README 首屏安装命令）", 1)[1]
