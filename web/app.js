@@ -774,6 +774,8 @@
       var darkNow = document.documentElement.getAttribute("data-theme") === "dark"
         || (!document.documentElement.hasAttribute("data-theme") && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
       themeButton.textContent = darkNow ? strings.themeOn : strings.theme;
+      themeButton.setAttribute("aria-pressed", darkNow ? "true" : "false");
+      themeButton.setAttribute("aria-label", darkNow ? strings.themeLabelOn : strings.themeLabel);
     }
     var heroTitle = byId("hero-title");
     if (heroTitle) {

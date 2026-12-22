@@ -5105,6 +5105,11 @@ class LandingPageStaticTests(unittest.TestCase):
         )[1].split("}", 1)[0]
         self.assertIn("color: #f7f8ff", selected)
         self.assertIn("background: #3143d6", selected)
+        theme_sync = self.script.split('var themeButton = byId("theme-toggle");', 1)[1].split("var heroTitle", 1)[0]
+        self.assertIn('themeButton.setAttribute("aria-label", darkNow ? strings.themeLabelOn : strings.themeLabel)', theme_sync)
+        self.assertIn('themeButton.setAttribute("aria-pressed", darkNow ? "true" : "false")', theme_sync)
+        self.assertIn('aria-label="切换为深色"', self.page)
+        self.assertNotIn('aria-label="切换深色"', self.page)
         self.assertEqual(self.script.count('downloadSuffix: " 安装包"'), 1)
         self.assert_asset_query_matches_file("styles.css")
         self.assert_asset_query_matches_file("app.js")
