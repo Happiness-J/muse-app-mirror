@@ -162,7 +162,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
 | 54 | 登记上的不是这一份 | 去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
 
-这一张表只说明仓库里这份脚本。已经发布的 `Install-Muse.ps1` 要等下一版 Release 才换成这一份，不要为了这张表重发当前资产。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里。
+这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 已是这一份：46168 字节，CRLF，`ScriptVersion: 2026-12-20`，换行归一后与仓库脚本逐字节相同。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里。
 
 ## 故障时怎么判断、怎么重试
 
@@ -1855,3 +1855,14 @@ latest `muse-app-6.39.200.0` 不是草稿，发布于 `2026-12-22T12:11:40Z`，7
 缺口在发布步骤那条 `curl`。上一轮写了 `--proto-default https` 和 `--proto-redir =https`，测试只断言这两个字符串在 workflow 里。`--proto-default https` 只给没有协议的地址补上 https，写明的 `http://` 仍会发出去。这条命令也没有 `-L`。本机 curl 8.18.0 对 `http://127.0.0.1` 的 POST 返回 302 时，`--fail-with-body` 的退出码仍是 0，正文是 `away`，不是已上传的 JSON。
 
 现在改成 `--proto =https`。同一条 curl 对写明的 `http://127.0.0.1` 退出码是 1，报 `Protocol "http" disabled`，不连接。响应写到文件，`%{http_code}` 单独取出。状态不是 2xx 就停，不把 302 的正文交给后面的摘要核对。已发布资产没有改。非官方声明没有改。
+
+
+## M307（2026-12-23，运维表仍把已发布脚本写成下一版）
+
+官方探测一次（`2026-12-22T20:12:35Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51151707788`，创建 `2026-12-22T19:40:04Z`，完成 `2026-12-22T19:41:06Z`，success，head `4945a56`。它比名义档 `2026-12-22T16:47:00Z` 晚了约 2 小时 53 分，是迟到，不是补档。到 `2026-12-22T20:13:15Z` 没有更新的 schedule run。没有手动补档。编号 331 仍 open，标题是 `Mirror schedule was absent`，评论 1，`updated_at` `2026-12-22T19:41:01Z`。stars 2，forks 2。`pushed_at` `2026-12-22T20:04:42Z`。`open_issues_count` 是 1。
+
+冷读对照的是现行代码，不是重跑已经做过的安装。`docs/architecture.md` 里的探测、下载超时、`timeout-minutes: 360`、上传的 `--proto =https` 和 2xx 状态、latest `6.39.200.0`（`2026-12-22T12:11:40Z`）都和仓库一致。`docs/share.md` 把 `6.36.100.0` 写在 `2026-12-21` 的核对句里，不是把旧版当成现在的 latest。
+
+缺口在运维手册「安装脚本退出码」表后的那一句。它仍写已经发布的 `Install-Muse.ps1` 要等下一版 Release 才换成这一份。latest 这份已是 46168 字节、CRLF、`ScriptVersion: 2026-12-20`，换行归一后与仓库 `scripts/install-windows.ps1` 逐字节相同。更早标签上的脚本仍是当时的副本。这一句改成 latest 已是这一份，更早标签不重发。已发布资产没有改。非官方声明没有改。

@@ -4530,6 +4530,10 @@ class LandingPageStaticTests(unittest.TestCase):
         table = operations.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
         self.assertIn("| 45 | 清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包 |", table)
         self.assertIn("不要加 `-Online`", table)
+        self.assertIn("latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 已是这一份", table)
+        self.assertIn("46168 字节", table)
+        self.assertIn("ScriptVersion: 2026-12-20", table)
+        self.assertNotIn("要等下一版 Release 才换成这一份", table)
         for code in ("10", "11", "12", "13", "14", "15", "16", "17", "20", "21", "22", "23", "24", "30", "31", "32", "33", "34", "35", "36", "37", "40", "41", "42", "43", "44", "45", "50", "51", "52", "53", "54"):
             self.assertIn("| " + code + " |", table)
         self.assertEqual(install.count("Stop-Install -Code 45"), 3)
@@ -7131,6 +7135,20 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("stars 2，forks 2", section)
         self.assertIn("已发布资产没有改", section)
         self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_published_exit_table(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M307（2026-12-23，运维表仍把已发布脚本写成下一版）", 1)[1]
+        self.assertIn("2026-12-22T20:12:35Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51151707788", section)
+        self.assertIn("编号 331", section)
+        self.assertIn("46168", section)
+        self.assertIn("ScriptVersion: 2026-12-20", section)
+        self.assertIn("stars 2，forks 2", section)
+        self.assertIn("已发布资产没有改", section)
+        self.assertNotIn("closes #", section)
+        self.assertNotIn("fixes #", section)
 
     def test_operations_records_the_upload_status_guard(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
