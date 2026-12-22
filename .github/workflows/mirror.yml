@@ -42,6 +42,11 @@ jobs:
   mirror:
     name: Mirror Windows package
     runs-on: windows-latest
+    # Bound a stuck download or signature check. The job shares
+    # muse-app-mirror with cancel-in-progress false, so a hang would queue
+    # every later probe. Six hours matches the schedule-absence threshold.
+    # A timeout fails the job and opens Mirror workflow failed.
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
