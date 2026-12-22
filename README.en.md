@@ -11,7 +11,7 @@ Muse for Windows download and install: an unofficial mirror. One PowerShell comm
 
 [![release](https://img.shields.io/github/v/release/Happiness-J/muse-app-mirror?display_name=tag&label=release)](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
 [![download](https://img.shields.io/badge/download-GitHub%20Pages-5b6cff)](https://happiness-j.github.io/muse-app-mirror/)
-![Platform](https://img.shields.io/badge/platform-Windows%20only-2ea44f)
+[![Platform](https://img.shields.io/badge/platform-Windows%20only-2ea44f)](#platform-status)
 [![License](https://img.shields.io/badge/license-MIT%20for%20this%20repository-blue)](LICENSE)
 
 **Download:** [download page](https://happiness-j.github.io/muse-app-mirror/) · [latest Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)

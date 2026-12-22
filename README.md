@@ -11,7 +11,7 @@ Muse Windows 下载与安装：非官方镜像。微软商店打不开，或不�
 
 [![release](https://img.shields.io/github/v/release/Happiness-J/muse-app-mirror?display_name=tag&label=release)](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
 [![download](https://img.shields.io/badge/download-GitHub%20Pages-5b6cff)](https://happiness-j.github.io/muse-app-mirror/)
-![Platform](https://img.shields.io/badge/platform-Windows%20only-2ea44f)
+[![Platform](https://img.shields.io/badge/platform-Windows%20only-2ea44f)](#平台支持状态)
 [![License](https://img.shields.io/badge/license-MIT%20for%20this%20repository-blue)](LICENSE)
 
 **下载：** [打开下载页](https://happiness-j.github.io/muse-app-mirror/) · [最新 Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
