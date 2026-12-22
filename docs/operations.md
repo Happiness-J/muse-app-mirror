@@ -1875,3 +1875,14 @@ latest `muse-app-6.39.200.0` 不是草稿，发布于 `2026-12-22T12:11:40Z`，7
 下载页数据层用拦截响应实测，不打线上 API。GitHub 若返回更旧但格式完整的 `6.36.100.0`，版本行、主按钮、校验命令和 JSON-LD 会跟着显示那一版，这是接口返回什么就显示什么，不是页面自己把旧版说成 latest。HTTP 403、404，以及 JSON 解析失败、`null`、HTML 文本，都会停在失败状态：版本行写没读到，主按钮回到最新 Release，依赖和校验链接清掉，JSON-LD 去掉版本和大小。缺 `assets`、空数组，或数组里没有 `.msixbundle`，主按钮禁用，状态写这一版没有主包。主包 `size` 为 0、负数或字符串时，按钮禁用，状态写 0 字节，不提供下载。
 
 缺口是主包有正数字节但没有 `https` 下载地址时，主按钮的地址变成字面量 `undefined`，状态仍写已就绪。只有 `http://` 的主包、依赖包和校验文件也会留下可点链接。读到一版之后再遇到 403 或坏 JSON，主包文件名和校验命令仍留着上一版。现在非 `https://` 的地址不放进主按钮、依赖或校验链接；主包缺地址时按钮禁用，状态改成没有 https 下载地址，不会写已就绪。失败后再清掉主包文件名、校验命令，并把「查看 Release」指回最新 Release。已发布资产没有改。非官方声明没有改。
+
+
+## M309（2026-12-23，探测器停因不再把限流收成解析失败）
+
+官方探测一次（`2026-12-22T20:38:06Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51151707788`，创建 `2026-12-22T19:40:04Z`，完成 `2026-12-22T19:41:06Z`，success，head `4945a56`。它比名义档 `2026-12-22T16:47:00Z` 晚了约 2 小时 53 分，是迟到，不是补档。到 `2026-12-22T20:38Z` 没有更新的 schedule run。没有手动补档。编号 331 仍 open，标题是 `Mirror schedule was absent`，评论 1，`updated_at` `2026-12-22T19:41:01Z`。stars 2，forks 2。`open_issues_count` 是 1。
+
+离线样本不打商店。转义过的 SyncUpdates 片段和已经展开的嵌套片段都能取出 `6.39.200.0` 的 neutral bundle。改名为 `AppxPackageInfo` 的元数据、以及没有 `SecuredFragment` 的片段，都不产生候选。neutral 请求在同时有 x64、arm64、x86 时仍选 bundle；arm64 请求选 arm64，不选 x86。同一运行库的 `2.10.0.0` 高于 `2.9.0.0`，x86 依赖不进 neutral 结果。
+
+缺口是三次重试之后的停因。单次日志已经把 `HTTP 429` 写成 `rate-limit`，最终异常却被收成 `resolver-failed`。`HTTP 502` 从一开始就算普通解析失败。现在 `HTTP 429` 停在 `rate-limit`，`HTTP 502`、`503`、`504` 停在 `gateway-error`。修订号里的 `4291` 仍是 `resolver-failed`。这几类都不查 Release，也不写 `shouldRelease=true`。已发布资产没有改。非官方声明没有改。
