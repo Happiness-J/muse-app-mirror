@@ -1806,3 +1806,13 @@ CI 是 `.github/workflows/ci.yml` 里三个并行 job，`push` 和 `pull_request
 本轮用 Pillow 的 fast-octree、128 色、不抖动，再 optimize 存成调色板 PNG。结果仍是 1200×630，调色板 89 色，31592 字节。相对 RGB 原件 RMSE 2.32，单通道最大差 13。文字区放大后仍能读出「名义每小时，定时可能迟到」「Muse App Mirror」「官方安装包镜像 · 直接下载 · SHA-256 可校验」和「非官方镜像 · 与 Meta、Microsoft 无隶属关系」。缩到 600 宽后，浅底和深底上的标题、芯片和页脚都还在。`og:image:width` 与 `og:image:height` 仍是 1200 和 630。`assets/social-preview.png` 仍是 1280×640 RGB，没有改，也没有上传。
 
 已发布的 Release 资产没有改。非官方声明没有改。
+
+## M295（2026-12-23，安装段仍按旧脚本讲退出码）
+
+官方探测一次（`2026-12-22T16:39:39Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 x64 与 arm64 仍是 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`。最近一次成功 schedule 是 run `51053970756`，创建 `2026-12-22T12:10:35Z`，完成 `2026-12-22T12:12:28Z`，head `8ff9ba2`。它发布了 latest `muse-app-6.39.200.0`（`2026-12-22T12:11:40Z`）。本轮 `2026-12-22T16:46Z` 没有新的 schedule run。stars 2，forks 2。
+
+latest 的 `Install-Muse.ps1` 是 46168 字节，CRLF，第二行 `ScriptVersion: 2026-12-20`。换行归一后与仓库 `scripts/install-windows.ps1` 逐字节相同。下载页和中英 README 仍把这条命令写成 `ScriptVersion 2026-12-19`：红字停住时退出码是 1，16、17、51 和 10 到 54 要等下一版；磁盘满仍写 `about 212 MB`；0 字节、curl exit 23、`PackagesInUseClosed`、缺 `release-manifest.json`、下载没有落成文件，都写成还没发出去。已发布脚本已经会用这些数字和这些原句。
+
+本轮只改下载页、`web/app.js`、中英 README 和测试。现行句子改成 `ScriptVersion 2026-12-20`。空间不够写 `about 220 MB for Muse in recent releases, plus about 50 MB for the runtime`，磁盘满写 `about 220 MB in recent releases`。低于最低 Windows 退出码是 16，清单不能比较是 17，已有更新版本是 51。红字停住时退出码是 10 到 54，参数写错仍是 1。离线安装会读 `release-manifest.json`。已发布的 Release 资产没有改，没有重发。非官方声明没有改。
