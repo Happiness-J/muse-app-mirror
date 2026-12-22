@@ -123,7 +123,7 @@ Chocolatey 社区包通常是 nuspec 加 `chocolateyInstall.ps1`，由脚本下�
 | Scoop | 主库 `bucket/muse-code.json` 仍是另一个 Meta 产品，单文件 `muse.exe`，不是这个 `.msixbundle`。代码搜索 `Facebook.Muse` 是 0 条。Scoop 按便携清单放一个可执行文件；本包还要带 Windows App Runtime，并且不能改官方包。 |
 | Chocolatey | 不重查包页。上一节的结论不变：要自写脚本并长期维护，不做。 |
 | 下载页分享信息 | `og:image` 仍是 `1200×630` 的 `web/og.png`。仓库 About 的社交预览图仍是空的，GitHub 用自动图。可上传的 `1280×640` 图在 `assets/social-preview.png`，上传步骤见下一节。 |
-| sitemap | 页面在 `2026-12-22` 又改过，退出码 42 补上了 0 字节。`web/sitemap.xml` 的 `lastmod` 仍是 `2026-12-22`，公开页 `https://happiness-j.github.io/muse-app-mirror/sitemap.xml` 也是这一天。上一行写下的 `2026-12-21` 已经过期。 |
+| sitemap | 页面在 `2026-12-23` 又改过，退出码 31 补上了清单没写大小。`web/sitemap.xml` 的 `lastmod` 是 `2026-12-23`。公开页 `https://happiness-j.github.io/muse-app-mirror/sitemap.xml` 要等这次 Pages 部署之后才是这一天。上一行写下的 `2026-12-22` 已经过期。 |
 
 渠道结论不变：winget 格式上能写 `.msixbundle`，但安装地址过不了官方域名规则，而且不能把依赖脚本当成安装器。Scoop 和 Chocolatey 仍不适合。三项用户决定之前不提交。
 
