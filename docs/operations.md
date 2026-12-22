@@ -143,7 +143,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 23 | GitHub 拒绝或限速（HTTP 403 或 429） | 不是没有这个标签。等一会儿再跑同一条命令 |
 | 24 | 查标签得到其他 HTTP 状态 | 不是没有这个标签。检查网络后再跑 |
 | 30 | 安装包下载中断 | 同一条命令再跑。已经对得上的文件会留下 |
-| 31 | 下到的字节数和清单不一致 | 同一条命令再跑。这一次没有安装 |
+| 31 | 下到的字节数和清单不一致，或清单没写这一份的大小 | 同一条命令再跑。还是没写大小，就到 Release 页下完整文件，不要加 `-Online`。这一次没有安装 |
 | 32 | 下载没有落成文件 | 同一条命令再跑。已经对得上的文件会留下 |
 | 33 | 文件夹拒绝写入 | 换一个能写的文件夹，或加上 `-Destination` |
 | 34 | 磁盘已满 | 腾出主包和运行库的空间再跑 |
@@ -1816,3 +1816,15 @@ CI 是 `.github/workflows/ci.yml` 里三个并行 job，`push` 和 `pull_request
 latest 的 `Install-Muse.ps1` 是 46168 字节，CRLF，第二行 `ScriptVersion: 2026-12-20`。换行归一后与仓库 `scripts/install-windows.ps1` 逐字节相同。下载页和中英 README 仍把这条命令写成 `ScriptVersion 2026-12-19`：红字停住时退出码是 1，16、17、51 和 10 到 54 要等下一版；磁盘满仍写 `about 212 MB`；0 字节、curl exit 23、`PackagesInUseClosed`、缺 `release-manifest.json`、下载没有落成文件，都写成还没发出去。已发布脚本已经会用这些数字和这些原句。
 
 本轮只改下载页、`web/app.js`、中英 README 和测试。现行句子改成 `ScriptVersion 2026-12-20`。空间不够写 `about 220 MB for Muse in recent releases, plus about 50 MB for the runtime`，磁盘满写 `about 220 MB in recent releases`。低于最低 Windows 退出码是 16，清单不能比较是 17，已有更新版本是 51。红字停住时退出码是 10 到 54，参数写错仍是 1。离线安装会读 `release-manifest.json`。已发布的 Release 资产没有改，没有重发。非官方声明没有改。
+
+## M299（2026-12-23，退出码 31 没写清单没有大小）
+
+官方探测一次（`2026-12-22T17:47:44Z`，`DOTNET_EXE` 指向本机 .NET，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 x64 与 arm64 仍是 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`。最近一次成功 schedule 是 run `51053970756`，创建 `2026-12-22T12:10:35Z`，完成 `2026-12-22T12:12:28Z`，success，head `8ff9ba2`。上一档 `50971291945` 创建于 `2026-12-22T04:21:37Z`。到 `2026-12-22T17:49:17Z` 没有更新的 schedule run。名义档 `2026-12-22T16:47:00Z` 到这时还没出现，迟到约 62 分，未触发，不是跳过。没有手动补档。stars 2，forks 2。
+
+latest `muse-app-6.39.200.0` 不是草稿，发布于 `2026-12-22T12:11:40Z`，7 份资产都是 `uploaded`。`Install-Muse.ps1` 是 46168 字节。仓库 `scripts/install-windows.ps1` 仍是 `ScriptVersion: 2026-12-20`，这一轮没有改脚本。
+
+静态对过脚本全部 `Stop-Install` 和下载页 FAQ、中英 README、运维表。退出码仍是 0、1，以及 10 到 17、20 到 24、30 到 37、40 到 45、50 到 54。参数不在 auto、x64、arm64 里时，PowerShell 在这些数字之前退出，码是 1。`-WhatIf` 和成功都是 0。`-VerifyOnly` 在最低 Windows 检查之前返回。离线缺文件或 0 字节是 42。在线下载到 0 字节、字节数和清单不一致，也是 31。
+
+缺口在退出码 31 的那一句。脚本在 `release-manifest.json` 没有写出这一份大小时也用 31 停下，红字是 `does not list a size`，并且说改去 Release 页下载、不要加 `-Online`。下载页、中英 README、下一版说明模板和运维表原先只写「字节数和清单不一致」，没写「清单没写这一份的大小」。这一句补上。脚本本身没有改，已发布资产没有改，没有重发。非官方声明没有改。安装脚本的改动要等下一次 Release 才进已发布的 `Install-Muse.ps1`；这一轮没有改脚本。

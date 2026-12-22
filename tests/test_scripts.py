@@ -1502,6 +1502,27 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertLess(self.script.index("} finally {"), self.script.rindex("Exit-InstallLock"))
 
 
+    def test_exit_code_31_names_a_manifest_size_that_is_missing(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        page = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        size_at = install.index("does not list a size for $fileName")
+        self.assertIn("Stop-Install -Code 31", install[size_at - 180:size_at])
+        self.assertEqual(readme.count("31 是下到的字节数和清单不一致，或清单没写这一份的大小"), 1)
+        self.assertEqual(readme_en.count("31 is a downloaded file whose byte count does not match the release, or the manifest lists no size for that file"), 1)
+        self.assertEqual(page.count("31 是字节数和清单不一致，或清单没写这一份的大小"), 1)
+        self.assertEqual(page.count("31 is a byte count that does not match, or the manifest lists no size"), 1)
+        self.assertEqual(notes.count("31 是字节数和清单不一致，或清单没写这一份的大小"), 1)
+        self.assertEqual(notes.count("31 is a byte count that does not match, or the manifest lists no size"), 1)
+        self.assertIn("| 31 | 下到的字节数和清单不一致，或清单没写这一份的大小 |", operations)
+        self.assertNotIn("31 是下到的字节数和清单不一致；", readme)
+        self.assertNotIn("31 是字节数不对；", page)
+        self.assertNotIn("31 是字节数不对；", notes)
+
+
 class ReleaseManifestSchemaTests(unittest.TestCase):
     def valid_manifest_sample(self):
         return {
@@ -4055,8 +4076,8 @@ class LandingPageStaticTests(unittest.TestCase):
     def test_sitemap_names_the_download_page_and_its_last_change(self):
         sitemap = (ROOT / "web" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertIn("<loc>https://happiness-j.github.io/muse-app-mirror/</loc>", sitemap)
-        self.assertIn("<lastmod>2026-12-22</lastmod>", sitemap)
-        self.assertNotIn("<lastmod>2026-12-21</lastmod>", sitemap)
+        self.assertIn("<lastmod>2026-12-23</lastmod>", sitemap)
+        self.assertNotIn("<lastmod>2026-12-22</lastmod>", sitemap)
         robots = (ROOT / "web" / "robots.txt").read_text(encoding="utf-8")
         self.assertIn("Sitemap: https://happiness-j.github.io/muse-app-mirror/sitemap.xml", robots)
         self.assertNotIn("noindex", (self.page + robots).lower())
@@ -6845,8 +6866,8 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("2.7.2", recheck)
         self.assertIn("lastmod", recheck)
         sitemap_row = text.split("| sitemap | ", 1)[1].split(" |", 1)[0]
-        self.assertIn("`2026-12-22`", sitemap_row)
-        self.assertIn("退出码 42 补上了 0 字节", sitemap_row)
+        self.assertIn("`2026-12-23`", sitemap_row)
+        self.assertIn("退出码 31 补上了清单没写大小", sitemap_row)
         self.assertIn("https://happiness-j.github.io/muse-app-mirror/sitemap.xml", sitemap_row)
         self.assertNotIn("把它改成 `2026-12-21`", sitemap_row)
         self.assertIn("三项用户决定之前不提交", recheck)
@@ -6962,6 +6983,17 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("iOS listing `21.0`", readme_en)
         self.assertNotIn("iOS 包 `20.1`", readme_zh)
         self.assertNotIn("iOS listing `20.1`", readme_en)
+
+    def test_operations_records_the_exit_code_31_size_gap(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M299（2026-12-23，退出码 31 没写清单没有大小）", 1)[1]
+        self.assertIn("2026-12-22T17:47:44Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51053970756", section)
+        self.assertIn("does not list a size", section)
+        self.assertIn("stars 2，forks 2", section)
+        self.assertIn("已发布资产没有改", section)
+        self.assertNotIn("closes #", section)
 
     def test_operations_records_the_published_script_stamp(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
