@@ -1798,3 +1798,11 @@ CI 是 `.github/workflows/ci.yml` 里三个并行 job，`push` 和 `pull_request
 缺口是 pip 依赖每次都重新下载。`setup-python@v7.1.0` 的 `cache` 可以指定 `pip`，键来自 `requirements.txt`。现在 CI 三处 setup-python 都写上 `cache: pip` 和 `cache-dependency-path: requirements.txt`。没有改成 `cache: true`。没有加 `actions/cache`，15 处钉死的 action 数量不变。setup-dotnet 仍是默认 `cache: false`：工程没有包可缓存，打开只会多一次空的保存。`test` 和 `test-arm64` 仍各跑一遍单元测试，因为 Windows 夹具按 `PROCESSOR_ARCHITECTURE` 选 x64 或 arm64，Linux 才跑 openssl 路径。合并成一个 job 会丢掉其中一条。声明原文没有改。公开页面没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M294（2026-12-23，分享图改成调色板 PNG）
+
+下载页首屏仍是 HTML、样式和两个 defer 脚本。`web/og.png` 只出现在 `og:image` 和 `twitter:image`，不进首屏，但是分享抓取会整张下载。改前是 1200×630 的 8-bit RGB，115715 字节。图上实际只有 89 种颜色，RGB 编码把相近色各自存了一遍。
+
+本轮用 Pillow 的 fast-octree、128 色、不抖动，再 optimize 存成调色板 PNG。结果仍是 1200×630，调色板 89 色，31592 字节。相对 RGB 原件 RMSE 2.32，单通道最大差 13。文字区放大后仍能读出「名义每小时，定时可能迟到」「Muse App Mirror」「官方安装包镜像 · 直接下载 · SHA-256 可校验」和「非官方镜像 · 与 Meta、Microsoft 无隶属关系」。缩到 600 宽后，浅底和深底上的标题、芯片和页脚都还在。`og:image:width` 与 `og:image:height` 仍是 1200 和 630。`assets/social-preview.png` 仍是 1280×640 RGB，没有改，也没有上传。
+
+已发布的 Release 资产没有改。非官方声明没有改。
