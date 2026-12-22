@@ -75,7 +75,10 @@ function responseFor(item) {
   return {
     ok: item.status >= 200 && item.status < 300,
     status: item.status,
-    json() { return Promise.resolve(item.body); }
+    json() {
+      if (typeof item.body === "string") return Promise.reject(new SyntaxError("Unexpected token"));
+      return Promise.resolve(item.body);
+    }
   };
 }
 
@@ -113,7 +116,12 @@ function snapshot() {
     meta: elements["release-meta"].textContent,
     status: elements.status.textContent,
     links: elements["verification-links"].children.map((child) => ({ text: child.textContent, href: child.href || "" })),
-    deps: elements.dependencies.children.map((child) => ({ text: child.textContent, href: child.href || "" }))
+    deps: elements.dependencies.children.map((child) => ({ text: child.textContent, href: child.href || "" })),
+    buttonClass: button.className,
+    buttonDisabled: button.getAttribute("aria-disabled"),
+    hash: elements["hash-value"] ? elements["hash-value"].textContent : "",
+    verify: elements["verify-command"] ? elements["verify-command"].textContent : "",
+    releaseHref: elements["release-page-link"] ? (elements["release-page-link"].href || elements["release-page-link"].getAttribute("href") || "") : ""
   };
 }
 

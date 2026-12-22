@@ -1866,3 +1866,12 @@ latest `muse-app-6.39.200.0` 不是草稿，发布于 `2026-12-22T12:11:40Z`，7
 冷读对照的是现行代码，不是重跑已经做过的安装。`docs/architecture.md` 里的探测、下载超时、`timeout-minutes: 360`、上传的 `--proto =https` 和 2xx 状态、latest `6.39.200.0`（`2026-12-22T12:11:40Z`）都和仓库一致。`docs/share.md` 把 `6.36.100.0` 写在 `2026-12-21` 的核对句里，不是把旧版当成现在的 latest。
 
 缺口在运维手册「安装脚本退出码」表后的那一句。它仍写已经发布的 `Install-Muse.ps1` 要等下一版 Release 才换成这一份。latest 这份已是 46168 字节、CRLF、`ScriptVersion: 2026-12-20`，换行归一后与仓库 `scripts/install-windows.ps1` 逐字节相同。更早标签上的脚本仍是当时的副本。这一句改成 latest 已是这一份，更早标签不重发。已发布资产没有改。非官方声明没有改。
+## M308（2026-12-23，下载页不把缺地址的主包说成已就绪）
+
+官方探测一次（`2026-12-22T20:21:17Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51151707788`，创建 `2026-12-22T19:40:04Z`，完成 `2026-12-22T19:41:06Z`，success，head `4945a56`。它比名义档 `2026-12-22T16:47:00Z` 晚了约 2 小时 53 分，是迟到，不是补档。到 `2026-12-22T20:21:40Z` 没有更新的 schedule run。没有手动补档。编号 331 仍 open，标题是 `Mirror schedule was absent`，评论 1，`updated_at` `2026-12-22T19:41:01Z`。stars 2，forks 2。`pushed_at` `2026-12-22T20:17:51Z`。`open_issues_count` 是 1。远程 heads 只有 `main`，没有 open PR。
+
+下载页数据层用拦截响应实测，不打线上 API。GitHub 若返回更旧但格式完整的 `6.36.100.0`，版本行、主按钮、校验命令和 JSON-LD 会跟着显示那一版，这是接口返回什么就显示什么，不是页面自己把旧版说成 latest。HTTP 403、404，以及 JSON 解析失败、`null`、HTML 文本，都会停在失败状态：版本行写没读到，主按钮回到最新 Release，依赖和校验链接清掉，JSON-LD 去掉版本和大小。缺 `assets`、空数组，或数组里没有 `.msixbundle`，主按钮禁用，状态写这一版没有主包。主包 `size` 为 0、负数或字符串时，按钮禁用，状态写 0 字节，不提供下载。
+
+缺口是主包有正数字节但没有 `https` 下载地址时，主按钮的地址变成字面量 `undefined`，状态仍写已就绪。只有 `http://` 的主包、依赖包和校验文件也会留下可点链接。读到一版之后再遇到 403 或坏 JSON，主包文件名和校验命令仍留着上一版。现在非 `https://` 的地址不放进主按钮、依赖或校验链接；主包缺地址时按钮禁用，状态改成没有 https 下载地址，不会写已就绪。失败后再清掉主包文件名、校验命令，并把「查看 Release」指回最新 Release。已发布资产没有改。非官方声明没有改。

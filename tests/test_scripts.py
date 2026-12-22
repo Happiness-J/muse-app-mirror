@@ -4167,7 +4167,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("delete data.softwareVersion", structured)
         self.assertLess(structured.index('version === "unknown"'), structured.index("delete data.softwareVersion"))
         self.assertLess(structured.index("delete data.softwareVersion"), structured.index("delete data.fileSize"))
-        self.assertIn("setStructuredVersion(version, mainAsset && typeof mainAsset.size === \"number\" ? mainAsset.size : 0)", self.script.split("function renderRelease", 1)[1].split("function setStructuredVersion", 1)[0])
+        self.assertIn("setStructuredVersion(version, mainAsset && positiveSize(mainAsset.size) ? mainAsset.size : 0)", self.script.split("function renderRelease", 1)[1].split("function setStructuredVersion", 1)[0])
         failed = self.script.split("function showLoadError", 1)[1].split("function load()", 1)[0]
         self.assertIn('setStructuredVersion("")', failed)
         self.assertLess(failed.index("loadingFailed"), failed.index('setStructuredVersion("")'))
@@ -4311,19 +4311,29 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertNotIn("the Releases page", self.script)
         self.assertEqual(self.script.count("这一版没有主包，这一钮不会下载。"), 1)
         self.assertEqual(self.script.count("This version has no main package, so this button does not download."), 1)
+        self.assertEqual(self.script.count("这一版主包没有 https 下载地址，这一钮不会下载。"), 1)
+        self.assertEqual(self.script.count("This version's main package has no https download address, so this button does not download."), 1)
+        self.assertEqual(self.script.count("这一版的主包没有 https 下载地址，按钮没有链接，不会下载。"), 1)
+        self.assertEqual(self.script.count("This version's main package has no https download address, so the button has no link and does not download."), 1)
         self.assertEqual(self.script.count("这一版的 Release 里没有 .msixbundle 主包，按钮打不开安装包。"), 1)
         self.assertEqual(self.script.count("This Release has no .msixbundle main package, so the button does not open an installer."), 1)
         self.assertNotIn("请检查镜像工作流输出", self.script)
         self.assertNotIn("Check the mirror workflow output", self.script)
         render = self.script.split("function renderRelease", 1)[1].split("function setStructuredVersion", 1)[0]
         self.assertIn("missingBundleMeta", render)
-        self.assertIn('mainButton.href = "#"', render)
+        self.assertIn('mainButton.href = "#"', self.script.split("function blockMainDownload", 1)[1].split("function clearPackageIdentity", 1)[0])
+        self.assertIn("blockMainDownload(mainButton, mainLabel, mainMeta, t().missingBundleMeta)", render)
         self.assertLess(render.index("missingBundleMeta"), render.index("var dependencies"))
         self.assertNotIn("release.html_url", render)
         self.assertIn("if (!mainAsset) setStatus(t().noBundle, \"error\")", render)
+        self.assertIn("else if (mainUnlinked) setStatus(t().missingDownload, \"error\")", render)
+        self.assertIn("function downloadUrl(value)", self.script)
+        self.assertIn("function clearPackageIdentity()", self.script)
         self.assertIn('"/releases/tag/"', render)
         show = self.script.split("function showLoadError", 1)[1].split("function load", 1)[0]
         self.assertIn("loadingFailed", show)
+        self.assertIn("clearPackageIdentity()", show)
+        self.assertIn("failedRelease.href = fallback", show)
         self.assertIn("/releases/latest", show)
         self.assertNotIn('repo + "/releases"', show)
         links = self.script.split("function setRepoLinks", 1)[1].split("function breakableName", 1)[0]
@@ -7244,6 +7254,20 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("should_release: false", section)
         self.assertIn("已发布的 Release 资产没有改", section)
 
+    def test_operations_records_the_download_page_missing_address(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M308（2026-12-23，下载页不把缺地址的主包说成已就绪）", 1)[1]
+        self.assertIn("2026-12-22T20:21:17Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51151707788", section)
+        self.assertIn("编号 331", section)
+        self.assertIn("stars 2，forks 2", section)
+        self.assertIn("undefined", section)
+        self.assertIn("没有 https 下载地址", section)
+        self.assertIn("已发布资产没有改", section)
+        self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #331", section)
+
     def test_operations_records_the_unpublished_download_sentence(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         section = text.split("## M256（2026-12-22，已发布脚本的「没有落成文件」后半句还没发出去）", 1)[1]
@@ -7445,6 +7469,80 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertNotIn("example.test", loaded[2]["status"])
         self.assertNotIn("https://example.test", str(loaded[2]["links"] + loaded[2]["deps"]))
 
+
+    def test_a_main_package_without_https_is_not_ready_and_a_failed_reload_clears_its_name(self):
+        main = "Facebook.Muse_6.39.200.0_neutral_~_x.msixbundle"
+        unlinked = {
+            "tag_name": "muse-app-6.39.200.0",
+            "published_at": "2026-12-22T12:11:40Z",
+            "assets": [
+                {"name": main, "size": 222738263},
+                {
+                    "name": "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx",
+                    "size": 1048576,
+                    "browser_download_url": "http://example.test/runtime",
+                },
+                {"name": "SHA256SUMS-windows.txt", "size": 400, "browser_download_url": "https://example.test/sums"},
+            ],
+        }
+        plain_http = {
+            "tag_name": "muse-app-6.39.200.0",
+            "assets": [
+                {"name": main, "size": 222738263, "browser_download_url": "http://example.test/main"},
+            ],
+        }
+        ready = {
+            "tag_name": "muse-app-6.39.200.0",
+            "published_at": "2026-12-22T12:11:40Z",
+            "assets": [
+                {"name": main, "size": 222738263, "browser_download_url": "https://example.test/main"},
+            ],
+        }
+        loaded = self.run_page_fetch(
+            [
+                {"status": 200, "body": unlinked},
+                {"status": 200, "body": {"workflow_runs": []}},
+                {"status": 200, "body": plain_http},
+                {"status": 200, "body": {"workflow_runs": []}},
+                {"status": 200, "body": ready},
+                {"status": 200, "body": {"workflow_runs": [{"created_at": "2026-12-22T19:40:04Z"}]}},
+                {"status": 403, "body": {"message": "API rate limit exceeded"}},
+                {"status": 200, "body": "<html>rate limit</html>"},
+                {"status": 200, "body": None},
+            ]
+        )
+        self.assertEqual(loaded[0]["href"], "#")
+        self.assertIsNone(loaded[0]["buttonDisabled"] and None)
+        self.assertEqual(loaded[0]["buttonDisabled"], "true")
+        self.assertIn("disabled", loaded[0]["buttonClass"])
+        self.assertNotIn("已就绪", loaded[0]["status"])
+        self.assertIn("没有 https 下载地址", loaded[0]["status"])
+        self.assertNotIn("undefined", loaded[0]["href"])
+        self.assertEqual(loaded[0]["hash"], "读取 Release 后显示主包文件名。SHA-256 在下方校验文件里，一行一个。")
+        self.assertEqual(loaded[0]["verify"], "")
+        self.assertEqual(loaded[0]["deps"][0]["href"], "")
+        self.assertIn("0 字节，未提供下载", loaded[0]["deps"][0]["text"])
+        self.assertNotIn("http://example.test/runtime", str(loaded[0]["deps"]))
+        self.assertEqual(loaded[0]["links"][0]["href"], "https://example.test/sums")
+        self.assertEqual(loaded[1]["href"], "#")
+        self.assertIn("没有 https 下载地址", loaded[1]["status"])
+        self.assertNotIn("http://example.test/main", loaded[1]["href"])
+        self.assertEqual(loaded[2]["href"], "https://example.test/main")
+        self.assertIn("已就绪", loaded[2]["status"])
+        self.assertIn(main, loaded[2]["hash"])
+        self.assertIn(main, loaded[2]["verify"])
+        self.assertEqual(loaded[3]["href"], "https://github.com/fixture/mirror/releases/latest")
+        self.assertIn("HTTP 403", loaded[3]["status"])
+        self.assertNotIn(main, loaded[3]["hash"])
+        self.assertEqual(loaded[3]["verify"], "")
+        self.assertEqual(loaded[3]["releaseHref"], "https://github.com/fixture/mirror/releases/latest")
+        self.assertNotIn("6.39.200.0", loaded[3]["meta"])
+        self.assertIn("Unexpected token", loaded[4]["status"])
+        self.assertEqual(loaded[4]["hash"], loaded[0]["hash"])
+        self.assertEqual(loaded[4]["releaseHref"], "https://github.com/fixture/mirror/releases/latest")
+        self.assertIn("reading 'assets'", loaded[5]["status"])
+        self.assertIsNone(loaded[5]["softwareVersion"])
+        self.assertEqual(loaded[5]["links"][0]["href"], "")
 
     def run_page_fetch(self, responses):
         node = shutil.which("node")
