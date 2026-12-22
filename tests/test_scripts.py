@@ -6341,6 +6341,7 @@ function global:Get-Command {
 function global:Invoke-WebRequest {
     param($Uri, $OutFile)
     if ($env:M311_INTERRUPT -eq '1' -and [string]$Uri -like '*SHA256SUMS-windows.txt') {
+        Set-Content -LiteralPath $env:M311_PARTIAL -Value $OutFile -Encoding ascii
         Set-Content -LiteralPath $OutFile -Value 'partial' -Encoding ascii
         throw 'The download was interrupted.'
     }
@@ -6361,8 +6362,10 @@ if ($env:M311_FREE) {
             env["M311_FREE"] = str(free_bytes)
         if path_root:
             env["M311_PATH_ROOT"] = path_root
+        marker = self.root / "partial-path.txt"
         if interrupt:
             env["M311_INTERRUPT"] = "1"
+            env["M311_PARTIAL"] = str(marker)
         completed = subprocess.run(
             [pwsh, "-NoProfile", "-Command", runner],
             env=env,
@@ -6419,7 +6422,10 @@ if ($env:M311_FREE) {
         self.assertIn("The download was interrupted.", output)
         self.assertNotIn("Verifying package checksums", output)
         self.assertFalse(folder.exists())
-        self.assertFalse(list(Path(tempfile.gettempdir()).glob("*.tmp")))
+        marker = self.root / "partial-path.txt"
+        self.assertTrue(marker.is_file(), output)
+        partial = Path(marker.read_text(encoding="ascii").strip())
+        self.assertFalse(partial.exists(), output)
 
 
 class ReleaseReplacementSimulationTests(unittest.TestCase):
