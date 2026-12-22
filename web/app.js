@@ -51,6 +51,8 @@
       waitingMeta: "没有脚本时，这一钮打开最新 Release。有脚本时会换成这一版主包的直链。",
       neutralNote: "文件名里的 neutral 不是第三种电脑：这一份主包同时装着 x64 和 arm64。普通电脑还要装下面名字里带 x64 的运行库；ARM 电脑改用带 arm64 的那一个。一条命令会按这台电脑自己选，不必自己指定架构。",
       missingBundleMeta: "这一版没有主包，这一钮不会下载。请用下面的「查看 Release 页面」。",
+      missingDownloadMeta: "这一版主包没有 https 下载地址，这一钮不会下载。请用下面的「查看 Release 页面」。",
+      missingDownload: "这一版的主包没有 https 下载地址，按钮没有链接，不会下载。到 Release 页面看 Assets。",
       depLabel: "安装依赖：",
       verifyLabel: "校验与脚本：",
       commandLabel: "一行安装（Windows PowerShell）",
@@ -200,6 +202,8 @@
       waitingMeta: "Without a script, this button opens the latest Release. With a script, it becomes the direct link for this version's main package.",
       neutralNote: "neutral in the file name is not a third kind of PC. This one main package contains both x64 and arm64. A normal PC also installs the runtime below whose name contains x64. An ARM PC uses the one whose name contains arm64. The one-line command picks that from this PC. You do not name the architecture yourself.",
       missingBundleMeta: "This version has no main package, so this button does not download. Use View the Release below.",
+      missingDownloadMeta: "This version's main package has no https download address, so this button does not download. Use View the Release below.",
+      missingDownload: "This version's main package has no https download address, so the button has no link and does not download. Open the Release page and look at Assets.",
       depLabel: "Dependencies:",
       verifyLabel: "Checksums and script:",
       commandLabel: "One-line install (Windows PowerShell)",
@@ -376,6 +380,31 @@
     return link;
   }
 
+  function positiveSize(value) {
+    return typeof value === "number" && isFinite(value) && value > 0;
+  }
+
+  function downloadUrl(value) {
+    return typeof value === "string" && /^https:\/\//i.test(value) ? value : "";
+  }
+
+  function blockMainDownload(mainButton, mainLabel, mainMeta, note) {
+    mainButton.href = "#";
+    mainButton.classList.remove("is-pending", "is-busy");
+    mainButton.classList.add("disabled");
+    mainButton.removeAttribute("aria-busy");
+    mainButton.setAttribute("aria-disabled", "true");
+    mainButton.removeAttribute("target");
+    mainLabel.textContent = t().downloadWaiting;
+    mainMeta.textContent = note;
+  }
+
+  function clearPackageIdentity() {
+    textOf("hash-value", t().hashWaiting);
+    var verifyCommand = byId("verify-command");
+    if (verifyCommand) verifyCommand.textContent = "";
+  }
+
   function architectureFromName(name) {
     var match = /_(x64|arm64|arm)__/i.exec(name);
     if (!match) return "";
@@ -421,9 +450,11 @@
   }
 
   function renderRelease(repo, release) {
-    var assets = Array.isArray(release.assets) ? release.assets : [];
+    var assets = Array.isArray(release.assets) ? release.assets.filter(function (asset) {
+      return asset && typeof asset === "object";
+    }) : [];
     var mainAsset = assets.find(function (asset) {
-      return /\.msixbundle$/i.test(asset.name);
+      return /\.msixbundle$/i.test(asset.name || "");
     });
     var version = String(release.tag_name || "").replace(/^muse-app-/, "") || release.tag_name || "unknown";
 
@@ -440,22 +471,24 @@
     var mainLabel = byId("main-download-label");
     var mainMeta = byId("main-download-meta");
     var mainBlocked = false;
+    var mainUnlinked = false;
     if (mainAsset && mainButton && mainLabel && mainMeta) {
       var mainSize = typeof mainAsset.size === "number" ? mainAsset.size : -1;
-      mainBlocked = mainSize <= 0;
+      var mainUrl = downloadUrl(mainAsset.browser_download_url);
+      mainBlocked = !positiveSize(mainSize);
+      mainUnlinked = !mainBlocked && !mainUrl;
       if (mainBlocked) {
-        mainButton.href = "#";
-        mainButton.classList.remove("is-pending", "is-busy");
-        mainButton.classList.add("disabled");
-        mainButton.removeAttribute("aria-busy");
-        mainButton.setAttribute("aria-disabled", "true");
-        mainButton.removeAttribute("target");
-        mainLabel.textContent = t().downloadWaiting;
-        mainMeta.textContent = "";
+        blockMainDownload(mainButton, mainLabel, mainMeta, "");
         mainMeta.appendChild(document.createTextNode(t().emptyAsset + " · "));
         mainMeta.appendChild(breakableName(mainAsset.name));
+      } else if (mainUnlinked) {
+        blockMainDownload(mainButton, mainLabel, mainMeta, t().missingDownloadMeta);
+        var nameNote = document.createElement("span");
+        nameNote.className = "arch-note";
+        nameNote.appendChild(breakableName(mainAsset.name));
+        mainMeta.appendChild(nameNote);
       } else {
-        mainButton.href = mainAsset.browser_download_url;
+        mainButton.href = mainUrl;
         mainButton.classList.remove("disabled", "is-busy", "is-pending");
         mainButton.removeAttribute("aria-disabled");
         mainButton.removeAttribute("aria-busy");
@@ -482,14 +515,7 @@
       }
     } else if (mainButton && mainLabel && mainMeta) {
       mainBlocked = true;
-      mainButton.href = "#";
-      mainButton.classList.remove("is-pending", "is-busy");
-      mainButton.classList.add("disabled");
-      mainButton.removeAttribute("aria-busy");
-      mainButton.setAttribute("aria-disabled", "true");
-      mainButton.removeAttribute("target");
-      mainLabel.textContent = t().downloadWaiting;
-      mainMeta.textContent = t().missingBundleMeta;
+      blockMainDownload(mainButton, mainLabel, mainMeta, t().missingBundleMeta);
     } else {
       setStatus(t().noBundle, "error");
       return;
@@ -499,7 +525,7 @@
     if (dependencies) {
       clearElement(dependencies);
       var runtimeAssets = assets.filter(function (asset) {
-        return /^Microsoft\.WindowsAppRuntime\./i.test(asset.name);
+        return /^Microsoft\.WindowsAppRuntime\./i.test(asset.name || "");
       });
       if (runtimeAssets.length === 0) {
         var none = document.createElement("span");
@@ -508,11 +534,12 @@
         dependencies.appendChild(none);
       } else {
         runtimeAssets.forEach(function (asset) {
-          var arch = architectureFromName(asset.name);
+          var arch = architectureFromName(asset.name || "");
           var sizeLabel = formatBytes(asset.size);
           if (!sizeLabel) sizeLabel = t().emptyAsset;
+          if (positiveSize(asset.size) && !downloadUrl(asset.browser_download_url)) sizeLabel = t().emptyAsset;
           var label = "Windows App Runtime" + (arch ? " (" + arch + ")" : "") + " · " + sizeLabel;
-          if (typeof asset.size === "number" && asset.size > 0) {
+          if (positiveSize(asset.size) && downloadUrl(asset.browser_download_url)) {
             dependencies.appendChild(createAssetLink(asset, label));
           } else {
             var blocked = document.createElement("span");
@@ -534,10 +561,10 @@
       ];
       wanted.forEach(function (item) {
         var asset = assets.find(function (candidate) {
-          return item.test.test(candidate.name);
+          return item.test.test(candidate.name || "");
         });
         if (!asset) return;
-        if (typeof asset.size === "number" && asset.size > 0 && asset.browser_download_url) {
+        if (positiveSize(asset.size) && downloadUrl(asset.browser_download_url)) {
           verification.appendChild(createAssetLink(asset, item.label));
           return;
         }
@@ -560,9 +587,11 @@
     }
 
     if (!mainAsset) setStatus(t().noBundle, "error");
+    else if (mainUnlinked) setStatus(t().missingDownload, "error");
     else if (mainBlocked) setStatus(t().emptyBundle, "error");
     else setStatus(t().ready + version + t().readyMid + assets.length + t().readyEnd, "ok");
-    setStructuredVersion(version, mainAsset && typeof mainAsset.size === "number" ? mainAsset.size : 0);
+    setStructuredVersion(version, mainAsset && positiveSize(mainAsset.size) ? mainAsset.size : 0);
+    if (!mainAsset || mainBlocked || mainUnlinked) clearPackageIdentity();
   }
 
   function setStructuredVersion(version, byteSize) {
@@ -1090,6 +1119,9 @@
       note.textContent = t().fileListCleared;
       list.appendChild(note);
     });
+    clearPackageIdentity();
+    var failedRelease = byId("release-page-link");
+    if (failedRelease) failedRelease.href = fallback;
     setStructuredVersion("");
   }
 
@@ -1147,10 +1179,13 @@
           event.preventDefault();
           if (mainButton.classList.contains("disabled") && latestRelease) {
             var releasedAssets = Array.isArray(latestRelease.assets) ? latestRelease.assets : [];
-            var releasedMain = releasedAssets.some(function (asset) {
-              return /\.msixbundle$/i.test(asset.name);
-            });
-            setStatus(releasedMain ? t().emptyBundle : t().noBundle, "error");
+            var releasedMain = releasedAssets.filter(function (asset) {
+              return asset && /\.msixbundle$/i.test(asset.name || "");
+            })[0];
+            if (!releasedMain) setStatus(t().noBundle, "error");
+            else if (downloadUrl(releasedMain.browser_download_url) && positiveSize(releasedMain.size)) setStatus(t().downloadFail, "error");
+            else if (downloadUrl(releasedMain.browser_download_url)) setStatus(t().emptyBundle, "error");
+            else setStatus(positiveSize(releasedMain.size) ? t().missingDownload : t().emptyBundle, "error");
           } else setStatus(t().downloadFail, "error");
           return;
         }
