@@ -87,7 +87,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 
 误发或 latest 资产损坏时，先用 `gh release view <旧标签> --repo Happiness-J/muse-app-mirror --json assets` 核对那一版 7 份资产都是 `uploaded`。再执行 `gh release edit <旧标签> --repo Happiness-J/muse-app-mirror --latest`。这个命令只把 GitHub 的 latest 标记改到该标签，不上传、不替换、不删除任何资产，也不需要新的授权。`/releases/latest` 随后指向这一版，下载页和一条命令跟着走。不要 `gh release delete`，不要 `gh release delete-asset`，也不要为了回滚去勾 `force_release`。
 
-当前五个已发布标签的 `created_at` 和各自目标提交的提交时间相同，并且越新的版本越晚：`muse-app-6.36.100.0` 是 `2026-12-19T01:42:59Z`，`muse-app-6.33.100.0` 是 `2026-12-18T01:46:36Z`，`muse-app-6.31.0.0` 是 `2026-12-16T23:48:29Z`，`muse-app-6.27.0.0` 是 `2026-12-16T19:00:37Z`，`muse-app-6.25.0.0` 是 `2026-12-16T16:29:13Z`。按这个顺序，`legacy` 选中的就是 `muse-app-6.36.100.0`。把 latest 指回旧版之后，若要再指回当前商店版本，对 `muse-app-6.36.100.0` 再执行一次同样的 `gh release edit <标签> --latest`。不要改 `target_commitish`，也不要删掉误发那一版的资产；那一版的文件还在它自己的标签上。
+当前六个已发布标签的 `created_at` 和各自目标提交的提交时间相同，并且越新的版本越晚：`muse-app-6.39.200.0` 是 `2026-12-22T00:44:35Z`，`muse-app-6.36.100.0` 是 `2026-12-19T01:42:59Z`，`muse-app-6.33.100.0` 是 `2026-12-18T01:46:36Z`，`muse-app-6.31.0.0` 是 `2026-12-16T23:48:29Z`，`muse-app-6.27.0.0` 是 `2026-12-16T19:00:37Z`，`muse-app-6.25.0.0` 是 `2026-12-16T16:29:13Z`。按这个顺序，`legacy` 选中的就是 `muse-app-6.39.200.0`。把 latest 指回旧版之后，若要再指回当前商店版本，对 `muse-app-6.39.200.0` 再执行一次同样的 `gh release edit <标签> --latest`。不要改 `target_commitish`，也不要删掉误发那一版的资产；那一版的文件还在它自己的标签上。
 
 因此现在不删。以后如果版本变多，也只考虑删掉更旧的，最近两个旧版先留着。删之前要确认没有文档或脚本写死那个标签的 URL。
 
