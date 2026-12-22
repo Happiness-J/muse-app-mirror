@@ -1920,3 +1920,13 @@ latest `muse-app-6.39.200.0` 不是草稿，发布于 `2026-12-22T12:11:40Z`，7
 线上页（`https://happiness-j.github.io/muse-app-mirror/`，`Last-Modified` `Tue, 22 Dec 2026 20:32:28 GMT`）实测：首页原文 42114 字节，gzip 12913。`styles.css?v=79bd4281b245` 原文 19650，gzip 4812。`app.js?v=9ebeb3f7deae` 原文 105018，gzip 29409。`config.js?v=8489f3695d3b` 原文 295，gzip 286。`Accept-Encoding: br` 时这四份都没有 brotli，Pages 仍只给 gzip。`Cache-Control` 都是 `max-age=600`，`Vary: Accept-Encoding`。图标仍是 `favicon-16.png` 247 字节、`favicon-32.png` 378 字节、`favicon.ico` gzip 652（原文 663）、`apple-touch-icon.png` 7107 字节。`og.png` 31592 字节、1200×630，只在分享元数据里，不进首屏。页面没有 `<img>`，也没有外链字体。无头 Chrome 首屏请求是 HTML、`styles.css`、`config.js`、`app.js`，随后才是 GitHub API 和 `favicon.ico`，没有字体请求，也没有去拉 `og.png`。样式在 `head` 里，会挡住首屏。两个脚本都有 `defer`。
 
 缺口是首屏样式里的两处 `backdrop-filter`。页头模糊 16px，卡片模糊 10px，正文滚动时每帧都要再模糊一遍。页头和卡片都已经有实色底，模糊不是必须的。现在去掉这两处，页头改用 `--panel-solid`，浅色是 `#ffffff`，深色是 `#121628`，正文不再从页头透出来。卡片仍用 `--panel`。已发布资产没有改。非官方声明没有改。
+
+## M318（2026-12-23，首屏按钮说明和点下去的去向）
+
+官方探测一次（`2026-12-22T23:14:47Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51151707788`，创建 `2026-12-22T19:40:04Z`，完成 `2026-12-22T19:41:06Z`，success，head `4945a56`。它比名义档 `2026-12-22T16:47:00Z` 晚了约 2 小时 53 分，是迟到，不是补档。到 `2026-12-22T23:15Z` 没有更新的 schedule run。没有手动补档。编号 331 仍 open，标题是 `Mirror schedule was absent`，评论 1，`updated_at` `2026-12-22T19:41:01Z`。stars 2，forks 2。`open_issues_count` 是 1。
+
+冷读只看下载页首屏。脚本读到 latest 之后，版本行是 `6.39.200.0`，发布于 `2026-12-22T12:11:40Z`。主按钮下的大小是 `212.4 MB`，字节数是 `222738263`，文件名是 `Facebook.Muse_6.39.200.0_neutral_._8xx8rvfyw5nnt.msixbundle`。页头 JSON-LD 的 `softwareVersion` 与 `fileSize` 和这两个数字相同。状态行是已找到这一版，7 个发布文件已就绪。绿色成功行仍在「怎么确认装好了」。读失败时状态行写出失败原因，并指向「查看 Release 页面」。
+
+缺口是没有脚本时，按钮旁写「这一钮还没有这一版的直链」，又写「没有脚本时，它打开最新 Release 页面」。按钮的 `href` 一开始就是最新 Release。常见问题同一节写「点它不会下载安装包」，没说点下去会打开那个页面。现在按钮旁写成正在读版本号，点下去打开最新 Release 页面，不是这一版主包。常见问题改成同一句去向。已发布资产没有改。非官方声明没有改。

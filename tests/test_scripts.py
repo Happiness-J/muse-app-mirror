@@ -4458,7 +4458,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("删掉中间那个换行，拼回一行再贴", faq)
         self.assertIn("Windows PowerShell 或 PowerShell 7", faq)
         self.assertLess(self.page.index('id="guide-errors"'), self.page.index("app.js?"))
-        self.assertIn("没有脚本时，主按钮写着正在读取这一版，点它不会下载安装包。", faq)
+        self.assertIn("没有脚本时，主按钮写着正在读取这一版，点它打开最新 Release 页面，不是这一版主包。", faq)
         icons = self.page.split("<svg ")
         self.assertEqual(len(icons) - 1, 4)
         for tag in icons[1:]:
@@ -4489,7 +4489,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertNotIn('aria-disabled="true"', hero)
         self.assertIn("正在读取这一版", hero)
         self.assertNotIn("下载 Muse 安装包", hero)
-        self.assertIn("这一钮还没有这一版的直链。没有脚本时，它打开最新 Release 页面，不是安装包。", self.page)
+        self.assertIn("这一钮正在读版本号，点下去打开最新 Release 页面，不是这一版主包。", self.page)
+        self.assertNotIn("这一钮还没有这一版的直链", self.page)
+        self.assertNotIn("没有脚本时，它打开最新 Release 页面，不是安装包。", self.page)
         self.assertNotIn("没有脚本时，这一钮打开最新 Release。有脚本时会换成这一版主包的直链。", self.page)
         for asset_name in ("styles.css", "app.js", "config.js"):
             digest = hashlib.sha256((ROOT / "web" / asset_name).read_bytes()).hexdigest()[:12]
@@ -4527,6 +4529,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("上面的按钮仍打开最新 Release，安装命令也还在这一页。", self.script)
         self.assertIn("The button above still opens the latest Release, and the install command is still on this page.", self.script)
         self.assertEqual(self.page.count("正在读取这一版"), 2)
+        self.assertEqual(self.page.count("这一钮正在读版本号"), 1)
+        self.assertEqual(self.page.count("点它打开最新 Release 页面，不是这一版主包。"), 1)
         self.assertEqual(self.script.count("正在读取这一版"), 1)
         self.assertEqual(self.script.count("Reading this version"), 1)
         self.assertEqual(self.script.count("这一钮先等版本号，读到之后才换成这一版主包的直链。"), 1)
@@ -7673,6 +7677,21 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("rate-limit", architecture)
         self.assertIn("gateway-error", architecture)
         self.assertIn("SecuredFragment", architecture)
+
+    def test_operations_records_the_first_screen_button_destination(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M318（2026-12-23，首屏按钮说明和点下去的去向）", 1)[1]
+        self.assertIn("2026-12-22T23:14:47Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51151707788", section)
+        self.assertIn("编号 331", section)
+        self.assertIn("222738263", section)
+        self.assertIn("212.4 MB", section)
+        self.assertIn("点下去打开最新 Release 页面", section)
+        self.assertIn("stars 2，forks 2", section)
+        self.assertIn("已发布资产没有改", section)
+        self.assertNotIn("closes #", section)
+        self.assertNotIn("fixes #", section)
 
     def test_operations_records_the_first_screen_blur_removal(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
