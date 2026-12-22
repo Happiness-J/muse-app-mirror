@@ -2528,14 +2528,24 @@ class DiscoverabilityTests(unittest.TestCase):
             platform = "[![Platform](" + short_platform + ")" + platform_link
             self.assertEqual(text.count(download), 1)
             self.assertEqual(text.count(platform), 1)
+            self.assertLess(opening.index("Install-Muse.ps1))) -Online"), opening.index("<picture>"))
             self.assertLess(opening.index("<picture>"), opening.index(download))
             self.assertLess(opening.index(download), opening.index(note))
             self.assertLess(opening.index(platform), opening.index(download))
+            self.assertLess(opening.index("> [!IMPORTANT]"), opening.index("<picture>"))
             self.assertNotIn(long_platform, text)
             self.assertNotIn("![Platform](" + short_platform + ")\n", text)
             self.assertNotIn('<p align="center">', opening)
             self.assertIn('width="720"', opening)
             self.assertNotIn('width="100%"', opening)
+            if path.name == "README.md":
+                kept = "**不修改、不捆绑、不破解、不绕过**账号、地区、授权或企业策略。如果 Microsoft Store 可直接使用，请优先选择 [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M)。"
+                self.assertEqual(text.count(kept), 2)
+                self.assertLess(opening.index("**非官方项目**"), opening.index("<picture>"))
+            else:
+                kept = "**without modifying, bundling, cracking, or bypassing** accounts, regions, licensing, or enterprise policy. If the Microsoft Store works for you, use the [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M) instead."
+                self.assertEqual(opening.count(kept), 1)
+                self.assertLess(opening.index("**Unofficial project.**"), opening.index("<picture>"))
 
     def test_banner_probe_cadence_matches_the_schedule(self):
         banners = {

@@ -2,6 +2,16 @@
 
 Muse for Windows download and install: an unofficial mirror. One PowerShell command installs the official `.msixbundle`, unchanged. The latest version is the [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest). A phone, Mac, or Linux machine cannot install it.
 
+One command (Windows PowerShell, installs the latest version):
+
+&amp; ([scriptblock]::Create((irm https://github.com/<wbr>Happiness-J/<wbr>muse-app-mirror/<wbr>releases/<wbr>latest/<wbr>download/<wbr>Install-Muse.ps1))) -Online
+
+Step by step: [Download and install](#download-and-install).
+
+> [!IMPORTANT]
+> **Unofficial project.** It is not affiliated with, partnered with, or endorsed by Meta Platforms, Inc. or Microsoft Corporation.  
+> It mirrors installer bytes from official channels **without modifying, bundling, cracking, or bypassing** accounts, regions, licensing, or enterprise policy. If the Microsoft Store works for you, use the [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M) instead.
+
 <a href="https://happiness-j.github.io/muse-app-mirror/"><picture>
   <source media="(max-width: 640px)" srcset="./assets/mirror-banner-narrow.en.svg">
   <img src="./assets/mirror-banner.en.svg" alt="Muse App Mirror: unofficial mirror. Open the download page. The official Microsoft Store package is probed on a nominal hourly schedule. A scheduled run can arrive late. Not affiliated with Meta or Microsoft." width="720">
@@ -26,16 +36,6 @@ A green mirror badge only means the latest run of this workflow succeeded. That 
 The package in this repository is for Windows only. A Mac or a Linux machine cannot install it. Do not download the `.msixbundle` and try to force it on. Where Meta offers Muse on other platforms is up to Meta's own pages. This page does not add links for those.
 
 This is for people who prefer a direct download over the Microsoft Store, who cannot use the Store in their region, or who need a direct link, an offline install, a pinned version, and a hash they can check. Each Windows release includes the official package, runtime dependencies, checksums, a release manifest, and an install script.
-
-One command (Windows PowerShell, installs the latest version):
-
-&amp; ([scriptblock]::Create((irm https://github.com/<wbr>Happiness-J/<wbr>muse-app-mirror/<wbr>releases/<wbr>latest/<wbr>download/<wbr>Install-Muse.ps1))) -Online
-
-Step by step: [Download and install](#download-and-install).
-
-> [!IMPORTANT]
-> **Unofficial project.** It is not affiliated with, partnered with, or endorsed by Meta Platforms, Inc. or Microsoft Corporation.  
-> It mirrors installer bytes from official channels **without modifying, bundling, cracking, or bypassing** accounts, regions, licensing, or enterprise policy. If the Microsoft Store works for you, use the [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M) instead.
 
 ## Why this exists
 
