@@ -2,7 +2,7 @@
 
 调研日期：2026-12-17。2026-12-18 只改过当时过期的包版本，2026-12-20 只改了下面这一段里已经不是 latest 的版本号。2026-12-21 再核对了公开索引，没有改渠道结论。2026-12-22 改过已经过期的 GitHub 仓库搜索名次。同日再核对时，精确名不再是唯一结果。只核实公开来源，没有向 winget-pkgs、Scoop 或 Chocolatey 提交 Issue 或 Pull Request，也没有新建包。这不是接入承诺。
 
-对象是本仓库镜像的 Windows 官方原包。2026-12-21 的 latest 仍是 Release `muse-app-6.36.100.0`（published `2026-12-19T01:48:20Z`）里的 `Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle`（222,633,742 字节），以及同一次发布里的 Windows App Runtime 2.7.2.0 x64 / arm64 `.appx`。`muse-app-6.31.0.0` 的主包是 222,340,482 字节，仍保留，但已不是 latest。包清单声明的运行时最低版本是 `Microsoft.WindowsAppRuntime.2` `2.5.1.0`，最低系统版本是 `10.0.19041.0`。更早的 `muse-app-6.27.0.0` 主包是 222,307,897 字节，SHA-256 `b31d43d9f9c8e096c0092ce47765fa519f7c189fc017c689da6bea572ca8ea85`。渠道结论不随这个版本号变化：三个包管理渠道当前都不提交。
+对象是本仓库镜像的 Windows 官方原包。2026-12-22 的 latest 是 Release `muse-app-6.39.200.0`（published `2026-12-22T12:11:40Z`）里的 `Facebook.Muse_6.39.200.0_neutral_._8xx8rvfyw5nnt.msixbundle`（222,738,263 字节），以及同一次发布里的 Windows App Runtime 2.7.2.0 x64 / arm64 `.appx`。`muse-app-6.36.100.0` 的主包是 222,633,742 字节，仍保留，但已不是 latest。包清单声明的运行时最低版本是 `Microsoft.WindowsAppRuntime.2` `2.5.1.0`，最低系统版本是 `10.0.19041.0`。更早的 `muse-app-6.27.0.0` 主包是 222,307,897 字节，SHA-256 `b31d43d9f9c8e096c0092ce47765fa519f7c189fc017c689da6bea572ca8ea85`。渠道结论不随这个版本号变化：三个包管理渠道当前都不提交。
 
 ## 结论
 
@@ -157,5 +157,5 @@ Chocolatey 社区包通常是 nuspec 加 `chocolateyInstall.ps1`，由脚本下�
 | homepage | `https://happiness-j.github.io/muse-app-mirror/` |
 | topics | `direct-download`、`microsoft-store`、`mirror`、`msix`、`msixbundle`、`muse`、`windows`、`windows-install` |
 
-description 仍没有写版本号，也没有写探测间隔。补上的是商店里可能搜不到，以及这一页不改系统地区。这两句 README 里已经有，仓库简介之前没有。241 个字符，低于 350。latest 仍是 `muse-app-6.36.100.0`。homepage 是下载页，不是仓库地址。topics 仍是上面这 8 个。
+description 仍没有写版本号，也没有写探测间隔。补上的是商店里可能搜不到，以及这一页不改系统地区。这两句 README 里已经有，仓库简介之前没有。241 个字符，低于 350。当时的 latest 是 `muse-app-6.36.100.0`。homepage 是下载页，不是仓库地址。topics 仍是上面这 8 个。
 Dependabot 的漏洞告警要仓库管理员在 Settings → Advanced Security 里打开。只读接口返回的是告警未启用，本仓库不能代为打开。版本更新配置在 `.github/dependabot.yml`，已经覆盖 github-actions 和 pip。
