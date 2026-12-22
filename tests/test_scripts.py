@@ -5030,6 +5030,11 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("box-shadow: 0 0 0 5px var(--focus-gap)", skip_focus)
         self.assertIn(".skip-link { display: none !important; }", css)
         narrow = css.split("@media (max-width: 720px)", 1)[1].split("@media", 1)[0]
+        base_pad = css.split("@media (max-width: 720px)", 1)[0]
+        self.assertIn("html { scroll-padding-top: var(--header-offset, 84px); }", base_pad)
+        self.assertIn("scroll-margin-top: var(--header-offset, 84px)", base_pad)
+        self.assertNotIn("scroll-padding-top: 84px;", base_pad)
+        self.assertNotIn("scroll-margin-top: 84px;", base_pad)
         self.assertIn("html { scroll-padding-top: var(--header-offset, 176px); }", narrow)
         self.assertIn("#faq-uninstall", narrow)
         self.assertIn("scroll-margin-top: var(--header-offset, 176px)", narrow)
@@ -5059,9 +5064,13 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("placeHeaderOffset()", self.script.split("function applyLanguage", 1)[1].split("function bindTheme", 1)[0])
         self.assertIn("function keepHashInView()", self.script)
         keep = self.script.split("function keepHashInView()", 1)[1].split("function bindTheme", 1)[0]
-        self.assertIn("window.scrollTo(0, Math.max(0, top))", keep)
+        self.assertIn("window.scrollTo(0, next)", keep)
+        self.assertIn("document.documentElement.scrollHeight - window.innerHeight", keep)
+        self.assertIn("if (next > room) next = room", keep)
         self.assertIn("requestAnimationFrame(align)", keep)
+        self.assertNotIn('addEventListener("scroll", watch', keep)
         self.assertNotIn("target.scrollIntoView()", keep)
+        self.assertNotIn("window.scrollTo(0, Math.max(0, top))", keep)
         self.assertIn('hash === "#content"', keep)
         self.assertIn("keepHashInView()", self.script.split("function applyLanguage", 1)[1].split("function keepHashInView", 1)[0])
         theme_click = self.script.split("function bindTheme", 1)[1].split("function appendBrokenPackageName", 1)[0]
@@ -6954,7 +6963,9 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("是发布页时写上的当前版", download)
         self.assertIn("GitHub API 失败或离线时删掉它", download)
         self.assertIn("滚动留白用 `--header-offset`", download)
-        self.assertIn("不再固定 176 像素", download)
+        self.assertIn("不再固定 84 或 176 像素", download)
+        self.assertIn("矮视口里浏览器按固定滚动留白对准锚点后", download)
+        self.assertIn("页面在字体就绪后再量一次页头下沿", download)
         self.assertIn("选中文也会把地址写成 `lang=zh`", download)
         self.assertNotIn("版本号不是构建时写进 HTML 的", download)
         self.assertIn(
