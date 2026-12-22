@@ -494,7 +494,8 @@ h2 { letter-spacing: -0.2px; }
   .grid.four, .grid.two, .guide-grid { grid-template-columns: 1fr; }
   .container { width: min(100% - 28px, 1120px); }
   .header-inner { min-height: 0; align-items: flex-start; flex-wrap: wrap; padding: 12px 0; }
-  .skip-link { top: 168px; }
+  .skip-link { top: var(--header-offset, 8px); }
+  #content { padding-top: 52px; }
   .nav { gap: 8px 12px; justify-content: flex-start; }
   .nav a, .lang-switch button, .command-head button, #theme-toggle,
   .text-link, .footer-links a, .asset-link, #help-stuck-link { min-height: 44px; }
