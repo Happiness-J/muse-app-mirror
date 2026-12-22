@@ -83,7 +83,7 @@ This repository therefore:
 Muse is a cross-platform product, and each system has its own official distribution path:
 
 - **Windows**: the official package is a Microsoft Store `.msixbundle`. People who expect an `.exe` do not have a direct download.
-- **macOS**: a recheck on 2026-12-18 still confirms an official Muse app on Mac, but no official `.dmg` or `.pkg` link and no separate Mac App Store record. The iOS listing moved from `20.0` to `20.1` and still names no Mac device. Sources are in [docs/macos-feasibility.md](docs/macos-feasibility.md). It is not listed as supported until a verifiable official package exists.
+- **macOS**: a recheck on 2026-12-18 still confirms an official Muse app on Mac, but no official `.dmg` or `.pkg` link and no separate Mac App Store record. A recheck on 2026-12-22 moved the iOS listing from `20.1` to `21.0`, and it still names no Mac device. Sources are in [docs/macos-feasibility.md](docs/macos-feasibility.md). It is not listed as supported until a verifiable official package exists.
 - **Linux**: as of 2026-12-18, Meta has not published an official Linux desktop client. Snapcraft and the Ubuntu package index had no matching package that day. The Linux computer mentioned on `muse.ai` is Meta's hosted VM, not a downloadable client. This project will not build or ship an unofficial repack. If Meta publishes one, it will be mirrored and checked the same way.
 
 The goal is a **cross-platform archive of official Meta Muse desktop installers**: Windows, macOS, or Linux, with a clear source and a way to check that the file was not modified.
@@ -309,7 +309,7 @@ The 2026-12-17 work was a feasibility check, and the same public pages were rech
 
 What that day could confirm: `muse.ai` and the Meta Help Center both describe an official Muse app on Mac. What could not be confirmed is the installer itself: public pages had no `.dmg` or `.pkg` link, and the iTunes Search API returned no separate Mac App Store software record. Install steps are intentionally omitted.
 
-A later mirror happens only if there is an official package that can be fetched again without signing in. Apple code signing and notarization have to be checked on macOS. A structural check on Linux CI is not notarization. The version is not forced to match the Windows package `6.31.0.0` or the iOS listing `20.1`.
+A later mirror happens only if there is an official package that can be fetched again without signing in. Apple code signing and notarization have to be checked on macOS. A structural check on Linux CI is not notarization. The version is not forced to match the Windows package `6.36.100.0` or the iOS listing `21.0`.
 
 ## Linux plan
 
@@ -422,7 +422,7 @@ Notes:
 │   ├── operations.md           # publishing, failure handling, keeping old versions
 │   ├── distribution-channels.md  # whether winget, Scoop, or Chocolatey fits; none is submitted
 │   ├── share.md                  # short blurb to forward, one Chinese and one English
-│   └── macos-feasibility.md    # macOS check rechecked 2026-12-18; not a supported platform
+│   └── macos-feasibility.md    # macOS check rechecked 2026-12-22; not a supported platform
 ├── schemas/
 │   └── release-manifest.schema.json
 ├── assets/

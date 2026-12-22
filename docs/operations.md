@@ -1764,3 +1764,17 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 缺口是 platform 这一枚。它没有链接，点不进去。现在中文 README 链到「平台支持状态」，英文 README 链到 `Platform status`。另外五枚的地址没有改。声明原文没有改。公开页面没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M292（2026-12-22，macOS 文档还停在 12 月 18 日）
+
+只读探测（`2026-12-22T00:24:05Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+
+cron `47 * * * *` 仍在默认分支生效。到 `2026-12-22T00:28:54Z`，`event=schedule` 最近一次仍是 `50923411268`（`2026-12-21T23:17:22Z`，success，当时 main 是 `076c779`）。上一档成功 schedule 是 `50844478204`（`2026-12-21T16:19:23Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T23:18:16Z`，3 条评论。`23:47Z` 到 `2026-12-22T00:28:54Z` 没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `23:17:22Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成，也就是 `2026-12-22T05:17:22Z` 之前。`gh api` 在 `2026-12-22T00:28:54Z` 这一轮是 2 stars、2 forks。
+
+latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-22T00:28Z` 这一轮，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 52。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 299。`release-notes.md` 38112 字节，下载 23。`SHA256SUMS-windows.txt` 387 字节，下载 79。已发布资产没有改。
+
+macOS 文档和 2026-12-22 当天能打开的公开页面不完全一致，但结论没有反转。仍没有可镜像的官方 Mac 安装包，仍不接入，也不承诺哪一天接入。`muse.ai` HTTP 200，英文仍是 mobile、desktop 或 WhatsApp，没有 `.dmg` 或 `.pkg`。`sitemap.xml` HTTP 200，地址从 11 个变成 13 个，仍没有下载页。`/download` 仍是 HTTP 401。Mac 帮助文浏览器打开后显示 Updated: 6 days ago，权限说明还在，没有安装包链接。iTunes Lookup 同一条 `com.facebook.hatch` 记录的 `version` 从 `20.1` 变成 `21.0`，`fileSizeBytes` 从 `165819392` 变成 `139863040`，`currentVersionReleaseDate` 是 `2026-12-20T11:11:01Z`。`supportedDevices` 仍是 133 项，没有名称含 Mac 的设备。`entity=desktopSoftware` 返回 12 条，没有这条 bundle id。商店页 `allowedPlatforms` 只有 `Windows.Desktop`。
+
+缺口是文档还把 2026-12-18 的 11 个地址和 iOS `20.1` 写成当前事实。现在在 `docs/macos-feasibility.md` 补上 2026-12-22 再复核，并改中英 README 里还把 iOS 记录停在 `20.1` 的两句。旧的 12 月 17 日和 12 月 18 日记录留着，不当成今天的数字。声明原文没有改。公开页面没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。
