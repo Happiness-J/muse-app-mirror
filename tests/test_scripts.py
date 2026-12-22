@@ -5205,6 +5205,11 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("--focus-gap: #f4f7ff", css)
         self.assertEqual(css.count("--focus-ring: #f4f7ff"), 2)
         self.assertEqual(css.count("--focus-gap: #141828"), 2)
+        self.assertNotIn("backdrop-filter", css)
+        header = css.split(".site-header {", 1)[1].split("}", 1)[0]
+        self.assertIn("background: var(--panel-solid)", header)
+        card = css.split(".card {", 1)[1].split("}", 1)[0]
+        self.assertNotIn("backdrop-filter", card)
         self.assertIn(".visually-hidden", css)
         self.assertIn(".skip-link:focus", css)
         skip_base = css.split(".skip-link {", 1)[1].split("}", 1)[0]
@@ -7488,6 +7493,23 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("rate-limit", architecture)
         self.assertIn("gateway-error", architecture)
         self.assertIn("SecuredFragment", architecture)
+
+    def test_operations_records_the_first_screen_blur_removal(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M312（2026-12-23，下载页去掉首屏毛玻璃）", 1)[1]
+        self.assertIn("2026-12-22T21:27:59Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51151707788", section)
+        self.assertIn("编号 331", section)
+        self.assertIn("gzip 12913", section)
+        self.assertIn("gzip 4812", section)
+        self.assertIn("gzip 29409", section)
+        self.assertIn("backdrop-filter", section)
+        self.assertIn("--panel-solid", section)
+        self.assertIn("stars 2，forks 2", section)
+        self.assertIn("已发布资产没有改", section)
+        self.assertNotIn("closes #", section)
+        self.assertNotIn("fixes #", section)
 
     def test_operations_records_the_drive_letter_space_check(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
