@@ -1055,6 +1055,20 @@ class ManifestAndSignatureTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "timed out after 60s"):
                     mirror_windows.verify_extracted_pkcs7(signature)
 
+    def test_mirror_job_stops_if_it_hangs(self):
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        self.assertEqual(workflow.count("timeout-minutes:"), 1)
+        job = workflow.split("jobs:", 1)[1]
+        self.assertIn("runs-on: windows-latest", job)
+        self.assertLess(job.index("runs-on: windows-latest"), job.index("timeout-minutes: 360"))
+        self.assertLess(job.index("timeout-minutes: 360"), job.index("steps:"))
+        self.assertIn("group: muse-app-mirror", workflow)
+        self.assertIn("cancel-in-progress: false", workflow)
+        architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        self.assertIn("`timeout-minutes` 是 360", architecture)
+        self.assertIn("`timeout-minutes` 是 360", operations)
+
     def test_ci_jobs_stop_if_they_hang(self):
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         self.assertEqual(workflow.count("timeout-minutes:"), 3)
