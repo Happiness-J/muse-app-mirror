@@ -2415,6 +2415,87 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertNotIn("issue create", joined)
         self.assertIn("within 6 hours again", calls[-1][-1])
 
+    def test_exact_six_hour_gap_closes_absence_and_one_second_over_only_comments(self):
+        """A gap of exactly 6 hours is still on time. One second later only comments.
+
+        The close path used to be easy to flip to a strict less-than. At the
+        boundary the open absence issue must close, and the failure issue must
+        stay. One second past that boundary comments the absence issue and does
+        not close it.
+        """
+        calls, fake = self.gh(
+            [
+                ("[]\n", 0),
+                ("[]\n", 0),
+                (
+                    '[{"databaseId":51053970756,"createdAt":"2026-12-22T12:10:35Z","event":"schedule","status":"completed","conclusion":"success","url":"https://example/runs/51053970756"}]\n',
+                    0,
+                ),
+                ('[{"number":331,"title":"Mirror schedule was absent"}]\n', 0),
+                ("", 0),
+            ]
+        )
+        code = report_workflow.main(
+            [
+                "success",
+                "--repo",
+                "example/repo",
+                "--run-id",
+                "51100000000",
+                "--run-url",
+                "https://example/runs/51100000000",
+                "--event",
+                "schedule",
+                "--created-at",
+                "2026-12-22T18:10:35Z",
+            ],
+            fake,
+        )
+        self.assertEqual(code, 0)
+        closed = [call[2] for call in calls if call[:2] == ["issue", "close"]]
+        self.assertEqual(closed, ["331"])
+        joined = " ".join(" ".join(call) for call in calls)
+        self.assertNotIn("issue create", joined)
+        self.assertNotIn("older than the absence threshold", joined)
+        self.assertIn("within 6 hours again", calls[-1][-1])
+
+        calls, fake = self.gh(
+            [
+                ("[]\n", 0),
+                ("[]\n", 0),
+                (
+                    '[{"databaseId":51053970756,"createdAt":"2026-12-22T12:10:35Z","event":"schedule","status":"completed","conclusion":"success","url":"https://example/runs/51053970756"}]\n',
+                    0,
+                ),
+                ('[{"number":331,"title":"Mirror schedule was absent"}]\n', 0),
+                ("", 0),
+            ]
+        )
+        code = report_workflow.main(
+            [
+                "success",
+                "--repo",
+                "example/repo",
+                "--run-id",
+                "51100000001",
+                "--run-url",
+                "https://example/runs/51100000001",
+                "--event",
+                "schedule",
+                "--created-at",
+                "2026-12-22T18:10:36Z",
+            ],
+            fake,
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(calls[-1][:3], ["issue", "comment", "331"])
+        self.assertIn("older than the absence threshold", calls[-1][-1])
+        self.assertIn("2026-12-22T12:10:35Z", calls[-1][-1])
+        self.assertIn("2026-12-22T18:10:36Z", calls[-1][-1])
+        joined = " ".join(" ".join(call) for call in calls)
+        self.assertNotIn("issue close", joined)
+        self.assertNotIn("issue create", joined)
+
     def test_push_success_does_not_close_an_open_absence_issue(self):
         calls, fake = self.gh(
             [
