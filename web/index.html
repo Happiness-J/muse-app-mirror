@@ -105,7 +105,7 @@
         <a id="main-download" class="button primary is-pending" href="https://github.com/Happiness-J/muse-app-mirror/releases/latest" aria-describedby="main-download-meta" aria-busy="true">
           <span id="main-download-label">正在读取这一版</span>
         </a>
-        <p id="main-download-meta" class="file-meta">这一钮还没有这一版的直链。没有脚本时，它打开最新 Release 页面，不是安装包。要先看文件，用下面的「查看 Release 页面」。</p>
+        <p id="main-download-meta" class="file-meta">这一钮正在读版本号，点下去打开最新 Release 页面，不是这一版主包。要先看文件，用下面的「查看 Release 页面」。</p>
         <div id="status" class="status" role="status" aria-live="polite">正在读取 GitHub Release…</div>
         <a id="release-page-link" class="text-link" href="https://github.com/Happiness-J/muse-app-mirror/releases/latest" target="_blank" rel="noreferrer">查看 Release 页面</a>
       </aside>
@@ -191,7 +191,7 @@
             </details>
             <details open>
               <summary>没有 JavaScript 时，下载和安装说明仍在这一页</summary>
-              <p>没有脚本时，主按钮写着正在读取这一版，点它不会下载安装包。版本号也要等脚本读到 GitHub Release。要先看文件，打开本页的「查看 Release 页面」，进入最新 Release 的 Assets。展开 Assets 后主包在最上面。下载名字以 Facebook.Muse 开头、以 .msixbundle 结尾的主包，以及两个 Windows App Runtime（x64 与 arm64）、SHA256SUMS-windows.txt、release-manifest.json 和 Install-Muse.ps1，放进同一个文件夹。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）离线安装会读 release-manifest.json。文件夹里没有它就会停，红字点出这个文件名，不会安装。不要把 Install-Muse.ps1 或 release-notes.md 当成安装包。在该文件夹地址栏输入 powershell 后回车，粘贴 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1，不要加 -Online。</p>
+              <p>没有脚本时，主按钮写着正在读取这一版，点它打开最新 Release 页面，不是这一版主包。版本号也要等脚本读到 GitHub Release。要先看文件，打开本页的「查看 Release 页面」，进入最新 Release 的 Assets。展开 Assets 后主包在最上面。下载名字以 Facebook.Muse 开头、以 .msixbundle 结尾的主包，以及两个 Windows App Runtime（x64 与 arm64）、SHA256SUMS-windows.txt、release-manifest.json 和 Install-Muse.ps1，放进同一个文件夹。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）离线安装会读 release-manifest.json。文件夹里没有它就会停，红字点出这个文件名，不会安装。不要把 Install-Muse.ps1 或 release-notes.md 当成安装包。在该文件夹地址栏输入 powershell 后回车，粘贴 powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1，不要加 -Online。</p>
             </details>
             <details>
               <summary>红字说磁盘空间不够，或 Not enough free disk space</summary>
