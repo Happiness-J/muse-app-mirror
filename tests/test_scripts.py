@@ -1380,14 +1380,25 @@ class InstallScriptStaticTests(unittest.TestCase):
         target = self.script[self.script.index("function Get-TargetArchitecture"):self.script.index("function Get-ReleaseDownloadBase")]
         self.assertIn("$processorArchitecture -eq 'ARM64'", native)
         self.assertIn("$processorArchitectureWow -eq 'ARM64'", native)
-        self.assertIn("$processorArchitecture -eq 'x86'", native)
+        self.assertIn("$processorArchitecture -eq 'AMD64'", native)
+        self.assertIn("$processorArchitectureWow -eq 'AMD64'", native)
+        self.assertIn("$processorArchitecture -eq 'X86'", native)
+        self.assertIn(".ToUpperInvariant()", native)
+        self.assertIn("$env:M343_ARCHITEW6432", native)
+        self.assertLess(native.index("$env:M343_ARCHITEW6432"), native.index("return 'arm64'"))
         self.assertIn("$processorArchitectureWow -ne 'AMD64'", native)
-        self.assertLess(native.index("return 'arm64'"), native.index("return 'x86'"))
-        self.assertLess(native.index("return 'x86'"), native.index("return 'x64'"))
+        self.assertLess(native.index("return 'arm64'"), native.index("return 'x64'"))
+        self.assertLess(native.index("return 'x64'"), native.index("return 'x86'"))
+        self.assertLess(native.index("return 'x86'"), native.index("return 'unknown'"))
         self.assertLess(native.index("M143_NATIVE_ARCHITECTURE"), native.index("return 'arm64'"))
         self.assertIn("if ($native -eq 'x86')", target)
+        self.assertIn("if ($native -eq 'unknown')", target)
         self.assertLess(
             target.index("This PC is 32-bit (x86)"),
+            target.index("processor architecture was not recognized"),
+        )
+        self.assertLess(
+            target.index("processor architecture was not recognized"),
             target.index("if ($Requested -eq 'auto')"),
         )
         self.assertLess(
@@ -5134,20 +5145,20 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("| 45 | 清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包 |", table)
         self.assertIn("不要加 `-Online`", table)
         self.assertIn("latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 是 46168 字节", table)
-        self.assertIn("仓库脚本现在是 47063 字节", table)
+        self.assertIn("仓库脚本现在是 48628 字节", table)
         self.assertIn("没有 curl.exe 时下载失败改走退出码 30", table)
         self.assertIn("两者不再相同", table)
         self.assertNotIn("换行归一后与仓库脚本逐字节相同", table)
         self.assertIn("ScriptVersion: 2026-12-20", table)
         self.assertNotIn("要等下一版 Release 才换成这一份", table)
-        for code in ("10", "11", "12", "13", "14", "15", "16", "17", "20", "21", "22", "23", "24", "30", "31", "32", "33", "34", "35", "36", "37", "40", "41", "42", "43", "44", "45", "50", "51", "52", "53", "54"):
+        for code in ("10", "11", "12", "13", "14", "15", "16", "17", "18", "20", "21", "22", "23", "24", "30", "31", "32", "33", "34", "35", "36", "37", "40", "41", "42", "43", "44", "45", "50", "51", "52", "53", "54"):
             self.assertIn("| " + code + " |", table)
         self.assertEqual(install.count("Stop-Install -Code 45"), 3)
 
         self.assertEqual(readme_zh.count("看退出码"), 1)
         self.assertEqual(readme_en.count("Read the exit code"), 1)
-        self.assertEqual(readme_zh.count("不写 `-Architecture` 也会停在这句"), 1)
-        self.assertEqual(readme_en.count("Leaving off `-Architecture` stops on this same line."), 1)
+        self.assertEqual(readme_zh.count("不写 `-Architecture` 也会停在这句"), 2)
+        self.assertEqual(readme_en.count("Leaving off `-Architecture` stops on this same line."), 2)
         self.assertEqual(notes.count("- 退出码："), 1)
         self.assertEqual(notes.count("- Exit code:"), 1)
         self.assertEqual(notes.count("`This PC is 32-bit (x86)`："), 1)
@@ -5934,6 +5945,19 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def windows_env(self, env=None):
+        """Give the fixture a known PC. An empty architecture is a real stop, not x64.
+
+        Setting PROCESSOR_ARCHITEW6432 to an empty string still leaves the
+        process value on Windows PowerShell, so the script reads ARM64 from
+        the runner. Remove-Item clears it for that process.
+        """
+        copied = os.environ.copy() if env is None else env
+        copied["M343_PROCESSOR_ARCHITECTURE"] = copied.get("PROCESSOR_ARCHITECTURE") or "AMD64"
+        copied["M343_ARCHITEW6432"] = copied.get("PROCESSOR_ARCHITEW6432") or ""
+        copied["M343_CLEAR_WOW"] = "1"
+        return copied
+
     def run_case(self, packages, accept_names=None, release_tag=""):
         pwsh = shutil.which("pwsh")
         if pwsh is None:
@@ -5942,7 +5966,8 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
         accepted = base64.b64encode(json.dumps(accept_names or []).encode("utf-8")).decode("ascii")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-$native = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { 'arm64' } else { 'x64' }
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+$native = if ($env:PROCESSOR_ARCHITECTURE -match '^(?i)ARM64$' -or $env:PROCESSOR_ARCHITEW6432 -match '^(?i)ARM64$') { 'arm64' } else { 'x64' }
 $payload = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:M129_PACKAGES))
 $packages = ConvertFrom-Json -InputObject $payload
 $accepted = @([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:M130_ACCEPT)) | ConvertFrom-Json)
@@ -5978,7 +6003,7 @@ if ($env:M160_TAG) {
     & $env:M129_SCRIPT -Destination $env:M129_ROOT -Architecture $native
 }
 """
-        env = os.environ.copy()
+        env = self.windows_env()
         env["M129_PACKAGES"] = encoded
         env["M130_ACCEPT"] = accepted
         env["M129_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
@@ -6040,6 +6065,7 @@ if ($env:M160_TAG) {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function Get-LockPath {
     param([string]$Folder)
     $full = [System.IO.Path]::GetFullPath($Folder)
@@ -6076,7 +6102,7 @@ Write-Output 'AGAIN-BEGIN'
 Write-Output $again
 Write-Output 'AGAIN-END'
 """
-        env = os.environ.copy()
+        env = self.windows_env()
         env["M131_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M131_ROOT"] = str(self.root)
         machine = (os.environ.get("PROCESSOR_ARCHITECTURE") or "").upper()
@@ -6188,6 +6214,64 @@ Write-Output 'AGAIN-END'
         self.assertNotIn("fixture refused", output)
         self.assertNotIn("Installing Facebook.Muse_", output)
 
+
+    def test_unrecognized_architecture_does_not_select_the_x64_runtime(self):
+        """An architecture other than x64 or arm64 stops before any runtime is chosen.
+
+        Empty, IA64, and 32-bit ARM reports used to fall through to x64 and
+        preview the x64 dependency. They now stop at exit 18. An x64 process
+        on ARM64 still selects the arm64 runtime.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        cases = (
+            ("", "", 18, ""),
+            ("IA64", "", 18, ""),
+            ("ARM", "", 18, ""),
+            ("AMD64", "ARM64", 0, "arm64"),
+            ("AMD64", "", 0, "x64"),
+            ("amd64", "", 0, "x64"),
+            ("x86", "amd64", 0, "x64"),
+        )
+        for processor, wow, expected, selected in cases:
+            runner = r"""
+$ErrorActionPreference = 'Stop'
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M343_PROCESSOR
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M343_WOW
+function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
+function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
+& $env:M343_SCRIPT -Destination $env:M343_ROOT -WhatIf
+"""
+            env = os.environ.copy()
+            env["M343_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+            env["M343_ROOT"] = str(self.root)
+            env["M343_PROCESSOR"] = processor
+            env["M343_WOW"] = wow
+            env["M146_WINDOWS_BUILD"] = "22631"
+            env.pop("M143_NATIVE_ARCHITECTURE", None)
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+            output = completed.stdout + completed.stderr
+            self.assertEqual(completed.returncode, expected, output)
+            if expected == 18:
+                self.assertIn("processor architecture was not recognized", output)
+                self.assertIn("Nothing was downloaded and nothing was installed.", output)
+                self.assertNotIn("Detected architecture:", output)
+                self.assertNotIn("WhatIf: would install", output)
+                self.assertNotIn("fixture refused", output)
+            else:
+                self.assertIn(f"Detected architecture: {selected}", output)
+                self.assertIn(f"WhatIf: would install dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_{selected}__", output)
+                other = "x64" if selected == "arm64" else "arm64"
+                self.assertNotIn(f"_{other}__", output.split("WhatIf: would install dependency", 1)[1])
+
     def test_higher_same_architecture_skips_the_runtime(self):
         code, output = self.run_case([self.runtime("2.8.0.0"), self.muse()])
         self.assertNotEqual(code, 0)
@@ -6253,12 +6337,13 @@ Write-Output 'AGAIN-END'
         (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 $env:M146_WINDOWS_BUILD = '19041'
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
 & $env:M146_SCRIPT -Destination $env:M146_ROOT
 """
-        env = os.environ.copy()
+        env = self.windows_env()
         env["M146_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M146_ROOT"] = str(self.root)
         completed = subprocess.run(
@@ -6283,12 +6368,13 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         (self.root / "release-manifest.json").write_text("{", encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 $env:M146_WINDOWS_BUILD = '26100'
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
 & $env:M146_SCRIPT -Destination $env:M146_ROOT
 """
-        env = os.environ.copy()
+        env = self.windows_env()
         env["M146_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M146_ROOT"] = str(self.root)
         completed = subprocess.run(
@@ -6317,12 +6403,13 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 $env:M146_WINDOWS_BUILD = '19041'
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
 & $env:M146_SCRIPT -Destination $env:M146_ROOT
 """
-        env = os.environ.copy()
+        env = self.windows_env()
         env["M146_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M146_ROOT"] = str(self.root)
         completed = subprocess.run(
@@ -6420,6 +6507,7 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage {
     [CmdletBinding()]
@@ -6430,7 +6518,7 @@ function global:Add-AppxPackage {
 }
 & $env:M153_SCRIPT -Destination $env:M153_ROOT
 """
-        env = os.environ.copy()
+        env = self.windows_env()
         env["M153_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M153_ROOT"] = str(self.root)
         completed = subprocess.run(
@@ -6459,6 +6547,7 @@ function global:Add-AppxPackage {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage {
     [CmdletBinding()]
@@ -6467,7 +6556,7 @@ function global:Add-AppxPackage {
 }
 & $env:M153_SCRIPT -Destination $env:M153_ROOT
 """
-        env = os.environ.copy()
+        env = self.windows_env()
         env["M153_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M153_ROOT"] = str(self.root)
         completed = subprocess.run(
@@ -6496,6 +6585,7 @@ function global:Add-AppxPackage {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage {
     [CmdletBinding()]
@@ -6506,7 +6596,7 @@ function global:Add-AppxPackage {
 }
 & $env:M153_SCRIPT -Destination $env:M153_ROOT
 """
-        env = os.environ.copy()
+        env = self.windows_env()
         env["M153_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M153_ROOT"] = str(self.root)
         completed = subprocess.run(
@@ -6541,8 +6631,8 @@ function global:Add-AppxPackage {
             runner_path = folder / "runner.ps1"
             runner_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
             env = os.environ.copy()
-            env["PROCESSOR_ARCHITECTURE"] = proc
-            env["PROCESSOR_ARCHITEW6432"] = ""
+            env["M343_PROCESSOR_ARCHITECTURE"] = proc
+            env["M343_ARCHITEW6432"] = ""
             if native:
                 env["M143_NATIVE_ARCHITECTURE"] = native
             completed = subprocess.run(
@@ -6568,8 +6658,8 @@ function global:Add-AppxPackage {
             env={
                 **os.environ,
                 "M143_RUNNER": str(runner),
-                "PROCESSOR_ARCHITECTURE": "AMD64",
-                "PROCESSOR_ARCHITEW6432": "",
+                "M343_PROCESSOR_ARCHITECTURE": "AMD64",
+                "M343_ARCHITEW6432": "",
             },
             text=True,
             capture_output=True,
@@ -6582,8 +6672,25 @@ function global:Add-AppxPackage {
         self.assertIn("This PC is 32-bit (x86).", output)
         self.assertNotIn("Verifying package checksums", output)
 
+        code, output, _runner = invoke(f"-VerifyOnly -Destination '{self.root}'", proc="UNKNOWN")
+        self.assertEqual(code, 18, output)
+        self.assertIn("processor architecture was not recognized", output)
+        self.assertIn("Nothing was downloaded and nothing was installed.", output)
+        self.assertNotIn("Verifying package checksums", output)
+        self.assertNotIn("Detected architecture: x64", output)
+        self.assertNotIn("would install dependency", output)
+
+        code, output, _runner = invoke(f"-WhatIf -Destination '{self.root}'", proc="AMD64", native="unknown")
+        self.assertEqual(code, 18, output)
+        self.assertIn("processor architecture was not recognized", output)
+        self.assertNotIn("WhatIf: would install", output)
+        self.assertNotIn("Detected architecture: x64", output)
+
         other = "arm64" if self.target_label() == "x64" else "x64"
-        code, output, _runner = invoke(f"-Architecture {other} -VerifyOnly -Destination '{self.root}'")
+        code, output, _runner = invoke(
+            f"-Architecture {other} -VerifyOnly -Destination '{self.root}'",
+            proc="ARM64" if self.target_label() == "arm64" else "AMD64",
+        )
         self.assertEqual(code, 11, output)
         self.assertIn(f"so -Architecture {other} cannot be installed.", output)
 
@@ -6664,17 +6771,19 @@ function global:Add-AppxPackage {
         code, output = self.run_tag_lookup("muse-app-0.0.0.1", "exit:6")
         self.assertEqual(code, 20, output)
 
-        arch = self.package_architecture(self.target_label())
+        label = self.target_label()
+        arch = self.package_architecture(label)
+        native_proc = "ARM64" if label == "arm64" else "AMD64"
         same = [
             {"name": "Facebook.Muse", "version": "9.9.9.9", "architecture": arch, "status": "Ok"},
             {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": arch, "status": "Ok"},
         ]
-        code, output, _runner = invoke(f"-Destination '{self.root}'", packages=same)
+        code, output, _runner = invoke(f"-Destination '{self.root}'", packages=same, proc=native_proc)
         self.assertEqual(code, 0, output)
         self.assertIn("Nothing changed.", output)
         self.assertIn("Success: this account can now open Muse.", output)
 
-        code, output, _runner = invoke(f"-WhatIf -Destination '{self.root}'", packages=same)
+        code, output, _runner = invoke(f"-WhatIf -Destination '{self.root}'", packages=same, proc=native_proc)
         self.assertEqual(code, 0, output)
         self.assertIn("Nothing was installed. Run the same command again without -WhatIf.", output)
 
@@ -6682,11 +6791,11 @@ function global:Add-AppxPackage {
             {"name": "Facebook.Muse", "version": "9.9.10.0", "architecture": arch, "status": "Ok"},
             {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": arch, "status": "Ok"},
         ]
-        code, output, _runner = invoke(f"-Destination '{self.root}'", packages=newer)
+        code, output, _runner = invoke(f"-Destination '{self.root}'", packages=newer, proc=native_proc)
         self.assertEqual(code, 51, output)
         self.assertIn("will not replace it with older version", output)
 
-        code, output, _runner = invoke(f"-ReleaseTag muse-app-9.9.9.9 -Destination '{self.root}'", packages=newer)
+        code, output, _runner = invoke(f"-ReleaseTag muse-app-9.9.9.9 -Destination '{self.root}'", packages=newer, proc=native_proc)
         self.assertEqual(code, 51, output)
         self.assertIn("from -ReleaseTag muse-app-9.9.9.9", output)
         self.assertIn("remove Muse for this account first", output)
@@ -6773,9 +6882,10 @@ function global:Add-AppxPackage {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 & $env:M132_SCRIPT -Online -ReleaseTag $env:M132_TAG -VerifyOnly -Destination $env:M132_ROOT
 """
-        env = os.environ.copy()
+        env = self.windows_env()
         env["M132_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M132_ROOT"] = str(self.root)
         env["M132_TAG"] = "muse app?"
@@ -6806,13 +6916,16 @@ $ErrorActionPreference = 'Stop'
         # process. The script reads this planted result only when the test sets it.
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 & $env:M133_SCRIPT -Online -ReleaseTag $env:M133_TAG -VerifyOnly -Destination $env:M133_ROOT
 """
-        env = os.environ.copy()
+        env = self.windows_env()
         env["M133_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M133_ROOT"] = str(self.root)
         env["M133_TAG"] = tag
         env["M133_CURL_RESULT"] = result
+        env["PROCESSOR_ARCHITECTURE"] = "AMD64"
+        env["PROCESSOR_ARCHITEW6432"] = ""
         completed = subprocess.run(
             [pwsh, "-NoProfile", "-Command", runner],
             env=env,
@@ -6829,12 +6942,15 @@ $ErrorActionPreference = 'Stop'
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 & $env:M320_SCRIPT -Online -Repository $env:M320_REPO -VerifyOnly -Destination $env:M320_ROOT
 """
-        env = os.environ.copy()
+        env = self.windows_env()
         env["M320_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M320_ROOT"] = str(self.root)
         env["M320_REPO"] = "not a repo"
+        env["PROCESSOR_ARCHITECTURE"] = "AMD64"
+        env["PROCESSOR_ARCHITEW6432"] = ""
         completed = subprocess.run(
             [pwsh, "-NoProfile", "-Command", runner],
             env=env,
@@ -6898,6 +7014,7 @@ $ErrorActionPreference = 'Stop'
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -6916,7 +7033,7 @@ function global:Get-PSDrive {
 }
 & $env:M185_SCRIPT -Online -VerifyOnly -Destination $env:M185_ROOT
 """
-        env = os.environ.copy()
+        env = self.windows_env()
         env["M185_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M185_ROOT"] = str(self.root)
         completed = subprocess.run(
@@ -6962,6 +7079,7 @@ function global:Get-PSDrive {
         (folder / "SHA256SUMS-windows.txt").write_text("already here\n", encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -6983,7 +7101,7 @@ function global:Get-PSDrive {
 & $env:M331_SCRIPT -Online -VerifyOnly -Destination $env:M331_ROOT
 """
         marker = self.root / "webrequest-partial.txt"
-        env = os.environ.copy()
+        env = self.windows_env()
         env["M331_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M331_ROOT"] = str(folder)
         env["M331_PARTIAL"] = str(marker)
@@ -7024,6 +7142,7 @@ class InstallScriptOfflineSimulationTests(unittest.TestCase):
         prefix = "Set-StrictMode -Version Latest\n" if strict else ""
         runner = prefix + r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -7050,6 +7169,9 @@ if ($env:M311_FREE) {
 & $env:M311_SCRIPT -Online -VerifyOnly -Destination $env:M311_ROOT
 """
         env = os.environ.copy()
+        env["M343_PROCESSOR_ARCHITECTURE"] = "AMD64"
+        env["M343_ARCHITEW6432"] = ""
+        env["M343_CLEAR_WOW"] = "1"
         env["M311_SCRIPT"] = str(self.script)
         env["M311_ROOT"] = str(destination)
         if free_bytes is not None:
@@ -7126,6 +7248,7 @@ if ($env:M311_FREE) {
         )
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -7154,6 +7277,9 @@ function global:Get-PSDrive {
 & $env:M327_SCRIPT -Online -VerifyOnly -Destination $env:M327_ROOT
 """
         env = os.environ.copy()
+        env["M343_PROCESSOR_ARCHITECTURE"] = "AMD64"
+        env["M343_ARCHITEW6432"] = ""
+        env["M343_CLEAR_WOW"] = "1"
         env["M327_SCRIPT"] = str(self.script)
         env["M327_ROOT"] = str(folder)
         env["M327_SUMS"] = sums
@@ -8217,7 +8343,7 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
         self.assertIn("仓库脚本现在是 45775 字节", section)
-        self.assertIn("仓库脚本现在是 47063 字节", table)
+        self.assertIn("仓库脚本现在是 48628 字节", table)
         self.assertNotIn("换行归一后与仓库脚本逐字节相同", table)
 
     def test_operations_records_the_webrequest_exit_30(self):
