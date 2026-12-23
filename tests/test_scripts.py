@@ -2480,7 +2480,9 @@ class WorkflowReportTests(unittest.TestCase):
             payload = json.loads(completed.stdout)
             if count is not None:
                 payload["count"] = count
-            printed = json.dumps(payload, ensure_ascii=False) + "\n"
+            # jq 1.7 on Windows writes non-ASCII as \\uXXXX. Keep that form so
+            # the stand-in matches the printer the report script has to read.
+            printed = json.dumps(payload, ensure_ascii=True) + "\n"
             return printed, 0
 
         same = 'quote " and \\ and 中文\n- Threshold: 6 hours\n'
