@@ -5299,6 +5299,13 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn('themeButton.setAttribute("aria-pressed", darkNow ? "true" : "false")', theme_sync)
         self.assertIn('aria-label="切换为深色"', self.page)
         self.assertNotIn('aria-label="切换深色"', self.page)
+        self.assertIn('id="feature-row" class="feature-row" aria-label="特性"', self.page)
+        self.assertIn('id="feature-cards" class="grid four" aria-label="特性说明"', self.page)
+        self.assertIn('id="install-info" class="grid two" aria-label="安装信息"', self.page)
+        self.assertIn('id="notice" class="notice" aria-label="免责声明"', self.page)
+        self.assertIn('featureRowLabel: "Highlights"', self.script)
+        self.assertIn('noticeAriaLabel: "Disclaimer"', self.script)
+        self.assertIn('region.setAttribute("aria-label", strings[pair[1]])', self.script)
         self.assertEqual(self.script.count('downloadSuffix: " 安装包"'), 1)
         self.assert_asset_query_matches_file("styles.css")
         self.assert_asset_query_matches_file("app.js")
@@ -8370,6 +8377,7 @@ function element(tag) {
 const elements = {};
 function make(id, tag) { const node = element(tag || "button"); node.id = id; elements[id] = node; return node; }
 ["status","release-meta","main-download","main-download-label","main-download-meta","dependencies","verification-links","release-page-link","hash-value","hash-label","copy-hash","copy-command","copy-status","copy-name-status","install-command","lang-zh","lang-en","nav-faq","hero-title","guide-errors"].forEach((id)=>make(id));
+["feature-row","feature-cards","install-info","notice"].forEach((id)=>make(id, "section"));
 elements["copy-command"].setAttribute("aria-describedby","copy-status");
 elements["copy-hash"].setAttribute("aria-describedby","copy-name-status");
 elements["nav-faq"].setAttribute("href","#faq-uninstall");
@@ -8391,6 +8399,10 @@ const document = {
     if (selector === '[aria-describedby="copy-status"]') return elements["copy-command"];
     if (selector === '[aria-describedby="copy-name-status"]') return elements["copy-hash"];
     if (selector === ".lang-switch") return { setAttribute(){} };
+    if (selector === ".feature-row") return elements["feature-row"];
+    if (selector === ".grid.four") return elements["feature-cards"];
+    if (selector === ".grid.two") return elements["install-info"];
+    if (selector === ".notice") return elements["notice"];
     return { setAttribute(){}, getAttribute(){ return ""; } };
   },
   querySelectorAll(){ return []; },
@@ -8419,12 +8431,24 @@ setImmediate(() => {
   const failed = elements["copy-command"].textContent;
   const live = elements["copy-status"].textContent;
   elements["lang-en"].click();
+  const englishRegions = {
+    features: elements["feature-row"].getAttribute("aria-label"),
+    cards: elements["feature-cards"].getAttribute("aria-label"),
+    info: elements["install-info"].getAttribute("aria-label"),
+    notice: elements["notice"].getAttribute("aria-label")
+  };
   const english = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})) };
   const fresh = guide.children.filter((child)=>child.tagName==="details");
   english.open = fresh.filter((row)=>row.open).map((row)=>row.children[0] ? row.children[0].textContent : "");
   elements["lang-zh"].click();
+  const chineseRegions = {
+    features: elements["feature-row"].getAttribute("aria-label"),
+    cards: elements["feature-cards"].getAttribute("aria-label"),
+    info: elements["install-info"].getAttribute("aria-label"),
+    notice: elements["notice"].getAttribute("aria-label")
+  };
   const chinese = { lang: document.documentElement.lang, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent };
-  process.stdout.write(JSON.stringify({ failed, live, english, chinese, stored: storage["muse-mirror-lang"] || "", rowCount: rows.length }));
+  process.stdout.write(JSON.stringify({ failed, live, english, chinese, regions: { en: englishRegions, zh: chineseRegions }, stored: storage["muse-mirror-lang"] || "", rowCount: rows.length }));
 });
 """
         with tempfile.TemporaryDirectory() as directory:
@@ -8455,6 +8479,18 @@ setImmediate(() => {
         self.assertEqual(seen["chinese"]["copy"], "没复制上，请手动选中复制")
         self.assertEqual(seen["chinese"]["live"], "没复制上，请手动选中复制")
         self.assertEqual(seen["stored"], "zh")
+        self.assertEqual(seen["regions"]["en"], {
+            "features": "Highlights",
+            "cards": "What this page does",
+            "info": "Package details",
+            "notice": "Disclaimer",
+        })
+        self.assertEqual(seen["regions"]["zh"], {
+            "features": "特性",
+            "cards": "特性说明",
+            "info": "安装信息",
+            "notice": "免责声明",
+        })
 
 
 if __name__ == "__main__":

@@ -62,6 +62,10 @@
       copied: "已复制",
       copyFailed: "没复制上，请手动选中复制",
       skip: "跳到主内容",
+      featureRowLabel: "特性",
+      featureCardsLabel: "特性说明",
+      installInfoLabel: "安装信息",
+      noticeAriaLabel: "免责声明",
       downloadBusy: "正在打开下载…",
       downloadFail: "下载还没准备好。请点「查看 Release 页面」，到 Assets 里下载名字以 Facebook.Muse 开头、以 .msixbundle 结尾的文件。本页按钮还没有链接。",
       commandNote: "复制上面这一整行，贴到蓝色的 Windows PowerShell 里，按回车。这一行从本仓库的 GitHub Release 下载 Install-Muse.ps1，不是从商店直接下。脚本再从同一个 Release 下载安装包，按 SHA256SUMS-windows.txt 核对每个文件，对不上就不安装。文件在你的用户文件夹里的 MuseAppMirror。安装包本身仍由 Microsoft Store 签名，签发者是 Microsoft Marketplace CA，状态应为 Valid。本仓库的脚本没有那份签名。绿色的一行 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu. 就是装好了，下一行以 Success: 开头。这是非官方镜像，不修改官方包。不想跑脚本时，用下面的手动下载，顺序一样：先核对，再装运行库，最后装主包。",
@@ -214,6 +218,10 @@
       copied: "Copied",
       copyFailed: "Not copied. Select the text and copy it yourself.",
       skip: "Skip to main content",
+      featureRowLabel: "Highlights",
+      featureCardsLabel: "What this page does",
+      installInfoLabel: "Package details",
+      noticeAriaLabel: "Disclaimer",
       downloadBusy: "Opening the download…",
       downloadFail: "The download is not ready yet. Open View the Release, then in Assets download the file whose name starts with Facebook.Muse and ends in .msixbundle. The button on this page has no link yet.",
       commandNote: "Copy the whole line above, paste it into the blue Windows PowerShell window, and press Enter. That line downloads Install-Muse.ps1 from this repository's GitHub Release, not from the Store. The script then downloads the packages from that same Release and checks each file against SHA256SUMS-windows.txt. A mismatch does not install. Files go in MuseAppMirror inside your user folder. The packages themselves stay signed by the Microsoft Store. The issuer is Microsoft Marketplace CA, and the status should be Valid. This repository's script does not carry that signature. The green line Muse <version> is installed for this account (Status Ok). Launch it from the Start menu. means it finished, and the next line starts with Success:. This is an unofficial mirror and it does not modify the official package. If you do not want to run the script, use the manual download below. The order is the same: check the files, install the runtime, then install the main package.",
@@ -726,6 +734,15 @@
     if (nav) nav.setAttribute("aria-label", lang === "en" ? "On this page" : "页内导航");
     var langGroup = document.querySelector(".lang-switch");
     if (langGroup) langGroup.setAttribute("aria-label", lang === "en" ? "Language" : "语言");
+    [
+      [".feature-row", "featureRowLabel"],
+      [".grid.four", "featureCardsLabel"],
+      [".grid.two", "installInfoLabel"],
+      [".notice", "noticeAriaLabel"]
+    ].forEach(function (pair) {
+      var region = document.querySelector(pair[0]);
+      if (region) region.setAttribute("aria-label", strings[pair[1]]);
+    });
     var skipLink = document.querySelector(".skip-link");
     if (skipLink) {
       skipLink.textContent = strings.skip;
