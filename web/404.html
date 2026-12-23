@@ -26,7 +26,28 @@
     <article class="card missing-card">
       <h1>找不到这一页</h1>
       <p>This address is not on the download page. 安装包仍在首页，Windows 电脑才能装，手机和平板不能装。这是非官方镜像，不是微软商店入口。</p>
-      <p><a class="button" href="./">回到下载页</a></p>
+      <p><a id="back-to-download" class="button" href="./">回到下载页</a></p>
+      <script>
+        (function () {
+          var link = document.getElementById("back-to-download");
+          if (!link) return;
+          var search = "";
+          var hash = "";
+          try {
+            search = window.location.search || "";
+            hash = window.location.hash || "";
+          } catch (error) {
+            return;
+          }
+          var kept = [];
+          var lang = /(?:^|[?&])lang=(en|zh)(?:&|$)/.exec(search);
+          var theme = /(?:^|[?&])theme=(dark|light)(?:&|$)/.exec(search);
+          if (lang) kept.push("lang=" + lang[1]);
+          if (theme) kept.push("theme=" + theme[1]);
+          var anchor = /^#[A-Za-z][\w-]*$/.test(hash) ? hash : "";
+          link.href = "./" + (kept.length ? "?" + kept.join("&") : "") + anchor;
+        })();
+      </script>
     </article>
   </main>
 </body>

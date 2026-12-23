@@ -964,12 +964,47 @@
     }
   }
 
+  function themeFromLocation() {
+    var query = "";
+    try { query = window.location.search || ""; } catch (error) { query = ""; }
+    var match = /(?:^|[?&])theme=(dark|light)(?:&|$)/.exec(query);
+    return match ? match[1] : "";
+  }
+
+  function writeThemeLocation(code) {
+    if (!window.history || !window.history.replaceState || !window.location) return;
+    var search = "";
+    var hash = "";
+    try {
+      search = window.location.search || "";
+      hash = window.location.hash || "";
+    } catch (error) {
+      return;
+    }
+    var next = search.replace(/^[?]/, "");
+    next = next
+      .replace(/(?:^|&)theme=(?:dark|light)(?=&|$)/g, "")
+      .replace(/^&/, "")
+      .replace(/&&+/g, "&")
+      .replace(/&$/, "");
+    if (code === "dark" || code === "light") next = next ? next + "&theme=" + code : "theme=" + code;
+    var query = next ? "?" + next : "";
+    if ((search || "") === query) return;
+    window.history.replaceState(null, "", query + hash);
+  }
+
   function bindTheme() {
     var root = document.documentElement;
     var button = byId("theme-toggle");
+    var fromLink = themeFromLocation();
     var stored = "";
     try { stored = window.localStorage.getItem("muse-mirror-theme") || ""; } catch (error) { stored = ""; }
-    if (stored === "dark" || stored === "light") root.setAttribute("data-theme", stored);
+    if (fromLink === "dark" || fromLink === "light") {
+      root.setAttribute("data-theme", fromLink);
+      try { window.localStorage.setItem("muse-mirror-theme", fromLink); } catch (error) {}
+    } else if (stored === "dark" || stored === "light") {
+      root.setAttribute("data-theme", stored);
+    }
     function syncLabel() {
       if (!button) return;
       var darkNow = root.getAttribute("data-theme") === "dark"
@@ -987,6 +1022,7 @@
         var next = darkNow ? "light" : "dark";
         root.setAttribute("data-theme", next);
         try { window.localStorage.setItem("muse-mirror-theme", next); } catch (error) {}
+        writeThemeLocation(next);
         syncLabel();
         placeHeaderOffset();
         keepHashInView();
