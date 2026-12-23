@@ -6086,8 +6086,10 @@ $held = [System.IO.File]::Open(
 )
 function Invoke-Install {
     # A failed install exits the script process. Run it in its own process so
-    # this window can try again after the lock is released.
-    $output = & pwsh -NoProfile -File $env:M131_SCRIPT -Destination $env:M131_ROOT -Architecture $env:M131_ARCH -VerifyOnly *>&1 | Out-String
+    # this window can try again after the lock is released. That process keeps
+    # its own PROCESSOR_* values, so it copies M344_* before the script.
+    $child = '$ErrorActionPreference = ''Stop''' + "`n" + 'Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR' + "`n" + 'Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW' + "`n" + '& $env:M131_SCRIPT -Destination $env:M131_ROOT -Architecture $env:M131_ARCH -VerifyOnly'
+    $output = & pwsh -NoProfile -Command $child *>&1 | Out-String
     return $output
 }
 $blocked = Invoke-Install
