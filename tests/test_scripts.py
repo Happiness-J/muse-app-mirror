@@ -4674,6 +4674,20 @@ class LandingPageStaticTests(unittest.TestCase):
             'href="https://github.com/Happiness-J/muse-app-mirror"',
             self.page.split('id="repo-link-footer"', 1)[1].split(">", 1)[0],
         )
+        sitemap_link = self.page.split('id="sitemap-link"', 1)[1].split("</a>", 1)[0]
+        self.assertIn('href="./sitemap.xml"', sitemap_link)
+        self.assertNotIn("target=", sitemap_link)
+        self.assertIn(">站点地图</a>", sitemap_link + "</a>")
+        self.assertLess(
+            self.page.index('id="repo-link-footer"'),
+            self.page.index('id="sitemap-link"'),
+        )
+        self.assertLess(
+            self.page.index('id="sitemap-link"'),
+            self.page.index('id="official-link"'),
+        )
+        self.assertIn('textOf("sitemap-link", strings.sitemap)', self.script)
+        self.assertIn('sitemap: "Sitemap"', self.script)
         command = self.page.split('id="install-command"', 1)[1].split("</code>", 1)[0]
         self.assertIn(
             "https://github.com/<wbr>Happiness-J/<wbr>muse-app-mirror/<wbr>releases/<wbr>latest/<wbr>download/<wbr>Install-Muse.ps1",
