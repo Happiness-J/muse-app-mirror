@@ -1991,3 +1991,11 @@ Bing 网页（浏览器，国际版与国内版）：`muse-app-mirror` 与 `"mus
 定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51203118653`，创建 `2026-12-22T23:58:18Z`，完成 `2026-12-22T23:59:25Z`，success，head `b09828b`。比名义档 `2026-12-22T23:47:00Z` 晚了约 11 分，是迟到，不是补档。没有手动补档。没有 open issue。stars 2，forks 2。
 
 缺口：下载页「已经装过，要换新版或卸掉」在「常见报错」上面。静态中文写「下面」，脚本一跑改成「上面」，英文写 FAQ above。卸载命令在下一节「怎么卸载」，不在上面。现在中英都写成下面这一节，并链到 `#faq-uninstall`。已发布资产没有改。非官方声明没有改。
+
+## M326（2026-12-23，重复告警不再叠同一条评论）
+
+官方探测一次（`generatedAt` `2026-12-23T01:44:35Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51203118653`，创建 `2026-12-22T23:58:18Z`，完成 `2026-12-22T23:59:25Z`，success，head `b09828b`。比名义档 `2026-12-22T23:47:00Z` 晚了约 11 分，是迟到，不是补档。到 `2026-12-23T01:44Z` 没有更新的 schedule run。没有手动补档。没有 open issue。stars 2，forks 2。
+
+缺口是同一条告警正文会反复贴上。失败、缺席、运行库三条在 issue 已开时，每次都再评论，不看上一条是不是同一份正文。间隔回到 6 小时以内仍关闭每一条缺席 issue；`push` 仍不比较、也不关。`HTTP 429` 三次之后仍是 `rate-limit`，`HTTP 502`、`503`、`504` 仍是 `gateway-error`，修订号里的这些数字仍是 `resolver-failed`。这几类都不查 Release，也不写 `shouldRelease=true`。同名资产仍先用 `uploading-` 临时名，临时名冲突再取一个，旧文件要等这一轮上传都进计划之后才删。现在失败、缺席、运行库在已开着的第一条上，最新评论正文相同就留下，打印 `commented:unchanged:`；正文不同才再评论。重开已关闭的失败 issue 之后仍写上这次正文。关闭说明不走这比较。已发布资产没有改。非官方声明没有改。

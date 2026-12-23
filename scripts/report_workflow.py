@@ -34,6 +34,7 @@ def run_gh(args: list[str], env: dict[str, str] | None = None) -> subprocess.Com
 
 
 ISSUE_LIST_LIMIT = 20
+COMMENT_PAGE = 100
 
 
 def issue_title_query(title: str) -> str:
@@ -78,6 +79,47 @@ def list_titled_issues(repo: str, title: str, state: str, gh) -> list[dict]:
         for issue in json.loads(completed.stdout or "[]")
         if issue.get("title") == title
     ]
+
+
+
+def latest_issue_comment(repo: str, number: str, gh) -> str:
+    """Return the newest comment body, or empty when this issue has none.
+
+    GitHub returns the first page oldest-first, at most 100 comments. The
+    newest body on that page is the one callers compare. A repeat of the same
+    alert used to add that body again on every later run.
+    """
+    completed = gh(
+        [
+            "api",
+            "--method",
+            "GET",
+            "-H",
+            "Accept: application/vnd.github+json",
+            "-H",
+            "X-GitHub-Api-Version: 2022-11-28",
+            f"repos/{repo}/issues/{number}/comments?per_page={COMMENT_PAGE}&page=1",
+            "--jq",
+            "[.[] | {created_at, body}] | sort_by(.created_at) | reverse | .[0].body // \"\"",
+        ]
+    )
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout).strip()
+        raise RuntimeError(f"gh issue comments failed: {detail}")
+    return completed.stdout or ""
+
+
+def comment_unless_same(repo: str, number: str, body: str, gh, prefix: str) -> str:
+    """Comment once. The same body already on the issue is left as it is.
+
+    A different body still comments. Closing and opening are not decided here.
+    """
+    if latest_issue_comment(repo, number, gh) == body:
+        return f"{prefix}:unchanged:{number}"
+    completed = gh(["issue", "comment", number, "--repo", repo, "--body", body])
+    if completed.returncode != 0:
+        raise RuntimeError((completed.stderr or completed.stdout).strip())
+    return f"{prefix}:{number}"
 
 
 def open_failure_issue(repo: str, gh=run_gh) -> dict | None:
@@ -130,11 +172,7 @@ def failure_body(run_url: str, steps: list[str], workflow: str, event: str, ref:
 def report_failure(repo: str, run_url: str, body: str, gh=run_gh) -> str:
     existing = open_failure_issue(repo, gh)
     if existing:
-        number = str(existing["number"])
-        completed = gh(["issue", "comment", number, "--repo", repo, "--body", body])
-        if completed.returncode != 0:
-            raise RuntimeError((completed.stderr or completed.stdout).strip())
-        return f"commented:{number}"
+        return comment_unless_same(repo, str(existing["number"]), body, gh, "commented")
     completed = gh(["issue", "create", "--repo", repo, "--title", FAILURE_TITLE, "--body", body])
     if completed.returncode != 0:
         raise RuntimeError((completed.stderr or completed.stdout).strip())
@@ -161,15 +199,13 @@ def report_step_failure(repo: str, run_url: str, body: str, gh=run_gh) -> str:
     """Record a failed report or close step without hiding the original run."""
     existing = open_failure_issue(repo, gh)
     if existing:
-        number = str(existing["number"])
-        completed = gh(["issue", "comment", number, "--repo", repo, "--body", body])
-        if completed.returncode != 0:
-            raise RuntimeError((completed.stderr or completed.stdout).strip())
-        return f"commented:{number}"
+        return comment_unless_same(repo, str(existing["number"]), body, gh, "commented")
     matches = list_titled_issues(repo, FAILURE_TITLE, "closed", gh)
     if matches:
         number = str(matches[0]["number"])
         reopen_failure(repo, number, gh)
+        # The reopen itself already wrote a different comment. The failure body
+        # still has to land after it, even when an older comment matches.
         commented = gh(["issue", "comment", number, "--repo", repo, "--body", body])
         if commented.returncode != 0:
             raise RuntimeError((commented.stderr or commented.stdout).strip())
@@ -291,11 +327,7 @@ def report_schedule_absence(
     body = absence_body(run_url, previous, current_created_at, ABSENCE_GAP)
     existing = open_titled_issue(repo, ABSENCE_TITLE, "open", gh)
     if existing:
-        number = str(existing["number"])
-        completed = gh(["issue", "comment", number, "--repo", repo, "--body", body])
-        if completed.returncode != 0:
-            raise RuntimeError((completed.stderr or completed.stdout).strip())
-        return f"commented:{number}"
+        return comment_unless_same(repo, str(existing["number"]), body, gh, "commented")
     completed = gh(["issue", "create", "--repo", repo, "--title", ABSENCE_TITLE, "--body", body])
     if completed.returncode != 0:
         raise RuntimeError((completed.stderr or completed.stdout).strip())
@@ -336,11 +368,7 @@ def report_runtime_change(repo: str, run_url: str, changes: str, gh=run_gh, prob
     body = runtime_change_body(run_url, changes, probe_path)
     existing = open_titled_issue(repo, RUNTIME_TITLE, "open", gh)
     if existing:
-        number = str(existing["number"])
-        completed = gh(["issue", "comment", number, "--repo", repo, "--body", body])
-        if completed.returncode != 0:
-            raise RuntimeError((completed.stderr or completed.stdout).strip())
-        return f"commented:{number}"
+        return comment_unless_same(repo, str(existing["number"]), body, gh, "commented")
     completed = gh(["issue", "create", "--repo", repo, "--title", RUNTIME_TITLE, "--body", body])
     if completed.returncode != 0:
         raise RuntimeError((completed.stderr or completed.stdout).strip())
