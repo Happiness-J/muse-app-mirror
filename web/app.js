@@ -147,6 +147,7 @@
       noticeLabel: "声明：",
       notice: "本项目与 Meta、Microsoft 无关联，仅提供公开可下载的官方安装包镜像。Muse 的账号、服务地区与功能可用性由 Meta 官方决定；若你的地区可直接使用 Microsoft Store，请优先使用官方商店。",
       footer: "Muse App Mirror · 代码以 MIT 许可开源，安装包版权归其各自权利人所有。",
+      sitemap: "站点地图",
       official: "Muse 官网",
       version: "版本 ",
       published: "发布于 ",
@@ -304,6 +305,7 @@
       noticeLabel: "Notice:",
       notice: "Not affiliated with Meta or Microsoft. This page only mirrors a publicly downloadable official installer. Muse accounts, regions, and features are decided by Meta. If the Microsoft Store works where you are, use the Store.",
       footer: "Muse App Mirror · code is MIT; installer copyrights stay with their owners.",
+      sitemap: "Sitemap",
       official: "Muse website",
       version: "Version ",
       published: "Published ",
@@ -920,6 +922,7 @@
     textOf("notice-label", strings.noticeLabel);
     textOf("notice-text", strings.notice);
     textOf("footer-note", strings.footer);
+    textOf("sitemap-link", strings.sitemap);
     textOf("official-link", strings.official);
     var zh = byId("lang-zh");
     var en = byId("lang-en");
