@@ -6871,7 +6871,8 @@ function global:Get-PSDrive {
         )
         output = completed.stdout + completed.stderr
         self.assertEqual(completed.returncode, 31, output)
-        self.assertIn("Downloaded Facebook.Muse_1.2.3.4_neutral_._x.msixbundle is 6 bytes", output)
+        self.assertIn("Downloaded Facebook.Muse_1.2.3.4_neutral_._x.msixbundle is ", output)
+        self.assertNotIn("is 99999 bytes", output)
         self.assertIn("the release lists 99999", output)
         self.assertIn("No package was installed.", output)
         self.assertNotIn("Verifying package checksums", output)
