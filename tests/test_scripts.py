@@ -2810,7 +2810,7 @@ class WorkflowReportTests(unittest.TestCase):
     def test_mirror_workflow_records_runtime_changes_without_releasing(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         self.assertIn("MIRROR_RUNTIME_CHANGES: ${{ steps.probe.outputs.runtime_changes }}", workflow)
-        self.assertIn("runtime_changed: ${{ steps.probe.outputs.runtime_changed }}", workflow)
+        self.assertIn("MIRROR_RUNTIME_CHANGED: ${{ steps.probe.outputs.runtime_changed }}", workflow)
         self.assertIn("A runtime version change is recorded and alerted. It does not republish.", workflow)
         architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         self.assertIn("Mirror runtime version changed", architecture)
@@ -2830,6 +2830,86 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("已经开着就只评论，不另开", operations)
         self.assertIn("带引号的完整标题", operations)
         self.assertIn("带引号的完整标题", architecture)
+
+
+class JobSummaryTests(unittest.TestCase):
+    def test_probe_text_is_not_pasted_into_a_powershell_script(self):
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        step = workflow.split("      - name: Write job summary\n", 1)[1]
+        self.assertIn("python scripts/write_job_summary.py", step)
+        self.assertNotIn('@"', step)
+        script_part = step.split("run:", 1)[1]
+        self.assertNotIn("${{", script_part)
+        env_part = step.split("env:", 1)[1].split("run:", 1)[0]
+        for name in (
+            "MIRROR_SHOULD_RELEASE: ${{ steps.probe.outputs.should_release }}",
+            "MIRROR_VERSION: ${{ steps.probe.outputs.version }}",
+            "MIRROR_RELEASE_TAG: ${{ steps.probe.outputs.release_tag }}",
+            "MIRROR_PACKAGE: ${{ steps.probe.outputs.package_moniker }}",
+            "MIRROR_SKIP_REASON: ${{ steps.probe.outputs.skip_reason }}",
+            "MIRROR_RUNTIME_CHANGED: ${{ steps.probe.outputs.runtime_changed }}",
+            "MIRROR_SUMMARY_RUNTIME_CHANGES: ${{ steps.probe.outputs.runtime_changes }}",
+        ):
+            self.assertIn(name, env_part)
+        self.assertIn("MIRROR_RUNTIME_CHANGES: ${{ steps.probe.outputs.runtime_changes }}", workflow)
+
+    def test_summary_keeps_probe_text_and_does_not_run_it(self):
+        import write_job_summary
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            marker = root / "must-not-run.txt"
+            payload = "ok$(Set-Content -LiteralPath '%s' -Value pwned)" % marker
+            values = {
+                "should_release": "false",
+                "version": "7.16.0.0",
+                "release_tag": "muse-app-7.16.0.0",
+                "package": payload,
+                "skip_reason": "release muse-app-7.16.0.0 already exists",
+                "runtime_changed": "false",
+                "runtime_changes": "kept\nas one line",
+            }
+            summary_path = root / "summary.md"
+            summary_path.write_text("already\n", encoding="utf-8")
+            rendered = write_job_summary.write_job_summary(values, summary_path)
+            stored = summary_path.read_text(encoding="utf-8")
+            self.assertTrue(stored.startswith("already\n"))
+            self.assertTrue(stored.endswith(rendered))
+            self.assertIn("- package: " + payload, rendered)
+            self.assertIn("- should_release: false", rendered)
+            self.assertIn("- version: 7.16.0.0", rendered)
+            self.assertIn("- release_tag: muse-app-7.16.0.0", rendered)
+            self.assertIn("- skip_reason: release muse-app-7.16.0.0 already exists", rendered)
+            self.assertIn("- runtime_changed: false", rendered)
+            self.assertIn("- runtime_changes: kept as one line", rendered)
+            self.assertNotIn("kept\n", rendered)
+            self.assertFalse(marker.exists())
+
+            # The same package text inside the old double-quoted here-string runs.
+            pwsh = shutil.which("pwsh")
+            if pwsh is None:
+                self.skipTest("pwsh is not on PATH")
+            injected = root / "injected.txt"
+            old_summary = root / "old-summary.md"
+            script = root / "old.ps1"
+            old_payload = "ok$(Set-Content -LiteralPath '%s' -Value pwned)" % injected
+            script.write_text(
+                '@"\n### Muse App Mirror\n- package: '
+                + old_payload
+                + '\n"@ | Set-Content -LiteralPath \''
+                + str(old_summary)
+                + "'\n",
+                encoding="utf-8",
+            )
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-File", str(script)],
+                text=True,
+                capture_output=True,
+                timeout=20,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertEqual(injected.read_text(encoding="utf-8").strip(), "pwned")
+            self.assertFalse(marker.exists())
 
 
 class DiscoverabilityTests(unittest.TestCase):

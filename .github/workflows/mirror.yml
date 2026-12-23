@@ -271,14 +271,14 @@ jobs:
 
       - name: Write job summary
         shell: pwsh
-        run: |
-          @"
-          ### Muse App Mirror
-          - should_release: ${{ steps.probe.outputs.should_release }}
-          - version: ${{ steps.probe.outputs.version }}
-          - release_tag: ${{ steps.probe.outputs.release_tag }}
-          - package: ${{ steps.probe.outputs.package_moniker }}
-          - skip_reason: ${{ steps.probe.outputs.skip_reason }}
-          - runtime_changed: ${{ steps.probe.outputs.runtime_changed }}
-          - runtime_changes: ${{ steps.probe.outputs.runtime_changes }}
-          "@ | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
+        env:
+          # Probe text is store metadata. A double-quoted here-string would
+          # run $(...) inside it. The script reads these as data.
+          MIRROR_SHOULD_RELEASE: ${{ steps.probe.outputs.should_release }}
+          MIRROR_VERSION: ${{ steps.probe.outputs.version }}
+          MIRROR_RELEASE_TAG: ${{ steps.probe.outputs.release_tag }}
+          MIRROR_PACKAGE: ${{ steps.probe.outputs.package_moniker }}
+          MIRROR_SKIP_REASON: ${{ steps.probe.outputs.skip_reason }}
+          MIRROR_RUNTIME_CHANGED: ${{ steps.probe.outputs.runtime_changed }}
+          MIRROR_SUMMARY_RUNTIME_CHANGES: ${{ steps.probe.outputs.runtime_changes }}
+        run: python scripts/write_job_summary.py
