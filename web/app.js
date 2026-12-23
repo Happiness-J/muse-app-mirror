@@ -89,10 +89,10 @@
       done: "三条都满足才算装好：绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头；已经是同一版、并且 Status 为 Ok 时则是 Muse <版本号> is already installed (Status Ok). Nothing changed.，下一行同样以 Success: 开头；Status 不是 Ok 的会重新安装；按 Windows 键能搜到 Muse 并打开；在同一个窗口输入 Get-AppxPackage Facebook.Muse 后回车，Status 是 Ok。只跑了 -VerifyOnly 时，下一行是 Success: the files in this folder match this release. Nothing was installed. 这只说明文件对得上，还没装。装好只对你刚才使用的这个 Windows 账户有效。换一个 Windows 账户要用，就用那个账户自己的窗口再跑一次同一条命令。右键「以管理员身份运行」也只登记开着这个窗口的那个账户，不是给所有账户安装。",
       upgradeTitle: "已经装过，要换新版或卸掉",
       upgrade: [
-        "本页不会在后台替你更新，也不会在电脑上留下计划任务。页面上方读出数字版本（例如 6.33.100.0）后，那一行才是最新版。正在读取，或写着没读到，都还不是版本号。主按钮下的文件名以 Facebook.Muse_ 加同一串数字开头，才是这一版的包。这个数字比开始菜单里的新，才是有新版。要卸掉，用上面「常见问题」里的「怎么卸载」。",
+        "本页不会在后台替你更新，也不会在电脑上留下计划任务。页面上方读出数字版本（例如 6.33.100.0）后，那一行才是最新版。正在读取，或写着没读到，都还不是版本号。主按钮下的文件名以 Facebook.Muse_ 加同一串数字开头，才是这一版的包。这个数字比开始菜单里的新，才是有新版。要卸掉，用下面「常见问题」里的「怎么卸载」。",
         "要换成最新一版，把上面那一整行再贴一次，不要加 -ReleaseTag。已经对得上的文件会留下，然后装上最新一版。开始菜单里的版本号会变成新的。旧 Release 仍留在仓库里。那些旧标签的 Assets 展开后，主包也在最上面。有的旧说明写着只下四个文件。按那个说明下，校验清单点名的文件不在这个文件夹里，脚本会停，不会安装。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）离线安装会读 release-manifest.json。旧标签也要下这一份，不能只下 SHA256SUMS-windows.txt。release-notes.md 不用下。要装旧版，先卸掉当前账户里的 Muse，再在同一行末尾加上 -ReleaseTag 和那个旧标签（例如 -ReleaseTag muse-app-6.31.0.0）。电脑上已有更新的版本时，脚本会停，退出码是 51，并说不会用旧版本替换。现在这条命令下载的是已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）。红字停住时，这一份的进程退出码是 51。红字没有 -ReleaseTag 时，已安装的版本不会被改掉。红字里有 -ReleaseTag 和那个旧标签时，先只卸当前账户里的 Muse，再把带同一个 -ReleaseTag 的那一行再跑一次。",
         "再跑一次、版本没变、并且 Status 为 Ok 时，绿色的一行是 Muse <版本号> is already installed (Status Ok). Nothing changed.，下一行同样以 Success: 开头。这是成功，不用再装。Status 不是 Ok 的会重新安装。同一个文件夹同时只跑一个窗口。第二个窗口会停，并写 Another install is already using this folder，这一扇没有下载，也没有安装。等第一扇结束，再把同一行命令跑一次。",
-        "要卸掉，打开上面「常见问题」里的「怎么卸载」。卸载命令写在那一条里。"
+        "要卸掉，打开下面「常见问题」里的「怎么卸载」。卸载命令写在那一条里。"
       ],
       errorsTitle: "常见报错",
       errors: [
@@ -245,10 +245,10 @@
       done: "All three mean it installed: the green line is Muse <version> is installed for this account (Status Ok). Launch it from the Start menu., and the next line starts with Success:; if this same version is already installed with Status Ok, the green line is Muse <version> is already installed (Status Ok). Nothing changed., and the next line also starts with Success:; a registered copy whose Status is not Ok is installed again; the Windows key finds Muse and it opens; in the same window, Get-AppxPackage Facebook.Muse shows Status Ok. If you only ran -VerifyOnly, the next line is Success: the files in this folder match this release. Nothing was installed. That means the files match, and Muse is not installed yet. The install applies only to the Windows account you just used. To use it from another Windows account, run the same command again in a window signed in as that account. Run as administrator still registers Muse only for the account that opened that window, not for every account.",
       upgradeTitle: "Already installed: a newer version, or removing it",
       upgrade: [
-        "This page does not update Muse in the background, and it does not leave a scheduled task on your PC. The line above is the latest version only after it shows a numeric version (for example 6.33.100.0). Still reading, or a line that says it did not load, is not a version yet. The file name under the main button starts with Facebook.Muse_ and that same number only for this version's package. There is a newer version only when that number is higher than the one in the Start menu. To remove it, use How to uninstall under FAQ above.",
+        "This page does not update Muse in the background, and it does not leave a scheduled task on your PC. The line above is the latest version only after it shows a numeric version (for example 6.33.100.0). Still reading, or a line that says it did not load, is not a version yet. The file name under the main button starts with Facebook.Muse_ and that same number only for this version's package. There is a newer version only when that number is higher than the one in the Start menu. To remove it, use How to uninstall under Common errors below.",
         "To switch to the latest version, paste the same whole line again and do not add -ReleaseTag. Files that already match stay, then the latest version is installed. The Start menu version changes. Older Releases stay in this repository. Open Assets on those older tags and the Muse package is the first file there too. Some older notes say to download only four files. Following that stops the script when a file named by the checksum list is not in that folder, and nothing is installed. The published Install-Muse.ps1 (ScriptVersion 2026-12-20) reads release-manifest.json for an offline install. An older tag also needs that file. SHA256SUMS-windows.txt alone is not enough. You do not need release-notes.md. To install an older one, remove Muse for this account first, then add -ReleaseTag and that older tag at the end of the same line (for example -ReleaseTag muse-app-6.31.0.0). If this PC already has a newer Muse, the script stops with exit code 51 and says it will not replace it with an older version. The command on this page downloads the published Install-Muse.ps1 (ScriptVersion 2026-12-20). When red text stops that copy, the process exit code is 51. When the red text has no -ReleaseTag, the installed copy is left as it is. When the red text includes -ReleaseTag and that older tag, remove Muse for this account only, then run the same line again with that same -ReleaseTag.",
         "Run it again on the same version with Status Ok and the green line is Muse <version> is already installed (Status Ok). Nothing changed. The next line also starts with Success:. That is success. Do not install again. A registered copy whose Status is not Ok is installed again. Run only one window for the same folder at a time. A second window stops and says Another install is already using this folder. That window did not download or install anything. Wait until the first window finishes, then run the same command again.",
-        "To remove it, open How to uninstall under FAQ above. The uninstall command is in that entry."
+        "To remove it, open How to uninstall under Common errors below. The uninstall command is in that entry."
       ],
       errorsTitle: "Common errors",
       errors: [
@@ -636,7 +636,22 @@
     clearElement(list);
     sentences.forEach(function (sentence) {
       var item = document.createElement("li");
-      item.textContent = sentence;
+      var uninstallMark = "「怎么卸载」";
+      var uninstallAt = sentence.indexOf(uninstallMark);
+      if (uninstallAt === -1) {
+        uninstallMark = "How to uninstall";
+        uninstallAt = sentence.indexOf(uninstallMark);
+      }
+      if (uninstallAt === -1) {
+        item.textContent = sentence;
+      } else {
+        item.appendChild(document.createTextNode(sentence.slice(0, uninstallAt)));
+        var uninstallLink = document.createElement("a");
+        uninstallLink.href = "#faq-uninstall";
+        uninstallLink.textContent = uninstallMark;
+        item.appendChild(uninstallLink);
+        item.appendChild(document.createTextNode(sentence.slice(uninstallAt + uninstallMark.length)));
+      }
       if (sentence.indexOf("不要加 -Online") !== -1 || sentence.indexOf("Do not add -Online") !== -1) {
         var code = document.createElement("code");
         code.id = "offline-command";
