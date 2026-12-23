@@ -5254,9 +5254,11 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("半截文件在 Windows 临时文件夹", self.page)
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
-        self.assertIn("2026-12-22 的 latest 是 `muse-app-6.39.200.0`", readme_zh)
+        self.assertIn("2026-12-23 的 latest 是 `muse-app-7.16.0.0`", readme_zh)
+        self.assertNotIn("2026-12-22 的 latest 是 `muse-app-6.39.200.0`", readme_zh)
         self.assertNotIn("2026-12-21 的 latest 仍是 `muse-app-6.36.100.0`", readme_zh)
-        self.assertIn("On 2026-12-22, latest is `muse-app-6.39.200.0`", readme_en)
+        self.assertIn("On 2026-12-23, latest is `muse-app-7.16.0.0`", readme_en)
+        self.assertNotIn("On 2026-12-22, latest is `muse-app-6.39.200.0`", readme_en)
         self.assertNotIn("On 2026-12-21, latest is still `muse-app-6.36.100.0`", readme_en)
         self.assertNotIn("2026-12-18 的 latest 是 `muse-app-6.33.100.0`", readme_zh)
         self.assertNotIn("On 2026-12-18, latest is `muse-app-6.33.100.0`", readme_en)
@@ -7755,6 +7757,7 @@ class DocumentLinkTests(unittest.TestCase):
         section_zh = readme_zh.split("## 版本与发布规则", 1)[1].split("\n## ", 1)[0]
         section_en = readme_en.split("## Version and release rules", 1)[1].split("\n## ", 1)[0]
         rows = (
+            ("7.16.0.0", "2026-12-23T14:27:12Z", "226692270"),
             ("6.39.200.0", "2026-12-22T12:11:40Z", "222738263"),
             ("6.36.100.0", "2026-12-19T01:48:20Z", "222633742"),
             ("6.33.100.0", "2026-12-18T01:50:11Z", "222408499"),
@@ -7775,8 +7778,16 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("The one-line command without `-ReleaseTag`, and the download page, follow latest only", section_en)
         self.assertIn("a newer version does not remove them", section_en)
         self.assertIn("This repository has no Muse app changelog", section_en)
+        self.assertLess(section_zh.index("7.16.0.0"), section_zh.index("6.39.200.0"))
+        self.assertLess(section_en.index("7.16.0.0"), section_en.index("6.39.200.0"))
         self.assertLess(section_zh.index("6.39.200.0"), section_zh.index("6.36.100.0"))
         self.assertLess(section_en.index("6.39.200.0"), section_en.index("6.36.100.0"))
+        self.assertEqual(section_zh.count("字节，是 latest"), 1)
+        self.assertEqual(section_en.count("bytes, and is latest"), 1)
+        self.assertIn("2026-12-23 的 latest 是 `muse-app-7.16.0.0`", section_zh)
+        self.assertNotIn("2026-12-22 的 latest 是 `muse-app-6.39.200.0`", section_zh)
+        self.assertIn("On 2026-12-23, latest is `muse-app-7.16.0.0`", section_en)
+        self.assertNotIn("On 2026-12-22, latest is `muse-app-6.39.200.0`", section_en)
 
     def test_nominal_schedule_is_not_a_freshness_promise(self):
         page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
