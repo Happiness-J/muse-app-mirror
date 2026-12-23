@@ -6771,17 +6771,19 @@ function global:Add-AppxPackage {
         code, output = self.run_tag_lookup("muse-app-0.0.0.1", "exit:6")
         self.assertEqual(code, 20, output)
 
-        arch = self.package_architecture(self.target_label())
+        label = self.target_label()
+        arch = self.package_architecture(label)
+        native_proc = "ARM64" if label == "arm64" else "AMD64"
         same = [
             {"name": "Facebook.Muse", "version": "9.9.9.9", "architecture": arch, "status": "Ok"},
             {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": arch, "status": "Ok"},
         ]
-        code, output, _runner = invoke(f"-Destination '{self.root}'", packages=same)
+        code, output, _runner = invoke(f"-Destination '{self.root}'", packages=same, proc=native_proc)
         self.assertEqual(code, 0, output)
         self.assertIn("Nothing changed.", output)
         self.assertIn("Success: this account can now open Muse.", output)
 
-        code, output, _runner = invoke(f"-WhatIf -Destination '{self.root}'", packages=same)
+        code, output, _runner = invoke(f"-WhatIf -Destination '{self.root}'", packages=same, proc=native_proc)
         self.assertEqual(code, 0, output)
         self.assertIn("Nothing was installed. Run the same command again without -WhatIf.", output)
 
@@ -6789,11 +6791,11 @@ function global:Add-AppxPackage {
             {"name": "Facebook.Muse", "version": "9.9.10.0", "architecture": arch, "status": "Ok"},
             {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": arch, "status": "Ok"},
         ]
-        code, output, _runner = invoke(f"-Destination '{self.root}'", packages=newer)
+        code, output, _runner = invoke(f"-Destination '{self.root}'", packages=newer, proc=native_proc)
         self.assertEqual(code, 51, output)
         self.assertIn("will not replace it with older version", output)
 
-        code, output, _runner = invoke(f"-ReleaseTag muse-app-9.9.9.9 -Destination '{self.root}'", packages=newer)
+        code, output, _runner = invoke(f"-ReleaseTag muse-app-9.9.9.9 -Destination '{self.root}'", packages=newer, proc=native_proc)
         self.assertEqual(code, 51, output)
         self.assertIn("from -ReleaseTag muse-app-9.9.9.9", output)
         self.assertIn("remove Muse for this account first", output)
