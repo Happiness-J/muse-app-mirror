@@ -98,11 +98,16 @@ function Get-NativeArchitecture {
     $processorArchitecture = [string]$env:PROCESSOR_ARCHITECTURE
     $processorArchitectureWow = [string]$env:PROCESSOR_ARCHITEW6432
     # Offline tests set this. A real install leaves it empty and uses the PC.
-    if ($env:M143_NATIVE_ARCHITECTURE -in @('x86', 'x64', 'arm64')) {
+    if ($env:M143_NATIVE_ARCHITECTURE -in @('x86', 'x64', 'arm64', 'unknown')) {
         return [string]$env:M143_NATIVE_ARCHITECTURE
     }
+    # An x64 or x86 process on ARM64 still has PROCESSOR_ARCHITEW6432=ARM64.
+    # That PC registers the arm64 runtime, not the x64 one.
     if ($processorArchitecture -eq 'ARM64' -or $processorArchitectureWow -eq 'ARM64') {
         return 'arm64'
+    }
+    if ($processorArchitecture -eq 'AMD64' -or $processorArchitectureWow -eq 'AMD64') {
+        return 'x64'
     }
 
     # A 32-bit Windows PC reports x86. The Store package has x64 and arm64 only.
@@ -111,7 +116,9 @@ function Get-NativeArchitecture {
         return 'x86'
     }
 
-    return 'x64'
+    # An empty or unrecognized architecture is not an x64 PC. Guessing x64
+    # would install the x64 runtime and then fail on the Muse package.
+    return 'unknown'
 }
 
 function Get-TargetArchitecture {
@@ -120,6 +127,9 @@ function Get-TargetArchitecture {
     $native = Get-NativeArchitecture
     if ($native -eq 'x86') {
         Stop-Install -Code 10 -Message "This PC is 32-bit (x86). This Muse package only has x64 and arm64, so it cannot be installed here. Nothing was downloaded and nothing was installed."
+    }
+    if ($native -eq 'unknown') {
+        Stop-Install -Code 18 -Message "This PC's processor architecture was not recognized. This Muse package only has x64 and arm64, so it cannot be installed until the architecture is known. Nothing was downloaded and nothing was installed."
     }
 
     if ($Requested -eq 'auto') {
