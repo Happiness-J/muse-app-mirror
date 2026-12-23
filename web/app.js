@@ -93,8 +93,9 @@
       errorsTitle: "常见报错",
       errors: [
         { id: "faq-uninstall", q: "怎么卸载", a: "只卸当前这个 Windows 账户里的 Muse 时，在同一个窗口粘贴 Get-AppxPackage Facebook.Muse | Remove-AppxPackage 再回车。不要去卸 Windows App Runtime，别的软件也在用它。卸掉的是这个账户里的应用，别的 Windows 账户不受影响。用户文件夹里的 MuseAppMirror 安装包还在。在线安装会留下主包和这一台电脑的运行库，近年主包大约 220 MB，运行库大约 50 MB，两份合计大约 270 MB。下载页上这一版主包旁边的数字才是这一版的大小。装好后可以删掉整个 MuseAppMirror 文件夹，开始菜单里的 Muse 还在。删掉后，下次在线安装会重新下载。下载中断时，半截文件在 Windows 临时文件夹，不在 MuseAppMirror 里；脚本失败后会删掉它，不会接着续传。" },
-        { q: "提示磁盘空间不够，或 Not enough free disk space", a: "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）在空间不够时写 about 220 MB for Muse in recent releases, plus about 50 MB for the runtime。磁盘满时写 about 220 MB in recent releases。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下。没有任何包被安装。" },
+        { pair: "It says Not enough free disk space", q: "提示磁盘空间不够，或 Not enough free disk space", a: "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）在空间不够时写 about 220 MB for Muse in recent releases, plus about 50 MB for the runtime。磁盘满时写 about 220 MB in recent releases。腾出至少 700 MB 后，把同一条命令再跑一次。已经核对通过的文件会留下。没有任何包被安装。" },
         { q: "提示这个文件夹拒绝写入", a: "当前账户写不了下载目录。换一个你能写入的文件夹，或在命令末尾加上 -Destination 并写上那个文件夹。本页不能绕过文件夹权限。" },
+        { q: "红字 Repository must look like owner/name", a: "-Repository 后面要写成两段，中间只有一个斜杠，像本仓库这样。带空格、写成网址，或多出一截，都不是。脚本会停，还没下载，也没安装。要装这个镜像，再跑时不要带仓库名参数。" },
         { q: "红字 -ReleaseTag 后面不是发布名称", a: "标签要和 Release 页上的一样，例如 -ReleaseTag muse-app-6.33.100.0。带空格、斜杠或问号的不是标签。脚本会停，还没下载，也没安装。要装最新版就去掉 -ReleaseTag 再跑。" },
         { q: "红字 -ReleaseTag 并写 was not found", a: "名字是标签的样子，但这个仓库没有这一版。还没下载，也没安装。到 Release 页对一下标签，例如 -ReleaseTag muse-app-6.33.100.0，或去掉 -ReleaseTag 装最新版。红字是 does not mean the tag is missing 时，是网络、代理或 GitHub 限速，标签不一定不存在，过一会儿再跑同一条命令。" },
         { q: "红字 This PC is Windows build，并说 needs Windows build", a: "已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）会打出这句红字。这台电脑的内部版本低于这一版清单里的最低 Windows。退出码是 16。文件已经在文件夹里，但不会安装，电脑上原来的应用也不改。换一台达到那一行的电脑再跑。清单缺失、读不了，或没有可用的最低 Windows 时，退出码是 17，这一次没有拿来比较，同样不会安装。" },
@@ -244,8 +245,9 @@
       errorsTitle: "Common errors",
       errors: [
         { id: "faq-uninstall", q: "How to uninstall", a: "To remove Muse for this Windows account only, paste Get-AppxPackage Facebook.Muse | Remove-AppxPackage in the same window and press Enter. Do not remove Windows App Runtime. Other apps use it. This removes the app for this account. Other Windows accounts are left as they are. The MuseAppMirror packages in your user folder stay. An online install leaves the Muse package and this PC's runtime. Recent Muse packages are about 220 MB, and one runtime is about 50 MB, so the two together are about 270 MB. The number next to this version's package on the download page is this version's size. After Muse is installed, you can delete the whole MuseAppMirror folder. Muse in the Start menu stays. The next online install downloads the files again. A stopped download leaves its partial file in the Windows temp folder, not in MuseAppMirror. The script deletes that partial file when it fails, and it does not resume it." },
-        { q: "It says Not enough free disk space", a: "The published Install-Muse.ps1 (ScriptVersion 2026-12-20) says about 220 MB for Muse in recent releases, plus about 50 MB for the runtime, when there is not enough free space. When the disk is full it says about 220 MB in recent releases. Free at least 700 MB, then run the same command again. Files that already matched stay. Nothing was installed." },
+        { pair: "提示磁盘空间不够，或 Not enough free disk space", q: "It says Not enough free disk space", a: "The published Install-Muse.ps1 (ScriptVersion 2026-12-20) says about 220 MB for Muse in recent releases, plus about 50 MB for the runtime, when there is not enough free space. When the disk is full it says about 220 MB in recent releases. Free at least 700 MB, then run the same command again. Files that already matched stay. Nothing was installed." },
         { q: "It says this folder refused the write", a: "This account cannot write the download folder. Use a folder you can write, or add -Destination and name that folder. This page cannot bypass folder permissions." },
+        { q: "Red text says Repository must look like owner/name", a: "-Repository has to be two pieces with one slash between them, as this repository is. A space, a web address, or an extra piece is not that form. The script stops. Nothing was downloaded and nothing was installed. To install this mirror, run the same command again and leave the repository parameter off." },
         { q: "Red text says -ReleaseTag is not a release name", a: "The tag has to match the Release page, for example -ReleaseTag muse-app-6.33.100.0. A space, slash, or question mark is not a tag. The script stops. Nothing was downloaded and nothing was installed. To install the latest, run the same command again without -ReleaseTag." },
         { q: "Red text says -ReleaseTag and was not found", a: "The name is allowed, but this repository has no release with that tag. Nothing was downloaded and nothing was installed. Use the tag from the Release page, for example -ReleaseTag muse-app-6.33.100.0, or run the same command again without -ReleaseTag. Red text that says does not mean the tag is missing is the network, a proxy, or a GitHub limit. The tag may still exist. Wait, then run the same command again." },
         { q: "Red text says This PC is Windows build and needs Windows build", a: "The published Install-Muse.ps1 (ScriptVersion 2026-12-20) prints this red text. This PC's Windows build is older than the minimum Windows version in this package's manifest. The exit code is 16. The files are already in the folder, nothing is installed, and apps already on this PC stay as they are. Use a PC that meets that line, then run the same command again. If the manifest is missing, unreadable, or has no usable minimum Windows version, the exit code is 17, this run did not compare the build, and nothing is installed." },
@@ -641,22 +643,24 @@
   function fillFaq(items) {
     var list = byId("guide-errors");
     if (!list || !items) return;
-    var openByIndex = [];
-    var seenQuestions = {};
-    var position = 0;
+    if (!fillFaq.openByQuestion) fillFaq.openByQuestion = {};
+    var openByQuestion = fillFaq.openByQuestion;
     Array.prototype.forEach.call(list.querySelectorAll("details"), function (node) {
       var summary = node.querySelector("summary");
       var question = summary ? summary.textContent || "" : "";
-      if (!question || seenQuestions[question]) return;
-      seenQuestions[question] = true;
-      openByIndex[position] = node.open === true || node.getAttribute("open") !== null;
-      position += 1;
+      if (!question) return;
+      openByQuestion[question] = node.open === true || node.getAttribute("open") !== null;
     });
     clearElement(list);
-    items.forEach(function (item, index) {
+    items.forEach(function (item) {
       var details = document.createElement("details");
       if (item.id) details.id = item.id;
-      if (item.id || openByIndex[index]) details.open = true;
+      var paired = false;
+      var storedQuestion = "";
+      for (storedQuestion in openByQuestion) {
+        if (storedQuestion !== item.q && openByQuestion[storedQuestion] && item.pair === storedQuestion) paired = true;
+      }
+      if (item.id || openByQuestion[item.q] || paired) details.open = true;
       var summary = document.createElement("summary");
       summary.textContent = item.q;
       var body = document.createElement("p");

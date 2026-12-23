@@ -473,7 +473,7 @@ function Receive-ReleasePackages {
     )
 
     if ($Repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
-        Stop-Install -Code 12 -Message "Repository must look like owner/name. Got: $Repo"
+        Stop-Install -Code 12 -Message "-Repository $Repo is not owner/name. Run the same command again and leave -Repository off. Nothing was downloaded and nothing was installed."
     }
 
     # A release tag is one name, such as muse-app-6.33.100.0. A space, slash,

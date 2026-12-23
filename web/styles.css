@@ -102,6 +102,7 @@ html { scroll-padding-top: var(--header-offset, 84px); }
   cursor: pointer;
   font-weight: 650;
   list-style: none;
+  overflow-wrap: break-word;
 }
 .faq-list summary::-webkit-details-marker { display: none; }
 .faq-list summary::before {
@@ -115,7 +116,7 @@ html { scroll-padding-top: var(--header-offset, 84px); }
   flex: 0 0 auto;
 }
 .faq-list details[open] summary::before { transform: rotate(45deg); }
-.faq-list details p { margin: 0 0 12px 17px; color: var(--text); font-size: 14.5px; }
+.faq-list details p { margin: 0 0 12px 17px; color: var(--text); font-size: 14.5px; overflow-wrap: break-word; line-break: strict; }
 .command-head button.is-copied { color: var(--ok); border-color: rgba(4, 120, 87, 0.45); }
 
 body {

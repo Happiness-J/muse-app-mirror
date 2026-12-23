@@ -58,7 +58,7 @@
   <meta name="twitter:description" content="非官方镜像，只在 Windows 电脑上安装。手机和平板不能装，把链接转到电脑再打开。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。">
   <meta name="twitter:image" content="https://happiness-j.github.io/muse-app-mirror/og.png">
   <meta name="twitter:image:alt" content="Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。">
-  <link rel="stylesheet" href="./styles.css?v=0b5a45169c04">
+  <link rel="stylesheet" href="./styles.css?v=a734b2ff4adf">
 </head>
 <body>
   <a class="skip-link" href="#content">跳到主内容</a>
@@ -200,6 +200,10 @@
             <details>
               <summary>红字说这个文件夹拒绝写入，或 Could not save / Could not create the download folder</summary>
               <p>当前账户写不了这个目录。换一个你能写入的文件夹再跑，或在命令末尾加上 -Destination 并写上那个文件夹。本页不能绕过文件夹权限。</p>
+            </details>
+            <details>
+              <summary>红字 Repository must look like owner/name</summary>
+              <p>-Repository 后面要写成两段，中间只有一个斜杠，像本仓库这样。带空格、写成网址，或多出一截，都不是。脚本会停，还没下载，也没安装。要装这个镜像，再跑时不要带仓库名参数。</p>
             </details>
             <details>
               <summary>红字 This PC is Windows build，并说 needs Windows build</summary>
@@ -359,6 +363,6 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._<wbr
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=15aa6a2a0c9b" defer></script>
+  <script src="./app.js?v=2ca23d467ea6" defer></script>
 </body>
 </html>
