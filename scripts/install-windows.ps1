@@ -98,6 +98,12 @@ if (Get-Variable -Name PSStyle -ErrorAction SilentlyContinue) {
 function Get-NativeArchitecture {
     $processorArchitecture = ([string]$env:PROCESSOR_ARCHITECTURE).ToUpperInvariant()
     $processorArchitectureWow = ([string]$env:PROCESSOR_ARCHITEW6432).ToUpperInvariant()
+    # Offline tests set this. A real install leaves it empty.
+    # An empty string still leaves the process value on Windows PowerShell,
+    # so a test removes the variable. This one replaces it inside the process.
+    if ($null -ne $env:M343_ARCHITEW6432) {
+        $processorArchitectureWow = ([string]$env:M343_ARCHITEW6432).ToUpperInvariant()
+    }
     # Offline tests set this. A real install leaves it empty and uses the PC.
     if ($env:M143_NATIVE_ARCHITECTURE -in @('x86', 'x64', 'arm64', 'unknown')) {
         return [string]$env:M143_NATIVE_ARCHITECTURE
