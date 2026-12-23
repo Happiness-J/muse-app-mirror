@@ -96,6 +96,13 @@ def _jq_page(stdout: str) -> tuple[int, str, str] | None:
         payload = json.loads(stdout or "null")
     except json.JSONDecodeError as error:
         raise RuntimeError(f"gh issue comments returned no page count: {error}") from error
+    if isinstance(payload, str):
+        # ``jq @json`` keeps characters as themselves. A JSON parser that
+        # writes ``\uXXXX`` still means the same comment, so decode once more.
+        try:
+            payload = json.loads(payload)
+        except json.JSONDecodeError as error:
+            raise RuntimeError(f"gh issue comments returned no page count: {error}") from error
     if not isinstance(payload, dict):
         return None
     count = payload.get("count")

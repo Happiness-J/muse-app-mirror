@@ -2518,6 +2518,18 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertEqual(calls[-1][:3], ["issue", "comment", "365"])
         self.assertEqual(calls[-1][-1], same)
 
+        escaped = json.dumps(json.dumps({
+            "count": 1,
+            "created_at": "2026-12-23T14:28:51Z",
+            "body": same,
+        }, ensure_ascii=True))
+        calls, fake = self.gh([(escaped + "\n", 0)])
+        result = report_workflow.comment_unless_same(
+            "example/repo", "365", same, fake, "commented"
+        )
+        self.assertEqual(result, "commented:unchanged:365")
+        self.assertNotIn("comment", [call[1] for call in calls])
+
         calls, fake = self.gh([("not-json\n", 0)])
         with self.assertRaises(RuntimeError) as raised:
             report_workflow.latest_issue_comment("example/repo", "11", fake)
