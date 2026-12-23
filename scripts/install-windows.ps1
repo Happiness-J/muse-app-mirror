@@ -104,6 +104,9 @@ function Get-NativeArchitecture {
     if ($null -ne $env:M343_ARCHITEW6432) {
         $processorArchitectureWow = ([string]$env:M343_ARCHITEW6432).ToUpperInvariant()
     }
+    if ($env:M343_PROCESSOR_ARCHITECTURE) {
+        $processorArchitecture = ([string]$env:M343_PROCESSOR_ARCHITECTURE).ToUpperInvariant()
+    }
     # Offline tests set this. A real install leaves it empty and uses the PC.
     if ($env:M143_NATIVE_ARCHITECTURE -in @('x86', 'x64', 'arm64', 'unknown')) {
         return [string]$env:M143_NATIVE_ARCHITECTURE
