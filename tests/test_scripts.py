@@ -5233,7 +5233,9 @@ class LandingPageStaticTests(unittest.TestCase):
         table = operations.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
         self.assertIn("| 45 | 清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包 |", table)
         self.assertIn("不要加 `-Online`", table)
-        self.assertIn("latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 是 46168 字节", table)
+        self.assertIn("latest `muse-app-7.16.0.0` 的 `Install-Muse.ps1` 是 46609 字节", table)
+        self.assertIn("换行归一后是 45775 字节", table)
+        self.assertNotIn("muse-app-6.39.200.0", table)
         self.assertIn("仓库脚本现在是 50566 字节", table)
         self.assertIn("没有 curl.exe 时下载失败改走退出码 30", table)
         self.assertIn("两者不再相同", table)
@@ -6944,6 +6946,62 @@ function global:Add-AppxPackage {
         self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
         self.assertIn("Cannot validate argument on parameter 'Architecture'", bad.stdout + bad.stderr)
 
+    def test_published_script_has_no_exit_code_18_for_an_empty_architecture(self):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        published = ROOT / "tests" / "fixtures" / "published-install-muse-7.16.0.0.ps1"
+        repo = ROOT / "scripts" / "install-windows.ps1"
+        self.assertTrue(published.is_file(), "published Install-Muse.ps1 fixture is missing")
+
+        def invoke(script):
+            folder = Path(tempfile.mkdtemp())
+            self.addCleanup(lambda: __import__("shutil").rmtree(folder, ignore_errors=True))
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-File", str(script), "-VerifyOnly", "-Destination", str(folder)],
+                env={
+                    **os.environ,
+                    "PROCESSOR_ARCHITECTURE": "",
+                    "PROCESSOR_ARCHITEW6432": "",
+                    "M143_NATIVE_ARCHITECTURE": "",
+                },
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+            return completed.returncode, completed.stdout + completed.stderr
+
+        published_code, published_output = invoke(published)
+        self.assertEqual(published_code, 15, published_output)
+        self.assertIn("SHA256SUMS-windows.txt was not found", published_output)
+        self.assertNotIn("processor architecture was not recognized", published_output)
+        self.assertNotIn("Stop-Install -Code 18", published.read_text(encoding="utf-8"))
+
+        repo_code, repo_output = invoke(repo)
+        self.assertEqual(repo_code, 18, repo_output)
+        self.assertIn("processor architecture was not recognized", repo_output)
+        self.assertNotIn("SHA256SUMS-windows.txt was not found", repo_output)
+
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        published_clause = "18 不是这一份的退出码，认不出架构时已发布脚本会当成 x64 继续，仓库脚本才会停"
+        published_clause_en = "18 is not an exit code of this copy; an unrecognized architecture is treated as x64 and the script continues, and only the repository script stops"
+        for text in (page, app):
+            self.assertEqual(text.count(published_clause), 1)
+            self.assertIn("空的 PROCESSOR_ARCHITECTURE 会走到退出码 15", text)
+            self.assertNotIn("18 是认不出这台电脑的架构", text)
+        self.assertEqual(readme.count(published_clause), 1)
+        self.assertIn("空的 `PROCESSOR_ARCHITECTURE` 会走到退出码 15", readme)
+        self.assertNotIn("18 是认不出这台电脑的架构", readme)
+        self.assertNotIn("18 是这台电脑的处理器架构认不出来", readme)
+        self.assertEqual(app.count(published_clause_en), 1)
+        self.assertEqual(readme_en.count(published_clause_en), 1)
+        self.assertIn("An empty PROCESSOR_ARCHITECTURE continues and reaches exit code 15", app)
+        self.assertIn("An empty `PROCESSOR_ARCHITECTURE` continues and reaches exit code 15", readme_en)
+        self.assertIn("退出码是 18。", page)
+
     def test_release_notes_follow_a_higher_minimum_windows_version(self):
         notes = mirror_windows.render_release_notes(
             {
@@ -8525,6 +8583,29 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("仓库脚本现在是 45775 字节", section)
         self.assertIn("仓库脚本现在是 50566 字节", table)
         self.assertNotIn("换行归一后与仓库脚本逐字节相同", table)
+
+
+    def test_operations_records_the_published_exit_code_18_gap(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M349（2026-12-24，已发布脚本没有退出码 18）", 1)[1]
+        self.assertIn("2026-12-23T23:20:04Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51428422683", section)
+        self.assertIn("46609", section)
+        self.assertIn("45775", section)
+        self.assertIn("50566", section)
+        self.assertIn("Stop-Install -Code 18", section)
+        self.assertIn("退出码是 15", section)
+        self.assertIn("SHA256SUMS-windows.txt was not found", section)
+        self.assertIn("stars 3，forks 2", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #", section)
+        table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
+        self.assertIn("muse-app-7.16.0.0", table)
+        self.assertIn("46609", table)
+        self.assertNotIn("muse-app-6.39.200.0", table)
+
 
     def test_operations_records_the_webrequest_exit_30(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
