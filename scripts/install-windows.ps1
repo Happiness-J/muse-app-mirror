@@ -88,6 +88,7 @@ function Stop-Install {
 $previewOnly = [bool]$WhatIfPreference
 $WhatIfPreference = $false
 $script:installLock = $null
+$script:removeEmptyDownloadFolder = $false
 # PowerShell 7 renders Write-Warning with ANSI when output is redirected.
 # Plain text keeps the same wording as Windows PowerShell 5.1.
 if (Get-Variable -Name PSStyle -ErrorAction SilentlyContinue) {
