@@ -2007,3 +2007,19 @@ Bing 网页（浏览器，国际版与国内版）：`muse-app-mirror` 与 `"mus
 定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51355700172`，创建 `2026-12-23T14:26:06Z`，完成 `2026-12-23T14:28:57Z`，success，head `bf5871d`。比名义档 `2026-12-23T13:47:00Z` 晚了约 39 分，是迟到，不是补档。它和上一档成功 schedule `51267564293`（`2026-12-23T06:37:06Z`）间隔超过 6 小时，所以缺席 issue 仍开着。没有手动补档。stars 3，forks 2。open issue 是编号 365，标题 `Mirror schedule was absent`。
 
 缺口是相同告警仍会再贴一条。`gh api --jq` 在 jq 已经打出的正文后再加一个换行。告警正文自己以换行结束，读回来就比原文多一个换行，比较不相等。失败、缺席、运行库三条在已开着的第一条上都会再评论。现在只去掉这多出来的一个换行，正文相同仍留下，打印 `commented:unchanged:`；差一个字符仍再评论。间隔回到 6 小时以内仍关闭每一条缺席 issue；`push` 仍不比较、也不关。`HTTP 429` 三次之后仍是 `rate-limit`，`HTTP 502`、`503`、`504` 仍是 `gateway-error`。这几类都不查 Release，也不写 `shouldRelease=true`。同名资产仍先用 `uploading-` 临时名，旧文件要等这一轮上传都进计划之后才删。已发布资产没有改。非官方声明没有改。
+
+## M328（2026-12-24，7.16.0.0 升级真测，页头不再写死旧版本）
+
+官方探测一次（`generatedAt` `2026-12-23T16:29:46Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.16.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.16.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有新下载，没有新发布。
+
+定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51355700172`，创建 `2026-12-23T14:26:06Z`，完成 `2026-12-23T14:28:57Z`，success，head `bf5871d`。它发布了 `muse-app-7.16.0.0`（`publishedAt` `2026-12-23T14:27:12Z`，不是草稿）。比名义档 `2026-12-23T13:47:00Z` 晚了约 39 分，是迟到，不是补档。它和上一档成功 schedule `51267564293`（`2026-12-23T06:37:06Z`）间隔超过 6 小时，所以缺席 issue 仍开着。到 `2026-12-23T16:25Z` 之后没有更新的 schedule run。没有手动补档。stars 3，forks 2。open issue 仍是编号 365，标题 `Mirror schedule was absent`。
+
+`muse-app-7.16.0.0` 的 7 份资产都是 `uploaded`。API 摘要和下载后的 SHA-256 一致：主包 226692270 字节，`2ca03a80776adf3d12c6a75ac801bdd8eaf4c878da905e31ef9e37c1b0bf305f`；`Install-Muse.ps1` 46609 字节，`e46310640458f776a5a585dd1eb9eae24209ddbc9a7708aade3c8fb2e9fbc586`；arm64 运行库 49794469 字节，`2a6f2974dba9dcfd7b799902a5db272d3a647ec6d4932fabee5ed1d02061b507`；x64 运行库 50489205 字节，`f99a9ffd89127a866954843869845b9ef813245ca023f9fa0390b358babb42bf`；`release-manifest.json` 6207 字节，`96d1456091456b579bc10f0662e14cff3e334a7d3e0c384378a79500525fcf19`；`release-notes.md` 58944 字节，`e061c399469ab6dcbc066a70d2c300fed455fa9cfa4115ea6b182574ec15bafb`；`SHA256SUMS-windows.txt` 385 字节，`e5c131fd0d8846176fafe903986a4f540d067527864340e9e63092a2256ea38d`。校验清单三条和清单里的 `sha256`、`contentLength` 对得上。清单 `storeCatalog.catalogVersion` 仍是 `6.39.200.0`，`maxDownloadSizeInBytes` 仍是 222738263；`windows.version` 是 `7.16.0.0`，`contentLength` 是 226692270。已发布资产没有改。
+
+已发布的 `Install-Muse.ps1` 第二行仍是 `ScriptVersion: 2026-12-20`。仓库 `scripts/install-windows.ps1` 也是这一行。仓库文件是 LF，45775 字节；Release 上这一份是 CRLF，46609 字节。把换行还原成 LF 之后，两边字节相同。
+
+虚拟机 `muse-mirror-win` 开机后 DHCP 仍是 `192.168.200.23`。装前 `Get-AppxPackage Facebook.Muse` 是 `Facebook.Muse_6.39.200.0_x64__8xx8rvfyw5nnt`，Status Ok，Architecture X64。系统仍是 Windows 10 Pro China Only，`DisplayVersion=26H2`，`Build=26300.10251`，x64。下载页同一行命令加 `-Online`，退出码 0。三条校验都是 `OK`。x64 运行库已存在并跳过。装后是 `Facebook.Muse_7.16.0.0_x64__8xx8rvfyw5nnt`，Status Ok。官方包原样，没有改注册表，没有卸系统运行库。`virsh shutdown` 后 `domstate` 为 shut off。
+
+缺口是页头 JSON-LD 仍写 `softwareVersion` `6.39.200.0` 和 `fileSize` `222738263`。页面脚本读到 latest 之后会改写这两项，但没有脚本的客户端和搜索引擎一直读到旧版。把页头改成 7.16.0.0 和 226692270 也会在下一次发版后再次过时。现在页头不写 `softwareVersion` 和 `fileSize`。可见版本仍从 latest 填。脚本读到主包后把版本和大小写进 JSON-LD；读不到、版本是 `unknown`、或主包没有正数字节时删掉这两项。单测不再要求页头带上一版的版本和大小，并继续要求脚本在读到、失败、以及空校验清单时分别写上或删掉。非官方声明没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。
