@@ -86,8 +86,11 @@ def latest_issue_comment(repo: str, number: str, gh) -> str:
     """Return the newest comment body, or empty when this issue has none.
 
     GitHub returns the first page oldest-first, at most 100 comments. The
-    newest body on that page is the one callers compare. A repeat of the same
-    alert used to add that body again on every later run.
+    newest body on that page is the one callers compare. ``gh --jq`` adds one
+    trailing newline after jq's raw string. A comment that already ends in a
+    newline therefore comes back with two. Drop that one extra newline so the
+    same alert matches. A comment that does not end in a newline is left as
+    printed, including the newline ``gh`` added.
     """
     completed = gh(
         [
@@ -106,7 +109,13 @@ def latest_issue_comment(repo: str, number: str, gh) -> str:
     if completed.returncode != 0:
         detail = (completed.stderr or completed.stdout).strip()
         raise RuntimeError(f"gh issue comments failed: {detail}")
-    return completed.stdout or ""
+    body = completed.stdout or ""
+    # ``gh api --jq`` prints jq's raw string and then one more newline.
+    # ``jq -r`` already ends a trailing-newline body with one newline, so the
+    # extra one makes two. Drop a single trailing newline only when two remain.
+    if body.endswith("\n\n"):
+        body = body[:-1]
+    return body
 
 
 def comment_unless_same(repo: str, number: str, body: str, gh, prefix: str) -> str:
