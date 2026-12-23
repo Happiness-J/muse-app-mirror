@@ -1957,3 +1957,13 @@ latest 仍是 `muse-app-6.39.200.0`，不是草稿，也不是预发布。GitHub
 改前线上页（`https://happiness-j.github.io/muse-app-mirror/`，`Last-Modified` `Wed, 23 Dec 2026 00:14:05 GMT`）实测：首页原文 42723 字节，gzip 13049。`styles.css?v=a734b2ff4adf` 原文 19643，gzip 4807。`app.js?v=2ca23d467ea6` 原文 106186，gzip 29888。`config.js?v=8489f3695d3b` 原文 295，gzip 286。`Accept-Encoding: br` 时这四份都没有 brotli，Pages 仍只给 gzip。`Cache-Control` 都是 `max-age=600`，`Vary: Accept-Encoding`。`og.png` 31592 字节、1200×630，只在分享元数据里，不进首屏。无头 Chrome 首屏请求是 HTML、`styles.css`、`config.js`、`app.js`，随后才是两笔 GitHub API，没有字体，也没有去拉 `og.png`。脚本执行约 5 到 11 毫秒。中文桌面布局偏移 0.0667，390 宽中文 0.0122。英文桌面布局偏移 0.2276，第一跳是特性条从一行变成两行。
 
 缺口是英文四枚特性：`Unchanged official package`、`SHA-256 checksums`、`Published when new`、`One-command install`。在 1440 宽的首屏里，四枚加起来比左侧 638 像素更宽，第四枚掉到下一行，导语和右侧版本卡跟着下移。现在改成 `Official package`、`SHA-256`、`New releases only`、`One command`。中文四枚没有改。卡片正文仍写官方包原样、SHA-256 和一条命令。已发布资产没有改。非官方声明没有改。
+
+## M323（2026-12-23，英文区域名不再停在中文）
+
+官方探测一次（`generatedAt` `2026-12-23T00:50:28Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51203118653`，创建 `2026-12-22T23:58:18Z`，完成 `2026-12-22T23:59:25Z`，success，head `b09828b`。比名义档 `2026-12-22T23:47:00Z` 晚了约 11 分，是迟到，不是补档。编号 331 已关闭。没有手动补档。stars 2，forks 2。`open_issues_count` 是 0。本轮没有新开或关闭 issue。
+
+无障碍再测（本地预览，Chromium 1260，1440 与 390，浅色与深色，中文与英文）：键盘前 12 步是跳过链接、品牌、页内导航、语言、主题、主按钮、Release 链接，焦点环是 2px 实线，主按钮是 3px。常见问题摘要按 Enter 合上、空格再打开。跳过链接聚焦后是 106×44，Enter 后焦点到 `#content`，地址是 `#content`。`prefers-reduced-motion: reduce` 时主按钮和特性卡过渡是 `0s`，滚动是 `auto`。640 CSS 像素（约 200%）和 390 宽的 `scrollWidth` 都等于视口。浅色徽章字 `#92400e` 叠在 10% 警示底上，对白底合成色对比约 6.36:1；深色徽章约 8.5:1 以上。
+
+缺口：切到英文后，页内导航、语言组和跳过链接会换成英文，特性条、四张说明卡、安装信息和免责声明四个 `aria-label` 仍是「特性」「特性说明」「安装信息」「免责声明」。现在这四个跟着语言走。英文是 Highlights、What this page does、Package details、Disclaimer。中文默认不变。可见声明原文没有改。已发布资产没有改。

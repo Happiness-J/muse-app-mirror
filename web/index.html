@@ -93,7 +93,7 @@
           Muse Windows 下载与安装：原样镜像 Microsoft Store 中的官方安装包。微软商店打不开时用这一页，不是微软商店入口。保留原始签名，提供可直接下载的
           <code>.msixbundle</code>、依赖包、SHA-256 校验与机器可读版本清单。
         </p>
-        <ul class="feature-row" aria-label="特性">
+        <ul id="feature-row" class="feature-row" aria-label="特性">
           <li id="feat-1">官方原样</li>
           <li id="feat-2">SHA-256 校验</li>
           <li id="feat-3">有新包才发布</li>
@@ -111,7 +111,7 @@
       </aside>
     </section>
 
-    <section class="grid four" aria-label="特性说明">
+    <section id="feature-cards" class="grid four" aria-label="特性说明">
       <article class="card feature">
         <svg class="feature-icon" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><rect x="3" y="4" width="18" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 11h8M9 15.5h8M9 20h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M18.5 18.5l3.2 3.2 6-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <h2 id="card-1-title">官方原样</h2>
@@ -315,7 +315,7 @@
       </div>
     </section>
 
-    <section class="grid two" aria-label="安装信息">
+    <section id="install-info" class="grid two" aria-label="安装信息">
       <article class="card info-card">
         <h2 id="info-title">安装包信息</h2>
         <dl class="facts">
@@ -346,7 +346,7 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._<wbr
       </article>
     </section>
 
-    <section class="notice" aria-label="免责声明">
+    <section id="notice" class="notice" aria-label="免责声明">
       <strong id="notice-label">声明：</strong>
       <span id="notice-text">本项目与 Meta、Microsoft 无关联，仅提供公开可下载的官方安装包镜像。Muse 的账号、服务地区与功能可用性由 Meta 官方决定；若你的地区可直接使用 Microsoft Store，请优先使用官方商店。</span>
     </section>
@@ -363,6 +363,6 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._<wbr
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=715249473b9f" defer></script>
+  <script src="./app.js?v=05b225b5b281" defer></script>
 </body>
 </html>
