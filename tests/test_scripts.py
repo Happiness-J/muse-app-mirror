@@ -4963,7 +4963,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("| 45 | 清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包 |", table)
         self.assertIn("不要加 `-Online`", table)
         self.assertIn("latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 是 46168 字节", table)
-        self.assertIn("仓库脚本现在是 45775 字节", table)
+        self.assertIn("仓库脚本现在是 47063 字节", table)
+        self.assertIn("没有 curl.exe 时下载失败改走退出码 30", table)
         self.assertIn("两者不再相同", table)
         self.assertNotIn("换行归一后与仓库脚本逐字节相同", table)
         self.assertIn("ScriptVersion: 2026-12-20", table)
@@ -6714,6 +6715,65 @@ function global:Get-PSDrive {
         self.assertLess(save.index("if ($LASTEXITCODE -ne 0)"), finally_at)
         self.assertIn("Remove-Item -LiteralPath $partPath -Force", save[finally_at:])
 
+    def test_webrequest_failure_stops_with_exit_30_and_keeps_matching_files(self):
+        """Without curl, a failed download is red text and exit 30, not an uncaught throw.
+
+        A checksum list already in the folder stays. The partial file is removed.
+        Verification does not start.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        folder = self.root / "webrequest-down"
+        folder.mkdir()
+        (folder / "SHA256SUMS-windows.txt").write_text("already here\n", encoding="utf-8")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+function global:Get-Command {
+    param(
+        [Parameter(Position = 0)]
+        [string]$Name
+    )
+    if ($Name -eq 'curl.exe') { return $null }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Invoke-WebRequest {
+    param($Uri, $OutFile)
+    Set-Content -LiteralPath $env:M331_PARTIAL -Value $OutFile -Encoding ascii
+    Set-Content -LiteralPath $OutFile -Value 'partial' -Encoding ascii
+    throw 'The remote name could not be resolved: github.com'
+}
+function global:Get-PSDrive {
+    param([string]$Name)
+    return $null
+}
+& $env:M331_SCRIPT -Online -VerifyOnly -Destination $env:M331_ROOT
+"""
+        marker = self.root / "webrequest-partial.txt"
+        env = os.environ.copy()
+        env["M331_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M331_ROOT"] = str(folder)
+        env["M331_PARTIAL"] = str(marker)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 30, output)
+        self.assertIn("Could not download SHA256SUMS-windows.txt.", output)
+        self.assertIn("Check the network connection and run the same command again.", output)
+        self.assertIn("Files that already match are kept.", output)
+        self.assertIn("No package was installed.", output)
+        self.assertIn("The remote name could not be resolved: github.com", output)
+        self.assertNotIn("Verifying package checksums", output)
+        self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
+        self.assertTrue(marker.is_file(), output)
+        partial = Path(marker.read_text(encoding="ascii").strip())
+        self.assertFalse(partial.exists(), output)
+
 
 class InstallScriptOfflineSimulationTests(unittest.TestCase):
     def setUp(self):
@@ -6800,7 +6860,7 @@ if ($env:M311_FREE) {
         self.assertIn("Not enough free disk space", output)
         self.assertIn("Free at least 700 MB", output)
         self.assertNotIn("Downloading release files", output)
-        self.assertEqual(list(folder.iterdir()), [])
+        self.assertFalse(folder.exists())
 
     def test_enough_space_on_a_drive_letter_reaches_the_download(self):
         """A lettered drive with 700 MB free is not stopped by the space check."""
@@ -7860,10 +7920,22 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("非官方声明没有改", section)
         self.assertNotIn("closes #", section)
         table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
-        self.assertIn("仓库脚本现在是 45775 字节", table)
+        self.assertIn("仓库脚本现在是 45775 字节", section)
+        self.assertIn("仓库脚本现在是 47063 字节", table)
         self.assertNotIn("换行归一后与仓库脚本逐字节相同", table)
 
-
+    def test_operations_records_the_webrequest_exit_30(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M331（2026-12-24，没有 curl.exe 时下载中断不再变成退出码 1）", 1)[1]
+        self.assertIn("2026-12-23T17:13:33Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51355700172", section)
+        self.assertIn("Could not download", section)
+        self.assertIn("退出码 30", section)
+        self.assertIn("stars 3，forks 2", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #", section)
 
     def test_operations_records_the_published_exit_table(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
