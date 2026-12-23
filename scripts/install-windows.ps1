@@ -1,5 +1,5 @@
 # muse-app-mirror Install-Muse.ps1
-# ScriptVersion: 2026-12-20
+# ScriptVersion: 2026-12-24
 # The package version comes from the Release SHA256SUMS, not from this comment.
 #Requires -Version 5.1
 <#
@@ -684,7 +684,10 @@ try {
         }
 
         $listedFile = Get-Item -LiteralPath $filePath -Force
-        if (-not $listedFile.PSIsContainer -and $listedFile.Length -eq 0) {
+        if ($listedFile.PSIsContainer) {
+            Stop-Install -Code 42 -Message "SHA256SUMS-windows.txt names $fileName, but that name is a folder in this directory, not the package file. Move the folder aside, download the file into this same folder, and run the script again. No package was installed."
+        }
+        if ($listedFile.Length -eq 0) {
             Stop-Install -Code 42 -Message "File listed in SHA256SUMS-windows.txt is 0 bytes: $fileName. Delete that file, download it again into this folder, and run the script again. No package was installed."
         }
         $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $filePath).Hash.ToLowerInvariant()
