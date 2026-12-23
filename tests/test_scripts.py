@@ -4763,11 +4763,12 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertNotIn('href="#"', self.page)
         verify = self.page.split('id="verify-command"', 1)[1].split("</code>", 1)[0]
         plain = verify.replace("<wbr>", "")
-        self.assertEqual(plain.count(r"-LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._8xx8rvfyw5nnt.msixbundle"), 2)
-        self.assertIn("Facebook.Muse_6.36.100.0_neutral_._<wbr>8xx8rvfyw5nnt.msixbundle", verify)
-        self.assertEqual(verify.count("<wbr>"), 2)
-        self.assertNotIn("8<wbr>", verify)
-        self.assertNotIn(".<wbr>", verify)
+        self.assertEqual(plain.count(r"-LiteralPath .\<主包文件名>.msixbundle"), 2)
+        self.assertNotIn("6.36.100.0", verify)
+        self.assertNotIn("Facebook.Muse_", verify)
+        self.assertEqual(verify.count("<wbr>"), 0)
+        self.assertIn("上面的 &lt;主包文件名&gt; 不是文件名", self.page)
+        self.assertIn("The <package file name> above is not a file name", self.script)
         self.assertIn("TimeStamperCertificate", verify)
         self.assertNotIn("Facebook.Muse_*.msixbundle", verify)
         self.assertIn("不要用星号", self.page)
@@ -8355,7 +8356,10 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertIn("没有 https 下载地址", loaded[0]["status"])
         self.assertNotIn("undefined", loaded[0]["href"])
         self.assertEqual(loaded[0]["hash"], "读取 Release 后显示主包文件名。SHA-256 在下方校验文件里，一行一个。")
-        self.assertEqual(loaded[0]["verify"], "")
+        self.assertIn("<主包文件名>.msixbundle", loaded[0]["verify"])
+        self.assertNotIn("6.36.100.0", loaded[0]["verify"])
+        self.assertNotIn("6.39.200.0", loaded[0]["verify"])
+        self.assertEqual(loaded[0]["verify"].count("-LiteralPath"), 2)
         self.assertEqual(loaded[0]["deps"][0]["href"], "")
         self.assertIn("0 字节，未提供下载", loaded[0]["deps"][0]["text"])
         self.assertNotIn("http://example.test/runtime", str(loaded[0]["deps"]))
@@ -8370,7 +8374,9 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertEqual(loaded[3]["href"], "https://github.com/fixture/mirror/releases/latest")
         self.assertIn("HTTP 403", loaded[3]["status"])
         self.assertNotIn(main, loaded[3]["hash"])
-        self.assertEqual(loaded[3]["verify"], "")
+        self.assertIn("<主包文件名>.msixbundle", loaded[3]["verify"])
+        self.assertNotIn(main, loaded[3]["verify"])
+        self.assertNotIn("6.36.100.0", loaded[3]["verify"])
         self.assertEqual(loaded[3]["releaseHref"], "https://github.com/fixture/mirror/releases/latest")
         self.assertNotIn("6.39.200.0", loaded[3]["meta"])
         self.assertIn("Unexpected token", loaded[4]["status"])
@@ -8606,6 +8612,30 @@ process.stdout.write(JSON.stringify(seen));
         self.assertIn("Windows App Runtime (x64)", ready_result["deps"])
 
 
+    def test_language_switch_restores_the_placeholder_instead_of_an_old_package(self):
+        main = "Facebook.Muse_7.16.0.0_neutral_~_x.msixbundle"
+        ready = {
+            "tag_name": "muse-app-7.16.0.0",
+            "published_at": "2026-12-23T14:27:12Z",
+            "assets": [
+                {"name": main, "size": 226692270, "browser_download_url": "https://example.test/main"},
+            ],
+        }
+        loaded = self.run_page_fetch(
+            [
+                {"status": 200, "body": ready},
+                {"status": 200, "body": {"workflow_runs": []}},
+                {"status": 403, "body": {"message": "API rate limit exceeded"}},
+            ]
+        )
+        self.assertEqual(loaded[0]["href"], "https://example.test/main")
+        self.assertIn(main, loaded[0]["verify"])
+        self.assertNotIn("<主包文件名>", loaded[0]["verify"])
+        self.assertIn("<主包文件名>.msixbundle", loaded[1]["verify"])
+        self.assertNotIn("7.16.0.0", loaded[1]["verify"])
+        self.assertNotIn("6.36.100.0", loaded[1]["verify"])
+
+
 class DownloadPageLanguageSwitchTests(unittest.TestCase):
     """Switching language keeps the anchor and rewrites copy feedback and the share query."""
 
@@ -8644,7 +8674,8 @@ function element(tag) {
 }
 const elements = {};
 function make(id, tag) { const node = element(tag || "button"); node.id = id; elements[id] = node; return node; }
-["status","release-meta","main-download","main-download-label","main-download-meta","dependencies","verification-links","release-page-link","hash-value","hash-label","copy-hash","copy-command","copy-status","copy-name-status","install-command","lang-zh","lang-en","nav-faq","hero-title","guide-errors"].forEach((id)=>make(id));
+["status","release-meta","main-download","main-download-label","main-download-meta","dependencies","verification-links","release-page-link","hash-value","hash-label","copy-hash","copy-command","copy-status","copy-name-status","install-command","lang-zh","lang-en","nav-faq","hero-title","guide-errors","verify-command","verify-note"].forEach((id)=>make(id));
+elements["verify-command"].textContent = "Get-FileHash Facebook.Muse_6.36.100.0_neutral.msixbundle";
 ["feature-row","feature-cards","install-info","notice"].forEach((id)=>make(id, "section"));
 elements["copy-command"].setAttribute("aria-describedby","copy-status");
 elements["copy-hash"].setAttribute("aria-describedby","copy-name-status");
@@ -8705,7 +8736,7 @@ setImmediate(() => {
     info: elements["install-info"].getAttribute("aria-label"),
     notice: elements["notice"].getAttribute("aria-label")
   };
-  const english = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})) };
+  const english = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), verify: elements["verify-command"].textContent, note: elements["verify-note"].textContent, open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})) };
   const fresh = guide.children.filter((child)=>child.tagName==="details");
   english.open = fresh.filter((row)=>row.open).map((row)=>row.children[0] ? row.children[0].textContent : "");
   elements["lang-zh"].click();
@@ -8715,7 +8746,7 @@ setImmediate(() => {
     info: elements["install-info"].getAttribute("aria-label"),
     notice: elements["notice"].getAttribute("aria-label")
   };
-  const chinese = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent };
+  const chinese = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, verify: elements["verify-command"].textContent };
   process.stdout.write(JSON.stringify({ failed, live, english, chinese, regions: { en: englishRegions, zh: chineseRegions }, stored: storage["muse-mirror-lang"] || "", rowCount: rows.length }));
 });
 """
@@ -8741,6 +8772,11 @@ setImmediate(() => {
         self.assertEqual(seen["english"]["copy"], "Not copied. Select the text and copy it yourself.")
         self.assertEqual(seen["english"]["live"], "Not copied. Select the text and copy it yourself.")
         self.assertEqual(seen["english"]["nav"], "#faq-uninstall")
+        self.assertIn("<package file name>.msixbundle", seen["english"]["verify"])
+        self.assertNotIn("6.36.100.0", seen["english"]["verify"])
+        self.assertIn("is not a file name", seen["english"]["note"])
+        self.assertIn("<主包文件名>.msixbundle", seen["chinese"]["verify"])
+        self.assertNotIn("6.36.100.0", seen["chinese"]["verify"])
         self.assertEqual(seen["english"]["open"], ["How to uninstall", "It says Not enough free disk space"])
         self.assertEqual(seen["chinese"]["lang"], "zh-CN")
         self.assertEqual(seen["chinese"]["search"], "?utm=share&lang=zh")

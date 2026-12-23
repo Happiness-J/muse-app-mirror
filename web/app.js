@@ -38,6 +38,7 @@
       card4b: "PowerShell 里贴一行：先核对，再装运行库，最后装 Muse。",
       hashLabel: "主包文件名",
       hashWaiting: "读取 Release 后显示主包文件名。SHA-256 在下方校验文件里，一行一个。",
+      verifyPlaceholder: "<主包文件名>.msixbundle",
       title: "Muse for Windows\n直链下载",
       phoneNote: "这一页只在 Windows 电脑上安装。手机和平板打得开，但不能安装。把链接转到电脑再打开。",
       lead: "Muse Windows 下载与安装：原样镜像 Microsoft Store 中的官方安装包。微软商店打不开时用这一页，不是微软商店入口。保留原始签名，提供可直接下载的 .msixbundle、依赖包、SHA-256 校验与机器可读版本清单。",
@@ -142,7 +143,7 @@
       factSrc: "Microsoft Store（原样镜像）",
       stepsTitle: "第一次安装，照着做",
       verifyTitle: "如何验证",
-      verifyNote: "把上面的文件名换成这一版主包的名字，不要用星号。同一文件夹里若还有旧包，星号会把旧包一起算进去。Get-FileHash 先打表头，下一行的 Hash 要和 SHA256SUMS-windows.txt 里该文件名那一行的 64 位哈希相同，大小写不同仍算相同，不同就不要安装。不要只看第二条命令的默认表。默认表的列是指纹、Status 和 Path。加上 Format-List 后，Status 应为 Valid，StatusMessage 应为 Signature verified.，SignerCertificate 的 Issuer 以 CN=Microsoft Marketplace CA 开头，并且要有 TimeStamperCertificate。Issuer 里的 Not After 早于今天，只说明叶子证书过期；有时间戳且 Status 仍是 Valid 时，签名仍然有效。不要关掉证书检查。这只说明这份安装包仍是商店签过的，不说明本仓库的安装脚本也有这份签名。本项目不修改官方安装包，也不绕过账号、地区或组织策略限制。脚本源码在本仓库的 scripts/install-windows.ps1，Release 里的 Install-Muse.ps1 是同一次发布带上的那一份。",
+      verifyNote: "上面的 <主包文件名> 不是文件名。读到这一版后会换成主包全名；还没读到时，到 Release 的 Assets 复制以 Facebook.Muse 开头、以 .msixbundle 结尾的那一个，整段换掉，不要用星号。同一文件夹里若还有旧包，星号会把旧包一起算进去。Get-FileHash 先打表头，下一行的 Hash 要和 SHA256SUMS-windows.txt 里该文件名那一行的 64 位哈希相同，大小写不同仍算相同，不同就不要安装。不要只看第二条命令的默认表。默认表的列是指纹、Status 和 Path。加上 Format-List 后，Status 应为 Valid，StatusMessage 应为 Signature verified.，SignerCertificate 的 Issuer 以 CN=Microsoft Marketplace CA 开头，并且要有 TimeStamperCertificate。Issuer 里的 Not After 早于今天，只说明叶子证书过期；有时间戳且 Status 仍是 Valid 时，签名仍然有效。不要关掉证书检查。这只说明这份安装包仍是商店签过的，不说明本仓库的安装脚本也有这份签名。本项目不修改官方安装包，也不绕过账号、地区或组织策略限制。脚本源码在本仓库的 scripts/install-windows.ps1，Release 里的 Install-Muse.ps1 是同一次发布带上的那一份。",
       noticeLabel: "声明：",
       notice: "本项目与 Meta、Microsoft 无关联，仅提供公开可下载的官方安装包镜像。Muse 的账号、服务地区与功能可用性由 Meta 官方决定；若你的地区可直接使用 Microsoft Store，请优先使用官方商店。",
       footer: "Muse App Mirror · 代码以 MIT 许可开源，安装包版权归其各自权利人所有。",
@@ -194,6 +195,7 @@
       card4b: "Paste one line in PowerShell. It checks the files, installs the runtime, then installs Muse.",
       hashLabel: "Main package file name",
       hashWaiting: "The main package file name appears after the Release loads. SHA-256 is in the checksum file below, one line per file.",
+      verifyPlaceholder: "<package file name>.msixbundle",
       title: "Muse for Windows\ndirect download",
       phoneNote: "This page installs only on a Windows PC. A phone or tablet can open it, but cannot install it. Send the link to the PC, then open it there.",
       lead: "Mirrors the official Microsoft Store package unchanged, keeps the original signature, and offers a direct .msixbundle, dependency packages, SHA-256 checksums, and a machine-readable manifest.",
@@ -298,7 +300,7 @@
       factSrc: "Microsoft Store (unmodified mirror)",
       stepsTitle: "First install, step by step",
       verifyTitle: "Verify",
-      verifyNote: "Replace the file name above with this version's package. Do not use a star. A star also includes an older package in the same folder. Get-FileHash prints a header, then a Hash. That Hash has to match the 64-character hash on that file's line in SHA256SUMS-windows.txt. Different case still matches. If it does not, do not install. Do not read the second command's default table. Its columns are the thumbprint, Status, and Path. With Format-List, Status must be Valid, StatusMessage must be Signature verified., the SignerCertificate Issuer must start with CN=Microsoft Marketplace CA, and TimeStamperCertificate must be present. A Not After date before today only means the leaf certificate expired. With a timestamp and Status still Valid, the signature is still good. Do not turn certificate checks off. That only says this package is still the one the Store signed. It does not say this repository's install script carries that signature. This project does not modify the official package and does not bypass account, region, or organization policy. The script source is scripts/install-windows.ps1 in this repository. Install-Muse.ps1 on the Release is the copy published with that release.",
+      verifyNote: "The <package file name> above is not a file name. After this version loads, it becomes the full package name. Before that, copy the Assets name that starts with Facebook.Muse and ends in .msixbundle, replace the whole placeholder. Do not use a star. A star also includes an older package in the same folder. Get-FileHash prints a header, then a Hash. That Hash has to match the 64-character hash on that file's line in SHA256SUMS-windows.txt. Different case still matches. If it does not, do not install. Do not read the second command's default table. Its columns are the thumbprint, Status, and Path. With Format-List, Status must be Valid, StatusMessage must be Signature verified., the SignerCertificate Issuer must start with CN=Microsoft Marketplace CA, and TimeStamperCertificate must be present. A Not After date before today only means the leaf certificate expired. With a timestamp and Status still Valid, the signature is still good. Do not turn certificate checks off. That only says this package is still the one the Store signed. It does not say this repository's install script carries that signature. This project does not modify the official package and does not bypass account, region, or organization policy. The script source is scripts/install-windows.ps1 in this repository. Install-Muse.ps1 on the Release is the copy published with that release.",
       noticeLabel: "Notice:",
       notice: "Not affiliated with Meta or Microsoft. This page only mirrors a publicly downloadable official installer. Muse accounts, regions, and features are decided by Meta. If the Microsoft Store works where you are, use the Store.",
       footer: "Muse App Mirror · code is MIT; installer copyrights stay with their owners.",
@@ -409,10 +411,19 @@
     mainMeta.textContent = note;
   }
 
+  function placeholderVerifyCommand(node) {
+    node.textContent = "";
+    node.appendChild(document.createTextNode("Get-FileHash -Algorithm SHA256 -LiteralPath .\\"));
+    node.appendChild(document.createTextNode(t().verifyPlaceholder));
+    node.appendChild(document.createTextNode("\nGet-AuthenticodeSignature -LiteralPath .\\"));
+    node.appendChild(document.createTextNode(t().verifyPlaceholder));
+    node.appendChild(document.createTextNode(" |\n  Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate"));
+  }
+
   function clearPackageIdentity() {
     textOf("hash-value", t().hashWaiting);
     var verifyCommand = byId("verify-command");
-    if (verifyCommand) verifyCommand.textContent = "";
+    if (verifyCommand) placeholderVerifyCommand(verifyCommand);
   }
 
   function architectureFromName(name) {
@@ -804,7 +815,11 @@
     textOf("card-4-title", strings.card4t);
     textOf("card-4-body", strings.card4b);
     textOf("hash-label", strings.hashLabel);
-    if (!latestRelease) textOf("hash-value", strings.hashWaiting);
+    if (!latestRelease) {
+      textOf("hash-value", strings.hashWaiting);
+      var waitingVerify = byId("verify-command");
+      if (waitingVerify) placeholderVerifyCommand(waitingVerify);
+    }
     var themeButton = byId("theme-toggle");
     if (themeButton && themeButton.dataset.mode !== "busy") {
       var darkNow = document.documentElement.getAttribute("data-theme") === "dark"
