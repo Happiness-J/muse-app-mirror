@@ -329,10 +329,10 @@
 
       <article class="card info-card" id="verify">
         <h2 id="verify-title">如何验证</h2>
-        <pre><code id="verify-command">Get-FileHash -Algorithm SHA256 -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._<wbr>8xx8rvfyw5nnt.msixbundle
-Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._<wbr>8xx8rvfyw5nnt.msixbundle |
+        <pre><code id="verify-command">Get-FileHash -Algorithm SHA256 -LiteralPath .\<主包文件名>.msixbundle
+Get-AuthenticodeSignature -LiteralPath .\<主包文件名>.msixbundle |
   Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate</code></pre>
-        <p id="verify-note" class="muted small">把上面的文件名换成这一版主包的名字，不要用星号。同一文件夹里若还有旧包，星号会把旧包一起算进去。Get-FileHash 先打表头，下一行的 Hash 要和 SHA256SUMS-windows.txt 里该文件名那一行的 64 位哈希相同，大小写不同仍算相同，不同就不要安装。不要只看第二条命令的默认表。默认表的列是指纹、Status 和 Path。加上 Format-List 后，Status 应为 Valid，StatusMessage 应为 Signature verified.，SignerCertificate 的 Issuer 以 CN=Microsoft Marketplace CA 开头，并且要有 TimeStamperCertificate。Issuer 里的 Not After 早于今天，只说明叶子证书过期；有时间戳且 Status 仍是 Valid 时，签名仍然有效。不要关掉证书检查。这只说明这份安装包仍是商店签过的，不说明本仓库的安装脚本也有这份签名。本项目不修改官方安装包，也不绕过账号、地区或组织策略限制。脚本源码在本仓库的 scripts/install-windows.ps1，Release 里的 Install-Muse.ps1 是同一次发布带上的那一份。</p>
+        <p id="verify-note" class="muted small">上面的 &lt;主包文件名&gt; 不是文件名。读到这一版后会换成主包全名；还没读到时，到 Release 的 Assets 复制以 Facebook.Muse 开头、以 .msixbundle 结尾的那一个，整段换掉，不要用星号。同一文件夹里若还有旧包，星号会把旧包一起算进去。Get-FileHash 先打表头，下一行的 Hash 要和 SHA256SUMS-windows.txt 里该文件名那一行的 64 位哈希相同，大小写不同仍算相同，不同就不要安装。不要只看第二条命令的默认表。默认表的列是指纹、Status 和 Path。加上 Format-List 后，Status 应为 Valid，StatusMessage 应为 Signature verified.，SignerCertificate 的 Issuer 以 CN=Microsoft Marketplace CA 开头，并且要有 TimeStamperCertificate。Issuer 里的 Not After 早于今天，只说明叶子证书过期；有时间戳且 Status 仍是 Valid 时，签名仍然有效。不要关掉证书检查。这只说明这份安装包仍是商店签过的，不说明本仓库的安装脚本也有这份签名。本项目不修改官方安装包，也不绕过账号、地区或组织策略限制。脚本源码在本仓库的 scripts/install-windows.ps1，Release 里的 Install-Muse.ps1 是同一次发布带上的那一份。</p>
         <div class="hash-box">
           <div class="command-head">
             <span id="hash-label">主包文件名</span>
@@ -362,6 +362,6 @@ Get-AuthenticodeSignature -LiteralPath .\Facebook.Muse_6.36.100.0_neutral_._<wbr
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=9c8d699af921" defer></script>
+  <script src="./app.js?v=7579296e7349" defer></script>
 </body>
 </html>
