@@ -6658,8 +6658,8 @@ function global:Add-AppxPackage {
             env={
                 **os.environ,
                 "M143_RUNNER": str(runner),
-                "PROCESSOR_ARCHITECTURE": "AMD64",
-                "PROCESSOR_ARCHITEW6432": "",
+                "M343_PROCESSOR_ARCHITECTURE": "AMD64",
+                "M343_ARCHITEW6432": "",
             },
             text=True,
             capture_output=True,
@@ -6687,7 +6687,10 @@ function global:Add-AppxPackage {
         self.assertNotIn("Detected architecture: x64", output)
 
         other = "arm64" if self.target_label() == "x64" else "x64"
-        code, output, _runner = invoke(f"-Architecture {other} -VerifyOnly -Destination '{self.root}'")
+        code, output, _runner = invoke(
+            f"-Architecture {other} -VerifyOnly -Destination '{self.root}'",
+            proc="ARM64" if self.target_label() == "arm64" else "AMD64",
+        )
         self.assertEqual(code, 11, output)
         self.assertIn(f"so -Architecture {other} cannot be installed.", output)
 
