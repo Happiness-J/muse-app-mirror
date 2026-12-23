@@ -4,11 +4,13 @@
 
 ## 报告渠道
 
-镜像脚本、下载页、工作流或本仓库文档里的安全问题，用 GitHub 的私密漏洞报告：
+镜像脚本、下载页、工作流或本仓库文档里的安全问题，寄到 GitHub 的安全邮箱，标题写上本仓库名 `Happiness-J/muse-app-mirror`：
 
-https://github.com/Happiness-J/muse-app-mirror/security/advisories/new
+https://github.com/Happiness-J/muse-app-mirror/security
 
-不要开公开 Issue，也不要开 Pull Request 来描述漏洞。
+`security@github.com`
+
+私密漏洞报告当前是关的。上面的安全页会说明这一点，不会打开一份私密报告。不要开公开 Issue，也不要开 Pull Request 来描述漏洞。仓库重新打开私密漏洞报告之前，不要改回 `security/advisories/new`。
 
 ## 不要公开贴出的内容
 
