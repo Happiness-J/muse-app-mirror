@@ -10,6 +10,7 @@ import sys
 import uuid
 from pathlib import Path
 
+import mirror_windows
 from mirror_windows import prepare_github_asset_names, release_asset_actions
 
 
@@ -35,6 +36,53 @@ def uploaded_asset_matches(local_path: Path, created: dict) -> None:
         )
 
 
+
+
+def expected_asset_names(directory: Path) -> list[str]:
+    """Final asset names for the files in one publish directory.
+
+    This only reads the directory. The upload plan is what renames ``~`` to
+    ``.``; a readiness check must not rename files before that plan runs.
+    """
+    directory = Path(directory)
+    names = [
+        mirror_windows.github_asset_filename(path.name)
+        for path in directory.iterdir()
+        if path.is_file()
+    ]
+    return sorted(names, key=str.lower)
+
+
+def release_is_ready(assets_path: Path, directory: Path) -> int:
+    """Return 0 only when this directory is fully stored under final names.
+
+    A prerelease stays unpublished as latest until every local file is an
+    ``uploaded`` asset and no ``uploading-`` name remains. Anything else keeps
+    the previous complete release on ``/releases/latest``.
+    """
+    rows = json.loads(assets_path.read_text(encoding="utf-8"))
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        raise RuntimeError("release asset list is not a list of objects")
+    by_name = {}
+    for row in rows:
+        name = str(row.get("name") or "")
+        state = str(row.get("state") or "")
+        if not name:
+            raise RuntimeError("release asset is missing a name")
+        by_name[name] = state
+    prepared = expected_asset_names(directory)
+    missing = [name for name in prepared if by_name.get(name) != "uploaded"]
+    leftovers = sorted(name for name in by_name if name.startswith("uploading-"))
+    if missing or leftovers:
+        detail = []
+        if missing:
+            detail.append("missing " + ", ".join(missing))
+        if leftovers:
+            detail.append("leftover " + ", ".join(leftovers))
+        raise RuntimeError("release is not ready to mark latest: " + "; ".join(detail))
+    return 0
+
+
 def plan_release_assets(assets_path: Path, directory: Path, temporary_name=None) -> list[dict]:
     existing_rows = json.loads(assets_path.read_text(encoding="utf-8"))
     existing = {str(row["name"]) for row in existing_rows}
@@ -56,8 +104,17 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", required=True, help="JSON list of {name, state} already on the release")
     parser.add_argument("--directory", required=True, help="Directory containing the files to publish")
+    parser.add_argument(
+        "--require-complete",
+        action="store_true",
+        help="Exit 0 only when every file is an uploaded final asset and no uploading- name remains",
+    )
     args = parser.parse_args(argv)
-    actions = plan_release_assets(Path(args.assets), Path(args.directory))
+    assets_path = Path(args.assets)
+    directory = Path(args.directory)
+    if args.require_complete:
+        return release_is_ready(assets_path, directory)
+    actions = plan_release_assets(assets_path, directory)
     json.dump(actions, sys.stdout)
     sys.stdout.write("\n")
     return 0

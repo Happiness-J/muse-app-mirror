@@ -142,15 +142,27 @@ jobs:
             }
           }
           $assets = @(Get-ChildItem -LiteralPath 'dist/windows' -File | ForEach-Object { $_.FullName })
-          $release = gh release view $env:RELEASE_TAG --json id,uploadUrl 2>$null | ConvertFrom-Json
+          $release = gh release view $env:RELEASE_TAG --json id,uploadUrl,isDraft,isPrerelease 2>$null | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or -not $release) {
-            gh release create $env:RELEASE_TAG --title "Muse for Windows $env:VERSION (unofficial mirror)" --notes-file 'dist/windows/release-notes.md'
+            # A published release becomes latest as soon as it exists. Create
+            # this one as a prerelease so /releases/latest keeps the previous
+            # complete release until every asset below is stored.
+            gh release create $env:RELEASE_TAG --prerelease --title "Muse for Windows $env:VERSION (unofficial mirror)" --notes-file 'dist/windows/release-notes.md'
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $release = gh release view $env:RELEASE_TAG --json id,uploadUrl | ConvertFrom-Json
+            $release = gh release view $env:RELEASE_TAG --json id,uploadUrl,isDraft,isPrerelease | ConvertFrom-Json
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } else {
+            # Do not mark an existing release as a prerelease here. On this
+            # gh, that edit drops latest back to the previous tag even when
+            # this release is already complete. A rerun of a prerelease keeps
+            # that flag until the assets are stored below.
             gh release edit $env:RELEASE_TAG --title "Muse for Windows $env:VERSION (unofficial mirror)" --notes-file 'dist/windows/release-notes.md'
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $release = gh release view $env:RELEASE_TAG --json id,uploadUrl,isDraft,isPrerelease | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if ($release.isDraft) {
+            throw "Release $env:RELEASE_TAG is a draft, so its assets are not on the public tag."
           }
           $uploadRoot = ([string]$release.uploadUrl).Split([char]0x7B)[0]
           $assetRows = @(gh release view $env:RELEASE_TAG --repo $env:GH_REPO --json assets --jq '.assets[] | {name,state}')
@@ -214,6 +226,17 @@ jobs:
             gh release delete-asset $env:RELEASE_TAG $action.name --yes --repo $env:GH_REPO
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+          # The prerelease held latest on the previous tag. Mark this release
+          # only after the leftover uploading- names are gone.
+          $readyRows = @(gh release view $env:RELEASE_TAG --repo $env:GH_REPO --json assets --jq '.assets[] | {name,state}')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $readyJson = '[' + ($readyRows -join ',') + ']'
+          $readyFile = Join-Path $env:RUNNER_TEMP 'muse-release-ready.json'
+          [System.IO.File]::WriteAllText($readyFile, $readyJson)
+          & $python scripts/publish_release_assets.py --assets $readyFile --directory 'dist/windows' --require-complete
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release edit $env:RELEASE_TAG --prerelease=false --latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Report workflow failure
         id: report_failure
