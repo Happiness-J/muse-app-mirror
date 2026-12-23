@@ -137,7 +137,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 15 | 找不到 `SHA256SUMS-windows.txt` | 把校验文件放进同一文件夹，或加上 `-Online` |
 | 16 | 内部版本低于这一版清单里的最低 Windows | 文件已在，不会安装。换一台达到那一行的电脑 |
 | 17 | 清单缺失、读不了，或没有可用的最低 Windows | 这一次没有拿来比较，不会安装。把 `release-manifest.json` 重新放进同一文件夹再跑 |
-| 18 | 认不出这台电脑是 x64 还是 arm64 | 不会下载，也不会安装。不要改 `-Architecture` 再试 |
+| 18 | 仓库脚本认不出这台电脑是 x64 还是 arm64。已发布的 ScriptVersion 2026-12-20 没有这一码，空架构会当成 x64 继续 | 仓库脚本不会下载，也不会安装。不要改 `-Architecture` 再试。一行命令下的已发布脚本不会停在这句 |
 | 20 | 查标签时连不上 GitHub | 不是没有这个标签。检查网络后再跑同一条命令 |
 | 21 | 没有这个标签 | 用 Release 页上的标签，或去掉 `-ReleaseTag` |
 | 22 | 代理拒绝（HTTP 407） | 不是没有这个标签。按这台电脑的代理策略处理后再跑 |
@@ -163,7 +163,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
 | 54 | 登记上的不是这一份 | 去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
 
-这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 是 46168 字节、CRLF、`ScriptVersion: 2026-12-20`。那一份在 2026-12-22 发布时和当时的仓库脚本换行归一后逐字节相同。仓库脚本现在是 50566 字节、LF。换行归一后仍是 50566 字节，已发布那份归一后是 45340 字节，两者不再相同。多出来的是退出码 12 的仓库名红字、不是盘符的路径不再去查剩余空间、没有 curl.exe 时下载失败改走退出码 30、认不出 x64 或 arm64 时改走退出码 18、不再当成 x64，以及校验清单和 `release-manifest.json` 给同一份文件写下不同的哈希时改走退出码 43、安装前停住。认架构只看本进程的 `PROCESSOR_ARCHITECTURE` 和 `PROCESSOR_ARCHITEW6432`，不再读可被调用者改掉的 `M343_` 变量。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里，也不重发。
+这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-7.16.0.0` 的 `Install-Muse.ps1` 是 46609 字节、CRLF、`ScriptVersion: 2026-12-20`。换行归一后是 45775 字节。仓库脚本现在是 50566 字节、LF。换行归一后仍是 50566 字节，两者不再相同。2026-12-23 用 `pwsh -File` 对这份已发布脚本和仓库脚本各跑一次 `-VerifyOnly`：`PROCESSOR_ARCHITECTURE` 为空时，已发布脚本退出码是 15，红字是 `SHA256SUMS-windows.txt was not found`，没有 `processor architecture was not recognized`；仓库脚本退出码是 18，红字才是那一句。x86 且没有 WOW64 时两边都是退出码 10。AMD64、ARM64，以及 x86 进程带 `PROCESSOR_ARCHITEW6432=AMD64` 时，两边都继续到校验文件，空文件夹都是退出码 15。多出来的是退出码 12 的仓库名红字、不是盘符的路径不再去查剩余空间、没有 curl.exe 时下载失败改走退出码 30、认不出 x64 或 arm64 时改走退出码 18、不再当成 x64，以及校验清单和 `release-manifest.json` 给同一份文件写下不同的哈希时改走退出码 43、安装前停住。认架构只看本进程的 `PROCESSOR_ARCHITECTURE` 和 `PROCESSOR_ARCHITEW6432`，不再读可被调用者改掉的 `M343_` 变量。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里，也不重发。
 
 ## 故障时怎么判断、怎么重试
 
@@ -2112,5 +2112,15 @@ workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 
 workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 schedule 仍是 `51428422683`（`2026-12-23T20:15:38Z`，success）。它落在 `20:47:00Z` 这一档之前，是提前，不是补档。到 `2026-12-23T23:00Z`，`20:47:00Z`、`21:47:00Z`、`22:47:00Z` 这三档都没有 schedule run，记为丢掉。其后的 mirror run 是合并后的 `event=push`，不计入缺席间隔。没有手动补档。没有 open issue。stars 3，forks 2。
 
 缺口在安装脚本核对顺序。文件先按 `SHA256SUMS-windows.txt` 对哈希。对上之后只读清单里的包名和最低 Windows，不读清单里的 SHA-256。夹具把主包换成另一份字节，并把校验清单改成那一份的哈希；`release-manifest.json` 仍写原来的 64 位哈希。改之前脚本打出 `OK`，接着 `Installing`，并调用了安装。现在同一份文件在校验清单和清单里的哈希不同就停，退出码是 43。红字写出两边的哈希，并写 `Those two records are not the same file`、`Nothing was installed.`、`Do not add -Online.`。两边写成同一个哈希时，仍会走到安装。清单没写 `sha256` 的旧夹具不因这一项停。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。
+
+## M349（2026-12-24，已发布脚本没有退出码 18）
+
+官方探测一次（`generatedAt` `2026-12-23T23:20:04Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.16.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.16.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。
+
+workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 schedule 仍是 `51428422683`（`2026-12-23T20:15:38Z`，success）。它落在 `20:47:00Z` 这一档之前，是提前，不是补档。到 `2026-12-23T23:20Z`，`20:47:00Z`、`21:47:00Z`、`22:47:00Z` 这三档都没有 schedule run，记为丢掉。`23:47:00Z` 到这次记录时还没到点。没有手动补档。没有 open issue。stars 3，forks 2。
+
+缺口在下载页和 README 的「看退出码」。那一段先写现在这条命令下载的是已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20），接着把 18 写成这一份认不出架构。latest 上的 `Install-Muse.ps1` 是 46609 字节、CRLF，换行归一后 45775 字节，正文没有 `Stop-Install -Code 18`。仓库 `scripts/install-windows.ps1` 是 50566 字节，才有这一码。`pwsh -File -VerifyOnly` 在 `PROCESSOR_ARCHITECTURE` 为空时，已发布脚本退出码是 15，红字是 `SHA256SUMS-windows.txt was not found`；仓库脚本退出码是 18。下载页、`web/app.js` 中英文，以及 README 中英文，都改成 18 不是这一份的退出码。单独那条「红字 processor architecture was not recognized」仍写仓库脚本的退出码 18，没有并进已发布那一份。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
