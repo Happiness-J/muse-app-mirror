@@ -6957,13 +6957,21 @@ function global:Add-AppxPackage {
         def invoke(script):
             folder = Path(tempfile.mkdtemp())
             self.addCleanup(lambda: __import__("shutil").rmtree(folder, ignore_errors=True))
+            runner = folder / "runner.ps1"
+            runner.write_text(
+                "$ErrorActionPreference = 'Stop'\n"
+                "Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR\n"
+                "Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW\n"
+                "Remove-Item -Path Env:M143_NATIVE_ARCHITECTURE -ErrorAction SilentlyContinue\n"
+                "& '%s' -VerifyOnly -Destination '%s'\n" % (script, folder),
+                encoding="utf-8",
+            )
             completed = subprocess.run(
-                [pwsh, "-NoProfile", "-File", str(script), "-VerifyOnly", "-Destination", str(folder)],
+                [pwsh, "-NoProfile", "-File", str(runner)],
                 env={
                     **os.environ,
-                    "PROCESSOR_ARCHITECTURE": "",
-                    "PROCESSOR_ARCHITEW6432": "",
-                    "M143_NATIVE_ARCHITECTURE": "",
+                    "M344_PROCESSOR": "",
+                    "M344_WOW": "",
                 },
                 text=True,
                 capture_output=True,
