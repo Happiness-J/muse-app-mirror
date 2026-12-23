@@ -154,7 +154,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 40 | 校验行格式不对 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
 | 41 | 校验文件名带了路径 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
 | 42 | 清单点名的文件缺失 | 把点名的文件下到同一文件夹再跑 |
-| 43 | SHA-256 对不上 | 删掉那一份，重新下载后再跑 |
+| 43 | SHA-256 对不上，或校验清单和 release-manifest.json 给同一份文件写下不同的哈希 | 删掉对不上的那一份；两份记录不同就重新下载校验清单和 release-manifest.json，不要加 `-Online` |
 | 44 | 校验清单没有点名 Muse 主包 | 把校验清单、`release-manifest.json` 和主包下到同一文件夹，不要加 `-Online` |
 | 45 | 清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包 | 把 `release-manifest.json` 下到同一文件夹再跑。不要加 `-Online`。电脑上原来的应用不改 |
 | 50 | 运行库没装上 | Muse 也没装。管理员拦住就得由管理员放行；红字有 `HRESULT 0x80070005` 或 `PackagesInUseClosed` 时先关掉 Muse 再跑 |
@@ -163,7 +163,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
 | 54 | 登记上的不是这一份 | 去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
 
-这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 是 46168 字节、CRLF、`ScriptVersion: 2026-12-20`。那一份在 2026-12-22 发布时和当时的仓库脚本换行归一后逐字节相同。仓库脚本现在是 48270 字节、LF。换行归一后仍是 47727 字节，已发布那份归一后是 45340 字节，两者不再相同。多出来的是退出码 12 的仓库名红字、不是盘符的路径不再去查剩余空间、没有 curl.exe 时下载失败改走退出码 30，以及认不出 x64 或 arm64 时改走退出码 18、不再当成 x64。认架构只看本进程的 `PROCESSOR_ARCHITECTURE` 和 `PROCESSOR_ARCHITEW6432`，不再读可被调用者改掉的 `M343_` 变量。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里，也不重发。
+这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 是 46168 字节、CRLF、`ScriptVersion: 2026-12-20`。那一份在 2026-12-22 发布时和当时的仓库脚本换行归一后逐字节相同。仓库脚本现在是 50566 字节、LF。换行归一后仍是 50566 字节，已发布那份归一后是 45340 字节，两者不再相同。多出来的是退出码 12 的仓库名红字、不是盘符的路径不再去查剩余空间、没有 curl.exe 时下载失败改走退出码 30、认不出 x64 或 arm64 时改走退出码 18、不再当成 x64，以及校验清单和 `release-manifest.json` 给同一份文件写下不同的哈希时改走退出码 43、安装前停住。认架构只看本进程的 `PROCESSOR_ARCHITECTURE` 和 `PROCESSOR_ARCHITEW6432`，不再读可被调用者改掉的 `M343_` 变量。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里，也不重发。
 
 ## 故障时怎么判断、怎么重试
 
@@ -2105,3 +2105,12 @@ workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 
 公开图按桌面约 1200 宽、README 约 720 宽、手机约 390 宽，以及约 320 和 180 的缩略，浅色和深色都看过。宽横幅、窄横幅、`web/og.png` 和 `assets/social-preview.png` 的标题、芯片和「非官方」都在框内，没有写死版本号，也没有画成微软商店或官方下载。窄横幅底部芯片框比英文句子宽，缩略后仍能读完。这些图没有改。
 
 缺口在 `docs/share.md`。中文写「这一版还没有在 Windows 虚拟机上用下载页同一行在线装过」，英文写 `has not yet been installed online`。M328 已在 Windows 10 x64 虚拟机上从 `6.39.200.0` 用下载页同一行在线装到 `7.16.0.0`，退出码 0，装后 Status Ok。现在两段都写成这次升级。`6.39.200.0` 的 Windows 11 x64 在线安装，以及 `6.36.100.0` 的 ARM64 离线安装，仍按原记录保留。`7.16.0.0` 和 `6.39.200.0` 都没有在 ARM 电脑上装过。已发布资产没有改。非官方声明没有改。
+## M348（2026-12-24，校验清单被换成篡改包的哈希时安装前停住）
+
+官方探测一次（`generatedAt` `2026-12-23T22:54:56Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.16.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.16.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。
+
+workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 schedule 仍是 `51428422683`（`2026-12-23T20:15:38Z`，success）。它落在 `20:47:00Z` 这一档之前，是提前，不是补档。到 `2026-12-23T23:00Z`，`20:47:00Z`、`21:47:00Z`、`22:47:00Z` 这三档都没有 schedule run，记为丢掉。其后的 mirror run 是合并后的 `event=push`，不计入缺席间隔。没有手动补档。没有 open issue。stars 3，forks 2。
+
+缺口在安装脚本核对顺序。文件先按 `SHA256SUMS-windows.txt` 对哈希。对上之后只读清单里的包名和最低 Windows，不读清单里的 SHA-256。夹具把主包换成另一份字节，并把校验清单改成那一份的哈希；`release-manifest.json` 仍写原来的 64 位哈希。改之前脚本打出 `OK`，接着 `Installing`，并调用了安装。现在同一份文件在校验清单和清单里的哈希不同就停，退出码是 43。红字写出两边的哈希，并写 `Those two records are not the same file`、`Nothing was installed.`、`Do not add -Online.`。两边写成同一个哈希时，仍会走到安装。清单没写 `sha256` 的旧夹具不因这一项停。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。
