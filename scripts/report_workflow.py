@@ -306,6 +306,10 @@ def previous_scheduled_run(repo: str, current_run_id: str, gh=run_gh) -> dict | 
     `gh run list --limit 20` is one page. A quiet stretch longer than twenty
     scheduled slots used to look like "no previous run", and the absence issue
     stayed closed. Page backward until a different schedule run appears.
+
+    The next page asks for runs created strictly before the oldest second on
+    this page. `<=` that second returns the same full page when every row
+    shares it, so the real earlier run stays on the far side of the cap.
     """
     newest: dict | None = None
     newest_at: datetime | None = None
@@ -345,7 +349,9 @@ def previous_scheduled_run(repo: str, current_run_id: str, gh=run_gh) -> dict | 
         if newest is not None or len(page) < SCHEDULE_RUN_PAGE:
             return newest
         oldest = min(parse_timestamp(str(run.get("createdAt") or "")) for run in page)
-        before = oldest.strftime("%Y-%m-%dT%H:%M:%SZ")
+        # GitHub stores createdAt to the second. An inclusive <= keeps every
+        # row from that second, so a full page of one timestamp never moves.
+        before = (oldest - timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     return newest
 
 

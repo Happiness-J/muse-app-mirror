@@ -33,7 +33,7 @@ GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**�
 - 定时档没触发也没有失败结论，**Mirror workflow failed** 和徽章都不变。那是迟到未触发，不是这条 issue。
 - 一次 schedule 运行成功后，`scripts/report_workflow.py success` 再看上一次 schedule 运行的创建时间。间隔超过 6 小时，就打开或评论 **Mirror schedule was absent**。GitHub 丢掉的档没有 run，所以不能在丢掉的当时告警；下一次真正跑起来的 schedule 才会记下这段空档。间隔回到 6 小时以内时，同一次成功步骤关掉这条 issue。手动 `workflow_dispatch` 和合并到 `main` 的 `push` 都不参与这次比较，也不关它。`push` 运行成功只表示这次探测完成，不表示某一档 schedule 已经出现。
 - 记下这条 issue 时不要写 GitHub 的完成关键词再接 issue 号。`close`、`closes`、`closed`、`fix`、`fixes`、`fixed`、`resolve`、`resolves`、`resolved` 后面紧跟 `#编号`，合并进默认分支就会把那条 issue 标成已完成。2026-12-21 的记录 PR 就是这样在 `2026-12-21T06:33:22Z` 标完成了 **Mirror schedule was absent**，而当时还没有下一次准时的 schedule。正文和提交说明都只写纯文本编号，例如「编号 273」，不要写成带 `#` 的自动关闭写法。PR 模板有同一条提醒。测试会扫描 PR 模板、贡献说明和运维手册里的这段边界。
-- 比较上一次 schedule 时不能只看最近 20 条。`gh run list --limit 20` 是一页。丢掉的档多于 20 个时，上一档成功 schedule 会落到下一页；若只读第一页，脚本会当成没有上一档，缺席 issue 就开不出来。`previous_scheduled_run` 会按创建时间再向后翻页，直到看见另一条 schedule，或这一页已经不满。
+- 比较上一次 schedule 时不能只看最近 20 条。`gh run list --limit 20` 是一页。丢掉的档多于 20 个时，上一档成功 schedule 会落到下一页；若只读第一页，脚本会当成没有上一档，缺席 issue 就开不出来。`previous_scheduled_run` 会按创建时间再向后翻页，下一页只要早于这一页最旧那一秒的运行，直到看见另一条 schedule，或这一页已经不满。同一秒排满一页时，含这一秒的条件会反复取回同一页。
 - **Deploy Download Page** 失败不会开 **Mirror workflow failed**。入口是 Actions 里的 **Deploy Download Page** 和 mirror 旁边的 CI 徽章不管它。页面失败按同一节的 Pages 段落重跑。
 - 商店运行库版本变了、Muse 主包没变时，同一次成功运行打开或评论 **Mirror runtime version changed**。已经开着就只评论，不另开，也不重发这一版。商店运行库回到已发布清单的版本，或下一版 Muse 发布并带上新运行库之后再探测，成功步骤才关掉每一条同标题的 open issue。没有时打印 `runtime:none`。这一步不关 **Mirror workflow failed**，也不关 **Mirror schedule was absent**。查找用带引号的完整标题：不带引号时，`Mirror workflow failed` 的词会命中 `Mirror runtime version changed`。
 

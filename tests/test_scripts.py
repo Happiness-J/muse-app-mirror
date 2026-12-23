@@ -2232,8 +2232,76 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("20", calls[0])
         self.assertNotIn("--created", calls[0])
         self.assertIn("--created", calls[1])
-        self.assertIn("<=2026-12-21T00:00:00Z", calls[1])
+        self.assertIn("<=2026-12-20T23:59:59Z", calls[1])
+        self.assertNotIn("<=2026-12-21T00:00:00Z", calls[1])
         self.assertIn("https://example/runs/1", calls[-1][-1])
+
+    def test_same_second_page_moves_before_that_second(self):
+        """A full page sharing one second must not be queried again.
+
+        GitHub records createdAt to the second. Asking for `<=` that second
+        returns the same twenty rows, and the earlier schedule run is never
+        read. The absence check then reports no previous run. The next page
+        has to start one second earlier, where that run is visible, and the
+        open issue is the absence issue rather than a skipped comparison.
+        """
+        filler = [
+            {
+                "databaseId": 2,
+                "createdAt": "2026-12-21T10:00:00Z",
+                "event": "schedule",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://example/runs/2",
+            }
+            for _index in range(20)
+        ]
+        previous = {
+            "databaseId": 1,
+            "createdAt": "2026-12-21T09:59:59Z",
+            "event": "schedule",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://example/runs/1",
+        }
+
+        def gh(args):
+            calls.append(list(args))
+            created = None
+            if "--created" in args:
+                created = args[args.index("--created") + 1]
+            if args[:2] == ["issue", "list"]:
+                return subprocess.CompletedProcess(args, 0, "[]\n", "")
+            if created is None:
+                return subprocess.CompletedProcess(args, 0, json.dumps(filler) + "\n", "")
+            if created == "<=2026-12-21T09:59:59Z":
+                return subprocess.CompletedProcess(args, 0, json.dumps([previous]) + "\n", "")
+            if created == "<=2026-12-21T10:00:00Z":
+                return subprocess.CompletedProcess(args, 0, json.dumps(filler) + "\n", "")
+            return subprocess.CompletedProcess(args, 0, "[]\n", "")
+
+        calls = []
+        result = report_workflow.report_schedule_absence(
+            "example/repo",
+            "https://example/runs/2",
+            "2",
+            "2026-12-21T16:00:01Z",
+            "schedule",
+            gh,
+        )
+        self.assertTrue(result.startswith("created:"), result)
+        self.assertEqual([call[:2] for call in calls], [
+            ["run", "list"],
+            ["run", "list"],
+            ["issue", "list"],
+            ["issue", "create"],
+        ])
+        self.assertNotIn("--created", calls[0])
+        self.assertIn("<=2026-12-21T09:59:59Z", calls[1])
+        self.assertNotIn("<=2026-12-21T10:00:00Z", " ".join(calls[1]))
+        self.assertEqual(calls[3][:4], ["issue", "create", "--repo", "example/repo"])
+        self.assertIn("https://example/runs/1", calls[3][-1])
+        self.assertNotIn("skipped:no-previous", result)
 
     def test_pr_template_warns_against_closing_keywords(self):
         names = (
