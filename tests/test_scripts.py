@@ -760,6 +760,84 @@ class MirrorHelperTests(unittest.TestCase):
         )
         self.assertIn("Muse accounts, service regions, and feature availability are decided by Meta.", english)
 
+    def test_next_release_notes_match_the_published_manifest_reader(self):
+        """A dry-run of the next notes must not say the published script skips the manifest.
+
+        muse-app-7.16.0.0 ships Install-Muse.ps1 ScriptVersion 2026-12-20. That
+        copy stops an offline install when release-manifest.json is missing
+        (exit 45) and stops when the minimum Windows line cannot be read (exit
+        17). Notes that say the published copy does not read the file would send
+        someone to install without it.
+        """
+        published = (
+            "# muse-app-mirror Install-Muse.ps1\n"
+            "# ScriptVersion: 2026-12-20\n"
+            "Stop-Install -Code 17 -Message \"release-manifest.json was not found next to the packages\"\n"
+            "Stop-Install -Code 45 -Message \"release-manifest.json was not found next to the packages, so this script cannot tell which .msixbundle is Muse\"\n"
+        )
+        self.assertIn("# ScriptVersion: 2026-12-20", published)
+        self.assertIn("Stop-Install -Code 45", published)
+        self.assertIn("Stop-Install -Code 17", published)
+        manifest = {
+            "product": {"storeProductId": "9PPFK9B2FP5M"},
+            "windows": {
+                "version": "7.99.0.0",
+                "packageMoniker": "Facebook.Muse_7.99.0.0_neutral_~_8xx8rvfyw5nnt",
+                "architectures": ["x64", "arm64"],
+                "minWindowsVersion": "10.0.19041.0",
+                "contentLength": 1024 * 1024,
+                "sha256": "c" * 64,
+                "fileName": "Facebook.Muse_7.99.0.0_neutral_._8xx8rvfyw5nnt.msixbundle",
+                "dependencies": [
+                    {
+                        "fileName": "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx",
+                        "name": "Microsoft.WindowsAppRuntime.2",
+                        "version": "2.7.2.0",
+                        "architecture": "x64",
+                        "sha256": "d" * 64,
+                        "contentLength": 2048,
+                    },
+                    {
+                        "fileName": "Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe.appx",
+                        "name": "Microsoft.WindowsAppRuntime.2",
+                        "version": "2.7.2.0",
+                        "architecture": "arm64",
+                        "sha256": "e" * 64,
+                        "contentLength": 4096,
+                    },
+                ],
+            },
+        }
+        notes = mirror_windows.render_release_notes(manifest)
+        checksums = "\n".join(
+            [
+                "c" * 64 + "  Facebook.Muse_7.99.0.0_neutral_._8xx8rvfyw5nnt.msixbundle",
+                "e" * 64 + "  Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe.appx",
+                "d" * 64 + "  Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx",
+            ]
+        ) + "\n"
+        mirror_windows.release_notes_match_metadata(manifest, notes, checksums)
+        self.assertIn("页顶 **Assets** 计数是 9", notes)
+        self.assertIn("The **Assets** count at the top of this page is 9", notes)
+        self.assertIn("Facebook.Muse_7.99.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", notes)
+        self.assertIn("Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx", notes)
+        self.assertIn("Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe.appx", notes)
+        self.assertIn("`SHA256SUMS-windows.txt`", notes)
+        self.assertIn("`release-manifest.json`", notes)
+        self.assertIn("`Install-Muse.ps1`", notes)
+        self.assertIn("这一版附带的 Install-Muse.ps1 会读 `release-manifest.json`。文件夹里没有它就会停", notes)
+        self.assertIn("The Install-Muse.ps1 shipped with this release reads `release-manifest.json`.", notes)
+        self.assertNotIn("已发布的那一份不读它", notes)
+        self.assertNotIn("The published copy does not read it", notes)
+        self.assertIn("退出码是 51", notes)
+        self.assertIn("exit code 51", notes)
+        self.assertIn("参数写错时 PowerShell 退出码是 1", notes)
+        self.assertIn("A bad parameter exits 1 from PowerShell", notes)
+        self.assertIn("30 是下载中断", notes)
+        self.assertIn("30 is a download that stopped", notes)
+        self.assertNotIn("不读它", notes)
+        self.assertNotIn("does not read it", notes)
+
     def test_release_notes_keep_backticks_inside_code_spans(self):
         notes = mirror_windows.render_release_notes(
             {
@@ -5203,10 +5281,11 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("旧标签也要下这一份", readme_zh_old)
         self.assertIn("An older tag also needs that file", readme_en_old)
         notes_future = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
-        self.assertEqual(notes_future.count("这一版附带的 Install-Muse.ps1 才读 `release-manifest.json`。没有它才会停"), 1)
-        self.assertEqual(notes_future.count("The Install-Muse.ps1 shipped with this release is the copy that reads `release-manifest.json`."), 1)
-        self.assertIn("已发布的那一份不读它，文件夹里没有它也不会因此停下", notes_future)
-        self.assertIn("The published copy does not read it, and a folder without it does not stop for that reason.", notes_future)
+        self.assertEqual(notes_future.count("这一版附带的 Install-Muse.ps1 会读 `release-manifest.json`。文件夹里没有它就会停"), 1)
+        self.assertEqual(notes_future.count("The Install-Muse.ps1 shipped with this release reads `release-manifest.json`."), 1)
+        self.assertNotIn("已发布的那一份不读它", notes_future)
+        self.assertNotIn("The published copy does not read it", notes_future)
+        self.assertNotIn("这一版附带的 Install-Muse.ps1 才读 `release-manifest.json`", notes_future)
         self.assertIn("旧标签也要下 release-manifest.json", notes_future)
         self.assertIn("An older tag also needs release-manifest.json", notes_future)
         self.assertIn("-ReleaseTag muse-app-6.31.0.0", self.page)
