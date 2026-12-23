@@ -114,7 +114,25 @@ def _jq_page(stdout: str) -> tuple[int, str, str] | None:
     body = payload.get("body")
     if not isinstance(created_at, str) or not created_at or not isinstance(body, str):
         raise RuntimeError("gh issue comments returned no created_at")
-    return count, created_at, body
+    return count, created_at, _comment_text(body)
+
+
+def _comment_text(body: str) -> str:
+    """Return the comment jq printed, including one Windows jq mis-encodes.
+
+    jq 1.7 on the Windows runner takes UTF-8 bytes and prints each byte as
+    its own Latin-1 character, then ``@json`` writes those as ``\\u00XX``.
+    ``json.loads`` turns that into the wrong characters. Encoding that text
+    back through Latin-1 and decoding UTF-8 restores the comment. A body that
+    is already the real text, or that is not UTF-8, stays as printed.
+    """
+    if body.isascii():
+        return body
+    try:
+        restored = body.encode("latin-1").decode("utf-8")
+    except UnicodeError:
+        return body
+    return restored
 
 
 def latest_issue_comment(repo: str, number: str, gh) -> str:

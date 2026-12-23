@@ -2486,27 +2486,19 @@ class WorkflowReportTests(unittest.TestCase):
             return printed, 0
 
         same = 'quote " and \\ and 中文\n- Threshold: 6 hours\n'
-        newest_page = page([{"created_at": "2026-12-23T14:28:51Z", "body": same}])
-        parsed = report_workflow._jq_page(newest_page[0])
-        self.assertIsNotNone(parsed)
-        self.assertEqual(
-            parsed[2],
-            same,
-            "jq page body " + repr(parsed[2]) + " from " + repr(newest_page[0]),
-        )
         calls, fake = self.gh(
             [
                 page(
                     [{"created_at": "2026-12-23T00:00:00Z", "body": "oldest of the first hundred\n"}],
                     count=report_workflow.COMMENT_PAGE,
                 ),
-                newest_page,
+                page([{"created_at": "2026-12-23T14:28:51Z", "body": same}]),
             ]
         )
         result = report_workflow.comment_unless_same(
             "example/repo", "365", same, fake, "commented"
         )
-        self.assertEqual(result, "commented:unchanged:365", "calls " + repr(calls))
+        self.assertEqual(result, "commented:unchanged:365")
         self.assertIn("comments?per_page=100&page=1", " ".join(calls[0]))
         self.assertIn("comments?per_page=100&page=2", " ".join(calls[1]))
         self.assertNotIn("comment", [call[1] for call in calls])
@@ -2533,7 +2525,20 @@ class WorkflowReportTests(unittest.TestCase):
             "created_at": "2026-12-23T14:28:51Z",
             "body": same,
         }, ensure_ascii=True))
+        # Windows jq 1.7 prints each UTF-8 byte as a Latin-1 character.
+        mojibake = json.dumps({
+            "count": 1,
+            "created_at": "2026-12-23T14:28:51Z",
+            "body": same.encode("utf-8").decode("latin-1"),
+        }, ensure_ascii=True)
         calls, fake = self.gh([(escaped + "\n", 0)])
+        result = report_workflow.comment_unless_same(
+            "example/repo", "365", same, fake, "commented"
+        )
+        self.assertEqual(result, "commented:unchanged:365")
+        self.assertNotIn("comment", [call[1] for call in calls])
+
+        calls, fake = self.gh([(mojibake + "\n", 0)])
         result = report_workflow.comment_unless_same(
             "example/repo", "365", same, fake, "commented"
         )
