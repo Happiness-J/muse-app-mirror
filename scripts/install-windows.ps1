@@ -95,8 +95,8 @@ if (Get-Variable -Name PSStyle -ErrorAction SilentlyContinue) {
 }
 
 function Get-NativeArchitecture {
-    $processorArchitecture = [string]$env:PROCESSOR_ARCHITECTURE
-    $processorArchitectureWow = [string]$env:PROCESSOR_ARCHITEW6432
+    $processorArchitecture = ([string]$env:PROCESSOR_ARCHITECTURE).ToUpperInvariant()
+    $processorArchitectureWow = ([string]$env:PROCESSOR_ARCHITEW6432).ToUpperInvariant()
     # Offline tests set this. A real install leaves it empty and uses the PC.
     if ($env:M143_NATIVE_ARCHITECTURE -in @('x86', 'x64', 'arm64', 'unknown')) {
         return [string]$env:M143_NATIVE_ARCHITECTURE
@@ -112,7 +112,7 @@ function Get-NativeArchitecture {
 
     # A 32-bit Windows PC reports x86. The Store package has x64 and arm64 only.
     # Treating x86 as x64 would download the wrong runtime and then fail the install.
-    if ($processorArchitecture -eq 'x86' -and $processorArchitectureWow -ne 'AMD64') {
+    if ($processorArchitecture -eq 'X86' -and $processorArchitectureWow -ne 'AMD64') {
         return 'x86'
     }
 

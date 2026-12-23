@@ -1382,7 +1382,8 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("$processorArchitectureWow -eq 'ARM64'", native)
         self.assertIn("$processorArchitecture -eq 'AMD64'", native)
         self.assertIn("$processorArchitectureWow -eq 'AMD64'", native)
-        self.assertIn("$processorArchitecture -eq 'x86'", native)
+        self.assertIn("$processorArchitecture -eq 'X86'", native)
+        self.assertIn(".ToUpperInvariant()", native)
         self.assertIn("$processorArchitectureWow -ne 'AMD64'", native)
         self.assertLess(native.index("return 'arm64'"), native.index("return 'x64'"))
         self.assertLess(native.index("return 'x64'"), native.index("return 'x86'"))
@@ -5142,7 +5143,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("| 45 | 清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包 |", table)
         self.assertIn("不要加 `-Online`", table)
         self.assertIn("latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 是 46168 字节", table)
-        self.assertIn("仓库脚本现在是 48043 字节", table)
+        self.assertIn("仓库脚本现在是 48085 字节", table)
         self.assertIn("没有 curl.exe 时下载失败改走退出码 30", table)
         self.assertIn("两者不再相同", table)
         self.assertNotIn("换行归一后与仓库脚本逐字节相同", table)
@@ -6220,6 +6221,8 @@ Write-Output 'AGAIN-END'
             ("ARM", "", 18, ""),
             ("AMD64", "ARM64", 0, "arm64"),
             ("AMD64", "", 0, "x64"),
+            ("amd64", "", 0, "x64"),
+            ("x86", "amd64", 0, "x64"),
         )
         for processor, wow, expected, selected in cases:
             runner = r"""
@@ -8307,7 +8310,7 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
         self.assertIn("仓库脚本现在是 45775 字节", section)
-        self.assertIn("仓库脚本现在是 48043 字节", table)
+        self.assertIn("仓库脚本现在是 48085 字节", table)
         self.assertNotIn("换行归一后与仓库脚本逐字节相同", table)
 
     def test_operations_records_the_webrequest_exit_30(self):
