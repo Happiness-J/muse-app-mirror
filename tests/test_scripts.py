@@ -5944,10 +5944,16 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
         self.temp.cleanup()
 
     def windows_env(self, env=None):
-        """Give the fixture a known PC. An empty architecture is a real stop, not x64."""
+        """Give the fixture a known PC. An empty architecture is a real stop, not x64.
+
+        Setting PROCESSOR_ARCHITEW6432 to an empty string still leaves the
+        process value on Windows PowerShell, so the script reads ARM64 from
+        the runner. Remove-Item clears it for that process.
+        """
         copied = os.environ.copy() if env is None else env
         copied["PROCESSOR_ARCHITECTURE"] = copied.get("PROCESSOR_ARCHITECTURE") or "AMD64"
         copied["PROCESSOR_ARCHITEW6432"] = copied.get("PROCESSOR_ARCHITEW6432") or ""
+        copied["M343_CLEAR_WOW"] = "1"
         return copied
 
     def run_case(self, packages, accept_names=None, release_tag=""):
@@ -5958,6 +5964,7 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
         accepted = base64.b64encode(json.dumps(accept_names or []).encode("utf-8")).decode("ascii")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 $native = if ($env:PROCESSOR_ARCHITECTURE -match '^(?i)ARM64$' -or $env:PROCESSOR_ARCHITEW6432 -match '^(?i)ARM64$') { 'arm64' } else { 'x64' }
 $payload = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:M129_PACKAGES))
 $packages = ConvertFrom-Json -InputObject $payload
@@ -6056,6 +6063,7 @@ if ($env:M160_TAG) {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function Get-LockPath {
     param([string]$Folder)
     $full = [System.IO.Path]::GetFullPath($Folder)
@@ -6227,17 +6235,20 @@ Write-Output 'AGAIN-END'
         for processor, wow, expected, selected in cases:
             runner = r"""
 $ErrorActionPreference = 'Stop'
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M343_PROCESSOR
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M343_WOW
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
 & $env:M343_SCRIPT -Destination $env:M343_ROOT -WhatIf
 """
-            env = self.windows_env()
+            env = os.environ.copy()
             env["M343_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
             env["M343_ROOT"] = str(self.root)
-            env["PROCESSOR_ARCHITECTURE"] = processor
-            env["PROCESSOR_ARCHITEW6432"] = wow
-            env.pop("M143_NATIVE_ARCHITECTURE", None)
+            env["M343_PROCESSOR"] = processor
+            env["M343_WOW"] = wow
             env["M146_WINDOWS_BUILD"] = "22631"
+            env.pop("M143_NATIVE_ARCHITECTURE", None)
             completed = subprocess.run(
                 [pwsh, "-NoProfile", "-Command", runner],
                 env=env,
@@ -6324,6 +6335,7 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 $env:M146_WINDOWS_BUILD = '19041'
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
@@ -6354,6 +6366,7 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         (self.root / "release-manifest.json").write_text("{", encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 $env:M146_WINDOWS_BUILD = '26100'
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
@@ -6388,6 +6401,7 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 $env:M146_WINDOWS_BUILD = '19041'
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
@@ -6491,6 +6505,7 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage {
     [CmdletBinding()]
@@ -6530,6 +6545,7 @@ function global:Add-AppxPackage {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage {
     [CmdletBinding()]
@@ -6567,6 +6583,7 @@ function global:Add-AppxPackage {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage {
     [CmdletBinding()]
@@ -6858,6 +6875,7 @@ function global:Add-AppxPackage {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 & $env:M132_SCRIPT -Online -ReleaseTag $env:M132_TAG -VerifyOnly -Destination $env:M132_ROOT
 """
         env = self.windows_env()
@@ -6891,6 +6909,7 @@ $ErrorActionPreference = 'Stop'
         # process. The script reads this planted result only when the test sets it.
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 & $env:M133_SCRIPT -Online -ReleaseTag $env:M133_TAG -VerifyOnly -Destination $env:M133_ROOT
 """
         env = self.windows_env()
@@ -6916,6 +6935,7 @@ $ErrorActionPreference = 'Stop'
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 & $env:M320_SCRIPT -Online -Repository $env:M320_REPO -VerifyOnly -Destination $env:M320_ROOT
 """
         env = self.windows_env()
@@ -6987,6 +7007,7 @@ $ErrorActionPreference = 'Stop'
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -7051,6 +7072,7 @@ function global:Get-PSDrive {
         (folder / "SHA256SUMS-windows.txt").write_text("already here\n", encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -7113,6 +7135,7 @@ class InstallScriptOfflineSimulationTests(unittest.TestCase):
         prefix = "Set-StrictMode -Version Latest\n" if strict else ""
         runner = prefix + r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -7141,6 +7164,7 @@ if ($env:M311_FREE) {
         env = os.environ.copy()
         env["PROCESSOR_ARCHITECTURE"] = "AMD64"
         env["PROCESSOR_ARCHITEW6432"] = ""
+        env["M343_CLEAR_WOW"] = "1"
         env["M311_SCRIPT"] = str(self.script)
         env["M311_ROOT"] = str(destination)
         if free_bytes is not None:
@@ -7217,6 +7241,7 @@ if ($env:M311_FREE) {
         )
         runner = r"""
 $ErrorActionPreference = 'Stop'
+if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -7247,6 +7272,7 @@ function global:Get-PSDrive {
         env = os.environ.copy()
         env["PROCESSOR_ARCHITECTURE"] = "AMD64"
         env["PROCESSOR_ARCHITEW6432"] = ""
+        env["M343_CLEAR_WOW"] = "1"
         env["M327_SCRIPT"] = str(self.script)
         env["M327_ROOT"] = str(folder)
         env["M327_SUMS"] = sums
