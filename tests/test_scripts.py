@@ -1221,7 +1221,10 @@ class InstallScriptStaticTests(unittest.TestCase):
     def test_exit_code_42_covers_a_zero_byte_file_already_in_the_folder(self):
         zero_at = self.script.index("File listed in SHA256SUMS-windows.txt is 0 bytes: $fileName")
         missing_at = self.script.index("Missing file listed in SHA256SUMS-windows.txt: $fileName")
-        self.assertLess(missing_at, zero_at)
+        folder_at = self.script.index("but that name is a folder in this directory, not the package file")
+        self.assertLess(missing_at, folder_at)
+        self.assertLess(folder_at, zero_at)
+        self.assertIn("Stop-Install -Code 42", self.script[folder_at - 180:folder_at])
         self.assertIn("Stop-Install -Code 42", self.script[zero_at - 220:zero_at])
         self.assertNotIn("Stop-Install -Code 31", self.script[zero_at - 220:zero_at])
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -1229,13 +1232,13 @@ class InstallScriptStaticTests(unittest.TestCase):
         page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
-        self.assertEqual(readme.count("42 是清单点名的文件缺失，或那个文件是 0 字节"), 1)
-        self.assertEqual(readme_en.count("42 is a file named by the checksum list that is missing, or that file is 0 bytes"), 1)
-        self.assertEqual(page.count("42 是文件缺失或是 0 字节"), 1)
-        self.assertEqual(app.count("42 是文件缺失或是 0 字节"), 1)
-        self.assertEqual(app.count("42 is a missing file or that file is 0 bytes"), 1)
-        self.assertEqual(notes.count("42 是文件缺失或是 0 字节"), 1)
-        self.assertEqual(notes.count("42 is a missing file or that file is 0 bytes"), 1)
+        self.assertEqual(readme.count("42 是清单点名的文件缺失、那个文件是 0 字节，或这个名字在文件夹里是一个文件夹而不是文件"), 1)
+        self.assertEqual(readme_en.count("42 is a file named by the checksum list that is missing, that file is 0 bytes, or that name is a folder here instead of a file"), 1)
+        self.assertEqual(page.count("42 是文件缺失、是 0 字节，或这个名字是文件夹"), 1)
+        self.assertEqual(app.count("42 是文件缺失、是 0 字节，或这个名字是文件夹"), 1)
+        self.assertEqual(app.count("42 is a missing file, that file is 0 bytes, or that name is a folder"), 1)
+        self.assertEqual(notes.count("42 是文件缺失、是 0 字节，或这个名字是文件夹"), 1)
+        self.assertEqual(notes.count("42 is a missing file, that file is 0 bytes, or that name is a folder"), 1)
         self.assertNotIn("42 是清单点名的文件缺失；", readme)
         self.assertNotIn("42 is a file named by the checksum list that is missing;", readme_en)
 
@@ -6633,6 +6636,26 @@ function global:Add-AppxPackage {
         self.assertNotIn("fixture accepted", output)
         self.assertNotIn("Nothing was installed. To install", output)
 
+        folder_name = self.names[1]
+        occupied = self.root / "name-is-a-folder"
+        occupied.mkdir()
+        for name in self.names:
+            target = occupied / name
+            if name == folder_name:
+                target.mkdir()
+            else:
+                target.write_bytes((self.root / name).read_bytes())
+        (occupied / "SHA256SUMS-windows.txt").write_text((self.root / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), encoding="utf-8")
+        (occupied / "release-manifest.json").write_text((self.root / "release-manifest.json").read_text(encoding="utf-8"), encoding="utf-8")
+        code, output, _runner = invoke(f"-VerifyOnly -Destination '{occupied}'")
+        self.assertEqual(code, 42, output)
+        self.assertIn(f"SHA256SUMS-windows.txt names {folder_name}, but that name is a folder", output)
+        self.assertIn("Move the folder aside", output)
+        self.assertIn("No package was installed.", output)
+        self.assertNotIn("Access to the path", output)
+        self.assertNotIn("is denied", output)
+        self.assertNotIn("fixture accepted", output)
+
         code, output, _runner = invoke(f"-Online -ReleaseTag 'muse app?' -VerifyOnly -Destination '{empty}'")
         self.assertEqual(code, 13, output)
         self.assertIn("is not a release name.", output)
@@ -7681,7 +7704,7 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             published = incoming / "Install-Muse.ps1"
             published.write_text(
                 (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8").replace(
-                    "# ScriptVersion: 2026-12-20",
+                    "# ScriptVersion: 2026-12-24",
                     "# ScriptVersion: 2026-12-19",
                     1,
                 ),
@@ -7689,7 +7712,7 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             )
             assets = root / "existing-assets.json"
             assets.write_text("[]\n", encoding="utf-8")
-            with self.assertRaisesRegex(RuntimeError, "ScriptVersion 2026-12-19, not the repository script 2026-12-20"):
+            with self.assertRaisesRegex(RuntimeError, "ScriptVersion 2026-12-19, not the repository script 2026-12-24"):
                 publish_release_assets.plan_release_assets(assets, incoming)
             self.assertIn("# ScriptVersion: 2026-12-19", published.read_text(encoding="utf-8"))
 
@@ -7726,7 +7749,7 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             )
             assets = root / "existing-assets.json"
             assets.write_text("[]\n", encoding="utf-8")
-            with self.assertRaisesRegex(RuntimeError, "ScriptVersion 2026-12-20, not the repository script 2026-12-20"):
+            with self.assertRaisesRegex(RuntimeError, "ScriptVersion 2026-12-24, not the repository script 2026-12-24"):
                 publish_release_assets.plan_release_assets(assets, incoming)
             shortened = published.read_text(encoding="utf-8")
             self.assertEqual(shortened.count("Download for $FileName did not produce a file."), 2)
