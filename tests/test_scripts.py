@@ -5672,6 +5672,44 @@ class LandingPageStaticTests(unittest.TestCase):
 
 
 
+
+    def assert_light_warn_text_clears_normal_contrast(self):
+        """The unofficial badge is 12px, so its light-theme ink must clear 4.5:1."""
+        import re
+
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        light = css.split(":root[data-theme=\"dark\"]", 1)[0]
+        warn = re.search(r"--warn:\s*(#[0-9a-fA-F]{6})", light)
+        page = re.search(r"--bg:\s*(#[0-9a-fA-F]{6})", light)
+        wash = re.search(r"--warn-bg:\s*rgba\((\d+),\s*(\d+),\s*(\d+),\s*([0-9.]+)\)", light)
+        self.assertIsNotNone(warn)
+        self.assertIsNotNone(page)
+        self.assertIsNotNone(wash)
+        ink = tuple(int(warn.group(1)[i:i + 2], 16) for i in (1, 3, 5))
+        ground = tuple(int(page.group(1)[i:i + 2], 16) for i in (1, 3, 5))
+        tint = tuple(int(wash.group(i)) for i in (1, 2, 3))
+        alpha = float(wash.group(4))
+        badge = tuple(round(channel * alpha + base * (1 - alpha)) for channel, base in zip(tint, ground))
+
+        def linear(channel):
+            value = channel / 255
+            if value <= 0.03928:
+                return value / 12.92
+            return ((value + 0.055) / 1.055) ** 2.4
+
+        def ratio(front, back):
+            def luminance(color):
+                red, green, blue = (linear(channel) for channel in color)
+                return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+            lighter = max(luminance(front), luminance(back))
+            darker = min(luminance(front), luminance(back))
+            return (lighter + 0.05) / (darker + 0.05)
+
+        self.assertGreaterEqual(ratio(ink, badge), 7.0)
+        self.assertGreaterEqual(ratio(ink, ground), 7.0)
+        self.assertNotEqual(warn.group(1).lower(), "#92400e")
+
     def test_phone_cannot_install_and_share_preview_says_so(self):
         self.assertIn('id="phone-note"', self.page)
         self.assertLess(self.page.index('id="phone-note"'), self.page.index('id="hero-lead"'))
@@ -5699,6 +5737,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("Unofficial mirror. Installs only on a Windows PC. A phone or tablet cannot install it. Send the link to the PC, then open it there.", self.script)
         self.assertIn("A direct download page for Muse on a Windows PC. A phone or tablet cannot install it.", self.script)
         self.assertIn(".phone-note", (ROOT / "web" / "styles.css").read_text(encoding="utf-8"))
+        self.assert_light_warn_text_clears_normal_contrast()
         hero_glow = (ROOT / "web" / "styles.css").read_text(encoding="utf-8").split(".hero::before", 1)[1].split("}", 1)[0]
         self.assertIn("inset: -12px 0 auto", hero_glow)
         self.assertNotIn("inset: -12px -6%", hero_glow)
