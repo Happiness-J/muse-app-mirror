@@ -2047,3 +2047,15 @@ workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 
 缺口在在线下载。有 `curl.exe` 时，下载中断是红字 `Could not download`，退出码 30，并写再跑同一条、已经对得上的文件会留下。这台没有 `curl.exe` 时，`Invoke-WebRequest` 抛出的错误没有接住，窗口是未捕获异常，退出码是 1，红字表对不上。夹具让下载抛出解析不了主机名，改之前就是退出码 1。现在这处也停在退出码 30，红字写 `Could not download`、检查网络后再跑同一条、已经对得上的文件会留下、没有安装，并带上 Windows 报出的那句。磁盘写不下时同一码，红字改成磁盘已满。`Stop-Install` 会直接退出，原先包在下载外面的清理接不到，新建的空文件夹会留下。现在退出前清掉这次新建且仍为空的文件夹。已经有文件的文件夹留下。已发布的 `Install-Muse.ps1` 没有改，一行命令下的仍是 `ScriptVersion: 2026-12-20` 那一份。非官方声明没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M339（2026-12-24，下载页读到版本后不再把安装区往下推）
+
+官方探测一次（`generatedAt` `2026-12-23T19:15:38Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.16.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.16.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。
+
+workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 schedule 仍是 `51355700172`（`2026-12-23T14:26:06Z`，success，head `bf5871d`）。到 `2026-12-23T19:15Z`，`2026-12-23T14:47:00Z`、`15:47:00Z`、`16:47:00Z`、`17:47:00Z`、`18:47:00Z` 这五档都没有 schedule run。五档都记为丢掉。没有手动补档。编号 365 仍 open，标题 `Mirror schedule was absent`，评论 1，`updated_at` `2026-12-23T14:28:51Z`。stars 3，forks 2。open issue 仍只有编号 365。
+
+线上页和仓库文件字节相同。首页原文 43027 字节，gzip 后线上 13103、本地 12957，`Cache-Control` 是 `max-age=600`。`app.js` 原文 108771，gzip 线上 30514。`styles.css` 原文 19643，gzip 线上 4807。首屏除文档外还有样式、`config.js`、`app.js` 共 3 个页面资源，然后是两趟 GitHub API：`/releases/latest` 原文 73536、gzip 21034，workflow runs 原文 13751、gzip 2088。页面只用版本、发布时间、主包名、大小和直链，以及最近一次成功探测的 `created_at`。GitHub 这两份响应自己带 `max-age=60`，页面用 `cache: no-store` 不把它们再存一档。没有把 API 换掉。
+
+缺口在读到 Release 之后。英文还没读到时，版本行仍是中文「还没有读到版本号」。读到之后，1440 宽的中文把安装区往下推 73px，英文推 160px；390 宽的中文推 160px，英文推 209px。版本行、文件说明、状态行和窄屏按钮都比占位更高。现在切到英文时，还没读到也写成英文那句。版本行、文件说明按读完后的高度留出最小高度；390 宽再把状态行留到 6.7em，主按钮留到 86px。挡住 API 再放行，四个组合里安装区的位移是桌面中文 −22、桌面英文 0、移动中文 0、移动英文 0。负值是变矮，不是往下推。特性条折行没有改。已发布安装包没有改。非官方声明没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。

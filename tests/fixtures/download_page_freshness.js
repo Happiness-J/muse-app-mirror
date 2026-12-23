@@ -1,6 +1,17 @@
 const fs = require("fs");
 const vm = require("vm");
 const pageSource = fs.readFileSync(process.env.M223_PAGE, "utf8");
+const cssSource = process.env.M339_CSS ? fs.readFileSync(process.env.M339_CSS, "utf8") : "";
+function cssMinHeight(selector) {
+  const escaped = selector.replace(/[.]/g, "\\.");
+  const pattern = new RegExp(escaped + "(?:\\s*,\\s*\\.[\\w-]+)?\\s*\\{[^}]*min-height:\\s*([^;]+);", "g");
+  const found = Array.from(cssSource.matchAll(pattern));
+  if (!found.length) return "";
+  const narrow = process.env.M339_LANG === "en";
+  return (narrow ? found[found.length - 1][1] : found[0][1]).trim();
+}
+const versionMinHeight = cssMinHeight(".version-line");
+const fileMetaMinHeight = cssMinHeight(".file-meta");
 const responses = JSON.parse(fs.readFileSync(process.env.M223_RESPONSES, "utf8"));
 let cursor = 0;
 
@@ -44,6 +55,8 @@ function make(id) {
   return node;
 }
 ["status", "release-meta", "main-download", "main-download-label", "main-download-meta", "dependencies", "verification-links", "release-page-link", "hash-value", "verify-command", "copy-hash", "lang-zh", "lang-en", "copy-command", "install-command"].forEach(make);
+elements["release-meta"].style = {};
+elements["main-download-meta"].style = {};
 const button = elements["main-download"];
 button.classList.add("is-pending");
 button.setAttribute("href", "https://github.com/fixture/mirror/releases/latest");
@@ -86,7 +99,7 @@ const windowObject = {
   MUSE_MIRROR_CONFIG: { repo: "fixture/mirror" },
   location: { hostname: "example.test", pathname: "/", search: "" },
   localStorage: { getItem() { return ""; }, setItem() {} },
-  matchMedia() { return { matches: false }; },
+  matchMedia(query) { return { matches: query === "(max-width: 720px)", media: query, addEventListener() {}, addListener() {} }; },
   setTimeout() { return 0; },
   addEventListener() {}
 };
@@ -121,10 +134,17 @@ function snapshot() {
     buttonDisabled: button.getAttribute("aria-disabled"),
     hash: elements["hash-value"] ? elements["hash-value"].textContent : "",
     verify: elements["verify-command"] ? elements["verify-command"].textContent : "",
+    fileMeta: elements["main-download-meta"] ? elements["main-download-meta"].textContent : "",
+    versionMinHeight: versionMinHeight,
+    fileMetaMinHeight: fileMetaMinHeight,
     releaseHref: elements["release-page-link"] ? (elements["release-page-link"].href || elements["release-page-link"].getAttribute("href") || "") : ""
   };
 }
 
+if (process.env.M339_LANG === "en") {
+  windowObject.location.search = "?lang=en";
+  windowObject.innerWidth = 390;
+}
 const context = vm.createContext({
   window: windowObject,
   document: document,
@@ -148,7 +168,14 @@ function settle() {
   for (let step = 0; step < steps; step += 1) {
     if (step > 0) vm.runInContext("window.__reloadDownload();", context, { filename: "reload.js" });
     await settle();
-    seen.push(snapshot());
+    const current = snapshot();
+    if (step === 0 && process.env.M339_LANG === "en") {
+      const waiting = snapshot();
+      waiting.meta = vm.runInContext("window.__waitingMeta || \"\"", context);
+      waiting.fileMeta = vm.runInContext("window.__waitingFile || \"\"", context);
+      seen.push(waiting);
+    }
+    seen.push(current);
   }
   process.stdout.write(JSON.stringify(seen));
 })().catch((error) => {
