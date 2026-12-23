@@ -7098,6 +7098,58 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
                 {"state": "uploaded", "size": 14},
             )
 
+    def test_incomplete_release_is_not_ready_for_latest(self):
+        """An empty release, a starter, or a leftover uploading- name is not latest."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            incoming.mkdir()
+            bundle = incoming / "Facebook.Muse_7.16.0.0_neutral_~_example.msixbundle"
+            bundle.write_bytes(b"bundle")
+            runtime = incoming / "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__example.appx"
+            runtime.write_bytes(b"runtime")
+            (incoming / "SHA256SUMS-windows.txt").write_text("sums\n", encoding="utf-8")
+            assets = root / "assets.json"
+            names = [
+                mirror_windows.github_asset_filename(path.name)
+                for path in incoming.iterdir()
+            ]
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "missing"):
+                publish_release_assets.release_is_ready(assets, incoming)
+            partial = [{"name": names[0], "state": "uploaded"}]
+            assets.write_text(json.dumps(partial), encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "missing"):
+                publish_release_assets.release_is_ready(assets, incoming)
+            starter = [{"name": name, "state": "starter"} for name in names]
+            assets.write_text(json.dumps(starter), encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "missing"):
+                publish_release_assets.release_is_ready(assets, incoming)
+            leftover = [{"name": name, "state": "uploaded"} for name in names]
+            leftover.append({"name": "uploading-deadbeef-SHA256SUMS-windows.txt", "state": "uploaded"})
+            assets.write_text(json.dumps(leftover), encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "leftover uploading-deadbeef-SHA256SUMS-windows.txt"):
+                publish_release_assets.release_is_ready(assets, incoming)
+            complete = [{"name": name, "state": "uploaded"} for name in names]
+            assets.write_text(json.dumps(complete), encoding="utf-8")
+            before = {path.name for path in incoming.iterdir()}
+            self.assertEqual(publish_release_assets.release_is_ready(assets, incoming), 0)
+            self.assertEqual({path.name for path in incoming.iterdir()}, before)
+            self.assertTrue(bundle.name.startswith("Facebook.Muse_") and "~" in bundle.name)
+
+    def test_publish_step_holds_latest_until_the_release_is_complete(self):
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        publish = workflow.split("      - name: Publish GitHub Release\n", 1)[1]
+        publish = publish.split("\n      - name:", 1)[0]
+        created = publish.index("gh release create $env:RELEASE_TAG --prerelease")
+        marked = publish.index("gh release edit $env:RELEASE_TAG --prerelease=false --latest")
+        ready = publish.rindex("--require-complete")
+        self.assertLess(created, ready)
+        self.assertLess(ready, marked)
+        self.assertLess(publish.index("$_.name.StartsWith('uploading-')"), ready)
+        self.assertEqual(publish.count("--require-complete"), 1)
+        self.assertNotIn("gh release edit $env:RELEASE_TAG --prerelease --title", publish)
+
     def test_architecture_says_digest_stops_before_old_asset_delete(self):
         architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         publish = architecture.split("## 发布", 1)[1].split("## 定时与失败", 1)[0]
