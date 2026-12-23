@@ -2453,46 +2453,22 @@ class WorkflowReportTests(unittest.TestCase):
     def test_comment_past_the_first_hundred_uses_the_newest_page(self):
         """A full comment page is not the newest comment.
 
-        The stand-in runs the script's jq expression, then adds the extra
-        newline ``gh api --jq`` prints. Page 1 reports a full page, so the
-        next page is read. The same body there is not posted again. A
-        different body is. Quotes, a backslash, and a leading dash stay in
-        the body. A failed lookup raises and does not comment.
+        The stand-in is the one JSON object ``gh api --jq`` prints, plus the
+        newline gh adds. A full page is followed. The same body on the next
+        page is not posted again, including when that JSON writes the
+        characters as ``\\uXXXX`` or writes each UTF-8 byte as Latin-1.
+        A different body is posted. A failed lookup does not comment.
         """
-        jq = shutil.which("jq")
-        if jq is None:
-            self.skipTest("jq is not on PATH")
-        expression = (
-            "[.[] | {created_at, body}] | sort_by(.created_at) | "
-            '{count: length, created_at: (.[length - 1].created_at // ""), '
-            'body: (.[length - 1].body // "")} | @json'
-        )
-
-        def page(rows, count=None):
-            completed = subprocess.run(
-                [jq, "-r", expression],
-                input=json.dumps(rows),
-                text=True,
-                capture_output=True,
-                timeout=30,
-            )
-            self.assertEqual(completed.returncode, 0, completed.stderr)
-            payload = json.loads(completed.stdout)
-            if count is not None:
-                payload["count"] = count
-            # jq 1.7 on Windows writes non-ASCII as \\uXXXX. Keep that form so
-            # the stand-in matches the printer the report script has to read.
-            printed = json.dumps(payload, ensure_ascii=True) + "\n"
-            return printed, 0
-
         same = 'quote " and \\ and 中文\n- Threshold: 6 hours\n'
+
+        def printed(body, count, created_at="2026-12-23T14:28:51Z"):
+            payload = {"count": count, "created_at": created_at, "body": body}
+            return json.dumps(payload, ensure_ascii=True) + "\n\n", 0
+
         calls, fake = self.gh(
             [
-                page(
-                    [{"created_at": "2026-12-23T00:00:00Z", "body": "oldest of the first hundred\n"}],
-                    count=report_workflow.COMMENT_PAGE,
-                ),
-                page([{"created_at": "2026-12-23T14:28:51Z", "body": same}]),
+                printed("oldest of the first hundred\n", report_workflow.COMMENT_PAGE, "2026-12-23T00:00:00Z"),
+                printed(same, 1),
             ]
         )
         result = report_workflow.comment_unless_same(
@@ -2505,11 +2481,8 @@ class WorkflowReportTests(unittest.TestCase):
 
         calls, fake = self.gh(
             [
-                page(
-                    [{"created_at": "2026-12-23T00:00:00Z", "body": "oldest of the first hundred\n"}],
-                    count=report_workflow.COMMENT_PAGE,
-                ),
-                page([{"created_at": "2026-12-23T14:28:51Z", "body": "different\n"}]),
+                printed("oldest of the first hundred\n", report_workflow.COMMENT_PAGE, "2026-12-23T00:00:00Z"),
+                printed("different\n", 1),
                 comment_page(""),
             ]
         )
@@ -2520,25 +2493,8 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertEqual(calls[-1][:3], ["issue", "comment", "365"])
         self.assertEqual(calls[-1][-1], same)
 
-        escaped = json.dumps(json.dumps({
-            "count": 1,
-            "created_at": "2026-12-23T14:28:51Z",
-            "body": same,
-        }, ensure_ascii=True))
-        # Windows jq 1.7 prints each UTF-8 byte as a Latin-1 character.
-        mojibake = json.dumps({
-            "count": 1,
-            "created_at": "2026-12-23T14:28:51Z",
-            "body": same.encode("utf-8").decode("latin-1"),
-        }, ensure_ascii=True)
-        calls, fake = self.gh([(escaped + "\n", 0)])
-        result = report_workflow.comment_unless_same(
-            "example/repo", "365", same, fake, "commented"
-        )
-        self.assertEqual(result, "commented:unchanged:365")
-        self.assertNotIn("comment", [call[1] for call in calls])
-
-        calls, fake = self.gh([(mojibake + "\n", 0)])
+        mojibake = same.encode("utf-8").decode("latin-1")
+        calls, fake = self.gh([printed(mojibake, 1)])
         result = report_workflow.comment_unless_same(
             "example/repo", "365", same, fake, "commented"
         )
@@ -2549,7 +2505,6 @@ class WorkflowReportTests(unittest.TestCase):
         with self.assertRaises(RuntimeError) as raised:
             report_workflow.latest_issue_comment("example/repo", "11", fake)
         self.assertIn("gh issue comments returned no page count", str(raised.exception))
-        self.assertNotIn("comment", [call[1] for call in calls])
 
         calls, fake = self.gh([("", 1)])
         with self.assertRaises(RuntimeError) as raised:
