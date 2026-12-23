@@ -1881,11 +1881,12 @@ class WorkflowReportTests(unittest.TestCase):
             [
                 ('[{"number":4,"title":"Mirror workflow failed"}]\n', 0),
                 ("", 0),
+                ("", 0),
             ]
         )
         result = report_workflow.report_failure("example/repo", "https://example/run", "again\n", fake)
         self.assertEqual(result, "commented:4")
-        self.assertEqual(calls[1][0:3], ["issue", "comment", "4"])
+        self.assertEqual(calls[2][0:3], ["issue", "comment", "4"])
         self.assertNotIn("create", [item for call in calls for item in call])
 
     def test_success_closes_open_issue(self):
@@ -1911,11 +1912,12 @@ class WorkflowReportTests(unittest.TestCase):
             [
                 ('[{"number":4,"title":"Mirror workflow failed"}]\n', 0),
                 ("", 0),
+                ("", 0),
             ]
         )
         result = report_workflow.report_step_failure("example/repo", "https://example/run", "step broke\n", fake)
         self.assertEqual(result, "commented:4")
-        self.assertEqual(calls[1][0:3], ["issue", "comment", "4"])
+        self.assertEqual(calls[2][0:3], ["issue", "comment", "4"])
 
     def test_step_failure_reopens_closed_issue(self):
         calls, fake = self.gh(
@@ -2237,6 +2239,7 @@ class WorkflowReportTests(unittest.TestCase):
                 ("[]\n", 0),
                 ('[{"number":14,"title":"Mirror runtime version changed"}]\n', 0),
                 ("", 0),
+                ("", 0),
             ]
         )
         code = report_workflow.main(
@@ -2255,8 +2258,8 @@ class WorkflowReportTests(unittest.TestCase):
         )
         self.assertEqual(code, 0)
         self.assertEqual(calls[1][0:2], ["issue", "list"])
-        self.assertEqual(calls[2][0:3], ["issue", "comment", "14"])
-        self.assertIn("2.7.2.0 -> 2.8.0.0", calls[2][-1])
+        self.assertEqual(calls[3][0:3], ["issue", "comment", "14"])
+        self.assertIn("2.7.2.0 -> 2.8.0.0", calls[3][-1])
         joined = " ".join(" ".join(call) for call in calls)
         self.assertNotIn("issue create", joined)
         self.assertNotIn("issue close", joined)
@@ -2334,6 +2337,108 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertNotIn("issue comment 14", joined)
         self.assertEqual(joined.count("issue create"), 0)
 
+
+    def test_repeat_alert_with_the_same_body_does_not_comment_again(self):
+        """The same failure, absence, or runtime text stays on the open issue.
+
+        A later run used to add that comment again. A different body still
+        comments. Closing an on-time absence issue does not use this check.
+        """
+        same = "again\n"
+        calls, fake = self.gh(
+            [
+                ('[{"number":11,"title":"Mirror workflow failed"}]\n', 0),
+                (same, 0),
+            ]
+        )
+        result = report_workflow.report_failure("example/repo", "https://example/runs/40", same, fake)
+        self.assertEqual(result, "commented:unchanged:11")
+        self.assertEqual(calls[1][0:3], ["api", "--method", "GET"])
+        self.assertIn("repos/example/repo/issues/11/comments?per_page=100&page=1", calls[1])
+        self.assertNotIn("comment", [call[1] for call in calls])
+
+        calls, fake = self.gh(
+            [
+                (
+                    '[{"databaseId":1,"createdAt":"2026-12-21T06:27:27Z","event":"schedule","status":"completed","conclusion":"success","url":"https://example/runs/1"}]\n',
+                    0,
+                ),
+                ('[{"number":273,"title":"Mirror schedule was absent"}]\n', 0),
+                ("The previous scheduled mirror run is older than the absence threshold.\n", 0),
+                ("", 0),
+            ]
+        )
+        result = report_workflow.report_schedule_absence(
+            "example/repo",
+            "https://example/runs/41",
+            "41",
+            "2026-12-21T16:19:23Z",
+            "schedule",
+            fake,
+        )
+        self.assertEqual(result, "commented:273")
+        self.assertEqual(calls[-1][:3], ["issue", "comment", "273"])
+
+        body = report_workflow.absence_body(
+            "https://example/runs/41",
+            {
+                "databaseId": 1,
+                "createdAt": "2026-12-21T06:27:27Z",
+                "url": "https://example/runs/1",
+            },
+            "2026-12-21T16:19:23Z",
+            report_workflow.ABSENCE_GAP,
+        )
+        calls, fake = self.gh(
+            [
+                (
+                    '[{"databaseId":1,"createdAt":"2026-12-21T06:27:27Z","event":"schedule","status":"completed","conclusion":"success","url":"https://example/runs/1"}]\n',
+                    0,
+                ),
+                ('[{"number":273,"title":"Mirror schedule was absent"}]\n', 0),
+                (body, 0),
+            ]
+        )
+        result = report_workflow.report_schedule_absence(
+            "example/repo",
+            "https://example/runs/41",
+            "41",
+            "2026-12-21T16:19:23Z",
+            "schedule",
+            fake,
+        )
+        self.assertEqual(result, "commented:unchanged:273")
+        self.assertNotIn("comment", [call[1] for call in calls])
+        self.assertNotIn("close", [call[1] for call in calls])
+
+        runtime = "Microsoft.WindowsAppRuntime.2/x64 2.7.2.0 -> 2.8.0.0"
+        body = report_workflow.runtime_change_body("https://example/runs/42", runtime, "probe.json")
+        calls, fake = self.gh(
+            [
+                ("[]\n", 0),
+                ('[{"number":14,"title":"Mirror runtime version changed"}]\n', 0),
+                (body, 0),
+            ]
+        )
+        code = report_workflow.main(
+            [
+                "success",
+                "--repo",
+                "example/repo",
+                "--run-url",
+                "https://example/runs/42",
+                "--event",
+                "push",
+                "--runtime-changes",
+                runtime,
+            ],
+            fake,
+        )
+        self.assertEqual(code, 0)
+        self.assertNotIn("comment", [call[1] for call in calls])
+        self.assertNotIn("close", [call[1] for call in calls])
+        self.assertNotIn("create", [call[1] for call in calls])
+
     def test_repeat_failure_comments_on_one_open_issue_only(self):
         calls, fake = self.gh(
             [
@@ -2342,6 +2447,7 @@ class WorkflowReportTests(unittest.TestCase):
                     '{"number":4,"title":"Mirror workflow failed"}]\n',
                     0,
                 ),
+                ("", 0),
                 ("", 0),
             ]
         )
@@ -2352,7 +2458,7 @@ class WorkflowReportTests(unittest.TestCase):
             fake,
         )
         self.assertEqual(result, "commented:11")
-        self.assertEqual(calls[1][:3], ["issue", "comment", "11"])
+        self.assertEqual(calls[2][:3], ["issue", "comment", "11"])
         self.assertEqual(sum(1 for call in calls if call[:2] == ["issue", "comment"]), 1)
         self.assertNotIn("create", [item for call in calls for item in call])
 
@@ -2364,6 +2470,7 @@ class WorkflowReportTests(unittest.TestCase):
                     0,
                 ),
                 ('[{"number":273,"title":"Mirror schedule was absent"}]\n', 0),
+                ("", 0),
                 ("", 0),
             ]
         )
@@ -2476,6 +2583,7 @@ class WorkflowReportTests(unittest.TestCase):
                     0,
                 ),
                 ('[{"number":331,"title":"Mirror schedule was absent"}]\n', 0),
+                ("", 0),
                 ("", 0),
             ]
         )
@@ -7760,6 +7868,22 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("已发布资产没有改", section)
         self.assertIn("非官方声明没有改", section)
         self.assertNotIn("closes #331", section)
+
+    def test_operations_records_the_repeat_comment_guard(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M326（2026-12-23，重复告警不再叠同一条评论）", 1)[1]
+        self.assertIn("2026-12-23T01:44:35Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51203118653", section)
+        self.assertIn("commented:unchanged:", section)
+        self.assertIn("rate-limit", section)
+        self.assertIn("gateway-error", section)
+        self.assertIn("stars 2，forks 2", section)
+        self.assertIn("已发布资产没有改", section)
+        self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #", section)
+        architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        self.assertIn("最新一条正文相同，就不再写一条", architecture)
 
     def test_operations_records_the_store_link_stop_names(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
