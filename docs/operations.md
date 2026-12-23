@@ -1983,3 +1983,11 @@ Bing 网页（浏览器，国际版与国内版）：`muse-app-mirror` 与 `"mus
 下载页元数据实测：线上 `index.html`、`app.js`、`styles.css`、`config.js`、`sitemap.xml`、`robots.txt`、`404.html`、`og.png` 与仓库字节相同，HTTP 200。`Last-Modified` 是 `Wed, 23 Dec 2026 00:58:28 GMT` 到 `00:58:30 GMT`。首页 42789 字节。title 是 `Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）`。description、canonical、hreflang（`zh-CN`、`en`、`x-default`）、favicon、`og:title`、`og:description`、`og:image`（1200×630 的 `og.png`，31592 字节）和 Twitter `summary_large_image` 都在。JSON-LD 的 `softwareVersion` 是 `6.39.200.0`，`fileSize` 是 `222738263`。首页没有 `noindex`。`robots.txt` 允许抓取并指向 sitemap。sitemap 只有这一个地址，`lastmod` 是 `2026-12-23`。
 
 缺口：静态标题写了「不是微软商店入口」。脚本一跑，中文 `document.title` 改成 `Muse 下载：Windows 安装（非官方镜像）`，把这半句拿掉了。英文标题本来就没有商店入口这句，没有改。现在中文标题在脚本里补回这半句，和静态 `<title>` 相同。已发布资产没有改。非官方声明没有改。
+
+## M325（2026-12-23，换版步骤把卸载指到下面）
+
+官方探测一次（`generatedAt` `2026-12-23T01:24:28Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51203118653`，创建 `2026-12-22T23:58:18Z`，完成 `2026-12-22T23:59:25Z`，success，head `b09828b`。比名义档 `2026-12-22T23:47:00Z` 晚了约 11 分，是迟到，不是补档。没有手动补档。没有 open issue。stars 2，forks 2。
+
+缺口：下载页「已经装过，要换新版或卸掉」在「常见报错」上面。静态中文写「下面」，脚本一跑改成「上面」，英文写 FAQ above。卸载命令在下一节「怎么卸载」，不在上面。现在中英都写成下面这一节，并链到 `#faq-uninstall`。已发布资产没有改。非官方声明没有改。

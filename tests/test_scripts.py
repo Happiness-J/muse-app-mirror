@@ -5058,8 +5058,17 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("item.pair === storedQuestion", self.script)
         self.assertNotIn("openByIndex[index]", self.script)
         self.assertIn('document.createElement("code")', self.script.split("function fillFaq", 1)[1].split("function fillSteps", 1)[0])
-        self.assertEqual(self.script.count("要卸掉，用上面「常见问题」里的「怎么卸载」。"), 1)
-        self.assertEqual(self.script.count("To remove it, use How to uninstall under FAQ above."), 1)
+        self.assertEqual(self.script.count("要卸掉，用下面「常见问题」里的「怎么卸载」。"), 1)
+        self.assertEqual(self.script.count("To remove it, use How to uninstall under Common errors below."), 1)
+
+        self.assertEqual(self.script.count("要卸掉，打开下面「常见问题」里的「怎么卸载」。卸载命令写在那一条里。"), 1)
+        self.assertEqual(self.script.count("To remove it, open How to uninstall under Common errors below. The uninstall command is in that entry."), 1)
+        self.assertNotIn("上面「常见问题」", self.script)
+        self.assertNotIn("FAQ above", self.script)
+        fill_list = self.script.split("function fillList", 1)[1].split("function fillFaq", 1)[0]
+        self.assertIn('uninstallLink.href = "#faq-uninstall"', fill_list)
+        self.assertEqual(self.page.count('href="#faq-uninstall">怎么卸载</a>'), 2)
+        self.assertIn("要卸掉，打开下面「常见问题」里的", upgrade)
         self.assertEqual(self.script.count("同一个文件夹同时只跑一个窗口"), 1)
         self.assertEqual(self.script.count("Run only one window for the same folder at a time."), 1)
         self.assertIn("The MuseAppMirror packages in your user folder stay.", self.script)
@@ -8519,6 +8528,25 @@ setImmediate(() => {
             script,
         )
 
+
+
+
+    def test_operations_records_the_uninstall_direction(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M325（2026-12-23，换版步骤把卸载指到下面）", 1)[1]
+        self.assertIn("2026-12-23T01:24:28Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51203118653", section)
+        self.assertIn("stars 2，forks 2", section)
+        self.assertIn("#faq-uninstall", section)
+        self.assertIn("已发布资产没有改", section)
+        self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("用下面「常见问题」里的「怎么卸载」", script)
+        self.assertIn("under Common errors below", script)
+        self.assertNotIn("上面「常见问题」", script)
+        self.assertNotIn("FAQ above", script)
 
 
 if __name__ == "__main__":
