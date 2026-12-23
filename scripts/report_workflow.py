@@ -128,6 +128,9 @@ def _comment_text(body: str) -> str:
     """
     if body.isascii():
         return body
+    # Only the mis-encoded form is made of Latin-1 bytes. Real CJK is not.
+    if any(ord(char) > 255 for char in body):
+        return body
     try:
         restored = body.encode("latin-1").decode("utf-8")
     except UnicodeError:
