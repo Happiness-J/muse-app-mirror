@@ -4858,7 +4858,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("This address is not on the download page.", missing)
         self.assertIn("手机和平板不能装", missing)
         self.assertNotIn("app.js", missing)
-        self.assertNotIn("<script", missing.lower())
+        self.assertIn('id="back-to-download"', missing)
+        self.assertIn("theme=(dark|light)", missing)
+        self.assertIn("lang=(en|zh)", missing)
         css_hash = hashlib.sha256((ROOT / "web" / "styles.css").read_bytes()).hexdigest()[:12]
         self.assertIn(f"./styles.css?v={css_hash}", missing)
         self.assertNotIn("noindex", self.page.lower())
@@ -9516,6 +9518,161 @@ process.stdout.write(JSON.stringify(seen));
         self.assertEqual(loaded["fileMetaMinHeight"], "17em")
         self.assertIn("216.2 MB", loaded["fileMeta"])
         self.assertIn(main, loaded["fileMeta"])
+
+
+
+
+class DownloadPageThemeLinkTests(unittest.TestCase):
+    """A shared theme query has to paint before the system preference, and the 404 link keeps it."""
+
+    def test_theme_query_beats_a_stored_theme_and_the_missing_page_keeps_lang_theme_and_anchor(self):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node is not on PATH")
+        page = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        cut = page.rfind("  bindTheme();")
+        page = page[:cut] + "  bindTheme();\n  bindLanguage();\n})();\n"
+        harness = r"""
+const fs = require("fs");
+const vm = require("vm");
+const pageSource = fs.readFileSync(process.env.M350_PAGE, "utf8");
+const missingSource = fs.readFileSync(process.env.M350_MISSING, "utf8");
+function element(tag) {
+  const node = {
+    tagName: tag, id: "", children: [], attributes: {}, dataset: {}, style: {}, listeners: {}, parentNode: null, _text: "",
+    set textContent(value) { this._text = String(value); this.children = []; },
+    get textContent() { return this._text || ""; },
+    appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
+    setAttribute(name, value) { this.attributes[name] = String(value); if (name === "data-theme") this.dataset.theme = String(value); },
+    getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null; },
+    removeAttribute(name) { delete this.attributes[name]; },
+    hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name); },
+    addEventListener(type, handler) { this.listeners[type] = handler; },
+    click() { if (this.listeners.click) this.listeners.click({ preventDefault() {} }); },
+    focus() {}, select() {},
+    querySelector() { return null; },
+    querySelectorAll() { return []; }
+  };
+  node.classList = { names: new Set(), add(){}, remove(){}, contains(){ return false; }, toggle(){ return false; } };
+  return node;
+}
+const elements = {};
+function make(id, tag) { const node = element(tag || "button"); node.id = id; elements[id] = node; return node; }
+["theme-toggle","lang-zh","lang-en","status","release-meta"].forEach((id) => make(id));
+const root = element("html");
+const storage = { "muse-mirror-theme": "light", "muse-mirror-lang": "zh" };
+const locationState = { search: "?lang=en&theme=dark", hash: "#install" };
+const document = {
+  documentElement: root,
+  title: "",
+  body: element("body"),
+  getElementById(id) { return elements[id] || null; },
+  createElement(tag) { return element(tag); },
+  querySelector() { return null; },
+  querySelectorAll() { return []; }
+};
+const windowObject = {
+  MUSE_MIRROR_CONFIG: { repo: "fixture/mirror" },
+  location: locationState,
+  navigator: { language: "zh-CN", languages: ["zh-CN"] },
+  localStorage: {
+    getItem(key) { return Object.prototype.hasOwnProperty.call(storage, key) ? storage[key] : null; },
+    setItem(key, value) { storage[key] = String(value); }
+  },
+  history: {
+    replaceState(_s, _t, url) {
+      const value = String(url);
+      const at = value.indexOf("#");
+      locationState.search = at === -1 ? value : value.slice(0, at);
+      locationState.hash = at === -1 ? "" : value.slice(at);
+    }
+  },
+  matchMedia() { return { matches: false }; },
+  setTimeout() { return 0; },
+  addEventListener() {}
+};
+windowObject.window = windowObject;
+const context = vm.createContext({
+  window: windowObject,
+  document,
+  navigator: windowObject.navigator,
+  console,
+  fetch() { return Promise.reject(new Error("fixture fetch blocked")); }
+});
+vm.runInContext(pageSource, context, { filename: "app.js" });
+const painted = {
+  theme: root.getAttribute("data-theme"),
+  search: locationState.search,
+  hash: locationState.hash,
+  storedTheme: storage["muse-mirror-theme"],
+  lang: root.getAttribute("lang") || document.documentElement.lang,
+  pressed: elements["theme-toggle"].getAttribute("aria-pressed"),
+  label: elements["theme-toggle"].textContent
+};
+elements["theme-toggle"].click();
+const flipped = {
+  theme: root.getAttribute("data-theme"),
+  search: locationState.search,
+  hash: locationState.hash,
+  storedTheme: storage["muse-mirror-theme"]
+};
+const backLink = { href: "./" };
+const missingWindow = {};
+const missing = vm.createContext({
+  window: missingWindow,
+  document: {
+    getElementById(id) { return id === "back-to-download" ? backLink : null; }
+  }
+});
+missingWindow.location = { search: "?lang=en&theme=dark&extra=1", hash: "#verify" };
+missingWindow.window = missingWindow;
+const scriptStart = missingSource.indexOf("<script>");
+const scriptEnd = missingSource.indexOf("</script>", scriptStart);
+const script = missingSource.slice(scriptStart + 8, scriptEnd);
+vm.runInContext(script, missing, { filename: "404.html" });
+const droppedLink = { href: "./" };
+const droppedWindow = {};
+const dropped = vm.createContext({
+  window: droppedWindow,
+  document: { getElementById(id) { return id === "back-to-download" ? droppedLink : null; } }
+});
+droppedWindow.location = { search: "?lang=fr&theme=blue", hash: "#not a place" };
+droppedWindow.window = droppedWindow;
+vm.runInContext(script, dropped, { filename: "404.html" });
+process.stdout.write(JSON.stringify({
+  painted,
+  flipped,
+  back: backLink.href,
+  dropped: droppedLink.href
+}));
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            page_path = root / "app.js"
+            harness_path = root / "harness.js"
+            page_path.write_text(page, encoding="utf-8")
+            harness_path.write_text(harness, encoding="utf-8")
+            env = os.environ.copy()
+            env["M350_PAGE"] = str(page_path)
+            env["M350_MISSING"] = str(ROOT / "web" / "404.html")
+            completed = subprocess.run([node, str(harness_path)], env=env, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=30)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        seen = json.loads(completed.stdout)
+        self.assertEqual(seen["painted"]["theme"], "dark")
+        self.assertEqual(seen["painted"]["storedTheme"], "dark")
+        self.assertEqual(seen["painted"]["pressed"], "true")
+        self.assertEqual(seen["painted"]["label"], "Light")
+        self.assertIn("lang=en", seen["painted"]["search"])
+        self.assertIn("theme=dark", seen["painted"]["search"])
+        self.assertEqual(seen["painted"]["hash"], "#install")
+        self.assertEqual(seen["flipped"]["theme"], "light")
+        self.assertIn("theme=light", seen["flipped"]["search"])
+        self.assertNotIn("theme=dark", seen["flipped"]["search"])
+        self.assertIn("lang=en", seen["flipped"]["search"])
+        self.assertEqual(seen["flipped"]["hash"], "#install")
+        self.assertEqual(seen["flipped"]["storedTheme"], "light")
+        self.assertEqual(seen["back"], "./?lang=en&theme=dark#verify")
+        self.assertEqual(seen["dropped"], "./")
 
 
 class DownloadPageLanguageSwitchTests(unittest.TestCase):
