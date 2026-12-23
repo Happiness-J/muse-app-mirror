@@ -5964,7 +5964,10 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
         accepted = base64.b64encode(json.dumps(accept_names or []).encode("utf-8")).decode("ascii")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 $native = if ($env:PROCESSOR_ARCHITECTURE -match '^(?i)ARM64$' -or $env:PROCESSOR_ARCHITEW6432 -match '^(?i)ARM64$') { 'arm64' } else { 'x64' }
 $payload = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:M129_PACKAGES))
 $packages = ConvertFrom-Json -InputObject $payload
@@ -6063,7 +6066,10 @@ if ($env:M160_TAG) {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 function Get-LockPath {
     param([string]$Folder)
     $full = [System.IO.Path]::GetFullPath($Folder)
@@ -6335,7 +6341,10 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 $env:M146_WINDOWS_BUILD = '19041'
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
@@ -6366,7 +6375,10 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         (self.root / "release-manifest.json").write_text("{", encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 $env:M146_WINDOWS_BUILD = '26100'
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
@@ -6401,7 +6413,10 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 $env:M146_WINDOWS_BUILD = '19041'
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
@@ -6505,7 +6520,10 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage {
     [CmdletBinding()]
@@ -6545,7 +6563,10 @@ function global:Add-AppxPackage {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage {
     [CmdletBinding()]
@@ -6583,7 +6604,10 @@ function global:Add-AppxPackage {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage {
     [CmdletBinding()]
@@ -6875,7 +6899,10 @@ function global:Add-AppxPackage {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 & $env:M132_SCRIPT -Online -ReleaseTag $env:M132_TAG -VerifyOnly -Destination $env:M132_ROOT
 """
         env = self.windows_env()
@@ -6909,7 +6936,10 @@ if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -Error
         # process. The script reads this planted result only when the test sets it.
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 & $env:M133_SCRIPT -Online -ReleaseTag $env:M133_TAG -VerifyOnly -Destination $env:M133_ROOT
 """
         env = self.windows_env()
@@ -6935,7 +6965,10 @@ if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -Error
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 & $env:M320_SCRIPT -Online -Repository $env:M320_REPO -VerifyOnly -Destination $env:M320_ROOT
 """
         env = self.windows_env()
@@ -7007,7 +7040,10 @@ if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -Error
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -7072,7 +7108,10 @@ function global:Get-PSDrive {
         (folder / "SHA256SUMS-windows.txt").write_text("already here\n", encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -7135,7 +7174,10 @@ class InstallScriptOfflineSimulationTests(unittest.TestCase):
         prefix = "Set-StrictMode -Version Latest\n" if strict else ""
         runner = prefix + r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -7241,7 +7283,10 @@ if ($env:M311_FREE) {
         )
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+if ($env:M343_CLEAR_WOW -eq '1') {
+    Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
+    Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+}
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
