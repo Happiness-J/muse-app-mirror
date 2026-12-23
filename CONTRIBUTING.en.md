@@ -12,7 +12,7 @@ Use a GitHub Issue and pick the matching template.
 - A feature or platform idea: choose **Feature request**. Say which use it solves. For macOS, record only checked public sources, and do not write a guess as if it were already supported.
 - The workflow opens **Mirror workflow failed** for itself. Maintainers handle that. Do not open another issue with the same title for the same failure.
 
-Report security issues privately, as [SECURITY.md](SECURITY.md) says. Do not open a public Issue. Do not attach exploit steps, tokens, paths, or private data.
+Report security issues by email to `security@github.com`, as [SECURITY.md](SECURITY.md) says, and put `Happiness-J/muse-app-mirror` in the subject. Private vulnerability reporting is off. Do not open a public Issue. Do not attach exploit steps, tokens, paths, or private data.
 
 ## Sending changes
 
@@ -52,7 +52,7 @@ Do not download a Muse installer just to run tests. The probe script calls Micro
 
 This repository only mirrors official installers unchanged. Do not send a change that rewrites, repacks, or bypasses a signature, an account, a region, licensing, or organization policy.
 
-To report a security issue, use GitHub private vulnerability reporting as [SECURITY.md](SECURITY.md) describes. Do not open a public Issue or Pull Request. Do not attach exploit steps, tokens, keys, cookies, passwords, private keys, local paths, or personal addresses. Problems in the installer itself belong with the publisher, not this mirror. Workflow failures still go through **Mirror workflow failed**. Do not open another issue with that title.
+To report a security issue, email `security@github.com` as [SECURITY.md](SECURITY.md) describes. Private vulnerability reporting is off. Do not open a public Issue or Pull Request. Do not attach exploit steps, tokens, keys, cookies, passwords, private keys, local paths, or personal addresses. Problems in the installer itself belong with the publisher, not this mirror. Workflow failures still go through **Mirror workflow failed**. Do not open another issue with that title.
 
 Workflow files cannot be pushed right now: the maintainer's `gh` token does not have the `workflow` scope. That is not a reason to use another account or to bypass a GitHub check. A change that does not include `.github/workflows/` is not under this limit.
 
