@@ -163,7 +163,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
 | 54 | 登记上的不是这一份 | 去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
 
-这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 是 46168 字节、CRLF、`ScriptVersion: 2026-12-20`。那一份在 2026-12-22 发布时和当时的仓库脚本换行归一后逐字节相同。仓库脚本现在是 48628 字节、LF。换行归一后仍是 48085 字节，已发布那份归一后是 45340 字节，两者不再相同。多出来的是退出码 12 的仓库名红字、不是盘符的路径不再去查剩余空间、没有 curl.exe 时下载失败改走退出码 30，以及认不出 x64 或 arm64 时改走退出码 18、不再当成 x64。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里，也不重发。
+这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 是 46168 字节、CRLF、`ScriptVersion: 2026-12-20`。那一份在 2026-12-22 发布时和当时的仓库脚本换行归一后逐字节相同。仓库脚本现在是 48270 字节、LF。换行归一后仍是 47727 字节，已发布那份归一后是 45340 字节，两者不再相同。多出来的是退出码 12 的仓库名红字、不是盘符的路径不再去查剩余空间、没有 curl.exe 时下载失败改走退出码 30，以及认不出 x64 或 arm64 时改走退出码 18、不再当成 x64。认架构只看本进程的 `PROCESSOR_ARCHITECTURE` 和 `PROCESSOR_ARCHITEW6432`，不再读可被调用者改掉的 `M343_` 变量。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里，也不重发。
 
 ## 故障时怎么判断、怎么重试
 
@@ -2082,5 +2082,16 @@ workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 
 下载页仍请求 GitHub 的 latest。读成功时，版本、大小和主按钮直链来自同一份响应。限流、网关失败或响应不是 JSON 时，主按钮回到 `releases/latest`，版本和大小从页头 JSON-LD 删掉。0 字节、没有主包、没有 https 地址时，按钮仍不下载。页面不另存一份旧的 latest。
 
 缺口在读成功之后又失败，再换语言。失败时按钮已经指向 `releases/latest`，说明也改成打开 Release 页面。换语言仍拿着刚才那一版，把旧版本、旧大小和旧直链画回去。夹具先给 `7.16.0.0` 的 226692270 字节和 `https://example.test/main-7.16.msixbundle`，再给 HTTP 403。改之前，切到英文后按钮回到那条直链，标签写着 Download Muse 7.16.0.0 package。现在失败先丢掉这一版。还没回来的旧响应不再写回。换语言后按钮仍是 `releases/latest`，英文标签是 Download the Muse package，旁边不再出现 216.2 MB 和旧文件名。已发布安装包没有改。非官方声明没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。
+
+
+## M344（2026-12-24，安装脚本不再让调用者改掉本机架构）
+
+官方探测一次（`generatedAt` `2026-12-23T22:01:31Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.16.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.16.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。
+
+workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 schedule 仍是 `51428422683`（`2026-12-23T20:15:38Z`，success，head `cfbaea8`）。它落在 `20:47:00Z` 这一档之前，是提前，不是补档。到 `2026-12-23T22:05Z` 没有更新的 schedule run。其后的 mirror run `51447167572` 是 `event=push`，success，不计入缺席间隔。没有手动补档。没有 open issue。stars 3，forks 2。没有 open PR（本段开始时）。
+
+缺口在 `Get-NativeArchitecture`。只要调用者事先放了 `M343_ARCHITEW6432` 或 `M343_PROCESSOR_ARCHITECTURE`，脚本就按这两个值选运行库，不再看本进程的 `PROCESSOR_ARCHITECTURE` 和 `PROCESSOR_ARCHITEW6432`。空字符串、`IA64`、32 位 `ARM` 因此可以被写成 x64，本该退出 18 的电脑会去预览 x64 运行库。现在这两个名字从仓库脚本里拿掉。脚本只读本进程的架构变量。离线测试在自己的 PowerShell 进程里先 `Set-Item Env:PROCESSOR_*`，再调用脚本。空字符串、`IA64`、32 位 `ARM` 仍是退出码 18，红字是 `processor architecture was not recognized`。`PROCESSOR_ARCHITECTURE=AMD64` 且 `PROCESSOR_ARCHITEW6432=ARM64` 仍选 arm64。`amd64` 与 32 位进程跑在 x64 上仍是 x64。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
