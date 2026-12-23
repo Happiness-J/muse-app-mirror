@@ -5944,10 +5944,10 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
         self.temp.cleanup()
 
     def windows_env(self, env=None):
-        """This Linux host has no processor variables. The script must not guess x64."""
+        """Give the fixture a known PC. An empty architecture is a real stop, not x64."""
         copied = os.environ.copy() if env is None else env
-        copied.setdefault("PROCESSOR_ARCHITECTURE", "AMD64")
-        copied.setdefault("PROCESSOR_ARCHITEW6432", "")
+        copied["PROCESSOR_ARCHITECTURE"] = copied.get("PROCESSOR_ARCHITECTURE") or "AMD64"
+        copied["PROCESSOR_ARCHITEW6432"] = copied.get("PROCESSOR_ARCHITEW6432") or ""
         return copied
 
     def run_case(self, packages, accept_names=None, release_tag=""):
@@ -5958,7 +5958,7 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
         accepted = base64.b64encode(json.dumps(accept_names or []).encode("utf-8")).decode("ascii")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-$native = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { 'arm64' } else { 'x64' }
+$native = if ($env:PROCESSOR_ARCHITECTURE -match '^(?i)ARM64$' -or $env:PROCESSOR_ARCHITEW6432 -match '^(?i)ARM64$') { 'arm64' } else { 'x64' }
 $payload = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:M129_PACKAGES))
 $packages = ConvertFrom-Json -InputObject $payload
 $accepted = @([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:M130_ACCEPT)) | ConvertFrom-Json)
