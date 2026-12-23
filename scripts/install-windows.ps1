@@ -187,6 +187,62 @@ function Get-ManifestPackageIdentity {
     return $identity
 }
 
+function Test-ManifestHashesMatchChecksumList {
+    param(
+        $Manifest,
+        [string]$ChecksumFile
+    )
+
+    # A replaced checksum list can name the bytes now in this folder. Those
+    # bytes are still not this release when the manifest lists another hash.
+    $listed = @{}
+    foreach ($line in Get-Content -LiteralPath $ChecksumFile) {
+        $trimmed = $line.Trim()
+        if ($trimmed -match '^([0-9a-fA-F]{64})\s{2}(\S+)$') {
+            $listed[$Matches[2]] = $Matches[1].ToLowerInvariant()
+        }
+    }
+
+    $entries = @()
+    if ($null -ne $Manifest -and $null -ne $Manifest.windows) {
+        $windows = $Manifest.windows
+        if ($windows.fileName) {
+            $entries += [pscustomobject]@{
+                FileName = [string]$windows.fileName
+                Sha256 = [string]$windows.sha256
+            }
+        }
+        foreach ($dependency in @($windows.dependencies)) {
+            if ($null -ne $dependency -and $dependency.fileName) {
+                $entries += [pscustomobject]@{
+                    FileName = [string]$dependency.fileName
+                    Sha256 = [string]$dependency.sha256
+                }
+            }
+        }
+    }
+
+    foreach ($entry in $entries) {
+        $declared = $entry.Sha256.Trim().ToLowerInvariant()
+        if (-not $declared) {
+            continue
+        }
+        $checksumName = $entry.FileName
+        if (-not $listed.ContainsKey($checksumName)) {
+            $dotted = $checksumName.Replace('~', '.')
+            if ($listed.ContainsKey($dotted)) {
+                $checksumName = $dotted
+            } else {
+                continue
+            }
+        }
+        $checksumHash = [string]$listed[$checksumName]
+        if ($declared -notmatch '^[0-9a-f]{64}$' -or $declared -ne $checksumHash) {
+            Stop-Install -Code 43 -Message "SHA256SUMS-windows.txt lists $checksumHash for $checksumName, but release-manifest.json lists $($entry.Sha256.Trim()) for that same file. Those two records are not the same file, so this folder cannot be installed. Nothing was installed. Download SHA256SUMS-windows.txt and release-manifest.json again into this same folder. Do not add -Online."
+        }
+    }
+}
+
 function Test-MinimumWindowsBuild {
     param([string]$PackageDirectory)
 
@@ -727,6 +783,7 @@ try {
     if (-not $packageIdentity) {
         Stop-Install -Code 45 -Message "release-manifest.json has no usable package identity, so this script cannot tell which .msixbundle is Muse. Nothing was installed. Download that file again into the same folder, then run the command again. The copy already on this PC was left unchanged."
     }
+    Test-ManifestHashesMatchChecksumList -Manifest $packageManifest -ChecksumFile $checksumFile
     $bundlePattern = '^([0-9a-fA-F]{64})\s{2}(' + [regex]::Escape($packageIdentity) + '_.*\.msixbundle)$'
     $bundleName = @(
         Get-Content -LiteralPath $checksumFile |

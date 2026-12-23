@@ -1217,6 +1217,10 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertLess(checksum_at, install_at)
         self.assertIn("SHA256SUMS-windows.txt", self.script)
         self.assertIn("does not name a $packageIdentity msixbundle", self.script)
+        self.assertLess(
+            self.script.index("Those two records are not the same file"),
+            self.script.index("Add-AppxPackage"),
+        )
 
     def test_exit_code_42_covers_a_zero_byte_file_already_in_the_folder(self):
         zero_at = self.script.index("File listed in SHA256SUMS-windows.txt is 0 bytes: $fileName")
@@ -5230,7 +5234,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("| 45 | 清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包 |", table)
         self.assertIn("不要加 `-Online`", table)
         self.assertIn("latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 是 46168 字节", table)
-        self.assertIn("仓库脚本现在是 48270 字节", table)
+        self.assertIn("仓库脚本现在是 50566 字节", table)
         self.assertIn("没有 curl.exe 时下载失败改走退出码 30", table)
         self.assertIn("两者不再相同", table)
         self.assertNotIn("换行归一后与仓库脚本逐字节相同", table)
@@ -6110,7 +6114,7 @@ if ($env:M160_TAG) {
                 any(name in refused for name in self.names),
                 refused,
             )
-        elif completed.returncode != 0 and completed.returncode not in (44, 45, 51):
+        elif completed.returncode != 0 and completed.returncode not in (43, 44, 45, 51):
             self.assertIn("fixture accepted", output)
         return completed.returncode, output
 
@@ -6264,6 +6268,37 @@ Write-Output 'AGAIN-END'
         self.assertIn("Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.", output)
         self.assertNotIn("Installing Meta.Muse_", output)
         self.assertNotIn("does not name a", output)
+
+    def test_replaced_checksum_stops_when_the_manifest_hash_differs(self):
+        """A checksum rewritten for a tampered package must not install.
+
+        The file matches the replaced checksum list. The manifest still names
+        the release hash. The script stops before Add-AppxPackage.
+        """
+        manifest = json.loads((self.root / "release-manifest.json").read_text(encoding="utf-8"))
+        manifest["windows"]["fileName"] = self.names[0]
+        manifest["windows"]["sha256"] = "a" * 64
+        manifest["windows"]["contentLength"] = (self.root / self.names[0]).stat().st_size
+        (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        code, output = self.run_case([self.runtime("2.8.0.0"), self.muse()])
+        self.assertEqual(code, 43, output)
+        self.assertIn(f"SHA256SUMS-windows.txt lists ", output)
+        self.assertIn(f"for {self.names[0]}", output)
+        self.assertIn("release-manifest.json lists " + ("a" * 64), output)
+        self.assertIn("Those two records are not the same file", output)
+        self.assertIn("Nothing was installed.", output)
+        self.assertIn("Do not add -Online.", output)
+        self.assertNotIn("Installing ", output)
+        self.assertNotIn("fixture refused", output)
+        self.assertNotIn("fixture accepted", output)
+
+        listed = (self.root / "SHA256SUMS-windows.txt").read_text(encoding="utf-8").split("  ", 1)[0]
+        manifest["windows"]["sha256"] = listed
+        (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        code, output = self.run_case([self.runtime("2.8.0.0"), self.muse()])
+        self.assertNotEqual(code, 43, output)
+        self.assertIn(f"Installing {self.names[0]}", output)
+        self.assertIn("fixture refused", output)
 
     def test_checksum_without_the_manifest_identity_stops(self):
         self.renamed_release("Meta.Muse")
@@ -8439,8 +8474,23 @@ class DocumentLinkTests(unittest.TestCase):
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertNotIn("M343_", script)
         table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
-        self.assertIn("仓库脚本现在是 48270 字节", table)
+        self.assertIn("仓库脚本现在是 50566 字节", table)
         self.assertNotIn("仓库脚本现在是 48628 字节", table)
+
+    def test_operations_records_the_manifest_checksum_stop(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M348（2026-12-24，校验清单被换成篡改包的哈希时安装前停住）", 1)[1]
+        self.assertIn("2026-12-23T22:54:56Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51428422683", section)
+        self.assertIn("Those two records are not the same file", section)
+        self.assertIn("退出码是 43", section)
+        self.assertIn("stars 3，forks 2", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertLess(script.index("Those two records are not the same file"), script.index("Add-AppxPackage"))
 
     def test_operations_records_the_upload_host_guard(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
@@ -8473,7 +8523,7 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
         self.assertIn("仓库脚本现在是 45775 字节", section)
-        self.assertIn("仓库脚本现在是 48270 字节", table)
+        self.assertIn("仓库脚本现在是 50566 字节", table)
         self.assertNotIn("换行归一后与仓库脚本逐字节相同", table)
 
     def test_operations_records_the_webrequest_exit_30(self):
