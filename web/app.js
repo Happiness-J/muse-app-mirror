@@ -701,7 +701,7 @@
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
     document.title = lang === "en"
       ? "Muse for Windows, direct download"
-      : "Muse 下载：Windows 安装（非官方镜像）";
+      : "Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）";
     var description = document.querySelector('meta[name="description"]');
     if (description) {
       description.setAttribute("content", lang === "en"

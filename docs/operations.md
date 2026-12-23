@@ -1967,3 +1967,19 @@ latest 仍是 `muse-app-6.39.200.0`，不是草稿，也不是预发布。GitHub
 无障碍再测（本地预览，Chromium 1260，1440 与 390，浅色与深色，中文与英文）：键盘前 12 步是跳过链接、品牌、页内导航、语言、主题、主按钮、Release 链接，焦点环是 2px 实线，主按钮是 3px。常见问题摘要按 Enter 合上、空格再打开。跳过链接聚焦后是 106×44，Enter 后焦点到 `#content`，地址是 `#content`。`prefers-reduced-motion: reduce` 时主按钮和特性卡过渡是 `0s`，滚动是 `auto`。640 CSS 像素（约 200%）和 390 宽的 `scrollWidth` 都等于视口。浅色徽章字 `#92400e` 叠在 10% 警示底上，对白底合成色对比约 6.36:1；深色徽章约 8.5:1 以上。
 
 缺口：切到英文后，页内导航、语言组和跳过链接会换成英文，特性条、四张说明卡、安装信息和免责声明四个 `aria-label` 仍是「特性」「特性说明」「安装信息」「免责声明」。现在这四个跟着语言走。英文是 Highlights、What this page does、Package details、Disclaimer。中文默认不变。可见声明原文没有改。已发布资产没有改。
+
+## M324（2026-12-23，中文标题不再丢掉「不是微软商店入口」）
+
+官方探测一次（`generatedAt` `2026-12-23T01:04:53Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51203118653`，创建 `2026-12-22T23:58:18Z`，完成 `2026-12-22T23:59:25Z`，success，head `b09828b`。比名义档 `2026-12-22T23:47:00Z` 晚了约 11 分，是迟到，不是补档。编号 331 已关闭。没有手动补档。stars 2，forks 2。`open_issues_count` 是 0。本轮没有新开或关闭 issue。
+
+曝光再查（只读，没有登录 Bing Webmaster 或 Search Console，没有代为提交，也没有上传社交预览图）。GitHub 仓库搜索：「Muse 下载」28 条，本仓库第 3，第 1 仍是 `Xmader/musescore-downloader`（2.8k stars）。「Muse Windows 安装」15 条，本仓库第 4；第 1 仍是 `YOIMIYA66/muse-windows-install`（12 stars），第 2 是 `geisusu/muse-phone-control`（17 stars）。「Muse 微软商店」1 条，就是本仓库。「不用微软商店装 Muse」0 条。精确名 `muse-app-mirror` 仍是 3 条，本仓库第 1。带引号的 `"muse-app-mirror"` 是 1 条，就是本仓库。英文 `Muse Windows download` 14 条，本仓库第 1。`Muse Windows msixbundle` 3 条，本仓库第 2，第 1 是 `YOIMIYA66/muse-windows-install`。`Muse Microsoft Store` 3 条，前 3 没有本仓库。代码搜索未登录，页面要求先登录，没有结果可记。继续翻页时 GitHub 返回 `Too many requests`，这几条之后没有再查。
+
+Bing 网页（浏览器，国际版与国内版）：`muse-app-mirror` 与 `"muse-app-mirror"` 国际版都显示 `127,000 results`，前 10 没有本仓库，第 1 是 `musemirror.app`。`Muse Windows msixbundle` 国际版 `157,000 results`，前 10 没有本仓库，第 1 是 `YOIMIYA66/muse-windows-install`。国内版「Muse 下载」与「Muse 微软商店 打不开」都显示 `1,240,000 条结果`，前 10 是同一组，没有本仓库，第 1 是 `muse.ai`。`site:happiness-j.github.io/muse-app-mirror` 国内版写着没有相关结果。公开 RSS（`format=rss`）对这几个词返回的不是同一组网页结果，不拿它当名次。
+
+仓库简介、homepage 和 topics 没有改。简介仍是中英两句，写明不是官方下载、不改系统地区，手机、Mac、Linux 装不了。homepage 仍是 `https://happiness-j.github.io/muse-app-mirror/`。topics 仍是 `direct-download`、`microsoft-store`、`mirror`、`msix`、`msixbundle`、`muse`、`windows`、`windows-install`。`uses_custom_open_graph_image` 仍是空，社交预览图仍不上传。
+
+下载页元数据实测：线上 `index.html`、`app.js`、`styles.css`、`config.js`、`sitemap.xml`、`robots.txt`、`404.html`、`og.png` 与仓库字节相同，HTTP 200。`Last-Modified` 是 `Wed, 23 Dec 2026 00:58:28 GMT` 到 `00:58:30 GMT`。首页 42789 字节。title 是 `Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）`。description、canonical、hreflang（`zh-CN`、`en`、`x-default`）、favicon、`og:title`、`og:description`、`og:image`（1200×630 的 `og.png`，31592 字节）和 Twitter `summary_large_image` 都在。JSON-LD 的 `softwareVersion` 是 `6.39.200.0`，`fileSize` 是 `222738263`。首页没有 `noindex`。`robots.txt` 允许抓取并指向 sitemap。sitemap 只有这一个地址，`lastmod` 是 `2026-12-23`。
+
+缺口：静态标题写了「不是微软商店入口」。脚本一跑，中文 `document.title` 改成 `Muse 下载：Windows 安装（非官方镜像）`，把这半句拿掉了。英文标题本来就没有商店入口这句，没有改。现在中文标题在脚本里补回这半句，和静态 `<title>` 相同。已发布资产没有改。非官方声明没有改。

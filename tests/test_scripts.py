@@ -5504,7 +5504,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.page.count("手机和平板不能装，把链接转到电脑再打开。"), 2)
         self.assertIn("Muse Windows 下载与安装页。微软商店打不开时，用这一页安装官方包，字节不改，带 SHA-256。手机和平板不能装。", self.page)
         self.assertIn("<title>Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）</title>", self.page)
-        self.assertIn("Muse 下载：Windows 安装（非官方镜像）", self.script)
+        self.assertIn("Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）", self.script)
         self.assertIn("微软商店打不开时用这一页，不是微软商店入口", self.page)
         self.assertIn("微软商店打不开时用这一页，不是微软商店入口", self.script)
         self.assertNotIn("官方下载", self.page.split("<title>", 1)[1].split("</title>", 1)[0])
@@ -8447,7 +8447,7 @@ setImmediate(() => {
     info: elements["install-info"].getAttribute("aria-label"),
     notice: elements["notice"].getAttribute("aria-label")
   };
-  const chinese = { lang: document.documentElement.lang, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent };
+  const chinese = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent };
   process.stdout.write(JSON.stringify({ failed, live, english, chinese, regions: { en: englishRegions, zh: chineseRegions }, stored: storage["muse-mirror-lang"] || "", rowCount: rows.length }));
 });
 """
@@ -8467,6 +8467,7 @@ setImmediate(() => {
         self.assertEqual(seen["live"], "没复制上，请手动选中复制")
         self.assertEqual(seen["english"]["lang"], "en")
         self.assertEqual(seen["english"]["title"], "Muse for Windows, direct download")
+        self.assertEqual(seen["chinese"]["title"], "Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）")
         self.assertEqual(seen["english"]["search"], "?utm=share&lang=en")
         self.assertEqual(seen["english"]["hash"], "#faq-uninstall")
         self.assertEqual(seen["english"]["copy"], "Not copied. Select the text and copy it yourself.")
@@ -8491,6 +8492,33 @@ setImmediate(() => {
             "info": "安装信息",
             "notice": "免责声明",
         })
+
+
+    def test_operations_records_the_chinese_title_store_phrase(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M324（2026-12-23，中文标题不再丢掉「不是微软商店入口」）", 1)[1]
+        self.assertIn("2026-12-23T01:04:53Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51203118653", section)
+        self.assertIn("编号 331", section)
+        self.assertIn("stars 2，forks 2", section)
+        self.assertIn("Xmader/musescore-downloader", section)
+        self.assertIn("28 条", section)
+        self.assertIn("YOIMIYA66/muse-windows-install", section)
+        self.assertIn("Too many requests", section)
+        self.assertIn("127,000 results", section)
+        self.assertIn("不是微软商店入口", section)
+        self.assertIn("已发布资产没有改", section)
+        self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        self.assertIn(
+            'document.title = lang === "en"\n'
+            '      ? "Muse for Windows, direct download"\n'
+            '      : "Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）";',
+            script,
+        )
+
 
 
 if __name__ == "__main__":
