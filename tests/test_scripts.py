@@ -8133,6 +8133,8 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("`mirror.yml` 只发 GitHub Release，不改 `web/`", download)
         self.assertNotIn("是发布页时写上的当前版", download)
         self.assertIn("GitHub API 失败或离线时删掉这两项", download)
+        self.assertIn("这次失败会先丢掉刚才读到的那一版", download)
+        self.assertIn("还没回来的旧响应不再写回按钮", download)
         self.assertIn("滚动留白用 `--header-offset`", download)
         self.assertIn("不再固定 84 或 176 像素", download)
         self.assertIn("矮视口里浏览器按固定滚动留白对准锚点后", download)
@@ -8352,6 +8354,20 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("已发布资产没有改", section)
         self.assertIn("非官方声明没有改", section)
         self.assertNotIn("closes #331", section)
+
+    def test_operations_records_the_failed_language_switch(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M342（2026-12-24，失败后再换语言不再回到旧安装包）", 1)[1]
+        self.assertIn("2026-12-23T20:33:54Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("muse-app-7.16.0.0", section)
+        self.assertIn("51428422683", section)
+        self.assertIn("226692270", section)
+        self.assertIn("Download the Muse package", section)
+        self.assertIn("stars 3，forks 2", section)
+        self.assertIn("已发布安装包没有改", section)
+        self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #", section)
 
     def test_operations_records_the_comment_page_walk(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
@@ -8766,11 +8782,13 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertIn("Unexpected token", loaded[4]["status"])
         self.assertEqual(loaded[4]["hash"], loaded[0]["hash"])
         self.assertEqual(loaded[4]["releaseHref"], "https://github.com/fixture/mirror/releases/latest")
-        self.assertIn("reading 'assets'", loaded[5]["status"])
+        self.assertIn("Unexpected token", loaded[5]["status"])
+        self.assertNotIn("reading 'assets'", loaded[5]["status"])
         self.assertIsNone(loaded[5]["softwareVersion"])
+        self.assertEqual(loaded[5]["href"], "https://github.com/fixture/mirror/releases/latest")
         self.assertEqual(loaded[5]["links"][0]["href"], "")
 
-    def run_page_fetch(self, responses, english=False):
+    def run_page_fetch(self, responses, english=False, switch_language=""):
         node = shutil.which("node")
         if node is None:
             self.skipTest("node is not on PATH")
@@ -8778,6 +8796,10 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         start = page.rfind("  bindTheme();")
         page = page[:start] + (
             "  window.__reloadDownload = load;\n"
+            "  window.__switchDownloadLanguage = function (code) {\n"
+            "    var button = byId(code === \"en\" ? \"lang-en\" : \"lang-zh\");\n"
+            "    if (button && button.click) button.click();\n"
+            "  };\n"
             "  bindTheme();\n"
             "  bindHashCopy();\n"
             "  bindLanguage();\n"
@@ -8803,6 +8825,8 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
             env["M223_RESPONSES"] = str(response_path)
             if english:
                 env["M339_LANG"] = "en"
+            if switch_language:
+                env["M342_SWITCH"] = switch_language
             env["M339_CSS"] = str(ROOT / "web" / "styles.css")
             completed = subprocess.run(
                 [node, str(ROOT / "tests" / "fixtures" / "download_page_freshness.js")],
@@ -9006,6 +9030,44 @@ process.stdout.write(JSON.stringify(seen));
         self.assertIn("1.2.3.4", ready_result["status"])
         self.assertIn("Windows App Runtime (x64)", ready_result["deps"])
 
+
+    def test_failed_read_keeps_the_release_page_after_a_language_switch(self):
+        main = "Facebook.Muse_7.16.0.0_neutral_~_x.msixbundle"
+        ready = {
+            "tag_name": "muse-app-7.16.0.0",
+            "published_at": "2026-12-23T14:27:12Z",
+            "assets": [
+                {"name": main, "size": 226692270, "browser_download_url": "https://example.test/main-7.16.msixbundle"},
+            ],
+        }
+        loaded = self.run_page_fetch(
+            [
+                {"status": 200, "body": ready},
+                {"status": 200, "body": {"workflow_runs": [{"created_at": "2026-12-23T14:26:06Z"}]}},
+                {"status": 403, "body": {"message": "API rate limit exceeded"}},
+            ],
+            switch_language="en",
+        )
+        ready_page, failed, switched = loaded[0], loaded[1], loaded[2]
+        self.assertEqual(ready_page["href"], "https://example.test/main-7.16.msixbundle")
+        self.assertIn("7.16.0.0", ready_page["label"])
+        self.assertIn("216.2 MB", ready_page["fileMeta"])
+        self.assertEqual(failed["href"], "https://github.com/fixture/mirror/releases/latest")
+        self.assertEqual(failed["label"], "下载 Muse 安装包")
+        self.assertIn("没有脚本时，这一钮打开最新 Release", failed["fileMeta"])
+        self.assertNotIn("216.2 MB", failed["fileMeta"])
+        self.assertNotIn(main, failed["fileMeta"])
+        self.assertNotIn("7.16.0.0", failed["meta"])
+        self.assertIsNone(failed["softwareVersion"])
+        self.assertEqual(switched["href"], "https://github.com/fixture/mirror/releases/latest")
+        self.assertEqual(switched["label"], "Download the Muse package")
+        self.assertIn("Without a script, this button opens the latest Release", switched["fileMeta"])
+        self.assertNotIn("216.2 MB", switched["fileMeta"])
+        self.assertNotIn(main, switched["fileMeta"])
+        self.assertNotIn("7.16.0.0", switched["label"])
+        self.assertNotIn("7.16.0.0", switched["meta"])
+        self.assertIsNone(switched["softwareVersion"])
+        self.assertIn("HTTP 403", switched["status"])
 
     def test_language_switch_restores_the_placeholder_instead_of_an_old_package(self):
         main = "Facebook.Muse_7.16.0.0_neutral_~_x.msixbundle"

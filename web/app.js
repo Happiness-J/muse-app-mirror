@@ -1137,6 +1137,8 @@
 
 
   function showLoadError(failure) {
+    latestRelease = null;
+    latestRepo = "";
     lastProbeAt = "";
     var fallback = "https://github.com/" + failure.repo + "/releases/latest";
     var link = document.createElement("a");
@@ -1285,15 +1287,18 @@
         return response.json();
       })
       .then(function (release) {
+        if (loadError) return;
         latestRelease = release;
         latestRepo = repo;
         renderRelease(repo, release);
         loadProbeTime(repo).then(function () {
-          if (latestRelease === release) renderRelease(repo, release);
+          if (!loadError && latestRelease === release) renderRelease(repo, release);
         });
       })
       .catch(function (error) {
         loadError = { repo: repo, message: error && error.message ? error.message : String(error) };
+        latestRelease = null;
+        latestRepo = "";
         showLoadError(loadError);
       });
   }

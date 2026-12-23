@@ -2071,3 +2071,15 @@ workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 
 缺口在评论超过 100 条时。GitHub 按从旧到新每页 100 条返回。原先只读第 1 页，再拿这一页里时间最晚的一条去比。第 101 条才是真正的最新评论，正文相同也会再贴一条。夹具让第 1 页记满 100 条、第 2 页放同一份正文，改之前会再评论。现在满一页就读下一页，最多 20 页，和这些页里时间最晚的一条比较。相同仍留下，打印 `commented:unchanged:`；不同才再评论。引号、反斜杠、换行和以 `-` 开头的正文留在 JSON 的一行里，不把 `gh` 在行尾多加的换行算进正文。查评论的命令失败，或这一页不是这行 JSON，就失败退出，不把这次当成没有评论、也不再贴一条。已发布资产没有改。非官方声明没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M342（2026-12-24，失败后再换语言不再回到旧安装包）
+
+官方探测一次（`generatedAt` `2026-12-23T20:33:54Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.16.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.16.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。
+
+workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 schedule 是 `51428422683`（`2026-12-23T20:15:38Z`，success，head `cfbaea8`）。它落在 `2026-12-23T20:47:00Z` 这一档之前，是提前，不是补档。到 `2026-12-23T20:35Z` 没有更新的 schedule run。其后的 mirror run `51430843534` 是 `event=push`，不计入缺席间隔。没有手动补档。没有 open issue。stars 3，forks 2。没有 open PR（本段开始时）。
+
+下载页仍请求 GitHub 的 latest。读成功时，版本、大小和主按钮直链来自同一份响应。限流、网关失败或响应不是 JSON 时，主按钮回到 `releases/latest`，版本和大小从页头 JSON-LD 删掉。0 字节、没有主包、没有 https 地址时，按钮仍不下载。页面不另存一份旧的 latest。
+
+缺口在读成功之后又失败，再换语言。失败时按钮已经指向 `releases/latest`，说明也改成打开 Release 页面。换语言仍拿着刚才那一版，把旧版本、旧大小和旧直链画回去。夹具先给 `7.16.0.0` 的 226692270 字节和 `https://example.test/main-7.16.msixbundle`，再给 HTTP 403。改之前，切到英文后按钮回到那条直链，标签写着 Download Muse 7.16.0.0 package。现在失败先丢掉这一版。还没回来的旧响应不再写回。换语言后按钮仍是 `releases/latest`，英文标签是 Download the Muse package，旁边不再出现 216.2 MB 和旧文件名。已发布安装包没有改。非官方声明没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。

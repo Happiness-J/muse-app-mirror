@@ -38,7 +38,8 @@ function element(id) {
     setAttribute(name, value) { this.attributes[name] = String(value); },
     getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null; },
     removeAttribute(name) { delete this.attributes[name]; },
-    addEventListener(type, handler) { this.listeners[type] = handler; }
+    addEventListener(type, handler) { this.listeners[type] = handler; },
+    click() { if (this.listeners.click) this.listeners.click(); }
   };
 }
 
@@ -97,7 +98,8 @@ function responseFor(item) {
 
 const windowObject = {
   MUSE_MIRROR_CONFIG: { repo: "fixture/mirror" },
-  location: { hostname: "example.test", pathname: "/", search: "" },
+  location: { hostname: "example.test", pathname: "/", search: "", hash: "" },
+  history: { replaceState(state, title, url) { windowObject.location.search = String(url).split("#")[0]; } },
   localStorage: { getItem() { return ""; }, setItem() {} },
   matchMedia(query) { return { matches: query === "(max-width: 720px)", media: query, addEventListener() {}, addListener() {} }; },
   setTimeout() { return 0; },
@@ -176,6 +178,10 @@ function settle() {
       seen.push(waiting);
     }
     seen.push(current);
+    if (process.env.M342_SWITCH && step === 1) {
+      vm.runInContext("window.__switchDownloadLanguage(" + JSON.stringify(process.env.M342_SWITCH) + ");", context, { filename: "switch.js" });
+      seen.push(snapshot());
+    }
   }
   process.stdout.write(JSON.stringify(seen));
 })().catch((error) => {
