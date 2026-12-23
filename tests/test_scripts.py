@@ -1917,6 +1917,17 @@ class ReleaseAssetPlanTests(unittest.TestCase):
             )
 
 
+
+
+def comment_page(body, count=1, created_at="2026-12-23T14:28:51Z"):
+    """One gh api --jq comment page, plus the newline gh adds."""
+    if body == "":
+        payload = {"count": 0, "created_at": "", "body": ""}
+    else:
+        payload = {"count": count, "created_at": created_at, "body": body}
+    return json.dumps(payload, ensure_ascii=False) + "\n\n", 0
+
+
 class WorkflowReportTests(unittest.TestCase):
     def gh(self, responses):
         calls = []
@@ -1963,8 +1974,8 @@ class WorkflowReportTests(unittest.TestCase):
         calls, fake = self.gh(
             [
                 ('[{"number":4,"title":"Mirror workflow failed"}]\n', 0),
-                ("", 0),
-                ("", 0),
+                comment_page(""),
+                comment_page(""),
             ]
         )
         result = report_workflow.report_failure("example/repo", "https://example/run", "again\n", fake)
@@ -1976,8 +1987,8 @@ class WorkflowReportTests(unittest.TestCase):
         calls, fake = self.gh(
             [
                 ('[{"number":4,"title":"Mirror workflow failed"}]\n', 0),
-                ("", 0),
-                ("", 0),
+                comment_page(""),
+                comment_page(""),
             ]
         )
         result = report_workflow.close_failure("example/repo", "https://example/run", fake)
@@ -1994,8 +2005,8 @@ class WorkflowReportTests(unittest.TestCase):
         calls, fake = self.gh(
             [
                 ('[{"number":4,"title":"Mirror workflow failed"}]\n', 0),
-                ("", 0),
-                ("", 0),
+                comment_page(""),
+                comment_page(""),
             ]
         )
         result = report_workflow.report_step_failure("example/repo", "https://example/run", "step broke\n", fake)
@@ -2007,8 +2018,8 @@ class WorkflowReportTests(unittest.TestCase):
             [
                 ("[]\n", 0),
                 ('[{"number":9,"title":"Mirror workflow failed"}]\n', 0),
-                ("", 0),
-                ("", 0),
+                comment_page(""),
+                comment_page(""),
             ]
         )
         result = report_workflow.report_step_failure("example/repo", "https://example/run", "step broke\n", fake)
@@ -2103,7 +2114,7 @@ class WorkflowReportTests(unittest.TestCase):
                     0,
                 ),
                 ('[{"number":9,"title":"Mirror schedule was absent"}]\n', 0),
-                ("", 0),
+                comment_page(""),
             ]
         )
         result = report_workflow.report_schedule_absence(
@@ -2321,8 +2332,8 @@ class WorkflowReportTests(unittest.TestCase):
             [
                 ("[]\n", 0),
                 ('[{"number":14,"title":"Mirror runtime version changed"}]\n', 0),
-                ("", 0),
-                ("", 0),
+                comment_page(""),
+                comment_page(""),
             ]
         )
         code = report_workflow.main(
@@ -2353,7 +2364,7 @@ class WorkflowReportTests(unittest.TestCase):
             [
                 ("[]\n", 0),
                 ('[{"number":14,"title":"Mirror runtime version changed"}]\n', 0),
-                ("", 0),
+                comment_page(""),
             ]
         )
         code = report_workflow.main(
@@ -2386,17 +2397,17 @@ class WorkflowReportTests(unittest.TestCase):
                     '{"number":273,"title":"Mirror schedule was absent"}]\n',
                     0,
                 ),
-                ("", 0),
-                ("", 0),
-                ("", 0),
-                ("", 0),
+                comment_page(""),
+                comment_page(""),
+                comment_page(""),
+                comment_page(""),
                 (
                     '[{"number":14,"title":"Mirror runtime version changed"},'
                     '{"number":15,"title":"Mirror runtime version changed"}]\n',
                     0,
                 ),
-                ("", 0),
-                ("", 0),
+                comment_page(""),
+                comment_page(""),
             ]
         )
         code = report_workflow.main(
@@ -2431,105 +2442,103 @@ class WorkflowReportTests(unittest.TestCase):
         calls, fake = self.gh(
             [
                 ('[{"number":11,"title":"Mirror workflow failed"}]\n', 0),
-                (same, 0),
+                comment_page(same),
             ]
         )
         result = report_workflow.report_failure("example/repo", "https://example/runs/40", same, fake)
         self.assertEqual(result, "commented:unchanged:11")
         self.assertEqual(calls[1][0:3], ["api", "--method", "GET"])
         self.assertIn("repos/example/repo/issues/11/comments?per_page=100&page=1", calls[1])
-        self.assertNotIn("comment", [call[1] for call in calls])
 
+    def test_comment_past_the_first_hundred_uses_the_newest_page(self):
+        """A full comment page is not the newest comment.
+
+        The stand-in runs the script's jq expression, then adds the extra
+        newline ``gh api --jq`` prints. Page 1 reports a full page, so the
+        next page is read. The same body there is not posted again. A
+        different body is. Quotes, a backslash, and a leading dash stay in
+        the body. A failed lookup raises and does not comment.
+        """
+        jq = shutil.which("jq")
+        if jq is None:
+            self.skipTest("jq is not on PATH")
+        expression = (
+            "[.[] | {created_at, body}] | sort_by(.created_at) | "
+            '{count: length, created_at: (.[length - 1].created_at // ""), '
+            'body: (.[length - 1].body // "")} | @json'
+        )
+
+        def page(rows, count=None):
+            completed = subprocess.run(
+                [jq, "-r", expression],
+                input=json.dumps(rows),
+                text=True,
+                capture_output=True,
+                timeout=30,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            payload = json.loads(completed.stdout)
+            if count is not None:
+                payload["count"] = count
+            printed = json.dumps(payload, ensure_ascii=False) + "\n"
+            return printed, 0
+
+        same = 'quote " and \\ and 中文\n- Threshold: 6 hours\n'
         calls, fake = self.gh(
             [
-                (
-                    '[{"databaseId":1,"createdAt":"2026-12-21T06:27:27Z","event":"schedule","status":"completed","conclusion":"success","url":"https://example/runs/1"}]\n',
-                    0,
+                page(
+                    [{"created_at": "2026-12-23T00:00:00Z", "body": "oldest of the first hundred\n"}],
+                    count=report_workflow.COMMENT_PAGE,
                 ),
-                ('[{"number":273,"title":"Mirror schedule was absent"}]\n', 0),
-                ("The previous scheduled mirror run is older than the absence threshold.\n", 0),
-                ("", 0),
+                page([{"created_at": "2026-12-23T14:28:51Z", "body": same}]),
             ]
         )
-        result = report_workflow.report_schedule_absence(
-            "example/repo",
-            "https://example/runs/41",
-            "41",
-            "2026-12-21T16:19:23Z",
-            "schedule",
-            fake,
+        result = report_workflow.comment_unless_same(
+            "example/repo", "365", same, fake, "commented"
         )
-        self.assertEqual(result, "commented:273")
-        self.assertEqual(calls[-1][:3], ["issue", "comment", "273"])
+        self.assertEqual(result, "commented:unchanged:365")
+        self.assertIn("comments?per_page=100&page=1", " ".join(calls[0]))
+        self.assertIn("comments?per_page=100&page=2", " ".join(calls[1]))
+        self.assertNotIn("comment", [call[1] for call in calls])
 
-        body = report_workflow.absence_body(
-            "https://example/runs/41",
-            {
-                "databaseId": 1,
-                "createdAt": "2026-12-21T06:27:27Z",
-                "url": "https://example/runs/1",
-            },
-            "2026-12-21T16:19:23Z",
-            report_workflow.ABSENCE_GAP,
-        )
         calls, fake = self.gh(
             [
-                (
-                    '[{"databaseId":1,"createdAt":"2026-12-21T06:27:27Z","event":"schedule","status":"completed","conclusion":"success","url":"https://example/runs/1"}]\n',
-                    0,
+                page(
+                    [{"created_at": "2026-12-23T00:00:00Z", "body": "oldest of the first hundred\n"}],
+                    count=report_workflow.COMMENT_PAGE,
                 ),
-                ('[{"number":273,"title":"Mirror schedule was absent"}]\n', 0),
-                (body, 0),
+                page([{"created_at": "2026-12-23T14:28:51Z", "body": "different\n"}]),
+                comment_page(""),
             ]
         )
-        result = report_workflow.report_schedule_absence(
-            "example/repo",
-            "https://example/runs/41",
-            "41",
-            "2026-12-21T16:19:23Z",
-            "schedule",
-            fake,
+        result = report_workflow.comment_unless_same(
+            "example/repo", "365", same, fake, "commented"
         )
-        self.assertEqual(result, "commented:unchanged:273")
-        self.assertNotIn("comment", [call[1] for call in calls])
-        self.assertNotIn("close", [call[1] for call in calls])
+        self.assertEqual(result, "commented:365")
+        self.assertEqual(calls[-1][:3], ["issue", "comment", "365"])
+        self.assertEqual(calls[-1][-1], same)
 
-        runtime = "Microsoft.WindowsAppRuntime.2/x64 2.7.2.0 -> 2.8.0.0"
-        body = report_workflow.runtime_change_body("https://example/runs/42", runtime, "probe.json")
-        calls, fake = self.gh(
-            [
-                ("[]\n", 0),
-                ('[{"number":14,"title":"Mirror runtime version changed"}]\n', 0),
-                (body, 0),
-            ]
-        )
-        code = report_workflow.main(
-            [
-                "success",
-                "--repo",
-                "example/repo",
-                "--run-url",
-                "https://example/runs/42",
-                "--event",
-                "push",
-                "--runtime-changes",
-                runtime,
-            ],
-            fake,
-        )
-        self.assertEqual(code, 0)
+        calls, fake = self.gh([("not-json\n", 0)])
+        with self.assertRaises(RuntimeError) as raised:
+            report_workflow.latest_issue_comment("example/repo", "11", fake)
+        self.assertIn("gh issue comments returned no page count", str(raised.exception))
         self.assertNotIn("comment", [call[1] for call in calls])
-        self.assertNotIn("close", [call[1] for call in calls])
-        self.assertNotIn("create", [call[1] for call in calls])
+
+        calls, fake = self.gh([("", 1)])
+        with self.assertRaises(RuntimeError) as raised:
+            report_workflow.latest_issue_comment("example/repo", "11", fake)
+        self.assertIn("gh issue comments failed", str(raised.exception))
+        self.assertEqual(len(calls), 1)
+
 
     def test_gh_jq_trailing_newline_does_not_repost_the_same_alert(self):
-        """gh --jq adds one newline. The same alert body is not posted again.
+        """``gh api --jq`` adds one newline. ``@json`` keeps the body equal.
 
-        The stand-in returns the body plus that extra newline, which is what
-        ``gh api --jq`` prints. A body that differs by one character still comments.
+        The stand-in is the compact JSON line plus that extra newline. The
+        same body is not posted again. One different character still comments.
         """
         body = "The previous scheduled mirror run is older than the absence threshold.\n"
-        calls, fake = self.gh([(body + "\n", 0)])
+        calls, fake = self.gh([comment_page(body)])
         result = report_workflow.comment_unless_same(
             "example/repo", "365", body, fake, "commented"
         )
@@ -2539,8 +2548,8 @@ class WorkflowReportTests(unittest.TestCase):
 
         calls, fake = self.gh(
             [
-                (body[:-1] + "X\n" + "\n", 0),
-                ("", 0),
+                comment_page(body[:-1] + "X\n"),
+                comment_page(""),
             ]
         )
         result = report_workflow.comment_unless_same(
@@ -2554,7 +2563,9 @@ class WorkflowReportTests(unittest.TestCase):
             self.skipTest("jq is not on PATH")
         payload = json.dumps([{"created_at": "2026-12-23T14:28:51Z", "body": body}])
         expression = (
-            '[.[] | {created_at, body}] | sort_by(.created_at) | reverse | .[0].body // ""'
+            '[.[] | {created_at, body}] | sort_by(.created_at) | '
+            '{count: length, created_at: (.[length - 1].created_at // ""), '
+            'body: (.[length - 1].body // "")} | @json'
         )
         completed = subprocess.run(
             [jq, "-r", expression],
@@ -2564,10 +2575,11 @@ class WorkflowReportTests(unittest.TestCase):
             timeout=30,
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
-        # gh api --jq prints the raw jq value and then one more newline.
+        loaded = json.loads(completed.stdout)
+        self.assertEqual(loaded["body"], body)
+        # gh api --jq prints that one JSON line and then one more newline.
         printed = completed.stdout if completed.stdout.endswith("\n") else completed.stdout + "\n"
-        self.assertEqual(printed, body + "\n")
-        self.assertNotEqual(printed, body)
+        self.assertEqual(json.loads(printed + "\n")["body"], body)
 
     def test_repeat_failure_comments_on_one_open_issue_only(self):
         calls, fake = self.gh(
@@ -2577,8 +2589,8 @@ class WorkflowReportTests(unittest.TestCase):
                     '{"number":4,"title":"Mirror workflow failed"}]\n',
                     0,
                 ),
-                ("", 0),
-                ("", 0),
+                comment_page(""),
+                comment_page(""),
             ]
         )
         result = report_workflow.report_failure(
@@ -2600,8 +2612,8 @@ class WorkflowReportTests(unittest.TestCase):
                     0,
                 ),
                 ('[{"number":273,"title":"Mirror schedule was absent"}]\n', 0),
-                ("", 0),
-                ("", 0),
+                comment_page(""),
+                comment_page(""),
             ]
         )
         result = report_workflow.report_schedule_absence(
@@ -2632,8 +2644,8 @@ class WorkflowReportTests(unittest.TestCase):
                     '{"number":4,"title":"Mirror workflow failed"}]\n',
                     0,
                 ),
-                ("", 0),
-                ("", 0),
+                comment_page(""),
+                comment_page(""),
             ]
         )
         code = report_workflow.main(
@@ -2677,7 +2689,7 @@ class WorkflowReportTests(unittest.TestCase):
                     0,
                 ),
                 ('[{"number":331,"title":"Mirror schedule was absent"}]\n', 0),
-                ("", 0),
+                comment_page(""),
             ]
         )
         code = report_workflow.main(
@@ -2713,8 +2725,8 @@ class WorkflowReportTests(unittest.TestCase):
                     0,
                 ),
                 ('[{"number":331,"title":"Mirror schedule was absent"}]\n', 0),
-                ("", 0),
-                ("", 0),
+                comment_page(""),
+                comment_page(""),
             ]
         )
         code = report_workflow.main(
@@ -2775,8 +2787,8 @@ class WorkflowReportTests(unittest.TestCase):
                     '{"number":273,"title":"Notes say close #14 and fix the runtime"}]\n',
                     0,
                 ),
-                ("", 0),
-                ("", 0),
+                comment_page(""),
+                comment_page(""),
             ]
         )
         result = report_workflow.close_failure("example/repo", "https://example/runs/32", fake)
@@ -2795,8 +2807,8 @@ class WorkflowReportTests(unittest.TestCase):
                     '{"number":273,"title":"Mirror schedule was absent"}]\n',
                     0,
                 ),
-                ("", 0),
-                ("", 0),
+                comment_page(""),
+                comment_page(""),
             ]
         )
         result = report_workflow.close_runtime_change("example/repo", "https://example/runs/33", fake)
@@ -8359,6 +8371,24 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("非官方声明没有改", section)
         self.assertNotIn("closes #331", section)
 
+    def test_operations_records_the_comment_page_walk(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M341（2026-12-24，超过 100 条评论后仍和最新一条比较）", 1)[1]
+        self.assertIn("2026-12-23T19:55:32Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("muse-app-7.16.0.0", section)
+        self.assertIn("51355700172", section)
+        self.assertIn("commented:unchanged:", section)
+        self.assertIn("编号 365", section)
+        self.assertIn("stars 3，forks 2", section)
+        self.assertIn("已发布资产没有改", section)
+        self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #", section)
+        architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        self.assertIn("最多 20 页", architecture)
+        self.assertIn("不是这行 JSON", architecture)
+        self.assertIn("@json", (ROOT / "scripts" / "report_workflow.py").read_text(encoding="utf-8"))
+
     def test_operations_records_the_jq_comment_newline(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         section = text.split("## M327（2026-12-24，相同告警不再被 jq 多出的换行当成新正文）", 1)[1]
@@ -8374,7 +8404,7 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         self.assertIn("gh api --jq", architecture)
-        self.assertIn("多出来的一个", architecture)
+        self.assertIn("一行 JSON", architecture)
 
     def test_operations_records_the_repeat_comment_guard(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")

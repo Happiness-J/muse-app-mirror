@@ -35,6 +35,8 @@ def run_gh(args: list[str], env: dict[str, str] | None = None) -> subprocess.Com
 
 ISSUE_LIST_LIMIT = 20
 COMMENT_PAGE = 100
+# One probe walks at most this many comment pages. A short page ends the walk.
+COMMENT_PAGE_LIMIT = 20
 
 
 def issue_title_query(title: str) -> str:
@@ -82,40 +84,75 @@ def list_titled_issues(repo: str, title: str, state: str, gh) -> list[dict]:
 
 
 
+def _jq_page(stdout: str) -> tuple[int, str, str] | None:
+    """Read one comment page from ``gh api --jq``.
+
+    jq prints one compact JSON object and ``gh`` adds one newline. ``@json``
+    keeps that object on one line, so a newline inside a comment stays inside
+    the body. ``json.loads`` ignores the newline ``gh`` added. An empty page
+    is None.
+    """
+    try:
+        payload = json.loads(stdout or "null")
+    except json.JSONDecodeError as error:
+        raise RuntimeError(f"gh issue comments returned no page count: {error}") from error
+    if not isinstance(payload, dict):
+        return None
+    count = payload.get("count")
+    if not isinstance(count, int):
+        raise RuntimeError("gh issue comments returned no page count")
+    if count == 0:
+        return None
+    created_at = payload.get("created_at")
+    body = payload.get("body")
+    if not isinstance(created_at, str) or not created_at or not isinstance(body, str):
+        raise RuntimeError("gh issue comments returned no created_at")
+    return count, created_at, body
+
+
 def latest_issue_comment(repo: str, number: str, gh) -> str:
     """Return the newest comment body, or empty when this issue has none.
 
-    GitHub returns the first page oldest-first, at most 100 comments. The
-    newest body on that page is the one callers compare. ``gh --jq`` adds one
-    trailing newline after jq's raw string. A comment that already ends in a
-    newline therefore comes back with two. Drop that one extra newline so the
-    same alert matches. A comment that does not end in a newline is left as
-    printed, including the newline ``gh`` added.
+    GitHub lists comments oldest-first, at most 100 per page. Comparing the
+    newest row of page 1 misses a newer comment once the issue has more than
+    100. Each page asks jq for the row count and the last row. A short page
+    is the end. The page is one JSON object, so a newline inside a comment
+    is not a page boundary.
     """
-    completed = gh(
-        [
-            "api",
-            "--method",
-            "GET",
-            "-H",
-            "Accept: application/vnd.github+json",
-            "-H",
-            "X-GitHub-Api-Version: 2022-11-28",
-            f"repos/{repo}/issues/{number}/comments?per_page={COMMENT_PAGE}&page=1",
-            "--jq",
-            "[.[] | {created_at, body}] | sort_by(.created_at) | reverse | .[0].body // \"\"",
-        ]
-    )
-    if completed.returncode != 0:
-        detail = (completed.stderr or completed.stdout).strip()
-        raise RuntimeError(f"gh issue comments failed: {detail}")
-    body = completed.stdout or ""
-    # ``gh api --jq`` prints jq's raw string and then one more newline.
-    # ``jq -r`` already ends a trailing-newline body with one newline, so the
-    # extra one makes two. Drop a single trailing newline only when two remain.
-    if body.endswith("\n\n"):
-        body = body[:-1]
-    return body
+    newest_body = ""
+    newest_at = ""
+    for page in range(1, COMMENT_PAGE_LIMIT + 1):
+        completed = gh(
+            [
+                "api",
+                "--method",
+                "GET",
+                "-H",
+                "Accept: application/vnd.github+json",
+                "-H",
+                "X-GitHub-Api-Version: 2022-11-28",
+                f"repos/{repo}/issues/{number}/comments?per_page={COMMENT_PAGE}&page={page}",
+                "--jq",
+                (
+                    "[.[] | {created_at, body}] | sort_by(.created_at) | "
+                    "{count: length, created_at: (.[length - 1].created_at // \"\"), "
+                    "body: (.[length - 1].body // \"\")} | @json"
+                ),
+            ]
+        )
+        if completed.returncode != 0:
+            detail = (completed.stderr or completed.stdout).strip()
+            raise RuntimeError(f"gh issue comments failed: {detail}")
+        page_row = _jq_page(completed.stdout or "")
+        if page_row is None:
+            break
+        count, created_at, body = page_row
+        if created_at >= newest_at:
+            newest_at = created_at
+            newest_body = body
+        if count < COMMENT_PAGE:
+            break
+    return newest_body
 
 
 def comment_unless_same(repo: str, number: str, body: str, gh, prefix: str) -> str:
