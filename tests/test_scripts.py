@@ -1384,8 +1384,8 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("$processorArchitectureWow -eq 'AMD64'", native)
         self.assertIn("$processorArchitecture -eq 'X86'", native)
         self.assertIn(".ToUpperInvariant()", native)
-        self.assertIn("$env:M343_ARCHITEW6432", native)
-        self.assertLess(native.index("$env:M343_ARCHITEW6432"), native.index("return 'arm64'"))
+        self.assertNotIn("M343_", native)
+        self.assertLess(native.index("$env:PROCESSOR_ARCHITEW6432"), native.index("return 'arm64'"))
         self.assertIn("$processorArchitectureWow -ne 'AMD64'", native)
         self.assertLess(native.index("return 'arm64'"), native.index("return 'x64'"))
         self.assertLess(native.index("return 'x64'"), native.index("return 'x86'"))
@@ -5145,7 +5145,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("| 45 | 清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包 |", table)
         self.assertIn("不要加 `-Online`", table)
         self.assertIn("latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 是 46168 字节", table)
-        self.assertIn("仓库脚本现在是 48628 字节", table)
+        self.assertIn("仓库脚本现在是 48270 字节", table)
         self.assertIn("没有 curl.exe 时下载失败改走退出码 30", table)
         self.assertIn("两者不再相同", table)
         self.assertNotIn("换行归一后与仓库脚本逐字节相同", table)
@@ -5950,12 +5950,11 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
 
         Setting PROCESSOR_ARCHITEW6432 to an empty string still leaves the
         process value on Windows PowerShell, so the script reads ARM64 from
-        the runner. Remove-Item clears it for that process.
+        the runner. The wrapper removes it in that process before the script.
         """
         copied = os.environ.copy() if env is None else env
-        copied["M343_PROCESSOR_ARCHITECTURE"] = copied.get("PROCESSOR_ARCHITECTURE") or "AMD64"
-        copied["M343_ARCHITEW6432"] = copied.get("PROCESSOR_ARCHITEW6432") or ""
-        copied["M343_CLEAR_WOW"] = "1"
+        copied["PROCESSOR_ARCHITECTURE"] = copied.get("PROCESSOR_ARCHITECTURE") or "AMD64"
+        copied["PROCESSOR_ARCHITEW6432"] = copied.get("PROCESSOR_ARCHITEW6432") or ""
         return copied
 
     def run_case(self, packages, accept_names=None, release_tag=""):
@@ -5966,7 +5965,7 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
         accepted = base64.b64encode(json.dumps(accept_names or []).encode("utf-8")).decode("ascii")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 $native = if ($env:PROCESSOR_ARCHITECTURE -match '^(?i)ARM64$' -or $env:PROCESSOR_ARCHITEW6432 -match '^(?i)ARM64$') { 'arm64' } else { 'x64' }
 $payload = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:M129_PACKAGES))
 $packages = ConvertFrom-Json -InputObject $payload
@@ -6065,7 +6064,7 @@ if ($env:M160_TAG) {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 function Get-LockPath {
     param([string]$Folder)
     $full = [System.IO.Path]::GetFullPath($Folder)
@@ -6238,17 +6237,17 @@ Write-Output 'AGAIN-END'
             runner = r"""
 $ErrorActionPreference = 'Stop'
 Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
-Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M343_PROCESSOR
-Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M343_WOW
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
-& $env:M343_SCRIPT -Destination $env:M343_ROOT -WhatIf
+& $env:M344_SCRIPT -Destination $env:M344_ROOT -WhatIf
 """
             env = os.environ.copy()
-            env["M343_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
-            env["M343_ROOT"] = str(self.root)
-            env["M343_PROCESSOR"] = processor
-            env["M343_WOW"] = wow
+            env["M344_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+            env["M344_ROOT"] = str(self.root)
+            env["M344_PROCESSOR"] = processor
+            env["M344_WOW"] = wow
             env["M146_WINDOWS_BUILD"] = "22631"
             env.pop("M143_NATIVE_ARCHITECTURE", None)
             completed = subprocess.run(
@@ -6337,7 +6336,7 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 $env:M146_WINDOWS_BUILD = '19041'
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
@@ -6368,7 +6367,7 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         (self.root / "release-manifest.json").write_text("{", encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 $env:M146_WINDOWS_BUILD = '26100'
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
@@ -6403,7 +6402,7 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 $env:M146_WINDOWS_BUILD = '19041'
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
@@ -6507,7 +6506,7 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage {
     [CmdletBinding()]
@@ -6547,7 +6546,7 @@ function global:Add-AppxPackage {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage {
     [CmdletBinding()]
@@ -6585,7 +6584,7 @@ function global:Add-AppxPackage {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage {
     [CmdletBinding()]
@@ -6631,8 +6630,8 @@ function global:Add-AppxPackage {
             runner_path = folder / "runner.ps1"
             runner_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
             env = os.environ.copy()
-            env["M343_PROCESSOR_ARCHITECTURE"] = proc
-            env["M343_ARCHITEW6432"] = ""
+            env["PROCESSOR_ARCHITECTURE"] = proc
+            env["PROCESSOR_ARCHITEW6432"] = ""
             if native:
                 env["M143_NATIVE_ARCHITECTURE"] = native
             completed = subprocess.run(
@@ -6658,8 +6657,8 @@ function global:Add-AppxPackage {
             env={
                 **os.environ,
                 "M143_RUNNER": str(runner),
-                "M343_PROCESSOR_ARCHITECTURE": "AMD64",
-                "M343_ARCHITEW6432": "",
+                "PROCESSOR_ARCHITECTURE": "AMD64",
+                "PROCESSOR_ARCHITEW6432": "",
             },
             text=True,
             capture_output=True,
@@ -6882,7 +6881,7 @@ function global:Add-AppxPackage {
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 & $env:M132_SCRIPT -Online -ReleaseTag $env:M132_TAG -VerifyOnly -Destination $env:M132_ROOT
 """
         env = self.windows_env()
@@ -6916,7 +6915,7 @@ if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -Error
         # process. The script reads this planted result only when the test sets it.
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 & $env:M133_SCRIPT -Online -ReleaseTag $env:M133_TAG -VerifyOnly -Destination $env:M133_ROOT
 """
         env = self.windows_env()
@@ -6942,7 +6941,7 @@ if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -Error
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 & $env:M320_SCRIPT -Online -Repository $env:M320_REPO -VerifyOnly -Destination $env:M320_ROOT
 """
         env = self.windows_env()
@@ -7014,7 +7013,7 @@ if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -Error
             self.skipTest("pwsh is not on PATH")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -7079,7 +7078,7 @@ function global:Get-PSDrive {
         (folder / "SHA256SUMS-windows.txt").write_text("already here\n", encoding="utf-8")
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -7142,7 +7141,7 @@ class InstallScriptOfflineSimulationTests(unittest.TestCase):
         prefix = "Set-StrictMode -Version Latest\n" if strict else ""
         runner = prefix + r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -7169,9 +7168,8 @@ if ($env:M311_FREE) {
 & $env:M311_SCRIPT -Online -VerifyOnly -Destination $env:M311_ROOT
 """
         env = os.environ.copy()
-        env["M343_PROCESSOR_ARCHITECTURE"] = "AMD64"
-        env["M343_ARCHITEW6432"] = ""
-        env["M343_CLEAR_WOW"] = "1"
+        env["PROCESSOR_ARCHITECTURE"] = "AMD64"
+        env["PROCESSOR_ARCHITEW6432"] = ""
         env["M311_SCRIPT"] = str(self.script)
         env["M311_ROOT"] = str(destination)
         if free_bytes is not None:
@@ -7248,7 +7246,7 @@ if ($env:M311_FREE) {
         )
         runner = r"""
 $ErrorActionPreference = 'Stop'
-if ($env:M343_CLEAR_WOW -eq '1') { Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue }
+Remove-Item Env:PROCESSOR_ARCHITEW6432 -ErrorAction SilentlyContinue
 function global:Get-Command {
     param(
         [Parameter(Position = 0)]
@@ -7277,9 +7275,8 @@ function global:Get-PSDrive {
 & $env:M327_SCRIPT -Online -VerifyOnly -Destination $env:M327_ROOT
 """
         env = os.environ.copy()
-        env["M343_PROCESSOR_ARCHITECTURE"] = "AMD64"
-        env["M343_ARCHITEW6432"] = ""
-        env["M343_CLEAR_WOW"] = "1"
+        env["PROCESSOR_ARCHITECTURE"] = "AMD64"
+        env["PROCESSOR_ARCHITEW6432"] = ""
         env["M327_SCRIPT"] = str(self.script)
         env["M327_ROOT"] = str(folder)
         env["M327_SUMS"] = sums
@@ -8312,6 +8309,25 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("iOS 包 `20.1`", readme_zh)
         self.assertNotIn("iOS listing `20.1`", readme_en)
 
+    def test_operations_records_the_architecture_hook_removal(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M344（2026-12-24，安装脚本不再让调用者改掉本机架构）", 1)[1]
+        self.assertIn("2026-12-23T22:01:31Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("51428422683", section)
+        self.assertIn("M343_ARCHITEW6432", section)
+        self.assertIn("processor architecture was not recognized", section)
+        self.assertIn("退出码 18", section)
+        self.assertIn("stars 3，forks 2", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertNotIn("M343_", script)
+        table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
+        self.assertIn("仓库脚本现在是 48270 字节", table)
+        self.assertNotIn("仓库脚本现在是 48628 字节", table)
+
     def test_operations_records_the_upload_host_guard(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         section = text.split("## M304（2026-12-23，发布上传只走 GitHub 的 https）", 1)[1]
@@ -8343,7 +8359,7 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
         self.assertIn("仓库脚本现在是 45775 字节", section)
-        self.assertIn("仓库脚本现在是 48628 字节", table)
+        self.assertIn("仓库脚本现在是 48270 字节", table)
         self.assertNotIn("换行归一后与仓库脚本逐字节相同", table)
 
     def test_operations_records_the_webrequest_exit_30(self):
