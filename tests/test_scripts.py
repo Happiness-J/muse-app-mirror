@@ -7323,6 +7323,24 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("Do not delete system files", (ROOT / "README.en.md").read_text(encoding="utf-8"))
         self.assertNotIn("6.33.100.0", text)
 
+    def test_english_feature_chips_stay_on_one_desktop_row(self):
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        english = script.split("en: {", 1)[1].split("stepsOnline:", 1)[0]
+        labels = [
+            'feat1: "Official package"',
+            'feat2: "SHA-256"',
+            'feat3: "New releases only"',
+            'feat4: "One command"',
+        ]
+        for label in labels:
+            self.assertIn(label, english)
+        self.assertNotIn('feat1: "Unchanged official package"', english)
+        self.assertNotIn('feat2: "SHA-256 checksums"', english)
+        self.assertNotIn('feat4: "One-command install"', english)
+        chinese = script.split("zh: {", 1)[1].split("en: {", 1)[0]
+        self.assertIn('feat1: "官方原样"', chinese)
+        self.assertIn('feat3: "有新包才发布"', chinese)
+
     def test_version_history_lists_publish_time_and_keeps_older_tags(self):
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
@@ -7362,7 +7380,14 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn(">有新包才发布<", page)
         self.assertNotIn(">每小时跟新版<", page)
         self.assertEqual(script.count('feat3: "有新包才发布"'), 1)
-        self.assertEqual(script.count('feat3: "Published when new"'), 1)
+        self.assertEqual(script.count('feat1: "Official package"'), 1)
+        self.assertEqual(script.count('feat2: "SHA-256"'), 1)
+        self.assertEqual(script.count('feat3: "New releases only"'), 1)
+        self.assertEqual(script.count('feat4: "One command"'), 1)
+        self.assertNotIn('feat1: "Unchanged official package"', script)
+        self.assertNotIn('feat2: "SHA-256 checksums"', script)
+        self.assertNotIn('feat3: "Published when new"', script)
+        self.assertNotIn('feat4: "One-command install"', script)
         self.assertNotIn('feat3: "每小时跟新版"', script)
         self.assertNotIn('feat3: "Checked hourly"', script)
         self.assertIn('checkedLabel: "最近一次成功探测："', script)
