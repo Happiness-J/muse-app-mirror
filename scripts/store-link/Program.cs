@@ -225,6 +225,8 @@ internal static class Program
             .Where(p => IsNeutralBundle(p.PackageMoniker))
             .Where(p => TryParsePackageVersion(p.PackageMoniker, out _))
             .OrderByDescending(p => ExtractVersion(p.PackageMoniker))
+            .ThenByDescending(p => HasKnownMusePublisher(p.PackageMoniker))
+            .ThenBy(p => p.PackageMoniker, StringComparer.Ordinal)
             .ToList();
         var architectureMatches = matching
             .Where(p => architecture is "x64" or "arm64"
@@ -774,6 +776,14 @@ internal static class Program
     {
         return GetArchitecture(packageMoniker)?.Equals("neutral", StringComparison.OrdinalIgnoreCase) == true
             && packageMoniker.Contains("_neutral_~_", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool HasKnownMusePublisher(string packageMoniker)
+    {
+        // Facebook.Muse family name ends in this publisher id. Another id at
+        // the same version is not this package, even when the store lists it
+        // first. Version still wins, so a newer known bundle stays first.
+        return packageMoniker.EndsWith("_8xx8rvfyw5nnt", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string WindowsDesktopDeviceAttributesFor(string architecture)

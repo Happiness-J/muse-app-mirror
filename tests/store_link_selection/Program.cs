@@ -70,7 +70,21 @@ var sameVersion = List(
     Candidate("Facebook.Muse_6.36.100.0_neutral_~_zzzzzzzzzzzzz", updateId: "other"),
     Candidate("Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt", updateId: "known"));
 var samePicked = selectMain.Invoke(null, new object[] { sameVersion, "Facebook.Muse", "neutral" });
-Expect("two bundles of one version stay on that version", Moniker(samePicked)?.Contains("_6.36.100.0_") == true);
+Expect(
+    "the known publisher wins when the other bundle is listed first",
+    Moniker(samePicked) == "Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt");
+var reversed = List(
+    Candidate("Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt", updateId: "known"),
+    Candidate("Facebook.Muse_6.36.100.0_neutral_~_zzzzzzzzzzzzz", updateId: "other"));
+Expect(
+    "the known publisher still wins when it is listed first",
+    Moniker(selectMain.Invoke(null, new object[] { reversed, "Facebook.Muse", "neutral" })) == "Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt");
+var newerOther = List(
+    Candidate("Facebook.Muse_6.37.0.0_neutral_~_zzzzzzzzzzzzz", updateId: "newer-other"),
+    Candidate("Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt", updateId: "known"));
+Expect(
+    "a newer bundle still wins over the known publisher",
+    Moniker(selectMain.Invoke(null, new object[] { newerOther, "Facebook.Muse", "neutral" })) == "Facebook.Muse_6.37.0.0_neutral_~_zzzzzzzzzzzzz");
 
 var nonBundle = List(Candidate("Facebook.Muse_6.37.0.0_x64__8xx8rvfyw5nnt", packageType: "Appx"));
 var loose = selectMain.Invoke(null, new object[] { nonBundle, "Facebook.Muse", "neutral" });

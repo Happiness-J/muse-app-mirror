@@ -435,6 +435,8 @@ class ProbeReleaseTests(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("OK only a bad version selects nothing", run.stdout)
         self.assertIn("OK bad dependency version is dropped", run.stdout)
+        self.assertIn("OK the known publisher wins when the other bundle is listed first", run.stdout)
+        self.assertIn("OK a newer bundle still wins over the known publisher", run.stdout)
         self.assertNotIn("FAIL ", run.stdout)
 
 
