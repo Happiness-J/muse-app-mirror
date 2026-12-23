@@ -162,7 +162,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
 | 54 | 登记上的不是这一份 | 去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
 
-这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 已是这一份：46168 字节，CRLF，`ScriptVersion: 2026-12-20`，换行归一后与仓库脚本逐字节相同。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里。
+这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-6.39.200.0` 的 `Install-Muse.ps1` 是 46168 字节、CRLF、`ScriptVersion: 2026-12-20`。那一份在 2026-12-22 发布时和当时的仓库脚本换行归一后逐字节相同。仓库脚本现在是 45775 字节、LF。换行归一后是 45340 字节，已发布那份归一后也是 45340 字节，两者不再相同。多出来的是退出码 12 的仓库名红字，以及不是盘符的路径不再去查剩余空间。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里，也不重发。
 
 ## 故障时怎么判断、怎么重试
 
@@ -1938,3 +1938,14 @@ latest `muse-app-6.39.200.0` 不是草稿，发布于 `2026-12-22T12:11:40Z`，7
 latest 仍是 `muse-app-6.39.200.0`，不是草稿，也不是预发布。GitHub API 列出 7 个上传资产。小文件的字节数和 API 给出的 SHA-256 对得上：`Install-Muse.ps1` 46168、`release-manifest.json` 6219、`release-notes.md` 57954、`SHA256SUMS-windows.txt` 387。`SHA256SUMS-windows.txt` 三行分别对上主包 222738263 字节、arm64 运行库 49794469 字节、x64 运行库 50489205 字节，和 API 摘要一致。清单里的主包与两份运行库大小、SHA-256 也一致。六个标签的发布页摘要都是 `Assets 9`。展开后先是主包，再是脚本、两份运行库、清单、说明、校验和，最后是 Source code（zip）和 Source code（tar.gz）。旧版 `6.36.100.0`、`6.33.100.0`、`6.31.0.0`、`6.27.0.0`、`6.25.0.0` 同样是 7 个上传资产，校验和三行与 API 摘要一致。`6.31.0.0` 的发布页正文比资产里的 `release-notes.md` 新；已发布正文不改。
 
 缺口在下一版说明模板。它写文件节有 6 个，又把本页这份说明和两份 Source code 算进页顶的 9。文件节的 6 个不含 `release-notes.md`。页顶 9 是上传的 7 个（这 6 个加上 `release-notes.md`）再加两份 Source code。已发布的 `6.39.200.0` 仍写「会比下面这 7 个文件多」，那一份不改。模板中英两句改成这个算法。声明原文没有改。已发布资产没有改。
+
+
+## M321（2026-12-23，退出码表仍把仓库脚本写成已发布那一份）
+
+官方探测一次（`generatedAt` `2026-12-23T00:22:48Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+定时档仍是 `47 * * * *`，workflow `456781084` 仍 active。最近一次成功 schedule 是 run `51203118653`，创建 `2026-12-22T23:58:18Z`，完成 `2026-12-22T23:59:25Z`，success，head `b09828b`。它比名义档 `2026-12-22T23:47:00Z` 晚了约 11 分，是迟到，不是补档。这一档把编号 331 关掉了。到本轮记录时没有更新的 schedule run，也没有 open issue。没有手动补档。stars 2，forks 2。
+
+再审的是运维手册、可转发短介绍和中英常见问题里现在仍会读到的句子。版本仍是 `6.39.200.0`，发布于 `2026-12-22T12:11:40Z`。六个标签各 7 个上传资产，主包字节数仍是 222738263、222633742、222408499、222340482、222307897、222129201。退出码 10 到 54 与仓库脚本的 `Stop-Install` 一致。缺席告警仍是距上一次成功 schedule 超过 6 小时才开，回到 6 小时以内才关；`push` 不计入。短介绍里的版本、发布时间、ARM 记录和 2 stars 与这一轮一致。常见问题里「三个已发布的包」指的是当时核对过时间戳的那三份，不是现在的六个标签。
+
+缺口在「安装脚本退出码」表后。那一句写 latest 的 `Install-Muse.ps1` 换行归一后与仓库脚本逐字节相同。已发布那份仍是 46168 字节。仓库脚本现在是 45775 字节，换行归一后比已发布那份多 435 字节，不再相同。这一句改成两份字节数，并写明一行命令下的仍是已发布那一份。已发布资产没有改。非官方声明没有改。
