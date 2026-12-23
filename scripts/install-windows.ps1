@@ -54,6 +54,22 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+function Remove-EmptyDownloadFolder {
+    # Stop-Install exits the process, so a catch around the download never runs.
+    # A folder this run created, and that is still empty, is removed here.
+    if (-not $script:removeEmptyDownloadFolder) {
+        return
+    }
+    $folder = $script:downloadFolder
+    if (-not $folder -or -not (Test-Path -LiteralPath $folder)) {
+        return
+    }
+    $leftovers = @(Get-ChildItem -LiteralPath $folder -Force -ErrorAction SilentlyContinue)
+    if ($leftovers.Count -eq 0) {
+        Remove-Item -LiteralPath $folder -Force -ErrorAction SilentlyContinue
+    }
+}
+
 function Stop-Install {
     param(
         [int]$Code,
@@ -63,6 +79,7 @@ function Stop-Install {
     # The message is the red text. The host exit code is set before exit so
     # powershell -File, and the one-line scriptblock, both keep this number.
     # throw would leave that one-line command at 1 for every failure.
+    Remove-EmptyDownloadFolder
     $Host.SetShouldExit($Code)
     Write-Host $Message -ForegroundColor Red
     exit $Code
@@ -383,7 +400,15 @@ function Save-ReleaseFile {
                 Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit $LASTEXITCODE). Check the network connection and run the same command again. Files that already match are kept. No package was installed. The lines above from curl.exe name the failure: exit 22 with 407 means this PC's proxy refused the download; exit 22 with 403 or 429 means GitHub refused or limited it; exit 60 means the TLS certificate check failed. Stop there. Do not turn certificate checking off, and do not bypass this network's policy. Exit 23 means the download could not be written because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again."
             }
         } else {
-            Invoke-WebRequest -Uri $Url -OutFile $partPath -UseBasicParsing
+            try {
+                Invoke-WebRequest -Uri $Url -OutFile $partPath -UseBasicParsing
+            } catch {
+                $reason = $_.Exception.Message
+                if ($reason -match 'disk|space|空间不足|0x80070070') {
+                    Stop-Install -Code 30 -Message "Could not download $FileName because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. Files that already match are kept. No package was installed. Windows reported: $reason"
+                }
+                Stop-Install -Code 30 -Message "Could not download $FileName. Check the network connection and run the same command again. Files that already match are kept. No package was installed. Windows reported: $reason"
+            }
         }
 
         $downloaded = Get-Item -LiteralPath $partPath
@@ -611,17 +636,17 @@ try {
 }
 try {
     if ($Online -or $invokedFromRelease) {
+        if (-not $packageDirExisted) {
+            $script:downloadFolder = $packageDir
+            $script:removeEmptyDownloadFolder = $true
+        }
         try {
             Receive-ReleasePackages -Repo $Repository -Tag $ReleaseTag -TargetDirectory $packageDir
         } catch {
-            if (-not $packageDirExisted) {
-                $leftovers = @(Get-ChildItem -LiteralPath $packageDir -Force -ErrorAction SilentlyContinue)
-                if ($leftovers.Count -eq 0) {
-                    Remove-Item -LiteralPath $packageDir -Force -ErrorAction SilentlyContinue
-                }
-            }
+            Remove-EmptyDownloadFolder
             throw
         }
+        $script:removeEmptyDownloadFolder = $false
     }
     $checksumFile = Join-Path $packageDir 'SHA256SUMS-windows.txt'
 
