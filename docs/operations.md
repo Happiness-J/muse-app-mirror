@@ -2095,3 +2095,13 @@ workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 
 缺口在 `Get-NativeArchitecture`。只要调用者事先放了 `M343_ARCHITEW6432` 或 `M343_PROCESSOR_ARCHITECTURE`，脚本就按这两个值选运行库，不再看本进程的 `PROCESSOR_ARCHITECTURE` 和 `PROCESSOR_ARCHITEW6432`。空字符串、`IA64`、32 位 `ARM` 因此可以被写成 x64，本该退出 18 的电脑会去预览 x64 运行库。现在这两个名字从仓库脚本里拿掉。脚本只读本进程的架构变量。离线测试在自己的 PowerShell 进程里先 `Set-Item Env:PROCESSOR_*`，再调用脚本。空字符串、`IA64`、32 位 `ARM` 仍是退出码 18，红字是 `processor architecture was not recognized`。`PROCESSOR_ARCHITECTURE=AMD64` 且 `PROCESSOR_ARCHITEW6432=ARM64` 仍选 arm64。`amd64` 与 32 位进程跑在 x64 上仍是 x64。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M346（2026-12-24，分享短文不再写 7.16 没在虚拟机装过）
+
+官方探测一次（`generatedAt` `2026-12-23T22:31:14Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.16.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.16.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。
+
+workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 schedule 仍是 `51428422683`（`2026-12-23T20:15:38Z`，success，head `cfbaea8`）。它落在 `20:47:00Z` 这一档之前，是提前，不是补档。到 `2026-12-23T22:47:00Z` 这一档没有 run，记为丢掉。其后的 mirror run `51453152980` 是合并后的 `event=push`，success，不计入缺席间隔。没有手动补档。没有 open issue。stars 3，forks 2。没有 open PR（本段开始时）。
+
+公开图按桌面约 1200 宽、README 约 720 宽、手机约 390 宽，以及约 320 和 180 的缩略，浅色和深色都看过。宽横幅、窄横幅、`web/og.png` 和 `assets/social-preview.png` 的标题、芯片和「非官方」都在框内，没有写死版本号，也没有画成微软商店或官方下载。窄横幅底部芯片框比英文句子宽，缩略后仍能读完。这些图没有改。
+
+缺口在 `docs/share.md`。中文写「这一版还没有在 Windows 虚拟机上用下载页同一行在线装过」，英文写 `has not yet been installed online`。M328 已在 Windows 10 x64 虚拟机上从 `6.39.200.0` 用下载页同一行在线装到 `7.16.0.0`，退出码 0，装后 Status Ok。现在两段都写成这次升级。`6.39.200.0` 的 Windows 11 x64 在线安装，以及 `6.36.100.0` 的 ARM64 离线安装，仍按原记录保留。`7.16.0.0` 和 `6.39.200.0` 都没有在 ARM 电脑上装过。已发布资产没有改。非官方声明没有改。
