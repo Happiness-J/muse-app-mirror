@@ -2439,6 +2439,53 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertNotIn("close", [call[1] for call in calls])
         self.assertNotIn("create", [call[1] for call in calls])
 
+    def test_gh_jq_trailing_newline_does_not_repost_the_same_alert(self):
+        """gh --jq adds one newline. The same alert body is not posted again.
+
+        The stand-in returns the body plus that extra newline, which is what
+        ``gh api --jq`` prints. A body that differs by one character still comments.
+        """
+        body = "The previous scheduled mirror run is older than the absence threshold.\n"
+        calls, fake = self.gh([(body + "\n", 0)])
+        result = report_workflow.comment_unless_same(
+            "example/repo", "365", body, fake, "commented"
+        )
+        self.assertEqual(result, "commented:unchanged:365")
+        self.assertEqual(calls[0][0:3], ["api", "--method", "GET"])
+        self.assertNotIn("comment", [call[1] for call in calls])
+
+        calls, fake = self.gh(
+            [
+                (body[:-1] + "X\n" + "\n", 0),
+                ("", 0),
+            ]
+        )
+        result = report_workflow.comment_unless_same(
+            "example/repo", "365", body, fake, "commented"
+        )
+        self.assertEqual(result, "commented:365")
+        self.assertEqual(calls[-1][:3], ["issue", "comment", "365"])
+
+        jq = shutil.which("jq")
+        if jq is None:
+            self.skipTest("jq is not on PATH")
+        payload = json.dumps([{"created_at": "2026-12-23T14:28:51Z", "body": body}])
+        expression = (
+            '[.[] | {created_at, body}] | sort_by(.created_at) | reverse | .[0].body // ""'
+        )
+        completed = subprocess.run(
+            [jq, "-r", expression],
+            input=payload,
+            text=True,
+            capture_output=True,
+            timeout=30,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        # gh api --jq prints the raw jq value and then one more newline.
+        printed = completed.stdout if completed.stdout.endswith("\n") else completed.stdout + "\n"
+        self.assertEqual(printed, body + "\n")
+        self.assertNotEqual(printed, body)
+
     def test_repeat_failure_comments_on_one_open_issue_only(self):
         calls, fake = self.gh(
             [
@@ -6765,6 +6812,73 @@ if ($env:M311_FREE) {
         self.assertIn("Downloading release files", output)
         self.assertIn("offline fixture refused", output)
 
+    def test_short_download_stops_with_exit_31_before_checksums(self):
+        """A package shorter than the manifest size stops at exit 31.
+
+        The checksum list is already on disk. Verification does not start,
+        and the short package is not left in the folder.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        folder = self.root / "short-package"
+        sums = "aa" * 32 + "  Facebook.Muse_1.2.3.4_neutral_._x.msixbundle\n"
+        manifest = (
+            '{"product":{"packageIdentity":"Facebook.Muse"},'
+            '"windows":{"fileName":"Facebook.Muse_1.2.3.4_neutral_._x.msixbundle",'
+            '"contentLength":99999}}'
+        )
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+function global:Get-Command {
+    param(
+        [Parameter(Position = 0)]
+        [string]$Name
+    )
+    if ($Name -eq 'curl.exe') { return $null }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Invoke-WebRequest {
+    param($Uri, $OutFile)
+    $name = [IO.Path]::GetFileName(([Uri]$Uri).AbsolutePath)
+    if ($name -eq 'SHA256SUMS-windows.txt') {
+        Set-Content -LiteralPath $OutFile -Value $env:M327_SUMS -Encoding ascii
+        return
+    }
+    if ($name -eq 'release-manifest.json') {
+        Set-Content -LiteralPath $OutFile -Value $env:M327_MANIFEST -Encoding ascii
+        return
+    }
+    Set-Content -LiteralPath $OutFile -Value 'short' -Encoding ascii
+}
+function global:Get-PSDrive {
+    param([string]$Name)
+    return $null
+}
+& $env:M327_SCRIPT -Online -VerifyOnly -Destination $env:M327_ROOT
+"""
+        env = os.environ.copy()
+        env["M327_SCRIPT"] = str(self.script)
+        env["M327_ROOT"] = str(folder)
+        env["M327_SUMS"] = sums
+        env["M327_MANIFEST"] = manifest
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 31, output)
+        self.assertIn("Downloaded Facebook.Muse_1.2.3.4_neutral_._x.msixbundle is ", output)
+        self.assertNotIn("is 99999 bytes", output)
+        self.assertIn("the release lists 99999", output)
+        self.assertIn("No package was installed.", output)
+        self.assertNotIn("Verifying package checksums", output)
+        self.assertTrue((folder / "SHA256SUMS-windows.txt").is_file())
+        self.assertFalse((folder / "Facebook.Muse_1.2.3.4_neutral_._x.msixbundle").exists())
+
     def test_interrupted_download_removes_the_partial_file(self):
         """A download that stops leaves no partial file in the temp directory."""
         folder = self.root / "interrupted"
@@ -7869,6 +7983,23 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("非官方声明没有改", section)
         self.assertNotIn("closes #331", section)
 
+    def test_operations_records_the_jq_comment_newline(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M327（2026-12-24，相同告警不再被 jq 多出的换行当成新正文）", 1)[1]
+        self.assertIn("2026-12-23T16:13:44Z", section)
+        self.assertIn("shouldRelease=false", section)
+        self.assertIn("muse-app-7.16.0.0", section)
+        self.assertIn("51355700172", section)
+        self.assertIn("commented:unchanged:", section)
+        self.assertIn("编号 365", section)
+        self.assertIn("stars 3，forks 2", section)
+        self.assertIn("已发布资产没有改", section)
+        self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #", section)
+        architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        self.assertIn("gh api --jq", architecture)
+        self.assertIn("多出来的一个", architecture)
+
     def test_operations_records_the_repeat_comment_guard(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         section = text.split("## M326（2026-12-23，重复告警不再叠同一条评论）", 1)[1]
@@ -7884,6 +8015,7 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         self.assertIn("最新一条正文相同，就不再写一条", architecture)
+        self.assertIn("gh api --jq", architecture)
 
     def test_operations_records_the_store_link_stop_names(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
