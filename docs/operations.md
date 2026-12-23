@@ -1949,3 +1949,11 @@ latest 仍是 `muse-app-6.39.200.0`，不是草稿，也不是预发布。GitHub
 再审的是运维手册、可转发短介绍和中英常见问题里现在仍会读到的句子。版本仍是 `6.39.200.0`，发布于 `2026-12-22T12:11:40Z`。六个标签各 7 个上传资产，主包字节数仍是 222738263、222633742、222408499、222340482、222307897、222129201。退出码 10 到 54 与仓库脚本的 `Stop-Install` 一致。缺席告警仍是距上一次成功 schedule 超过 6 小时才开，回到 6 小时以内才关；`push` 不计入。短介绍里的版本、发布时间、ARM 记录和 2 stars 与这一轮一致。常见问题里「三个已发布的包」指的是当时核对过时间戳的那三份，不是现在的六个标签。
 
 缺口在「安装脚本退出码」表后。那一句写 latest 的 `Install-Muse.ps1` 换行归一后与仓库脚本逐字节相同。已发布那份仍是 46168 字节。仓库脚本现在是 45775 字节，换行归一后比已发布那份多 435 字节，不再相同。这一句改成两份字节数，并写明一行命令下的仍是已发布那一份。已发布资产没有改。非官方声明没有改。
+
+## M322（2026-12-23，英文首屏特性条不再折行）
+
+官方探测一次（`2026-12-23T00:32:17Z`，本机 .NET SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：主包仍是 `Facebook.Muse_6.39.200.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.39.200.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本，没有下载，没有新发布，虚拟机没有升级。
+
+改前线上页（`https://happiness-j.github.io/muse-app-mirror/`，`Last-Modified` `Wed, 23 Dec 2026 00:14:05 GMT`）实测：首页原文 42723 字节，gzip 13049。`styles.css?v=a734b2ff4adf` 原文 19643，gzip 4807。`app.js?v=2ca23d467ea6` 原文 106186，gzip 29888。`config.js?v=8489f3695d3b` 原文 295，gzip 286。`Accept-Encoding: br` 时这四份都没有 brotli，Pages 仍只给 gzip。`Cache-Control` 都是 `max-age=600`，`Vary: Accept-Encoding`。`og.png` 31592 字节、1200×630，只在分享元数据里，不进首屏。无头 Chrome 首屏请求是 HTML、`styles.css`、`config.js`、`app.js`，随后才是两笔 GitHub API，没有字体，也没有去拉 `og.png`。脚本执行约 5 到 11 毫秒。中文桌面布局偏移 0.0667，390 宽中文 0.0122。英文桌面布局偏移 0.2276，第一跳是特性条从一行变成两行。
+
+缺口是英文四枚特性：`Unchanged official package`、`SHA-256 checksums`、`Published when new`、`One-command install`。在 1440 宽的首屏里，四枚加起来比左侧 638 像素更宽，第四枚掉到下一行，导语和右侧版本卡跟着下移。现在改成 `Official package`、`SHA-256`、`New releases only`、`One command`。中文四枚没有改。卡片正文仍写官方包原样、SHA-256 和一条命令。已发布资产没有改。非官方声明没有改。
