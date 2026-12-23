@@ -249,7 +249,7 @@ img, svg, pre, code { max-width: 100%; }
 .hero h1 { max-width: 16em; }
 .hero-panel { padding: 22px; display: grid; gap: 12px; align-content: start; min-width: 0; max-width: 100%; }
 .hero-panel > * { min-width: 0; max-width: 100%; }
-.version-line { margin: 0; font-size: 15px; font-weight: 750; overflow-wrap: break-word; }
+.version-line { margin: 0; min-height: 4.5em; font-size: 15px; font-weight: 750; line-height: 1.45; overflow-wrap: break-word; }
 .badge {
   display: inline-block;
   margin-bottom: 14px;
@@ -356,6 +356,7 @@ h2 { letter-spacing: -0.2px; }
   overflow-wrap: break-word;
   word-break: normal;
 }
+.file-meta { min-height: 12.85em; }
 .filename { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; color: var(--text); }
 .arch-note { display: block; margin-top: 6px; }
 .button.primary:hover { color: #fff; background: #3b4de0; transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 14px 28px rgba(49, 67, 214, 0.32); text-decoration: none; }
@@ -490,6 +491,10 @@ h2 { letter-spacing: -0.2px; }
   .hero-panel, .info-card, .step-card, .download-card { min-width: 0; }
 }
 @media (max-width: 720px) {
+  .version-line { min-height: 6em; }
+  .file-meta { min-height: 17em; }
+  .status { min-height: 6.7em; }
+  .button.primary { min-height: 86px; }
   .grid.four, .grid.two, .guide-grid { grid-template-columns: 1fr; }
   .container { width: min(100% - 28px, 1120px); }
   .header-inner { min-height: 0; align-items: flex-start; flex-wrap: wrap; padding: 12px 0; }

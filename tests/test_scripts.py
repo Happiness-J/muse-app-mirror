@@ -8735,7 +8735,7 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertIsNone(loaded[5]["softwareVersion"])
         self.assertEqual(loaded[5]["links"][0]["href"], "")
 
-    def run_page_fetch(self, responses):
+    def run_page_fetch(self, responses, english=False):
         node = shutil.which("node")
         if node is None:
             self.skipTest("node is not on PATH")
@@ -8749,6 +8749,14 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
             "  load();\n"
             "})();\n"
         )
+        if english:
+            page = page.replace(
+                'fetch("https://api.github.com/repos/" + repo + "/releases/latest", {',
+                'window.__waitingMeta = byId("release-meta") ? byId("release-meta").textContent : "";\n'
+                '    window.__waitingFile = byId("main-download-meta") ? byId("main-download-meta").textContent : "";\n'
+                '    fetch("https://api.github.com/repos/" + repo + "/releases/latest", {',
+                1,
+            )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             page_path = root / "app.js"
@@ -8758,6 +8766,9 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
             env = os.environ.copy()
             env["M223_PAGE"] = str(page_path)
             env["M223_RESPONSES"] = str(response_path)
+            if english:
+                env["M339_LANG"] = "en"
+            env["M339_CSS"] = str(ROOT / "web" / "styles.css")
             completed = subprocess.run(
                 [node, str(ROOT / "tests" / "fixtures" / "download_page_freshness.js")],
                 env=env,
@@ -8983,6 +8994,35 @@ process.stdout.write(JSON.stringify(seen));
         self.assertIn("<主包文件名>.msixbundle", loaded[1]["verify"])
         self.assertNotIn("7.16.0.0", loaded[1]["verify"])
         self.assertNotIn("6.36.100.0", loaded[1]["verify"])
+
+    def test_english_loading_line_and_loaded_panel_keep_their_height(self):
+        main = "Facebook.Muse_7.16.0.0_neutral_~_x.msixbundle"
+        ready = {
+            "tag_name": "muse-app-7.16.0.0",
+            "published_at": "2026-12-23T14:27:12Z",
+            "assets": [
+                {"name": main, "size": 226692270, "browser_download_url": "https://example.test/main"},
+            ],
+        }
+        seen = self.run_page_fetch(
+            [
+                {"status": 200, "body": ready},
+                {"status": 200, "body": {"workflow_runs": []}},
+            ],
+            english=True,
+        )
+        waiting, loaded = seen[0], seen[1]
+        self.assertIn("The version is not loaded yet", waiting["meta"])
+        self.assertNotIn("还没有读到版本号", waiting["meta"])
+        self.assertIn("This button waits for the version", waiting["fileMeta"])
+        self.assertEqual(waiting["versionMinHeight"], "6em")
+        self.assertEqual(waiting["fileMetaMinHeight"], "17em")
+        self.assertIn("Version 7.16.0.0", loaded["meta"])
+        self.assertIn("The last successful probe time did not load", loaded["meta"])
+        self.assertEqual(loaded["versionMinHeight"], "6em")
+        self.assertEqual(loaded["fileMetaMinHeight"], "17em")
+        self.assertIn("216.2 MB", loaded["fileMeta"])
+        self.assertIn(main, loaded["fileMeta"])
 
 
 class DownloadPageLanguageSwitchTests(unittest.TestCase):

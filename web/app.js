@@ -930,6 +930,7 @@
     if (en) en.setAttribute("aria-pressed", lang === "en" ? "true" : "false");
     var status = byId("status");
     if (status && !latestRelease && !loadError) status.textContent = strings.loading;
+    if (!latestRelease && !loadError) textOf("release-meta", strings.loading);
     if (latestRelease && latestRepo) renderRelease(latestRepo, latestRelease);
     placeHeaderOffset();
     keepHashInView();
