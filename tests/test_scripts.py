@@ -1393,6 +1393,12 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.index("the release lists $ExpectedSize"),
             self.script.index("No package was installed.", self.script.index("the release lists $ExpectedSize")),
         )
+        self.assertIn("-Repository $Repo is not owner/name.", self.script)
+        self.assertIn("leave -Repository off.", self.script)
+        self.assertLess(
+            self.script.index("-Repository $Repo is not owner/name."),
+            self.script.index("Test-ReleaseTagExists -Repo $Repo -Tag $Tag"),
+        )
         self.assertIn("-ReleaseTag $Tag is not a release name.", self.script)
         self.assertIn("-ReleaseTag $Tag was not found.", self.script)
         self.assertIn("This does not mean the tag is missing.", self.script)
@@ -4631,7 +4637,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertNotIn("verifyCommand.innerHTML", shown_verify)
 
     def test_scripted_faq_names_disk_permission_and_architecture(self):
-        self.assertEqual(self.script.count("Not enough free disk space"), 2)
+        self.assertEqual(self.script.count("Not enough free disk space"), 4)
         self.assertEqual(self.script.count("红字停在 irm"), 1)
         self.assertEqual(self.script.count('{ q: "红字出现 [R] Run once 和 [V] Never run"'), 1)
         self.assertEqual(self.script.count("Red text shows [R] Run once and [V] Never run"), 1)
@@ -5043,11 +5049,12 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertEqual(self.script.count('q: "怎么卸载"'), 1)
         self.assertEqual(self.script.count('q: "How to uninstall"'), 1)
         self.assertLess(self.script.index('q: "怎么卸载"'), self.script.index("提示磁盘空间不够"))
-        self.assertLess(self.script.index('q: "How to uninstall"'), self.script.index("It says Not enough free disk space"))
+        self.assertLess(self.script.index('q: "How to uninstall"'), self.script.index('q: "It says Not enough free disk space"'))
         self.assertIn("if (item.id) details.id = item.id;", self.script)
         self.assertIn("details.id = item.id;", self.script)
         self.assertIn("details.open = true;", self.script)
-        self.assertIn("openByIndex[index]", self.script)
+        self.assertIn("item.pair === storedQuestion", self.script)
+        self.assertNotIn("openByIndex[index]", self.script)
         self.assertIn('document.createElement("code")', self.script.split("function fillFaq", 1)[1].split("function fillSteps", 1)[0])
         self.assertEqual(self.script.count("要卸掉，用上面「常见问题」里的「怎么卸载」。"), 1)
         self.assertEqual(self.script.count("To remove it, use How to uninstall under FAQ above."), 1)
@@ -5118,6 +5125,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("refused the write", self.script)
         self.assertIn("拒绝写入", self.script)
         self.assertEqual(self.script.count("-Architecture arm64"), 2)
+        self.assertEqual(self.script.count("红字 Repository must look like owner/name"), 1)
+        self.assertEqual(self.script.count("Red text says Repository must look like owner/name"), 1)
         self.assertEqual(self.script.count("红字 -ReleaseTag 后面不是发布名称"), 1)
         self.assertEqual(self.script.count("Red text says -ReleaseTag is not a release name"), 1)
         self.assertEqual(self.script.count("红字 -ReleaseTag 并写 was not found"), 1)
@@ -6402,6 +6411,34 @@ $ErrorActionPreference = 'Stop'
             timeout=60,
         )
         return completed.returncode, completed.stdout + completed.stderr
+
+    def test_bad_repository_stops_before_download(self):
+        """A repository that is not owner/name stops before any download."""
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+& $env:M320_SCRIPT -Online -Repository $env:M320_REPO -VerifyOnly -Destination $env:M320_ROOT
+"""
+        env = os.environ.copy()
+        env["M320_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M320_ROOT"] = str(self.root)
+        env["M320_REPO"] = "not a repo"
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 12, output)
+        self.assertIn("-Repository not a repo is not owner/name.", output)
+        self.assertIn("leave -Repository off.", output)
+        self.assertIn("Nothing was downloaded and nothing was installed.", output)
+        self.assertNotIn("Downloading release files", output)
+        self.assertFalse((self.root / "not-created").exists())
 
     def test_missing_release_tag_stops_before_download(self):
         code, output = self.run_tag_lookup("muse-app-0.0.0.1", "404")

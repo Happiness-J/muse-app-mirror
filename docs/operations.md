@@ -131,7 +131,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | --- | --- | --- |
 | 10 | 32 位 Windows | 这台电脑装不了。不要改架构再试 |
 | 11 | 指定了另一套架构 | 去掉 `-Architecture` 再跑 |
-| 12 | 下载地址不是 https，或仓库名不像 owner/name | 改回文档里的地址和仓库名再跑 |
+| 12 | 下载地址不是 https，或 `-Repository` 不像 owner/name | 地址改回 https。再跑时不要带仓库名参数。不要把仓库名写成带空格的网址 |
 | 13 | `-ReleaseTag` 不是发布名称 | 用 Release 页上的标签，或去掉 `-ReleaseTag` 装最新版 |
 | 14 | 同一个文件夹已有另一个窗口 | 等那一扇结束，再跑同一条命令 |
 | 15 | 找不到 `SHA256SUMS-windows.txt` | 把校验文件放进同一文件夹，或加上 `-Online` |
