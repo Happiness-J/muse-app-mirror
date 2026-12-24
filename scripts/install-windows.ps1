@@ -582,11 +582,16 @@ function Receive-ReleasePackages {
     }
     $folderRoot = [System.IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $TargetDirectory).Path)
     $driveName = $folderRoot.TrimEnd('\', '/')
-    # A drive letter is "C:\". "/" and a share root are not a drive name.
-    # Get-PSDrive rejects an empty name before -ErrorAction can hide it.
+    # A drive letter is "C:\". A UNC share is "\\server\share".
+    # "/" is not a drive name. Get-PSDrive rejects an empty name before -ErrorAction can hide it.
+    $spaceName = $null
     if ($driveName.Length -ge 2 -and $driveName[1] -eq ':') {
-        $driveName = $driveName.Substring(0, 1)
-        $drive = Get-PSDrive -Name $driveName -ErrorAction SilentlyContinue
+        $spaceName = $driveName.Substring(0, 1)
+    } elseif ($driveName.StartsWith('\\') -and $driveName.Length -gt 2) {
+        $spaceName = $driveName
+    }
+    if ($spaceName) {
+        $drive = Get-PSDrive -Name $spaceName -ErrorAction SilentlyContinue
         if ($null -ne $drive -and $null -ne $drive.Free -and $drive.Free -lt 700MB) {
             Stop-Install -Code 36 -Message "Not enough free disk space to download Muse and its runtime (about 220 MB for Muse in recent releases, plus about 50 MB for the runtime). Free at least 700 MB on $folderRoot, then run the same command again. No package was installed."
         }

@@ -194,7 +194,15 @@ def _write_download(response, partial: Path, destination: Path, label: str) -> i
         length_header = response.headers.get("Content-Length")
         expected_length = int(length_header) if length_header and length_header.isdigit() else 0
         total = 0
-        last_reported = -1
+        next_report = 1
+        # A slow store link can sit under 25% for minutes. Print at the start
+        # and again about every 5% (at most every 8 MiB), or the log looks frozen.
+        report_step = 8 * 1024 * 1024
+        if expected_length:
+            report_step = max(1, min(report_step, expected_length // 20))
+            report_download(
+                f"[download] {destination.name}: 0% (0/{expected_length} bytes)"
+            )
         while True:
             chunk = response.read(1024 * 1024)
             if not chunk:
@@ -205,13 +213,12 @@ def _write_download(response, partial: Path, destination: Path, label: str) -> i
                 raise RuntimeError(
                     f"size mismatch for {label}: expected {expected_length}, got at least {total}"
                 )
-            if expected_length:
+            if expected_length and total >= next_report:
                 percent = min(100, int(total * 100 / expected_length))
-                if percent >= last_reported + 25:
-                    report_download(
-                        f"[download] {destination.name}: {percent}% ({total}/{expected_length} bytes)"
-                    )
-                    last_reported = percent
+                report_download(
+                    f"[download] {destination.name}: {percent}% ({total}/{expected_length} bytes)"
+                )
+                next_report = total + report_step
     if expected_length and total != expected_length:
         raise RuntimeError(f"size mismatch for {label}: expected {expected_length}, got {total}")
     if total == 0:
