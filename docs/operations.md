@@ -2131,3 +2131,15 @@ workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 
 
 因此 cron 再加一条 `17 * * * *`，和原来的 `47 * * * *` 一起，名义变成每小时两次、错开 30 分钟。两条 cron 只多一次机会，不保证 GitHub 会创建 run，也不补已经丢掉的档。不会因此重复发布：标签已在且主包 SHA-256 没变时 `shouldRelease=false`，下载和发布都跳过；哈希变了才重发这一版。不勾 `force_release` 不会重发已有版本。并发组仍是 `muse-app-mirror`，`cancel-in-progress: false`，后一次排队，不取消正在发布的运行。`mirror` 这个 job 的 `timeout-minutes` 仍是 360，这是卡住的上限，不是缺席间隔。缺席改成比较相邻 schedule 的创建时间，超过 90 分钟才打开或评论 **Mirror schedule was absent**，回到 90 分钟以内才关。只探测的运行大约 1 分钟，每天名义 48 次。多出来的是探测，不是上传。`push` 和手动运行仍不计入缺席间隔。
 
+
+## M362（2026-12-25，校验区补上签名这一行）
+
+官方探测一次（`generatedAt` `2026-12-24T18:18:43Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.17.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`，不是草稿，也不是预发布。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。到 `2026-12-24T19:05:19Z`，最近一次成功 schedule 仍是 `51619686458`（创建 `2026-12-24T15:57:15Z`，success，head `ae0238f`）。双 cron 合并后的第一档 `18:47:00Z` 没有 schedule run，记为丢掉，不是迟到。`19:17:00Z` 到这次记录时还没到。没有手动补档。issue `#395` 仍 open，本轮不关不评论。stars 3，forks 2。
+
+已发布小文件与 API 一致：`Install-Muse.ps1` 51498 字节、`release-manifest.json` 6203、`release-notes.md` 59592、`SHA256SUMS-windows.txt` 385。校验和三行对上主包 227432582 字节、arm64 运行库 49794469 字节、x64 运行库 50489205 字节。清单里的主包文件名是 `Facebook.Muse_7.17.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，SHA-256 是 `7cf1f69ec000bf815fda13d4108bbe5a825aeb87ea81c34ecbc2b0d72fdda06c`，和校验和那一行相同。清单记下的签名状态是 Valid。
+
+缺口在落地页校验区。旁边写着哈希要和 `SHA256SUMS-windows.txt` 相同，签名状态应为 Valid。没读到版本时，示例是两行：`Get-FileHash` 和 `Get-AuthenticodeSignature`。版本读到之后只留下 `Get-FileHash`，签名那一行没了。夹具放上 `7.17.0.0` 的主包名后，现在两行都在，文件名各出现一次。窄屏上 `Get-FileHash`、`-Algorithm`、`SHA256`、`-LiteralPath` 和 `Get-AuthenticodeSignature` 各自成行，不再从词中间拆开。文件名仍按页面宽度断开。复制出去的仍是带空格的两行命令，不是页面上的断行。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。README 没有改。
+
+全量测试 292 通过，1 跳过。没有 429，没有 502。本轮没有暂停轮换。

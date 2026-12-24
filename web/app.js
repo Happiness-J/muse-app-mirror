@@ -390,8 +390,9 @@
         var verifyCommand = byId("verify-command");
         if (verifyCommand) {
           verifyCommand.textContent = "";
-          verifyCommand.appendChild(document.createTextNode("Get-FileHash -Algorithm SHA256 -LiteralPath .\\"));
-          appendBrokenPackageName(verifyCommand, mainAsset.name);
+          appendVerifyLine(verifyCommand, "Get-FileHash -Algorithm SHA256 -LiteralPath .\\", mainAsset.name);
+          verifyCommand.appendChild(document.createTextNode("\n"));
+          appendVerifyLine(verifyCommand, "Get-AuthenticodeSignature -LiteralPath .\\", mainAsset.name);
         }
       }
     } else if (mainButton && mainLabel && mainMeta) {
@@ -652,6 +653,16 @@
     var status = byId("status");
     if (status && !latestRelease && !loadError && !status.textContent) status.textContent = strings.loading;
     if (latestRelease && latestRepo) renderRelease(latestRepo, latestRelease);
+  }
+
+
+  function appendVerifyLine(node, prefix, name) {
+    String(prefix).split(" ").forEach(function (word, index) {
+      if (index) node.appendChild(document.createElement("wbr"));
+      node.appendChild(document.createTextNode((index ? " " : "") + word));
+    });
+    node.appendChild(document.createElement("wbr"));
+    appendBrokenPackageName(node, name);
   }
 
   function appendBrokenPackageName(node, name) {
