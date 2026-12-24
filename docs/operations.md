@@ -2250,3 +2250,17 @@ workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查�
 本地 `python3 -m unittest discover -s tests` 是 296 项通过、1 项跳过。`def test_` 有 297 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M374（2026-12-25，旧版没换掉时不再说成装错了包）
+
+官方探测一次（`generatedAt` `2026-12-24T22:15:08Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向 `/home/kam/.dotnet/dotnet`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.17.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`，不是草稿，也不是预发布。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-24T22:18:48Z` 时，最近一次成功 schedule 仍是 `51671549426`（创建 `2026-12-24T21:38:37Z`，success，head `20086ed`）。它落在 `21:17:00Z` 这一档之后，是迟到，不是补档。上一档成功 schedule 仍是 `51619686458`（`2026-12-24T15:57:15Z`）。`16:17:00Z`、`16:47:00Z`、`17:17:00Z`、`17:47:00Z`、`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z`、`20:47:00Z`、`21:47:00Z` 这十一档没有 schedule run，记为丢掉。`22:17:00Z` 到这次记录时还没到点。其间的 mirror run 都是合并后的 `event=push`（最近一次 `51675743801`，head `31ef10f`），不计入缺席间隔。没有手动补档，也没有用 sleep 等下一档。issue `#395` 仍 open，标题 Mirror schedule was absent，评论仍是 2。本轮没有关它，也没有评论。stars 3，forks 2。没有 open PR（本段开始时）。
+
+已装旧版的升级旅程用本地夹具复测，没有下载官方包，也没有调用安装接口。同一版 `9.9.9.9` 再跑，退出码 0，绿字是 `Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.`，没有安装。已装 `9.9.9.10` 再跑这个 `9.9.9.9` 文件夹，退出码 51，红字是 `Windows will not replace it with older version 9.9.9.9`，没有 `-ReleaseTag`。加上 `-ReleaseTag muse-app-9.9.9.9` 仍是退出码 51，红字点出这个旧标签，并写先卸当前账户里的 Muse。
+
+缺口在已装更旧的 `6.33.100.0`、文件夹是 `9.9.9.9`、安装之后登记仍停在旧版。脚本去装了新包，然后退出码 54，红字却写成这个文件夹不是 Windows 登记的那一份，并叫人去掉 `-ReleaseTag` 去装最新版。这是旧版没有被换掉，不是装错了包。现在这句写成 `Muse 6.33.100.0 is still registered for this account, not 9.9.9.9 from this folder. Windows did not replace the older copy. Close Muse, then run the same command again.` 退出码仍是 54。安装之后才出现的更新版本，仍走原来那句，并叫人去掉 `-ReleaseTag`。下一版说明里的 54 也分成这两句。免责声明原文没有改。已发布的 `Install-Muse.ps1` 没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 300 项通过、1 项跳过。`def test_` 有 300 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。
