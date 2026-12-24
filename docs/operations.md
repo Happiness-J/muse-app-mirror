@@ -151,6 +151,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 35 | 保存或建文件夹的其他失败。红字写 path is too long 时是路径太长 | 路径太长就换一个更短的文件夹，或用 `-Destination` 指到短路径。中文和空格本身可以用。其余失败看红字里的 Windows 说明 |
 | 36 | 剩余空间不足 700 MB | 腾出至少 700 MB 再跑 |
 | 37 | 读不到 `release-manifest.json` | 过一会儿再跑，或手动下到同一文件夹，不要加 `-Online` |
+| 38 | 要保存的文件正被别的程序打开 | 关掉 Muse、这个文件夹的预览，等杀毒扫描结束，再在同一扇窗口重跑。不要关掉安全软件。已经对得上的文件会留下 |
 | 40 | 校验行格式不对 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
 | 41 | 校验文件名带了路径 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
 | 42 | 清单点名的文件缺失 | 把点名的文件下到同一文件夹再跑 |
@@ -2324,5 +2325,19 @@ workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查�
 缺口在路径太长。`New-Item` 报 `The specified path is too long` 时，原来和别的建文件夹失败共用一句 `Could not create the download folder`，没有下一步。现在退出码仍是 35，红字是 `Could not create the download folder because this path is too long`，下一步是换一个更短的文件夹，或用 `-Destination` 指到短路径，例如 `C:\MuseAppMirror`，并写 `Chinese characters and spaces in the folder name are fine`。下载清单落盘时 `Move-Item` 报路径太长，退出码仍是 35，红字是 `Could not save <文件名> because this folder's path is too long`，下一步相同。没有 `curl.exe` 的夹具停在校验清单，主包没有开始下。拒绝写入仍是 33，磁盘满仍是 34，其余保存失败仍是原来的 35。下一版说明把 35 里的路径太长单独写出。运维表里的 35 改成路径太长就换短文件夹。免责声明原文没有改。已发布的 `Install-Muse.ps1` 没有改。
 
 本地 `python3 -m unittest discover -s tests` 是 309 项通过、1 项跳过。`def test_` 有 309 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。
+
+## M380（2026-12-25，只读目录仍是拒绝写入，文件被占用单独说下一步）
+
+官方探测一次（`generatedAt` `2026-12-24T23:54:43Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.17.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`，不是草稿，也不是预发布。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-24T23:54:47Z` 时，最近一次成功 schedule 仍是 `51681656312`（创建 `2026-12-24T22:52:46Z`，success，head `2005d4e`）。它落在 `22:47:00Z` 这一档之后，是迟到，不是补档。上一档成功 schedule 是 `51671549426`（创建 `2026-12-24T21:38:37Z`，success，head `20086ed`），落在 `21:17:00Z` 之后，也是迟到。更早一档成功 schedule 仍是 `51619686458`（`2026-12-24T15:57:15Z`）。`16:17:00Z`、`16:47:00Z`、`17:17:00Z`、`17:47:00Z`、`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z`、`20:47:00Z`、`21:47:00Z`、`22:17:00Z`、`23:17:00Z` 这十三档没有 schedule run，记为丢掉。`23:47:00Z` 到这次记录时还没到点。其间的 mirror run 是合并后的 `event=push`（最近一次 `51689355184`，head `760e356`），不计入缺席间隔。没有手动补档，也没有用 sleep 等下一档。issue `#395` 仍是 closed，标题仍是 Mirror schedule was absent，`updated_at` `2026-12-24T22:53:38Z`，评论仍是 3 条。本轮没有关它，也没有评论，也没有重开。stars 3，forks 2。没有 open PR（本段开始时）。
+
+本地夹具复测只读下载目录和文件被占用，没有下载官方包，也没有调用安装接口。下载目录权限是 `0555` 时，`Move-Item` 报拒绝访问，退出码仍是 33，红字仍是 `because this folder refused the write`，下一步仍是换一个能写的文件夹或加上 `-Destination`。目录里没有留下文件，也没有开始校验。
+
+缺口在文件被占用。保存校验清单时 `Move-Item` 报 `being used by another process`，原来落到退出码 35 的笼统句 `Could not save <文件名> into this folder`，下一步和路径太长混在一起。现在退出码是 38，红字是 `Could not save <文件名> because another program has that file open`。下一步是关掉 Muse、关掉这个文件夹的文件预览，等杀毒软件扫完这个文件夹，再在同一扇窗口跑同一条命令，并写 `Do not turn security software off`。已经对得上的文件会留下。路径太长仍是 35，磁盘满仍是 34。没有 `curl.exe` 的夹具停在校验清单，主包没有开始下。下一版说明把 38 单独写出，并写明随这一版发出的 `Install-Muse.ps1` 仍把文件被占用和别的保存失败写在同一句。运维表补了 38。免责声明原文没有改。已发布的 `Install-Muse.ps1` 没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 310 项通过、1 项跳过。`def test_` 有 310 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。

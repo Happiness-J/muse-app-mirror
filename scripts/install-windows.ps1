@@ -532,6 +532,9 @@ function Save-ReleaseFile {
             if ($reason -match 'too long|路径太长|0x800700CE') {
                 Stop-Install -Code 35 -Message "Could not save $FileName because this folder's path is too long. Pick a shorter folder, or add -Destination and name a short folder such as C:\MuseAppMirror. Chinese characters and spaces in the folder name are fine. No package was installed. Windows reported: $reason"
             }
+            if ($reason -match 'being used by another process|used by another process|sharing violation|0x80070020') {
+                Stop-Install -Code 38 -Message "Could not save $FileName because another program has that file open. Close Muse, File Explorer preview, and any antivirus scan of this folder, then run the same command again in this window. Do not turn security software off. Files that already match are kept. No package was installed. Windows reported: $reason"
+            }
             Stop-Install -Code 35 -Message "Could not save $FileName into this folder. No package was installed. Windows reported: $reason"
         }
     } finally {
@@ -583,6 +586,9 @@ function Save-ReleaseFileUnlessCurrent {
             }
             if ($reason -match 'too long|路径太长|0x800700CE') {
                 Stop-Install -Code 35 -Message "Could not save $FileName because this folder's path is too long. Pick a shorter folder, or add -Destination and name a short folder such as C:\MuseAppMirror. Chinese characters and spaces in the folder name are fine. No package was installed. Windows reported: $reason"
+            }
+            if ($reason -match 'being used by another process|used by another process|sharing violation|0x80070020') {
+                Stop-Install -Code 38 -Message "Could not save $FileName because another program has that file open. Close Muse, File Explorer preview, and any antivirus scan of this folder, then run the same command again in this window. Do not turn security software off. Files that already match are kept. No package was installed. Windows reported: $reason"
             }
             Stop-Install -Code 35 -Message "Could not save $FileName into this folder. No package was installed. Windows reported: $reason"
         }
