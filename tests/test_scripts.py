@@ -5947,6 +5947,7 @@ function global:Add-AppxPackage {
     $env:M352_REGISTERED = '1'
     Write-Output "fixture accepted $fileName"
 }
+function Test-InstallRunsAsAdministrator { return $false }
 function Invoke-Install {
     $output = & $env:M352_SCRIPT -Destination $env:M352_ROOT -Architecture $native *>&1 | Out-String
     return $output
