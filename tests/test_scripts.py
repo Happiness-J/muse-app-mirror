@@ -3378,6 +3378,17 @@ class ContributorEntryTests(unittest.TestCase):
         self.assertIn("does not cover the mirrored official installers", readme_en)
 
 
+    def test_operations_log_has_no_local_machine_traces(self):
+        """Published ops notes must not keep a home directory or a LAN address."""
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"/home/[A-Za-z0-9._-]+")
+        self.assertNotRegex(text, r"/Users/[A-Za-z0-9._-]+")
+        self.assertNotRegex(text, r"[A-Za-z]:\\Users\\")
+        self.assertNotRegex(text, r"\b192\.168\.\d{1,3}\.\d{1,3}\b")
+        self.assertEqual(text.count("开机后仍拿到同一段内网地址"), 1)
+        self.assertNotIn("DOTNET_EXE=", text)
+
+
 class PagesPermissionTests(unittest.TestCase):
     def test_pages_build_cannot_deploy(self):
         workflow = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
