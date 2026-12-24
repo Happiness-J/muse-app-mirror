@@ -5907,7 +5907,8 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         The download page used to say all three confirmation checks had to be
         true together, including both green lines. Those lines are different
         runs: the same Status Ok version changes nothing, and a missing
-        registration installs again.
+        registration installs again. The Windows CI runner is an administrator,
+        so this fixture forces the normal-window lines before it starts.
         """
         pwsh = shutil.which("pwsh")
         if pwsh is None:
@@ -5917,7 +5918,6 @@ $ErrorActionPreference = 'Stop'
 Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
 Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
 $native = if ($env:PROCESSOR_ARCHITECTURE -match '^(?i)ARM64$' -or $env:PROCESSOR_ARCHITEW6432 -match '^(?i)ARM64$') { 'arm64' } else { 'x64' }
-$env:M352_REGISTERED = '1'
 function global:Get-AppxPackage {
     [CmdletBinding()]
     param([string]$Name)
@@ -5945,45 +5945,48 @@ function global:Add-AppxPackage {
     $fileName = Split-Path -Leaf $Path
     if ($fileName -like '*.appx') { return }
     $env:M352_REGISTERED = '1'
-    Write-Output "fixture accepted $fileName"
+    Write-Output ('fixture accepted ' + $fileName)
 }
-function Test-InstallRunsAsAdministrator { return $false }
-function Invoke-Install {
-    $output = & $env:M352_SCRIPT -Destination $env:M352_ROOT -Architecture $native *>&1 | Out-String
-    return $output
+$source = $env:M352_SCRIPT
+$needle = 'return $elevated'
+$replacement = 'return $false'
+$body = (Get-Content -LiteralPath $source -Raw).Replace($needle, $replacement)
+if ($body -eq (Get-Content -LiteralPath $source -Raw)) { throw 'scope check was not replaced' }
+$copy = Join-Path ([System.IO.Path]::GetTempPath()) ('Install-Muse-m376-confirm-' + [guid]::NewGuid().ToString() + '.ps1')
+Set-Content -LiteralPath $copy -Value $body -Encoding utf8
+try {
+    & $copy -Destination $env:M352_ROOT -Architecture $native
+} finally {
+    Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue
 }
-$again = Invoke-Install
-$env:M352_REGISTERED = '0'
-$afterRemoval = Invoke-Install
-Write-Output 'AGAIN-BEGIN'
-Write-Output $again
-Write-Output 'AGAIN-END'
-Write-Output 'REMOVED-BEGIN'
-Write-Output $afterRemoval
-Write-Output 'REMOVED-END'
 """
-        env = self.windows_env()
-        env["M352_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
-        env["M352_ROOT"] = str(self.root)
-        completed = subprocess.run(
-            [pwsh, "-NoProfile", "-Command", runner],
-            env=env,
-            text=True,
-            capture_output=True,
-            timeout=60,
-        )
-        output = completed.stdout + completed.stderr
-        self.assertEqual(completed.returncode, 0, output)
-        again = output.split("AGAIN-BEGIN", 1)[1].split("AGAIN-END", 1)[0]
-        removed = output.split("REMOVED-BEGIN", 1)[1].split("REMOVED-END", 1)[0]
+        def run(registered):
+            env = self.windows_env()
+            env["M352_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+            env["M352_ROOT"] = str(self.root)
+            env["M352_REGISTERED"] = registered
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+            return completed.stdout + completed.stderr
+
+        again = run("1")
+        removed = run("0")
         self.assertIn("Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.", again)
         self.assertIn("Success: this account can now open Muse.", again)
         self.assertNotIn("is installed for this account", again)
+        self.assertNotIn("every account", again)
         self.assertNotIn("Installing Facebook.Muse_", again)
         self.assertNotIn("fixture accepted", again)
         self.assertIn("fixture accepted Facebook.Muse_9.9.9.9", removed)
         self.assertIn("Muse 9.9.9.9 is installed for this account (Status Ok). Launch it from the Start menu.", removed)
-        self.assertIn("Success: this account can now open Muse.", removed)
+        self.assertIn("Success: this account can now open Muse. Other accounts on this PC were not installed.", removed)
+        self.assertNotIn("every account", removed)
         self.assertNotIn("Nothing changed.", removed)
         page = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         static_page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
