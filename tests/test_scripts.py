@@ -4043,6 +4043,65 @@ class RetryTests(unittest.TestCase):
             sys.stdout, sys.stderr = stdout, stderr
             mirror_windows.urllib.request.urlopen = original
 
+    def test_redirect_off_the_store_stops_before_the_body_is_saved(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        hits = []
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, _format, *_args):
+                hits.append(self.path)
+
+            def do_GET(self):
+                if self.path == "/start":
+                    self.send_response(302)
+                    self.send_header("Location", "http://evil.example/package.bin")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                body = b"OFF-HOST-BODY"
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        port = server.server_address[1]
+        real_connection = mirror_windows.urllib.request.http.client.HTTPConnection
+
+        class LocalStore(real_connection):
+            def __init__(self, host, timeout=mirror_windows.urllib.request.socket._GLOBAL_DEFAULT_TIMEOUT, **kwargs):
+                super().__init__("127.0.0.1", port, timeout=timeout)
+
+        mirror_windows.urllib.request.http.client.HTTPConnection = LocalStore
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                refused = root / "refused.bin"
+                partial = root / ".refused.bin.part"
+                with self.assertRaisesRegex(ValueError, "evil.example"):
+                    mirror_windows.download_once(
+                        "http://tlu.dl.delivery.mp.microsoft.com/start",
+                        refused,
+                        partial,
+                        "refused.bin",
+                        5,
+                    )
+                self.assertFalse(refused.exists())
+                self.assertFalse(partial.exists())
+                self.assertEqual(list(root.iterdir()), [])
+                self.assertIn("/package.bin", hits)
+        finally:
+            mirror_windows.urllib.request.http.client.HTTPConnection = real_connection
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
     def test_download_once_stops_when_the_body_exceeds_content_length(self):
         class Response:
             headers = {"Content-Length": "3"}

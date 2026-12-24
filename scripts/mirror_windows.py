@@ -221,6 +221,32 @@ def _write_download(response, partial: Path, destination: Path, label: str) -> i
     return total
 
 
+class _StorePackageRedirect(urllib.request.HTTPRedirectHandler):
+    """Follow a store redirect only when the next URL is still a store package URL.
+
+    An expired FE3 link answers 302. urllib follows that redirect before the
+    body is saved. The first URL was already checked. The landed URL is not,
+    so a redirect off dl.delivery.mp.microsoft.com would be stored as the
+    package. Stop before reading that body.
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        require_package_download_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def open_package_download(request, timeout: int):
+    """Open one package URL and refuse a redirect that leaves the store host.
+
+    ``urllib.request.urlopen`` stays replaceable. Existing download tests
+    substitute that function with a canned body. A direct ``build_opener``
+    call would ignore the substitute and open the network.
+    """
+    opener = urllib.request.build_opener(_StorePackageRedirect)
+    opener.open = urllib.request.urlopen
+    return opener.open(request, timeout=timeout)
+
+
 def download_once(url: str, destination: Path, partial: Path, label: str, timeout: int) -> int:
     require_package_download_url(url)
     request = urllib.request.Request(
@@ -228,7 +254,9 @@ def download_once(url: str, destination: Path, partial: Path, label: str, timeou
         headers={"User-Agent": "muse-app-mirror/1.0", "Accept-Encoding": "identity"},
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with open_package_download(request, timeout) as response:
+            landed = response.geturl() if hasattr(response, "geturl") else url
+            require_package_download_url(landed)
             return _write_download(response, partial, destination, label)
     except Exception:
         if partial.exists():
