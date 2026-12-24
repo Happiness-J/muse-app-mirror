@@ -6756,23 +6756,25 @@ function global:Get-PSDrive {
 
 
     def test_unwritable_temp_lock_is_not_another_window(self):
-        """A temp folder this account cannot write is not a second window.
+        """A lock path this account cannot create is not a second window.
 
         Exit 14 still stops before any download. The red text says the lock
         file could not be created, and it does not tell anyone to wait.
+        Windows CI does not honor a planted temp directory the same way, so
+        this runs where chmod can make the lock directory unwritable.
         """
+        if os.name != "posix":
+            self.skipTest("lock path permissions are planted on POSIX")
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
-        temp_dir = self.root / "nowrite"
-        temp_dir.mkdir()
-        os.chmod(temp_dir, 0o555)
+        lock_dir = self.root / "nowrite"
+        lock_dir.mkdir()
+        os.chmod(lock_dir, 0o555)
         folder = self.root / "locked-out"
         try:
             env = os.environ.copy()
-            env["TEMP"] = str(temp_dir)
-            env["TMP"] = str(temp_dir)
-            env["TMPDIR"] = str(temp_dir)
+            env["M363_LOCK_PATH"] = str(lock_dir / "install.lock")
             env["PROCESSOR_ARCHITECTURE"] = "AMD64"
             env["PROCESSOR_ARCHITEW6432"] = ""
             completed = subprocess.run(
@@ -6783,7 +6785,7 @@ function global:Get-PSDrive {
                 timeout=60,
             )
         finally:
-            os.chmod(temp_dir, 0o755)
+            os.chmod(lock_dir, 0o755)
         output = completed.stdout + completed.stderr
         self.assertEqual(completed.returncode, 14, output)
         self.assertIn("Could not create the install lock for this folder", output)

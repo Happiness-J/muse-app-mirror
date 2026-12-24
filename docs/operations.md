@@ -2155,6 +2155,6 @@ workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查�
 
 GitHub 仓库搜索（已登录 `gh`，前 30）：「Muse 下载」30 条、本仓库第 3；「微软商店打不开」13 条、第 2；「Muse download」193 条、第 19；`msixbundle` 50 条、第 21；「Windows install Muse」24 条、第 3；`muse msixbundle` 3 条、第 1。「Windows 安装」和单独的 `mirror` 仍不在前 30。代码搜索 `msixbundle repo:Happiness-J/muse-app-mirror` 仍是 `total_count` 0、`incomplete_results` true。Bing `site:happiness-j.github.io/muse-app-mirror` 的 RSS 和网页结果都没有本站文档。Google 同词这次没有给出结果页。线上 sitemap 的 `lastmod` 已是 `2026-12-25`，和仓库文件一致，HTTP 200。仓库简介前 138 个字符、homepage 和 8 个 topics 没有缺口，没有改简介，README 没有回涨。
 
-缺口在安装脚本退出码 14。锁文件被另一个进程占用时，红字仍是 `Another install is already using this folder.`。临时文件夹不可写、锁文件建不起来时，以前也是这句，并让人等另一扇窗口。现在这一种改成 `Could not create the install lock for this folder`，并写 `This is not another window using the folder.`，退出码仍是 14，下载和安装都不开始。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。
+缺口在安装脚本退出码 14。锁文件被另一个进程占用时，红字仍是 `Another install is already using this folder.`。临时文件夹不可写、锁文件建不起来时，以前也是这句，并让人等另一扇窗口。离线测试用 `M363_LOCK_PATH` 把锁文件指到建不了的路径；真安装不设这个变量。现在这一种改成 `Could not create the install lock for this folder`，并写 `This is not another window using the folder.`，退出码仍是 14，下载和安装都不开始。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。

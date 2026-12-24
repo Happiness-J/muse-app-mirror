@@ -318,6 +318,11 @@ function Enter-InstallLock {
     param([string]$Folder)
 
     $path = Get-InstallLockPath -Folder $Folder
+    # Offline tests can point this at a path this account cannot create.
+    # A real install leaves it empty, so the hashed temp path is used.
+    if ($env:M363_LOCK_PATH) {
+        $path = [string]$env:M363_LOCK_PATH
+    }
     $stream = [System.IO.File]::Open(
         $path,
         [System.IO.FileMode]::OpenOrCreate,
