@@ -170,7 +170,7 @@
       <div class="guide-grid guide-notes">
         <article class="card step-card">
           <h3 id="guide-done-title">怎么确认装好了</h3>
-          <p id="guide-done" class="muted small">绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头。已经是同一版、并且 Status 为 Ok 时则是 Muse 版本号 is already installed (Status Ok). Nothing changed.，下一行同样以 Success: 开头。Status 不是 Ok 的会重新安装。只跑了 -VerifyOnly 时，下一行是 Success: the files in this folder match this release. Nothing was installed.，这只说明文件对得上，还没装。开始菜单能搜到 Muse 并打开。在 PowerShell 里运行 Get-AppxPackage Facebook.Muse，Status 为 Ok 就是登记成功。装好只对当前这个 Windows 账户有效。换一个 Windows 账户要用，就用那个账户自己的窗口再跑一次同一条命令。右键「以管理员身份运行」也只登记开着这个窗口的那个账户，不是给所有账户安装。</p>
+          <p id="guide-done" class="muted small">一次成功只出现一句绿色。新装上，或卸掉后再装上这一版时，绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头。已经是同一版、并且 Status 为 Ok 时，绿色的一行换成 Muse 版本号 is already installed (Status Ok). Nothing changed.，下一行同样以 Success: 开头，不会再写 is installed。这两句不会同时出现。Status 不是 Ok 的会重新安装。只跑了 -VerifyOnly 时，下一行是 Success: the files in this folder match this release. Nothing was installed.，这只说明文件对得上，还没装。开始菜单能搜到 Muse 并打开。在 PowerShell 里运行 Get-AppxPackage Facebook.Muse，Status 为 Ok 就是登记成功。装好只对当前这个 Windows 账户有效。换一个 Windows 账户要用，就用那个账户自己的窗口再跑一次同一条命令。右键「以管理员身份运行」也只登记开着这个窗口的那个账户，不是给所有账户安装。</p>
         </article>
         <article class="card step-card">
           <h3 id="guide-upgrade-title">已经装过，要换新版或卸掉</h3>
@@ -367,6 +367,6 @@ Get-AuthenticodeSignature -LiteralPath .\<主包文件名>.msixbundle |
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=8c0192032592" defer></script>
+  <script src="./app.js?v=ee7c0d3dc69e" defer></script>
 </body>
 </html>

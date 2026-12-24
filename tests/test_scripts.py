@@ -6642,6 +6642,97 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         self.assertNotIn("Installing Facebook.Muse_", output)
         self.assertNotIn("fixture refused", output)
 
+    def test_confirm_lines_are_one_success_at_a_time(self):
+        """A rerun and a reinstall after removal each print one green line.
+
+        The download page used to say all three confirmation checks had to be
+        true together, including both green lines. Those lines are different
+        runs: the same Status Ok version changes nothing, and a missing
+        registration installs again.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
+$native = if ($env:PROCESSOR_ARCHITECTURE -match '^(?i)ARM64$' -or $env:PROCESSOR_ARCHITEW6432 -match '^(?i)ARM64$') { 'arm64' } else { 'x64' }
+$env:M352_REGISTERED = '1'
+function global:Get-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Name)
+    if ($Name -eq 'Microsoft.WindowsAppRuntime.2') {
+        [pscustomobject]@{
+            Name = $Name
+            Version = [version]'2.8.0.0'
+            Architecture = $(if ($native -eq 'arm64') { 'Arm64' } else { 'X64' })
+            Status = 'Ok'
+        }
+        return
+    }
+    if ($Name -eq 'Facebook.Muse' -and $env:M352_REGISTERED -eq '1') {
+        [pscustomobject]@{
+            Name = 'Facebook.Muse'
+            Version = [version]'9.9.9.9'
+            Architecture = $(if ($native -eq 'arm64') { 'Arm64' } else { 'X64' })
+            Status = 'Ok'
+        }
+    }
+}
+function global:Add-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Path)
+    $fileName = Split-Path -Leaf $Path
+    if ($fileName -like '*.appx') { return }
+    $env:M352_REGISTERED = '1'
+    Write-Output "fixture accepted $fileName"
+}
+function Invoke-Install {
+    $output = & $env:M352_SCRIPT -Destination $env:M352_ROOT -Architecture $native *>&1 | Out-String
+    return $output
+}
+$again = Invoke-Install
+$env:M352_REGISTERED = '0'
+$afterRemoval = Invoke-Install
+Write-Output 'AGAIN-BEGIN'
+Write-Output $again
+Write-Output 'AGAIN-END'
+Write-Output 'REMOVED-BEGIN'
+Write-Output $afterRemoval
+Write-Output 'REMOVED-END'
+"""
+        env = self.windows_env()
+        env["M352_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M352_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 0, output)
+        again = output.split("AGAIN-BEGIN", 1)[1].split("AGAIN-END", 1)[0]
+        removed = output.split("REMOVED-BEGIN", 1)[1].split("REMOVED-END", 1)[0]
+        self.assertIn("Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.", again)
+        self.assertIn("Success: this account can now open Muse.", again)
+        self.assertNotIn("is installed for this account", again)
+        self.assertNotIn("Installing Facebook.Muse_", again)
+        self.assertNotIn("fixture accepted", again)
+        self.assertIn("fixture accepted Facebook.Muse_9.9.9.9", removed)
+        self.assertIn("Muse 9.9.9.9 is installed for this account (Status Ok). Launch it from the Start menu.", removed)
+        self.assertIn("Success: this account can now open Muse.", removed)
+        self.assertNotIn("Nothing changed.", removed)
+        page = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        static_page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("三条都满足", page)
+        self.assertNotIn("All three mean it installed", page)
+        self.assertIn("这两句不会同时出现", page)
+        self.assertIn("Those two lines do not appear together", page)
+        self.assertIn("这两句不会同时出现", static_page)
+
     def test_same_muse_version_with_other_status_installs_again(self):
         code, output = self.run_case([self.runtime("2.8.0.0"), self.muse(version="9.9.9.9", status="Modified")])
         self.assertNotEqual(code, 0)
