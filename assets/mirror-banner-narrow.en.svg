@@ -1,64 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 500" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="bannerTitle bannerDesc">
   <title id="bannerTitle">Muse App Mirror</title>
   <desc id="bannerDesc">Unofficial mirror of the official Muse Windows installer. Direct download. SHA-256 you can check. The probe is nominal hourly. A scheduled run can arrive late. Not affiliated with Meta or Microsoft.</desc>
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#070b18"/>
-      <stop offset="55%" stop-color="#151636"/>
-      <stop offset="100%" stop-color="#241447"/>
-    </linearGradient>
-    <radialGradient id="glowL" cx="10%" cy="0%" r="70%">
-      <stop offset="0%" stop-color="#7c6bff" stop-opacity="0.5"/>
-      <stop offset="100%" stop-color="#7c6bff" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glowR" cx="100%" cy="100%" r="70%">
-      <stop offset="0%" stop-color="#3ec6e0" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#3ec6e0" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#c5ccff"/>
-      <stop offset="100%" stop-color="#5b6cff"/>
-    </linearGradient>
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M40 0 H0 V40" fill="none" stroke="#ffffff" stroke-opacity="0.045" stroke-width="1"/>
-    </pattern>
-    <style>
-      .kicker { fill: #c9d0ff; font: 700 20px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; letter-spacing: 0.14em; }
-      .title { fill: #f7f8ff; font: 760 58px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
-      .sub { fill: #dce3f8; font: 560 30px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
-      .chip { fill: #f4f6ff; font: 650 20px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
-      .win { fill: #f4f6ff; }
-      @keyframes breathe { 0%, 100% { opacity: 0.62; } 50% { opacity: 1; } }
-      .glow { animation: breathe 6.5s ease-in-out infinite; }
-      @media (prefers-reduced-motion: reduce) {
-        .glow { animation: none; }
-      }
-    </style>
-  </defs>
-  <rect width="720" height="500" rx="28" fill="url(#sky)"/>
-  <rect width="720" height="500" fill="url(#grid)"/>
-  <rect class="glow" width="720" height="500" fill="url(#glowL)"/>
-  <rect class="glow" width="720" height="500" fill="url(#glowR)"/>
-  <g transform="translate(40 36)">
-    <rect width="56" height="56" rx="14" fill="url(#mark)"/>
-    <g class="win" transform="translate(13 13)">
-      <rect width="12" height="12" rx="1.4"/>
-      <rect x="16" width="12" height="12" rx="1.4"/>
-      <rect y="16" width="12" height="12" rx="1.4"/>
-      <rect x="16" y="16" width="12" height="12" rx="1.4"/>
-    </g>
-  </g>
-  <text class="kicker" x="112" y="72">UNOFFICIAL MIRROR</text>
-  <text class="title" x="40" y="150">Muse App</text>
-  <text class="title" x="40" y="214">Mirror</text>
-  <text class="sub" x="40" y="276">Official package</text>
-  <text class="sub" x="40" y="328">Direct download</text>
-  <text class="sub" x="40" y="380">SHA-256 you can check</text>
-  <g transform="translate(40 416)">
-    <rect width="640" height="48" rx="24" fill="#ffffff" fill-opacity="0.09" stroke="#d5dcff" stroke-opacity="0.38"/>
-    <circle cx="26" cy="24" r="6" fill="#4fd2c4">
-      <animate attributeName="opacity" values="0.4;1;0.4" dur="2.8s" repeatCount="indefinite"/>
-    </circle>
-    <text class="chip" x="44" y="32">Nominal hourly; a run can arrive late</text>
-  </g>
+  <style>
+    .kicker { fill: #0f6e56; font: 700 18px "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; letter-spacing: 0.12em; }
+    .title { fill: #17211c; font: 760 52px "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; }
+    .sub { fill: #5c675f; font: 500 24px "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; }
+    .chip { fill: #17211c; font: 650 20px "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; }
+  </style>
+  <rect width="720" height="500" fill="#f7f8f6"/>
+  <rect x="0.5" y="0.5" width="719" height="499" fill="none" stroke="#d8ddd6"/>
+  <rect x="48" y="72" width="14" height="14" rx="3" fill="#0f6e56"/>
+  <text class="kicker" x="74" y="85">UNOFFICIAL · WINDOWS</text>
+  <text class="title" x="48" y="180">Install Muse</text>
+  <text class="title" x="48" y="248">without the Store</text>
+  <text class="sub" x="48" y="312">Official Windows package, unchanged.</text>
+  <rect x="48" y="376" width="540" height="52" rx="26" fill="#ffffff" stroke="#e4e7e3"/>
+  <circle cx="78" cy="402" r="6" fill="#0f6e56"/>
+  <text class="chip" x="100" y="409">Nominal hourly; a run can arrive late</text>
 </svg>
