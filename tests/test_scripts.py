@@ -645,6 +645,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Nothing was downloaded and nothing was installed. To install the latest, run the same command again without `-ReleaseTag`.", notes)
         self.assertIn("Not enough free disk space", notes)
         self.assertIn("Could not create the download folder", notes)
+        self.assertIn("path is too long", notes)
+        self.assertIn("Chinese characters and spaces in the folder name are fine.", notes)
         self.assertNotIn("Could not read the GitHub release list", notes)
         self.assertIn("not affiliated with Meta or Microsoft", notes)
         self.assertIn("### 怎么确认装好了", notes)
@@ -1602,6 +1604,13 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("Free at least 700 MB", self.script)
         self.assertIn("this folder refused the write", self.script)
         self.assertIn("this account cannot write there", self.script)
+        self.assertEqual(self.script.count("because this folder's path is too long"), 2)
+        self.assertEqual(self.script.count("because this path is too long"), 1)
+        self.assertIn("Chinese characters and spaces in the folder name are fine.", self.script)
+        self.assertLess(
+            self.script.index("because this path is too long"),
+            self.script.index("Could not create the download folder. No package was installed."),
+        )
         self.assertLess(
             self.script.index("Get-PSDrive -Name $spaceName"),
             self.script.index('"$downloadBase/SHA256SUMS-windows.txt"'),
@@ -7439,6 +7448,144 @@ function global:Get-PSDrive {
         self.assertFalse(partial.exists(), output)
 
 class InstallScriptOfflineSimulationTests(unittest.TestCase):
+    def test_chinese_space_folder_verifies_and_a_long_path_names_the_next_step(self):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        folder = self.root / "下载 目录"
+        folder.mkdir()
+        payload = b"muse-fixture"
+        digest = __import__("hashlib").sha256(payload).hexdigest()
+        bundle = "Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle"
+        (folder / bundle).write_bytes(payload)
+        (folder / "SHA256SUMS-windows.txt").write_text(
+            digest + "  " + bundle + "\n",
+            encoding="utf-8",
+        )
+        manifest = {
+            "windows": {
+                "packageMoniker": "Facebook.Muse_9.9.9.9_neutral_~_fixture",
+                "fileName": bundle,
+                "sha256": digest,
+                "minWindowsVersion": "10.0.17763.0",
+            }
+        }
+        (folder / "release-manifest.json").write_text(
+            __import__("json").dumps(manifest),
+            encoding="utf-8",
+        )
+        runner = """
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+& $env:M379_SCRIPT -VerifyOnly -Destination $env:M379_ROOT
+"""
+        env = os.environ.copy()
+        env["M379_SCRIPT"] = str(self.script)
+        env["M379_ROOT"] = str(folder)
+        verified = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        verified_text = verified.stdout + verified.stderr
+        self.assertEqual(verified.returncode, 0, verified_text)
+        self.assertIn("Success: the files in this folder match this release.", verified_text)
+        self.assertIn(bundle, verified_text)
+
+        blocked = self.root / "长路径" / "下载 目录"
+        blocked.mkdir(parents=True)
+        # A shell script named curl.exe keeps Windows from reading the status
+        # file. This stand-in only prints 200, the same shape as the tag lookup.
+        status_script = self.root / "tag-status.ps1"
+        status_script.write_text("[Console]::Out.Write('200')\nexit 0\n", encoding="utf-8")
+        stand_in = self.root / ("tag-status.cmd" if os.name == "nt" else "tag-status")
+        if os.name == "nt":
+            stand_in.write_text(f'@"{pwsh}" -NoProfile -File "{status_script}" %*\r\n', encoding="utf-8")
+        else:
+            stand_in.write_text(
+                "#!/bin/sh\n" + f'exec "{pwsh}" -NoProfile -File "{status_script}" "$@"\n',
+                encoding="utf-8",
+            )
+            stand_in.chmod(0o755)
+        create_runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-Command {
+    param([Parameter(Position = 0)][string]$Name)
+    if ($Name -eq 'curl.exe') { return [pscustomobject]@{ Source = $env:M379_CURL } }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:New-Item {
+    param(
+        [string]$ItemType,
+        [switch]$Force,
+        [string]$Path
+    )
+    throw "The specified path is too long."
+}
+& $env:M379_SCRIPT -Online -ReleaseTag muse-app-9.9.9.9 -VerifyOnly -Destination $env:M379_BLOCKED
+"""
+        env["M379_BLOCKED"] = str(blocked)
+        env["M379_CURL"] = str(stand_in)
+        created = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", create_runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        created_text = created.stdout + created.stderr
+        self.assertEqual(created.returncode, 35, created_text)
+        self.assertIn("because this path is too long", created_text)
+        self.assertIn("Chinese characters and spaces in the folder name are fine.", created_text)
+        self.assertNotIn("Downloading release files", created_text)
+        self.assertEqual(list(blocked.iterdir()), [])
+
+        save_runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Move-Item {
+    param(
+        [string]$LiteralPath,
+        [string]$Destination,
+        [switch]$Force
+    )
+    throw "Could not find a part of the path because the specified path is too long."
+}
+function global:Invoke-WebRequest {
+    param($Uri, $OutFile)
+    Set-Content -LiteralPath $OutFile -Value 'checksum' -Encoding ascii
+}
+function global:Get-Command {
+    param([Parameter(Position = 0)][string]$Name)
+    if ($Name -eq 'curl.exe') {
+        if ($env:M379_CURL) { return [pscustomobject]@{ Source = $env:M379_CURL } }
+        return $null
+    }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+& $env:M379_SCRIPT -Online -ReleaseTag muse-app-9.9.9.9 -VerifyOnly -Destination $env:M379_BLOCKED
+"""
+        env.pop("M379_CURL", None)
+        saved = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", save_runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        saved_text = saved.stdout + saved.stderr
+        self.assertEqual(saved.returncode, 35, saved_text)
+        self.assertIn("because this folder's path is too long", saved_text)
+        self.assertIn("Chinese characters and spaces in the folder name are fine.", saved_text)
+        self.assertIn("SHA256SUMS-windows.txt", saved_text)
+        self.assertNotIn("download  Facebook.Muse", saved_text)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)

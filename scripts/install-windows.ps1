@@ -529,6 +529,9 @@ function Save-ReleaseFile {
             if ($reason -match 'disk|space|空间不足|0x80070070') {
                 Stop-Install -Code 34 -Message "Could not save $FileName because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. No package was installed. Windows reported: $reason"
             }
+            if ($reason -match 'too long|路径太长|0x800700CE') {
+                Stop-Install -Code 35 -Message "Could not save $FileName because this folder's path is too long. Pick a shorter folder, or add -Destination and name a short folder such as C:\MuseAppMirror. Chinese characters and spaces in the folder name are fine. No package was installed. Windows reported: $reason"
+            }
             Stop-Install -Code 35 -Message "Could not save $FileName into this folder. No package was installed. Windows reported: $reason"
         }
     } finally {
@@ -578,6 +581,9 @@ function Save-ReleaseFileUnlessCurrent {
             if ($reason -match 'disk|space|空间不足|0x80070070') {
                 Stop-Install -Code 34 -Message "Could not save $FileName because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. No package was installed. Windows reported: $reason"
             }
+            if ($reason -match 'too long|路径太长|0x800700CE') {
+                Stop-Install -Code 35 -Message "Could not save $FileName because this folder's path is too long. Pick a shorter folder, or add -Destination and name a short folder such as C:\MuseAppMirror. Chinese characters and spaces in the folder name are fine. No package was installed. Windows reported: $reason"
+            }
             Stop-Install -Code 35 -Message "Could not save $FileName into this folder. No package was installed. Windows reported: $reason"
         }
     } finally {
@@ -617,6 +623,9 @@ function Receive-ReleasePackages {
         }
         if ($reason -match 'disk|space|空间不足|0x80070070') {
             Stop-Install -Code 34 -Message "Could not create the download folder because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. No package was installed. Windows reported: $reason"
+        }
+        if ($reason -match 'too long|路径太长|0x800700CE') {
+            Stop-Install -Code 35 -Message "Could not create the download folder because this path is too long. Pick a shorter folder, or add -Destination and name a short folder such as C:\MuseAppMirror. Chinese characters and spaces in the folder name are fine. No package was installed. Windows reported: $reason"
         }
         Stop-Install -Code 35 -Message "Could not create the download folder. No package was installed. Windows reported: $reason"
     }
