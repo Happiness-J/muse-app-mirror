@@ -318,6 +318,11 @@ function Enter-InstallLock {
     param([string]$Folder)
 
     $path = Get-InstallLockPath -Folder $Folder
+    # Offline tests can point this at a path this account cannot create.
+    # A real install leaves it empty, so the hashed temp path is used.
+    if ($env:M363_LOCK_PATH) {
+        $path = [string]$env:M363_LOCK_PATH
+    }
     $stream = [System.IO.File]::Open(
         $path,
         [System.IO.FileMode]::OpenOrCreate,
@@ -701,7 +706,12 @@ $packageDirExisted = Test-Path -LiteralPath $packageDir
 try {
     Enter-InstallLock -Folder $packageDir
 } catch {
-    Stop-Install -Code 14 -Message "Another install is already using this folder. Wait until that window finishes, then run this command again. This window did not download or install anything. Windows reported: $($_.Exception.Message)"
+    $lockReason = $_.Exception.Message
+    $lockBusy = $lockReason -match 'being used by another process|used by another process|sharing violation|0x80070020'
+    if ($lockBusy) {
+        Stop-Install -Code 14 -Message "Another install is already using this folder. Wait until that window finishes, then run this command again. This window did not download or install anything. Windows reported: $lockReason"
+    }
+    Stop-Install -Code 14 -Message "Could not create the install lock for this folder, so this window did not download or install anything. This is not another window using the folder. Check that this account can create a file in the Windows temp folder, then run the same command again. Windows reported: $lockReason"
 }
 try {
     if ($Online -or $invokedFromRelease) {

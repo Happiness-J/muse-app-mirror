@@ -1655,6 +1655,12 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("[System.IO.FileShare]::None", self.script)
         self.assertIn("Another install is already using this folder.", self.script)
         self.assertIn("This window did not download or install anything.", self.script)
+        self.assertIn("Could not create the install lock for this folder", self.script)
+        self.assertIn("This is not another window using the folder.", self.script)
+        busy_at = self.script.index("being used by another process")
+        busy_message = self.script.index("Another install is already using this folder.", busy_at)
+        create_message = self.script.index("Could not create the install lock for this folder", busy_message)
+        self.assertLess(busy_message, create_message)
         lock_at = self.script.index("Enter-InstallLock -Folder $packageDir")
         download_at = self.script.index("Receive-ReleasePackages -Repo $Repository")
         install_at = self.script.index("Add-AppxPackage -Path $bundle.FullName")
@@ -6560,7 +6566,6 @@ function global:Get-PSDrive {
         partial = Path(marker.read_text(encoding="ascii").strip())
         self.assertFalse(partial.exists(), output)
 
-
 class InstallScriptOfflineSimulationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -6748,6 +6753,48 @@ function global:Get-PSDrive {
         self.assertTrue(marker.is_file(), output)
         partial = Path(marker.read_text(encoding="ascii").strip())
         self.assertFalse(partial.exists(), output)
+
+
+    def test_unwritable_temp_lock_is_not_another_window(self):
+        """A lock path this account cannot create is not a second window.
+
+        Exit 14 still stops before any download. The red text says the lock
+        file could not be created, and it does not tell anyone to wait.
+        Windows CI does not honor a planted temp directory the same way, so
+        this runs where chmod can make the lock directory unwritable.
+        """
+        if os.name != "posix":
+            self.skipTest("lock path permissions are planted on POSIX")
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        lock_dir = self.root / "nowrite"
+        lock_dir.mkdir()
+        os.chmod(lock_dir, 0o555)
+        folder = self.root / "locked-out"
+        try:
+            env = os.environ.copy()
+            env["M363_LOCK_PATH"] = str(lock_dir / "install.lock")
+            env["PROCESSOR_ARCHITECTURE"] = "AMD64"
+            env["PROCESSOR_ARCHITEW6432"] = ""
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-File", str(self.script), "-VerifyOnly", "-Destination", str(folder)],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+        finally:
+            os.chmod(lock_dir, 0o755)
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 14, output)
+        self.assertIn("Could not create the install lock for this folder", output)
+        self.assertIn("This is not another window using the folder.", output)
+        self.assertIn("Windows temp folder", output)
+        self.assertNotIn("Another install is already using this folder.", output)
+        self.assertNotIn("Wait until that window finishes", output)
+        self.assertNotIn("Verifying package checksums", output)
+        self.assertFalse(folder.exists())
 
 
 class ReleaseReplacementSimulationTests(unittest.TestCase):

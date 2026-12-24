@@ -133,7 +133,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 11 | 指定了另一套架构 | 去掉 `-Architecture` 再跑 |
 | 12 | 下载地址不是 https，或 `-Repository` 不像 owner/name | 地址改回 https。再跑时不要带仓库名参数。不要把仓库名写成带空格的网址 |
 | 13 | `-ReleaseTag` 不是发布名称 | 用 Release 页上的标签，或去掉 `-ReleaseTag` 装最新版 |
-| 14 | 同一个文件夹已有另一个窗口 | 等那一扇结束，再跑同一条命令 |
+| 14 | 同一个文件夹已有另一个窗口，或临时文件夹建不起锁文件 | 红字写另一个窗口时，等那一扇结束再跑。红字写 Could not create the install lock 时，不是另一扇，先确认这个账户能在 Windows 临时文件夹里建文件 |
 | 15 | 找不到 `SHA256SUMS-windows.txt` | 把校验文件放进同一文件夹，或加上 `-Online` |
 | 16 | 内部版本低于这一版清单里的最低 Windows | 文件已在，不会安装。换一台达到那一行的电脑 |
 | 17 | 清单缺失、读不了，或没有可用的最低 Windows | 这一次没有拿来比较，不会安装。把 `release-manifest.json` 重新放进同一文件夹再跑 |
@@ -2094,6 +2094,8 @@ workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 
 
 缺口在 `Get-NativeArchitecture`。只要调用者事先放了 `M343_ARCHITEW6432` 或 `M343_PROCESSOR_ARCHITECTURE`，脚本就按这两个值选运行库，不再看本进程的 `PROCESSOR_ARCHITECTURE` 和 `PROCESSOR_ARCHITEW6432`。空字符串、`IA64`、32 位 `ARM` 因此可以被写成 x64，本该退出 18 的电脑会去预览 x64 运行库。现在这两个名字从仓库脚本里拿掉。脚本只读本进程的架构变量。离线测试在自己的 PowerShell 进程里先 `Set-Item Env:PROCESSOR_*`，再调用脚本。空字符串、`IA64`、32 位 `ARM` 仍是退出码 18，红字是 `processor architecture was not recognized`。`PROCESSOR_ARCHITECTURE=AMD64` 且 `PROCESSOR_ARCHITEW6432=ARM64` 仍选 arm64。`amd64` 与 32 位进程跑在 x64 上仍是 x64。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。
 
+本地 `python3 -m unittest discover -s tests` 是 293 项通过、1 项跳过。`def test_` 有 293 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
 没有 429，没有 502。本轮没有暂停轮换。
 
 ## M346（2026-12-24，分享短文不再写 7.16 没在虚拟机装过）
@@ -2143,3 +2145,16 @@ workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。到 `
 缺口在落地页校验区。旁边写着哈希要和 `SHA256SUMS-windows.txt` 相同，签名状态应为 Valid。没读到版本时，示例是两行：`Get-FileHash` 和 `Get-AuthenticodeSignature`。版本读到之后只留下 `Get-FileHash`，签名那一行没了。夹具放上 `7.17.0.0` 的主包名后，现在两行都在，文件名各出现一次。窄屏上 `Get-FileHash`、`-Algorithm`、`SHA256`、`-LiteralPath` 和 `Get-AuthenticodeSignature` 各自成行，不再从词中间拆开。文件名仍按页面宽度断开。复制出去的仍是带空格的两行命令，不是页面上的断行。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。README 没有改。
 
 全量测试 292 通过，1 跳过。没有 429，没有 502。本轮没有暂停轮换。
+
+
+## M363（2026-12-25，建不起锁文件不再说成另一个窗口）
+
+官方探测一次（`generatedAt` `2026-12-24T19:14:16Z`，本机 .NET SDK，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.17.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-24T19:19:35Z` 时，最近一次成功 schedule 仍是 `51619686458`（创建 `2026-12-24T15:57:15Z`，success，head `ae0238f`）。`18:47:00Z` 和 `19:17:00Z` 两档都没有 schedule run。`18:47` 记为丢掉。`19:17` 到这次记录时已过点，也没有 run，同样记为丢掉。没有手动补档。issue `#395` 仍 open，本轮不关不评论。stars 3，forks 2。
+
+GitHub 仓库搜索（已登录 `gh`，前 30）：「Muse 下载」30 条、本仓库第 3；「微软商店打不开」13 条、第 2；「Muse download」193 条、第 19；`msixbundle` 50 条、第 21；「Windows install Muse」24 条、第 3；`muse msixbundle` 3 条、第 1。「Windows 安装」和单独的 `mirror` 仍不在前 30。代码搜索 `msixbundle repo:Happiness-J/muse-app-mirror` 仍是 `total_count` 0、`incomplete_results` true。Bing `site:happiness-j.github.io/muse-app-mirror` 的 RSS 和网页结果都没有本站文档。Google 同词这次没有给出结果页。线上 sitemap 的 `lastmod` 已是 `2026-12-25`，和仓库文件一致，HTTP 200。仓库简介前 138 个字符、homepage 和 8 个 topics 没有缺口，没有改简介，README 没有回涨。
+
+缺口在安装脚本退出码 14。锁文件被另一个进程占用时，红字仍是 `Another install is already using this folder.`。临时文件夹不可写、锁文件建不起来时，以前也是这句，并让人等另一扇窗口。离线测试用 `M363_LOCK_PATH` 把锁文件指到建不了的路径；真安装不设这个变量。现在这一种改成 `Could not create the install lock for this folder`，并写 `This is not another window using the folder.`，退出码仍是 14，下载和安装都不开始。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。
