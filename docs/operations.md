@@ -2233,3 +2233,20 @@ workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查�
 本地 `python3 -m unittest discover -s tests` 是 296 项通过、1 项跳过。`def test_` 有 296 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+
+## M372（2026-12-25，打印校验命令不再把反斜杠留在上一行）
+
+官方探测一次（`generatedAt` `2026-12-24T21:43:24Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.17.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`，不是草稿，也不是预发布。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-24T21:43:38Z` 时，最近一次成功 schedule 是 `51671549426`（创建 `2026-12-24T21:38:37Z`，success，head `20086ed`）。它落在 `21:17:00Z` 这一档之后，是迟到，不是补档。上一档成功 schedule 仍是 `51619686458`（`2026-12-24T15:57:15Z`）。`16:17:00Z`、`16:47:00Z`、`17:17:00Z`、`17:47:00Z`、`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z`、`20:47:00Z` 这十档没有 schedule run，记为丢掉。`21:47:00Z` 到这次记录时还没到点。没有手动补档，也没有用 sleep 等下一档。issue 395 仍 open，标题 Mirror schedule was absent，评论仍是 1。本轮没有关它，也没有评论。stars 3，forks 2。没有 open PR（本段开始时）。
+
+打印和分享把落地页再走了一遍，没有下载官方包。中文 OG 标题仍是「Muse for Windows 电脑，直链下载（手机不能装）」，英文 OG 标题是 “Muse for Windows PCs, direct download (a phone cannot install it)”。Twitter 标题与对应 OG 标题相同。英文页可见标题是 “Install Muse without the Microsoft Store”，眉题是 “Installs on a Windows PC only”。分享预览和页面都写明手机和平板不能装。`docs/share.md` 仍把 `7.16.0.0` 写成核对时的最新版，这一处本轮不改，避免把分享短文再写长。
+
+缺口在打印出来的校验命令。屏幕上第一行是 `LiteralPath '.\Facebook.Muse_7.17.0.0_neutral_._`，文件名接在反斜杠后面。纸上原先在 `'.\` 后面断开，下一行才是 `Facebook.Muse_...`。按纸上的换行贴回去，路径前只剩 `'.\`。现在换行点改到发布者名后面，纸上是 `LiteralPath '.\Facebook.Muse_7.17.0.0_`，下一行从 `neutral_` 开始。英文打印同样。安装命令仍完整，复制按钮仍不进打印稿。免责声明原文没有改。已发布的 `Install-Muse.ps1` 没有改。样式缓存查询仍是 `f2af6cbb8ff0`，和样式文件字节一致。
+
+截图在 `/tmp/m372-shots`：`print-fixed-zh-1.png`、`print-fixed-en-1.png`、`screen-verify-zh.png`、`share-preview-en.png`。截图里没有个人信息。
+
+本地 `python3 -m unittest discover -s tests` 是 296 项通过、1 项跳过。`def test_` 有 297 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。

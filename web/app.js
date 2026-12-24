@@ -687,7 +687,6 @@
       node.appendChild(document.createTextNode((index ? " " : "") + word));
     });
     node.appendChild(document.createTextNode(" '.\\"));
-    node.appendChild(document.createElement("wbr"));
     appendBrokenPackageName(node, name);
   }
 
@@ -704,7 +703,9 @@
       node.appendChild(document.createTextNode(pieces[0] + "_" + pieces[1] + "_" + tail));
       return;
     }
-    node.appendChild(document.createTextNode(pieces[0] + "_" + pieces[1] + "_" + tail.slice(0, at + mark.length)));
+    node.appendChild(document.createTextNode(pieces[0] + "_" + pieces[1] + "_"));
+    node.appendChild(document.createElement("wbr"));
+    node.appendChild(document.createTextNode(tail.slice(0, at + mark.length)));
     node.appendChild(document.createElement("wbr"));
     node.appendChild(document.createTextNode(tail.slice(at + mark.length)));
   }
