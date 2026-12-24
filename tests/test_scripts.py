@@ -1588,16 +1588,20 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("this folder refused the write", self.script)
         self.assertIn("this account cannot write there", self.script)
         self.assertLess(
-            self.script.index("Get-PSDrive -Name $driveName"),
+            self.script.index("Get-PSDrive -Name $spaceName"),
             self.script.index('"$downloadBase/SHA256SUMS-windows.txt"'),
         )
         drive_check = self.script.split("$folderRoot = [System.IO.Path]::GetPathRoot", 1)[1].split("$downloadBase = Get-ReleaseDownloadBase", 1)[0]
         self.assertNotIn("$env:M", drive_check)
         self.assertLess(
             drive_check.index("if ($driveName.Length -ge 2 -and $driveName[1] -eq ':')"),
-            drive_check.index("Get-PSDrive -Name $driveName"),
+            drive_check.index("Get-PSDrive -Name $spaceName"),
         )
-        self.assertLess(drive_check.index("Get-PSDrive -Name $driveName"), drive_check.index("$drive.Free -lt 700MB"))
+        self.assertLess(
+            drive_check.index("$driveName.StartsWith('\\\\')"),
+            drive_check.index("Get-PSDrive -Name $spaceName"),
+        )
+        self.assertLess(drive_check.index("Get-PSDrive -Name $spaceName"), drive_check.index("$drive.Free -lt 700MB"))
         self.assertIn("No package was installed.", self.script)
         self.assertIn("Could not read release-manifest.json", self.script)
         dependency_call = self.script.index("Add-AppxPackage -Path $dependency.FullName -ErrorAction Stop")
@@ -4125,6 +4129,58 @@ class RetryTests(unittest.TestCase):
                 self.assertEqual(list((Path(directory) / "下载 目录").glob(".*.part")), [])
         finally:
             mirror_windows.urllib.request.urlopen = original
+
+    def test_slow_download_prints_before_the_first_quarter(self):
+        class Response:
+            headers = {"Content-Length": "40"}
+            body = b"a" * 8 + b"b" * 8 + b"c" * 8 + b"d" * 8 + b"e" * 8
+            offset = 0
+
+            def read(self, size):
+                # A slow link returns one small piece per read. The mirror asks
+                # for 1 MiB, but this fixture only yields 8 bytes at a time.
+                if self.offset >= len(self.body):
+                    return b""
+                piece = self.body[self.offset:self.offset + 8]
+                self.offset += len(piece)
+                return piece
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        original = mirror_windows.urllib.request.urlopen
+        mirror_windows.urllib.request.urlopen = lambda *_args, **_kwargs: Response()
+        stdout = io.StringIO()
+        try:
+            with mock.patch("sys.stdout", stdout):
+                with tempfile.TemporaryDirectory() as directory:
+                    destination = Path(directory) / "package.bin"
+                    total = mirror_windows.download_to_file(
+                        "https://example.test/file",
+                        destination,
+                        "package.bin",
+                        attempts=1,
+                    )
+                    self.assertEqual(total, 40)
+                    self.assertEqual(destination.read_bytes(), b"a" * 8 + b"b" * 8 + b"c" * 8 + b"d" * 8 + b"e" * 8)
+        finally:
+            mirror_windows.urllib.request.urlopen = original
+        lines = [line for line in stdout.getvalue().splitlines() if line.startswith("[download] ")]
+        self.assertEqual(
+            lines,
+            [
+                "[download] package.bin: 0% (0/40 bytes)",
+                "[download] package.bin: 20% (8/40 bytes)",
+                "[download] package.bin: 40% (16/40 bytes)",
+                "[download] package.bin: 60% (24/40 bytes)",
+                "[download] package.bin: 80% (32/40 bytes)",
+                "[download] package.bin: 100% (40/40 bytes)",
+                "[download] saved package.bin (40 bytes)",
+            ],
+        )
 
     def test_download_progress_survives_a_legacy_console_encoding(self):
         class Charmap:
@@ -6957,8 +7013,8 @@ if ($env:M311_FREE) {
         self.assertNotEqual(code, 36, output)
         self.assertFalse(folder.exists())
 
-    def run_drive_space(self, free_bytes):
-        """Run the script's own free-space test against a drive letter.
+    def run_drive_space(self, free_bytes, folder_root="C:\\"):
+        """Run the script's own free-space test against a drive letter or share.
 
         POSIX PowerShell resolves a download folder to "/" before that test,
         so the folder path never reaches it. The commands below are copied
@@ -6973,9 +7029,10 @@ if ($env:M311_FREE) {
         runner = (
             "$ErrorActionPreference = 'Stop'\n"
             "Set-StrictMode -Version Latest\n"
-            "$folderRoot = 'C:\\'\n"
+            "$folderRoot = $env:M311_ROOT_PATH\n"
             "function global:Get-PSDrive {\n"
             "    param([string]$Name)\n"
+            "    if ($Name -ne $env:M311_EXPECT_NAME) { throw \"Get-PSDrive saw $Name\" }\n"
             "    return [pscustomobject]@{ Name = $Name; Free = [int64]$env:M311_FREE }\n"
             "}\n"
             "function Stop-Install {\n"
@@ -6988,6 +7045,11 @@ if ($env:M311_FREE) {
         )
         env = os.environ.copy()
         env["M311_FREE"] = str(free_bytes)
+        env["M311_ROOT_PATH"] = folder_root
+        if len(folder_root) >= 2 and folder_root[1] == ":":
+            env["M311_EXPECT_NAME"] = folder_root[0]
+        else:
+            env["M311_EXPECT_NAME"] = folder_root.rstrip("\\/")
         completed = subprocess.run(
             [pwsh, "-NoProfile", "-Command", runner],
             env=env,
@@ -7012,6 +7074,14 @@ if ($env:M311_FREE) {
         self.assertEqual(code, 0, output)
         self.assertIn("SPACE-OK", output)
         self.assertNotIn("Not enough free disk space", output)
+
+    def test_low_space_on_a_share_names_that_share(self):
+        """A UNC destination with under 700 MB free stops before the download."""
+        code, output = self.run_drive_space(100 * 1024 * 1024, folder_root="\\\\files\\muse\\")
+        self.assertEqual(code, 36, output)
+        self.assertIn("Not enough free disk space", output)
+        self.assertIn("Free at least 700 MB on \\\\files\\muse\\", output)
+        self.assertNotIn("SPACE-OK", output)
 
     def test_short_download_stops_with_exit_31_before_checksums(self):
         """A package shorter than the manifest size stops at exit 31.
