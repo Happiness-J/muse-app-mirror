@@ -2264,3 +2264,17 @@ workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查�
 本地 `python3 -m unittest discover -s tests` 是 300 项通过、1 项跳过。`def test_` 有 300 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M375（2026-12-25，运行库装完仍未登记时不再接着装 Muse）
+
+官方探测一次（`generatedAt` `2026-12-24T22:29:23Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.17.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`，不是草稿，也不是预发布。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-24T22:29:36Z` 时，最近一次成功 schedule 仍是 `51671549426`（创建 `2026-12-24T21:38:37Z`，success，head `20086ed`）。它落在 `21:17:00Z` 这一档之后，是迟到，不是补档。上一档成功 schedule 仍是 `51619686458`（`2026-12-24T15:57:15Z`）。`16:17:00Z`、`16:47:00Z`、`17:17:00Z`、`17:47:00Z`、`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z`、`20:47:00Z`、`21:47:00Z`、`22:17:00Z` 这十二档没有 schedule run，记为丢掉。`22:47:00Z` 到这次记录时还没到点。其间的 mirror run 都是合并后的 `event=push`（最近一次 `51678109224`，head `622b045`），不计入缺席间隔。没有手动补档，也没有用 sleep 等下一档。issue `#395` 仍 open，标题 Mirror schedule was absent，评论仍是 2。本轮没有关它，也没有评论。stars 3，forks 2。没有 open PR（本段开始时）。
+
+卸载后重装用本地夹具复测，没有下载官方包，也没有调用安装接口。三种结果分开看。主包安装之后 Status 不是 Ok，退出码 53，红字是 `Windows reported Status Modified`。主包安装之后这个账户没有登记，退出码 53，红字是 `Windows reported Status not registered`。这两态原来的下一步不变。
+
+缺口在运行库。`Add-AppxPackage` 接受了运行库文件，但这个账户仍没有同架构、Status 为 Ok 的登记，或登记的 Status 仍是 `Modified`。脚本接着去装 Muse。现在它停在退出码 50，红字是 `The runtime was not registered for this account (Status Modified)` 或 `Status not registered`，并写 `so Muse was not installed either`。主包没有开始装。已经是同架构、Status 为 Ok、同一版或更新的运行库，仍跳过，不重装。安装接口自己失败的 50 和 52 不变。下一版说明里的 50 写明：没装上，或装完这个账户仍没有 Status 为 Ok 的同架构运行库。免责声明原文没有改。已发布的 `Install-Muse.ps1` 没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 302 项通过、1 项跳过。`def test_` 有 302 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。

@@ -867,6 +867,22 @@ try {
                         }
                         Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise run the same command again. Windows reported: $reason"
                     }
+                    $registeredRuntime = Get-AppxPackage -Name $dependencyName -ErrorAction SilentlyContinue |
+                        Where-Object { $_.Architecture.ToString().ToLowerInvariant() -eq $architectureName } |
+                        Where-Object { [string]$_.Status -eq 'Ok' } |
+                        Sort-Object Version -Descending |
+                        Select-Object -First 1
+                    $registeredRuntimeVersion = $null
+                    if ($null -ne $registeredRuntime) {
+                        $registeredRuntimeVersion = ConvertTo-DottedVersion -Text ([string]$registeredRuntime.Version)
+                    }
+                    if ($null -eq $registeredRuntimeVersion -or ($null -ne $dependencyVersion -and $registeredRuntimeVersion -lt $dependencyVersion)) {
+                        $runtimePackages = @(Get-AppxPackage -Name $dependencyName -ErrorAction SilentlyContinue |
+                            Where-Object { $_.Architecture.ToString().ToLowerInvariant() -eq $architectureName })
+                        $otherRuntime = $runtimePackages | Sort-Object Version -Descending | Select-Object -First 1
+                        $reportedRuntimeStatus = if ($null -eq $otherRuntime) { 'not registered' } else { [string]$otherRuntime.Status }
+                        Stop-Install -Code 50 -Message "The runtime was not registered for this account (Status $reportedRuntimeStatus), so Muse was not installed either. The copy already on this PC was left unchanged. Sign in with the same Windows account you used for this install, then run the same command again. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store."
+                    }
                 }
             } else {
                 Write-Host "$dependencyName $($installed.Version) ($architectureName) is already installed. Skipping that runtime."

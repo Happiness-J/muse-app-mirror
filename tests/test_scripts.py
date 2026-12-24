@@ -632,7 +632,7 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertNotIn("Downloading release metadata...", notes)
         self.assertIn("Could not read release-manifest.json", notes)
         self.assertIn("红字停在 `Installing dependency`", notes)
-        self.assertIn("stops on `Installing dependency` and says the runtime was not installed", notes)
+        self.assertIn("stops on `Installing dependency` and says the runtime was not installed, or this account still has no same-architecture runtime with Status Ok", notes)
         self.assertIn("红字停在 `irm`", notes)
         self.assertIn("stops on `irm` before `Downloading release files`", notes)
         self.assertIn("-ReleaseTag` 后面不是发布名称", notes)
@@ -6101,6 +6101,37 @@ exit $LASTEXITCODE
         self.assertNotIn("Nothing changed.", output)
         self.assertNotIn("Status Ok). Launch it from the Start menu.", output)
 
+    def test_runtime_that_stays_unregistered_does_not_install_muse(self):
+        """A runtime Add-AppxPackage that leaves no Status Ok copy stops before Muse.
+
+        Uninstall then reinstall can accept the runtime file and still leave this
+        account with no registration, or with a status other than Ok. That is
+        not a finished runtime install, so the Muse package is not started.
+        """
+        code, output = self.run_case(
+            [self.runtime("2.6.0.0", status="Modified")],
+            accept_names=["Microsoft.WindowsAppRuntime.2_*.appx"],
+        )
+        self.assertEqual(code, 50, output)
+        self.expect_arch(output, "Installing dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_{label}__")
+        self.assertIn("fixture accepted Microsoft.WindowsAppRuntime.2_2.7.2.0_", output)
+        self.assertIn("The runtime was not registered for this account (Status Modified)", output)
+        self.assertIn("so Muse was not installed either.", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
+        self.assertNotIn("Nothing changed.", output)
+
+    def test_runtime_that_leaves_no_registration_stops_before_muse(self):
+        """Accepting the runtime file without any registration is still exit 50."""
+        code, output = self.run_case(
+            [],
+            accept_names=["Microsoft.WindowsAppRuntime.2_*.appx"],
+        )
+        self.assertEqual(code, 50, output)
+        self.assertIn("fixture accepted Microsoft.WindowsAppRuntime.2_2.7.2.0_", output)
+        self.assertIn("The runtime was not registered for this account (Status not registered)", output)
+        self.assertIn("so Muse was not installed either.", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
+
     def test_install_that_leaves_no_registration_stops(self):
         code, output = self.run_case(
             [self.runtime("2.8.0.0")],
@@ -6121,12 +6152,26 @@ exit $LASTEXITCODE
 $ErrorActionPreference = 'Stop'
 Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
 Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
-function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
+function global:Get-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Name)
+    if ($Name -eq 'Microsoft.WindowsAppRuntime.2' -and $script:runtimeReady -eq '1') {
+        [pscustomobject]@{
+            Name = $Name
+            Version = [version]'2.7.2.0'
+            Architecture = $(if ($env:PROCESSOR_ARCHITECTURE -match '^(?i)ARM64$' -or $env:PROCESSOR_ARCHITEW6432 -match '^(?i)ARM64$') { 'Arm64' } else { 'X64' })
+            Status = 'Ok'
+        }
+    }
+}
 function global:Add-AppxPackage {
     [CmdletBinding()]
     param([string]$Path)
     $fileName = Split-Path -Leaf $Path
-    if ($fileName -like '*.appx') { return }
+    if ($fileName -like '*.appx') {
+        $script:runtimeReady = '1'
+        return
+    }
     throw "Deployment failed with HRESULT: 0x80070005. Failed to reach state PackagesInUseClosed."
 }
 & $env:M153_SCRIPT -Destination $env:M153_ROOT
@@ -6201,12 +6246,26 @@ function global:Add-AppxPackage {
 $ErrorActionPreference = 'Stop'
 Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
 Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
-function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
+function global:Get-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Name)
+    if ($Name -eq 'Microsoft.WindowsAppRuntime.2' -and $script:runtimeReady -eq '1') {
+        [pscustomobject]@{
+            Name = $Name
+            Version = [version]'2.7.2.0'
+            Architecture = $(if ($env:PROCESSOR_ARCHITECTURE -match '^(?i)ARM64$' -or $env:PROCESSOR_ARCHITEW6432 -match '^(?i)ARM64$') { 'Arm64' } else { 'X64' })
+            Status = 'Ok'
+        }
+    }
+}
 function global:Add-AppxPackage {
     [CmdletBinding()]
     param([string]$Path)
     $fileName = Split-Path -Leaf $Path
-    if ($fileName -like '*.appx') { return }
+    if ($fileName -like '*.appx') {
+        $script:runtimeReady = '1'
+        return
+    }
     throw "fixture refused $Path"
 }
 & $env:M153_SCRIPT -Destination $env:M153_ROOT
