@@ -1431,12 +1431,13 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("$processorArchitecture -eq 'X86'", native)
         self.assertIn(".ToUpperInvariant()", native)
         self.assertNotIn("M343_", native)
+        self.assertNotIn("$env:M", native)
         self.assertLess(native.index("$env:PROCESSOR_ARCHITEW6432"), native.index("return 'arm64'"))
         self.assertIn("$processorArchitectureWow -ne 'AMD64'", native)
         self.assertLess(native.index("return 'arm64'"), native.index("return 'x64'"))
         self.assertLess(native.index("return 'x64'"), native.index("return 'x86'"))
         self.assertLess(native.index("return 'x86'"), native.index("return 'unknown'"))
-        self.assertLess(native.index("M143_NATIVE_ARCHITECTURE"), native.index("return 'arm64'"))
+        self.assertNotIn("M143_NATIVE_ARCHITECTURE", native)
         self.assertIn("if ($native -eq 'x86')", target)
         self.assertIn("if ($native -eq 'unknown')", target)
         self.assertLess(
@@ -1550,9 +1551,11 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.index("Test-ReleaseTagExists -Repo $Repo -Tag $Tag"),
             self.script.index("New-Item -ItemType Directory -Force -Path $TargetDirectory"),
         )
+        tag_check = self.script.split("function Test-ReleaseTagExists", 1)[1].split("function Save-ReleaseFile", 1)[0]
+        self.assertNotIn("$env:M", tag_check)
         self.assertLess(
-            self.script.index("if ($env:M133_CURL_RESULT)"),
-            self.script.index("Get-CurlHttpStatus -CurlPath $curl.Source"),
+            tag_check.index("if (-not $curl)"),
+            tag_check.index("Get-CurlHttpStatus -CurlPath $curl.Source"),
         )
         self.assertLess(
             self.script.index("-ReleaseTag $Tag was not found."),
@@ -1572,7 +1575,7 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.index('"$downloadBase/SHA256SUMS-windows.txt"'),
         )
         drive_check = self.script.split("$folderRoot = [System.IO.Path]::GetPathRoot", 1)[1].split("$downloadBase = Get-ReleaseDownloadBase", 1)[0]
-        self.assertLess(drive_check.index("if ($env:M311_PATH_ROOT)"), drive_check.index("Get-PSDrive -Name $driveName"))
+        self.assertNotIn("$env:M", drive_check)
         self.assertLess(
             drive_check.index("if ($driveName.Length -ge 2 -and $driveName[1] -eq ':')"),
             drive_check.index("Get-PSDrive -Name $driveName"),
@@ -1652,6 +1655,7 @@ class InstallScriptStaticTests(unittest.TestCase):
 
     def test_one_folder_lock_stops_the_second_window(self):
         self.assertIn("function Enter-InstallLock", self.script)
+        self.assertNotIn("$env:M", self.script)
         self.assertIn("[System.IO.FileShare]::None", self.script)
         self.assertIn("Another install is already using this folder.", self.script)
         self.assertIn("This window did not download or install anything.", self.script)
@@ -5519,8 +5523,6 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
             env["M344_ROOT"] = str(self.root)
             env["M344_PROCESSOR"] = processor
             env["M344_WOW"] = wow
-            env["M146_WINDOWS_BUILD"] = "22631"
-            env.pop("M143_NATIVE_ARCHITECTURE", None)
             completed = subprocess.run(
                 [pwsh, "-NoProfile", "-Command", runner],
                 env=env,
@@ -5609,7 +5611,14 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
 $ErrorActionPreference = 'Stop'
 Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
 Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
-$env:M146_WINDOWS_BUILD = '19041'
+function global:Get-ItemProperty {
+    [CmdletBinding()]
+    param($Path)
+    if ($Path -eq 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion') {
+        return [pscustomobject]@{ CurrentBuildNumber = '19041' }
+    }
+    throw "fixture refused $Path"
+}
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
 & $env:M146_SCRIPT -Destination $env:M146_ROOT
@@ -5641,7 +5650,14 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
 $ErrorActionPreference = 'Stop'
 Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
 Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
-$env:M146_WINDOWS_BUILD = '26100'
+function global:Get-ItemProperty {
+    [CmdletBinding()]
+    param($Path)
+    if ($Path -eq 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion') {
+        return [pscustomobject]@{ CurrentBuildNumber = '26100' }
+    }
+    throw "fixture refused $Path"
+}
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
 & $env:M146_SCRIPT -Destination $env:M146_ROOT
@@ -5677,7 +5693,14 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
 $ErrorActionPreference = 'Stop'
 Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
 Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
-$env:M146_WINDOWS_BUILD = '19041'
+function global:Get-ItemProperty {
+    [CmdletBinding()]
+    param($Path)
+    if ($Path -eq 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion') {
+        return [pscustomobject]@{ CurrentBuildNumber = '19041' }
+    }
+    throw "fixture refused $Path"
+}
 function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
 function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
 & $env:M146_SCRIPT -Destination $env:M146_ROOT
@@ -6005,8 +6028,6 @@ function global:Add-AppxPackage {
             env = os.environ.copy()
             env["M344_PROCESSOR"] = proc
             env["M344_WOW"] = ""
-            if native:
-                env["M143_NATIVE_ARCHITECTURE"] = native
             completed = subprocess.run(
                 [pwsh, "-NoProfile", "-File", str(runner_path)],
                 env=env,
@@ -6039,7 +6060,7 @@ function global:Add-AppxPackage {
         )
         self.assertEqual(one_line.returncode, 15, one_line.stdout + one_line.stderr)
 
-        code, output, _runner = invoke(f"-VerifyOnly -Destination '{self.root}'", proc="x86", native="x86")
+        code, output, _runner = invoke(f"-VerifyOnly -Destination '{self.root}'", proc="x86")
         self.assertEqual(code, 10, output)
         self.assertIn("This PC is 32-bit (x86).", output)
         self.assertNotIn("Verifying package checksums", output)
@@ -6052,7 +6073,7 @@ function global:Add-AppxPackage {
         self.assertNotIn("Detected architecture: x64", output)
         self.assertNotIn("would install dependency", output)
 
-        code, output, _runner = invoke(f"-WhatIf -Destination '{self.root}'", proc="AMD64", native="unknown")
+        code, output, _runner = invoke(f"-WhatIf -Destination '{self.root}'", proc="UNKNOWN")
         self.assertEqual(code, 18, output)
         self.assertIn("processor architecture was not recognized", output)
         self.assertNotIn("WhatIf: would install", output)
@@ -6199,8 +6220,7 @@ function global:Add-AppxPackage {
                 "$ErrorActionPreference = 'Stop'\n"
                 "Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR\n"
                 "Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW\n"
-                "Remove-Item -Path Env:M143_NATIVE_ARCHITECTURE -ErrorAction SilentlyContinue\n"
-                "& '%s' -VerifyOnly -Destination '%s'\n" % (script, folder),
+                                "& '%s' -VerifyOnly -Destination '%s'\n" % (script, folder),
                 encoding="utf-8",
             )
             completed = subprocess.run(
@@ -6349,28 +6369,70 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
-        # Do not run a stand-in curl.exe. Windows SmartScreen can hold that
-        # process. The script reads this planted result only when the test sets it.
+        # The script calls the path Get-Command returns for curl.exe, then
+        # redirects that command's stdout. A shell script keeps the handle
+        # and Windows cannot read it. This PowerShell script writes the
+        # status and exits. It is not named curl.exe. The install script
+        # still reads the command, not a planted status of its own.
+        script_path = self.root.parent / ("tag-status-" + self.root.name + ".ps1")
+        script_path.write_text(
+            "$choice = [string]$env:M133_TAG_STATUS\n"
+            "if ($choice.StartsWith('exit:')) {\n"
+            "    [Console]::Error.WriteLine('connection refused')\n"
+            "    exit ([int]$choice.Substring(5))\n"
+            "}\n"
+            "[Console]::Out.Write($choice)\n"
+            "exit 0\n",
+            encoding="utf-8",
+        )
+        # One executable path. A .ps1 path is not a program, and a command
+        # line with spaces is not a path. This file only starts that script.
+        stand_in = self.root.parent / ("tag-status-" + self.root.name + (".cmd" if os.name == "nt" else ""))
+        if os.name == "nt":
+            launcher = f'@"{pwsh}" -NoProfile -File "{script_path}" %*\r\n'
+            stand_in.write_text(launcher, encoding="utf-8")
+        else:
+            stand_in.write_text(
+                "#!/bin/sh\n"
+                f'exec "{pwsh}" -NoProfile -File "{script_path}" "$@"\n',
+                encoding="utf-8",
+            )
+            stand_in.chmod(0o755)
         runner = r"""
 $ErrorActionPreference = 'Stop'
 Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
 Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
+function global:Get-Command {
+    param(
+        [Parameter(Position = 0)]
+        [string]$Name
+    )
+    if ($Name -eq 'curl.exe') {
+        return [pscustomobject]@{ Source = $env:M133_TAG_COMMAND }
+    }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
 & $env:M133_SCRIPT -Online -ReleaseTag $env:M133_TAG -VerifyOnly -Destination $env:M133_ROOT
 """
         env = self.windows_env()
         env["M133_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
         env["M133_ROOT"] = str(self.root)
         env["M133_TAG"] = tag
-        env["M133_CURL_RESULT"] = result
+        env["M133_TAG_STATUS"] = result
+        env["M133_TAG_COMMAND"] = str(stand_in)
         env["M344_PROCESSOR"] = "AMD64"
         env["M344_WOW"] = ""
-        completed = subprocess.run(
-            [pwsh, "-NoProfile", "-Command", runner],
-            env=env,
-            text=True,
-            capture_output=True,
-            timeout=60,
-        )
+        try:
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+        finally:
+            stand_in.unlink(missing_ok=True)
+            script_path.unlink(missing_ok=True)
         return completed.returncode, completed.stdout + completed.stderr
 
     def test_bad_repository_stops_before_download(self):
@@ -6575,7 +6637,7 @@ class InstallScriptOfflineSimulationTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def run_online(self, destination, strict=False, free_bytes=None, path_root=None, interrupt=False):
+    def run_online(self, destination, strict=False, free_bytes=None, interrupt=False):
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
@@ -6616,8 +6678,6 @@ if ($env:M311_FREE) {
         env["M311_ROOT"] = str(destination)
         if free_bytes is not None:
             env["M311_FREE"] = str(free_bytes)
-        if path_root:
-            env["M311_PATH_ROOT"] = path_root
         marker = self.root / "partial-path.txt"
         if interrupt:
             env["M311_INTERRUPT"] = "1"
@@ -6642,33 +6702,61 @@ if ($env:M311_FREE) {
         self.assertNotEqual(code, 36, output)
         self.assertFalse(folder.exists())
 
+    def run_drive_space(self, free_bytes):
+        """Run the script's own free-space test against a drive letter.
+
+        POSIX PowerShell resolves a download folder to "/" before that test,
+        so the folder path never reaches it. The commands below are copied
+        from the script and use the same Get-PSDrive result.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        start = self.script.read_text(encoding="utf-8").index("$driveName = $folderRoot.TrimEnd")
+        end = self.script.read_text(encoding="utf-8").index("$downloadBase = Get-ReleaseDownloadBase", start)
+        body = self.script.read_text(encoding="utf-8")[start:end]
+        runner = (
+            "$ErrorActionPreference = 'Stop'\n"
+            "Set-StrictMode -Version Latest\n"
+            "$folderRoot = 'C:\\'\n"
+            "function global:Get-PSDrive {\n"
+            "    param([string]$Name)\n"
+            "    return [pscustomobject]@{ Name = $Name; Free = [int64]$env:M311_FREE }\n"
+            "}\n"
+            "function Stop-Install {\n"
+            "    param([int]$Code, [string]$Message)\n"
+            "    Write-Output $Message\n"
+            "    exit $Code\n"
+            "}\n"
+            + body
+            + "Write-Output 'SPACE-OK'\n"
+        )
+        env = os.environ.copy()
+        env["M311_FREE"] = str(free_bytes)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        return completed.returncode, completed.stdout + completed.stderr
+
     def test_low_space_on_a_drive_letter_still_stops(self):
         """A lettered drive with under 700 MB free still stops before any download."""
-        folder = self.root / "lettered"
-        code, output = self.run_online(
-            folder,
-            strict=True,
-            free_bytes=100 * 1024 * 1024,
-            path_root="C:\\",
-        )
+        code, output = self.run_drive_space(100 * 1024 * 1024)
         self.assertEqual(code, 36, output)
         self.assertIn("Not enough free disk space", output)
         self.assertIn("Free at least 700 MB", output)
-        self.assertNotIn("Downloading release files", output)
-        self.assertFalse(folder.exists())
+        self.assertIn("C:\\", output)
+        self.assertNotIn("SPACE-OK", output)
 
     def test_enough_space_on_a_drive_letter_reaches_the_download(self):
         """A lettered drive with 700 MB free is not stopped by the space check."""
-        folder = self.root / "room"
-        code, output = self.run_online(
-            folder,
-            strict=True,
-            free_bytes=700 * 1024 * 1024,
-            path_root="D:\\",
-        )
-        self.assertNotEqual(code, 36, output)
-        self.assertIn("Downloading release files", output)
-        self.assertIn("offline fixture refused", output)
+        code, output = self.run_drive_space(700 * 1024 * 1024)
+        self.assertEqual(code, 0, output)
+        self.assertIn("SPACE-OK", output)
+        self.assertNotIn("Not enough free disk space", output)
 
     def test_short_download_stops_with_exit_31_before_checksums(self):
         """A package shorter than the manifest size stops at exit 31.
@@ -6756,25 +6844,28 @@ function global:Get-PSDrive {
 
 
     def test_unwritable_temp_lock_is_not_another_window(self):
-        """A lock path this account cannot create is not a second window.
+        """A temp folder this account cannot write is not a second window.
 
+        The script hashes the install folder into its real temp lock path.
         Exit 14 still stops before any download. The red text says the lock
         file could not be created, and it does not tell anyone to wait.
         Windows CI does not honor a planted temp directory the same way, so
-        this runs where chmod can make the lock directory unwritable.
+        this runs where chmod can make that temp directory unwritable.
         """
         if os.name != "posix":
-            self.skipTest("lock path permissions are planted on POSIX")
+            self.skipTest("temp directory permissions are planted on POSIX")
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
-        lock_dir = self.root / "nowrite"
-        lock_dir.mkdir()
-        os.chmod(lock_dir, 0o555)
+        temp_dir = self.root / "temp"
+        temp_dir.mkdir()
+        os.chmod(temp_dir, 0o555)
         folder = self.root / "locked-out"
         try:
             env = os.environ.copy()
-            env["M363_LOCK_PATH"] = str(lock_dir / "install.lock")
+            env["TMPDIR"] = str(temp_dir)
+            env["TEMP"] = str(temp_dir)
+            env["TMP"] = str(temp_dir)
             env["PROCESSOR_ARCHITECTURE"] = "AMD64"
             env["PROCESSOR_ARCHITEW6432"] = ""
             completed = subprocess.run(
@@ -6785,7 +6876,7 @@ function global:Get-PSDrive {
                 timeout=60,
             )
         finally:
-            os.chmod(lock_dir, 0o755)
+            os.chmod(temp_dir, 0o755)
         output = completed.stdout + completed.stderr
         self.assertEqual(completed.returncode, 14, output)
         self.assertIn("Could not create the install lock for this folder", output)

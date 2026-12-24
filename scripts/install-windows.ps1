@@ -100,10 +100,6 @@ function Get-NativeArchitecture {
     # their own PowerShell process before they call this script.
     $processorArchitecture = ([string]$env:PROCESSOR_ARCHITECTURE).ToUpperInvariant()
     $processorArchitectureWow = ([string]$env:PROCESSOR_ARCHITEW6432).ToUpperInvariant()
-    # Offline tests set this. A real install leaves it empty and uses the PC.
-    if ($env:M143_NATIVE_ARCHITECTURE -in @('x86', 'x64', 'arm64', 'unknown')) {
-        return [string]$env:M143_NATIVE_ARCHITECTURE
-    }
     # An x64 or x86 process on ARM64 still has PROCESSOR_ARCHITEW6432=ARM64.
     # That PC registers the arm64 runtime, not the x64 one.
     if ($processorArchitecture -eq 'ARM64' -or $processorArchitectureWow -eq 'ARM64') {
@@ -147,14 +143,7 @@ function Get-TargetArchitecture {
 }
 
 function Get-WindowsBuild {
-    # Offline tests set this. A real install leaves it empty and reads this PC.
-    # A value of 0 means the test did not choose a build, so the check is skipped.
-    if ($env:M146_WINDOWS_BUILD -eq '0') {
-        return 0
-    }
-    if ($env:M146_WINDOWS_BUILD -match '^[0-9]+$') {
-        return [int]$env:M146_WINDOWS_BUILD
-    }
+    # The registry is this PC. A missing key falls through to the OS version.
     $current = $null
     try {
         $current = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop
@@ -318,11 +307,6 @@ function Enter-InstallLock {
     param([string]$Folder)
 
     $path = Get-InstallLockPath -Folder $Folder
-    # Offline tests can point this at a path this account cannot create.
-    # A real install leaves it empty, so the hashed temp path is used.
-    if ($env:M363_LOCK_PATH) {
-        $path = [string]$env:M363_LOCK_PATH
-    }
     $stream = [System.IO.File]::Open(
         $path,
         [System.IO.FileMode]::OpenOrCreate,
@@ -377,17 +361,20 @@ function Get-CurlHttpStatus {
     try {
         & $CurlPath --silent --show-error --location --proto-redir =https --output NUL --write-out '%{http_code}' $Url 1> $statusFile 2> $errorFile
         $exitCode = $LASTEXITCODE
+        # Read after the redirection closes. Windows PowerShell can still
+        # hold the file when ReadAllText runs in the same statement as the
+        # native command, and that is a file lock, not a missing tag.
         $status = ''
-        if (Test-Path -LiteralPath $statusFile) {
-            $status = ([System.IO.File]::ReadAllText($statusFile)).Trim()
-        }
         $detail = ''
-        if (Test-Path -LiteralPath $errorFile) {
-            $detail = ([System.IO.File]::ReadAllText($errorFile)).Trim()
-        }
     } finally {
         if ($null -ne $nativePreference) {
             $PSNativeCommandUseErrorActionPreference = $nativePreference
+        }
+        if (Test-Path -LiteralPath $statusFile) {
+            $status = ([System.IO.File]::ReadAllText($statusFile)).Trim()
+        }
+        if (Test-Path -LiteralPath $errorFile) {
+            $detail = ([System.IO.File]::ReadAllText($errorFile)).Trim()
         }
         Remove-Item -LiteralPath $statusFile, $errorFile -Force -ErrorAction SilentlyContinue
     }
@@ -414,22 +401,12 @@ function Test-ReleaseTagExists {
     }
 
     $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
-    # Offline fixtures set this to a status, or to "exit:<code>". It never
-    # replaces a real curl result unless the test planted it.
-    if ($env:M133_CURL_RESULT) {
-        $planted = [string]$env:M133_CURL_RESULT
-        if ($planted -match '^exit:(\d+)$') {
-            Stop-Install -Code 20 -Message "Could not reach GitHub to check -ReleaseTag (curl.exe exit $($Matches[1])). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: connection refused"
-        }
-        $status = $planted
-    } else {
-        if (-not $curl) {
-            return
-        }
-        $url = "https://github.com/$Repo/releases/download/$Tag/SHA256SUMS-windows.txt"
-        Test-HttpsUrl -Url $url
-        $status = Get-CurlHttpStatus -CurlPath $curl.Source -Url $url
+    if (-not $curl) {
+        return
     }
+    $url = "https://github.com/$Repo/releases/download/$Tag/SHA256SUMS-windows.txt"
+    Test-HttpsUrl -Url $url
+    $status = Get-CurlHttpStatus -CurlPath $curl.Source -Url $url
     if ($status -eq '200') {
         return
     }
@@ -598,10 +575,6 @@ function Receive-ReleasePackages {
         Stop-Install -Code 35 -Message "Could not create the download folder. No package was installed. Windows reported: $reason"
     }
     $folderRoot = [System.IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $TargetDirectory).Path)
-    # Offline tests name the root after the folder exists. A real install leaves this empty.
-    if ($env:M311_PATH_ROOT) {
-        $folderRoot = [string]$env:M311_PATH_ROOT
-    }
     $driveName = $folderRoot.TrimEnd('\', '/')
     # A drive letter is "C:\". "/" and a share root are not a drive name.
     # Get-PSDrive rejects an empty name before -ErrorAction can hide it.
