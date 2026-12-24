@@ -361,17 +361,20 @@ function Get-CurlHttpStatus {
     try {
         & $CurlPath --silent --show-error --location --proto-redir =https --output NUL --write-out '%{http_code}' $Url 1> $statusFile 2> $errorFile
         $exitCode = $LASTEXITCODE
+        # Read after the redirection closes. Windows PowerShell can still
+        # hold the file when ReadAllText runs in the same statement as the
+        # native command, and that is a file lock, not a missing tag.
         $status = ''
-        if (Test-Path -LiteralPath $statusFile) {
-            $status = ([System.IO.File]::ReadAllText($statusFile)).Trim()
-        }
         $detail = ''
-        if (Test-Path -LiteralPath $errorFile) {
-            $detail = ([System.IO.File]::ReadAllText($errorFile)).Trim()
-        }
     } finally {
         if ($null -ne $nativePreference) {
             $PSNativeCommandUseErrorActionPreference = $nativePreference
+        }
+        if (Test-Path -LiteralPath $statusFile) {
+            $status = ([System.IO.File]::ReadAllText($statusFile)).Trim()
+        }
+        if (Test-Path -LiteralPath $errorFile) {
+            $detail = ([System.IO.File]::ReadAllText($errorFile)).Trim()
         }
         Remove-Item -LiteralPath $statusFile, $errorFile -Force -ErrorAction SilentlyContinue
     }

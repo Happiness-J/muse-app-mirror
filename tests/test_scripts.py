@@ -6369,21 +6369,35 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
-        # The script calls the path Get-Command returns for curl.exe. This
-        # stand-in is that path. It prints one status, or exits for a failed
-        # connection. It is not named curl.exe. The install script reads the
-        # command's stdout and exit code, not a planted status of its own.
-        stand_in = self.root.parent / ("tag-status-" + self.root.name)
-        stand_in.write_text(
-            "#!/bin/sh\n"
-            "choice=\"$M133_TAG_STATUS\"\n"
-            "case \"$choice\" in\n"
-            "  exit:*) echo connection refused >&2; exit \"${choice#exit:}\" ;;\n"
-            "  *) printf '%s' \"$choice\"; exit 0 ;;\n"
-            "esac\n",
+        # The script calls the path Get-Command returns for curl.exe, then
+        # redirects that command's stdout. A shell script keeps the handle
+        # and Windows cannot read it. This PowerShell script writes the
+        # status and exits. It is not named curl.exe. The install script
+        # still reads the command, not a planted status of its own.
+        script_path = self.root.parent / ("tag-status-" + self.root.name + ".ps1")
+        script_path.write_text(
+            "$choice = [string]$env:M133_TAG_STATUS\n"
+            "if ($choice.StartsWith('exit:')) {\n"
+            "    [Console]::Error.WriteLine('connection refused')\n"
+            "    exit ([int]$choice.Substring(5))\n"
+            "}\n"
+            "[Console]::Out.Write($choice)\n"
+            "exit 0\n",
             encoding="utf-8",
         )
-        stand_in.chmod(0o755)
+        # One executable path. A .ps1 path is not a program, and a command
+        # line with spaces is not a path. This file only starts that script.
+        stand_in = self.root.parent / ("tag-status-" + self.root.name + (".cmd" if os.name == "nt" else ""))
+        if os.name == "nt":
+            launcher = f'@"{pwsh}" -NoProfile -File "{script_path}" %*\r\n'
+            stand_in.write_text(launcher, encoding="utf-8")
+        else:
+            stand_in.write_text(
+                "#!/bin/sh\n"
+                f'exec "{pwsh}" -NoProfile -File "{script_path}" "$@"\n',
+                encoding="utf-8",
+            )
+            stand_in.chmod(0o755)
         runner = r"""
 $ErrorActionPreference = 'Stop'
 Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
@@ -6418,6 +6432,7 @@ function global:Get-Command {
             )
         finally:
             stand_in.unlink(missing_ok=True)
+            script_path.unlink(missing_ok=True)
         return completed.returncode, completed.stdout + completed.stderr
 
     def test_bad_repository_stops_before_download(self):
