@@ -591,7 +591,7 @@ Pages run `50240083322` success。线上页 HTTP 200，`Last-Modified` 是 `Fri,
 
 ## M211（2026-12-21，中文搜索可发现性）
 
-只读探测（`2026-12-20T17:57:04Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-20T17:57:04Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 新 cron `23 * * * *` 的第一档 `2026-12-20T18:23:00Z` 到 `2026-12-20T17:56:50Z` 还没到点。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。这一档记为未到点，不是迟到，也不是跳过。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
 
@@ -618,7 +618,7 @@ Pages run `50660280124` success。线上页 HTTP 200，`Last-Modified` 是 `Sun,
 
 ## M212（2026-12-21，安全与权限审计）
 
-只读探测（`2026-12-20T18:07:02Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-20T18:07:02Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 新 cron `23 * * * *` 的第一档 `2026-12-20T18:23:00Z` 到 `2026-12-20T18:12:33Z` 还没到点。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。这一档记为未到点，不是迟到，也不是跳过。workflow `456781084` 仍是 `active`。没有手动触发 mirror。改 workflow 之后又查过：CI `456781083`、Pages `456781086`、ARM64 `461555899` 也都是 `active`。
 
@@ -637,7 +637,7 @@ Pages run `50660280124` success。线上页 HTTP 200，`Last-Modified` 是 `Sun,
 
 ## M213（2026-12-21，安装脚本滞后）
 
-只读探测（`2026-12-20T18:18:45Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-20T18:18:45Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 新 cron `23 * * * *` 的第一档 `2026-12-20T18:23:00Z` 到 `2026-12-20T18:25:21Z` 还没有对应的 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。这一档记为未到点，不是迟到，也不是跳过。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
 
@@ -666,7 +666,7 @@ Pages run `50660280124` success。线上页 HTTP 200，`Last-Modified` 是 `Sun,
 
 ## M214（2026-12-21，依赖更新自动化）
 
-只读探测（`2026-12-20T18:33:33Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-20T18:33:33Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 新 cron `23 * * * *` 的 `2026-12-20T18:23:00Z` 这一档，到 `2026-12-20T18:37:47Z` 仍没有 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。这一档记为迟到未触发，晚了 14 分，不是脚本跳过。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
 
@@ -682,7 +682,7 @@ Dependabot：原来的 `.github/dependabot.yml` 已覆盖 github-actions，每�
 
 ## M215（2026-12-21，下载页性能与缓存）
 
-只读探测（`2026-12-20T18:44:00Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-20T18:44:00Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 新 cron `23 * * * *` 的 `2026-12-20T18:23:00Z` 与 `2026-12-20T19:23:00Z` 两档，到 `2026-12-20T18:52:22Z` 都没有 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。`18:23Z` 记为迟到未触发，当时已晚 29 分，不是脚本跳过。`19:23Z` 到这次记录时还没到点。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
 
@@ -694,7 +694,7 @@ Dependabot：原来的 `.github/dependabot.yml` 已覆盖 github-actions，每�
 
 ## M216（2026-12-21，下载页无障碍）
 
-只读探测（`2026-12-20T19:05:41Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-20T19:05:41Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 新 cron `23 * * * *` 的 `2026-12-20T18:23:00Z` 与 `2026-12-20T19:23:00Z` 两档，到 `2026-12-20T19:08:38Z` 都没有 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。`18:23Z` 记为迟到未触发，当时已晚 45 分，不是脚本跳过。`19:23Z` 到这次记录时还没到点。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
 
@@ -708,7 +708,7 @@ PR #240（`dad4407`，合并 `e2d72ef`）给浅色环用 `#141828`、深色环�
 
 ## M217（2026-12-21，中英 parity）
 
-只读探测（`2026-12-20T19:14:55Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都在。
+只读探测（`2026-12-20T19:14:55Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都在。
 
 新 cron `23 * * * *` 的 `2026-12-20T18:23:00Z` 与 `2026-12-20T19:23:00Z` 两档，到 `2026-12-20T19:22:20Z` 都没有 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。`18:23Z` 记为迟到未触发，当时已晚约 59 分，不是脚本跳过。`19:23Z` 到这次记录时还没到点。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
 
@@ -726,7 +726,7 @@ PR #242（`d8554e5`，合并 `07dd350`）补上 `## This release`、`## Files`�
 
 ## M218（2026-12-21，探测失败要停）
 
-只读探测（`2026-12-20T19:28:28Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+只读探测（`2026-12-20T19:28:28Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
 
 新 cron `23 * * * *` 的 `2026-12-20T18:23:00Z`、`19:23:00Z`、`20:23:00Z` 三档，到 `2026-12-20T19:33:22Z` 都没有 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。`18:23Z` 记为迟到未触发，当时已晚约 1 小时 10 分。`19:23Z` 记为迟到未触发，当时已晚约 10 分。`20:23Z` 到这次记录时还没到点。workflow `456781084` 仍是 `active`。没有手动触发 mirror。这是 GitHub 调度延迟，不是脚本跳过。
 
@@ -792,7 +792,7 @@ PR #247（`717f0e9`，合并 `06face6`）只换 `web/og.png`，并让测试读�
 
 ## M221（2026-12-21，用户求助通道）
 
-只读探测（`2026-12-20T20:06:42Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+只读探测（`2026-12-20T20:06:42Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
 
 新 cron `23 * * * *` 从 `2026-12-20T18:23:00Z` 起，到 `2026-12-20T20:11:11Z` 没有新的 schedule run。最近一次定时运行仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。workflow `456781084` 仍是 `active`。没有手动触发 mirror。
 
@@ -821,7 +821,7 @@ PR #249（`74066d6`，合并 `2f126ec`）只改 Bug report、CONTRIBUTING 和测
 
 ## M243（2026-12-21，整机运行库仍不能真测）
 
-只读探测（`2026-12-21T08:02:25Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。第一次探测在 TLS 握手超时后停了，日志是 `The handshake operation timed out`，没有包，也没有把这次失败当成可以发布。第二次探测成功。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 130，`Install-Muse.ps1` 33，运行时 x64 46、arm64 17，清单 172，说明 14，校验文件 63。
+只读探测（`2026-12-21T08:02:25Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。第一次探测在 TLS 握手超时后停了，日志是 `The handshake operation timed out`，没有包，也没有把这次失败当成可以发布。第二次探测成功。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 130，`Install-Muse.ps1` 33，运行时 x64 46、arm64 17，清单 172，说明 14，校验文件 63。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:02:28Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z` 这一档没有 schedule run，记为丢掉，不是脚本跳过。`2026-12-21T08:47:00Z` 这一档到这次记录还没到点，不是丢掉。`00:47Z` 到 `05:47Z` 丢掉的档同样不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50755758641`（`2026-12-21T07:58:24Z`，`d56ab35`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。
 
@@ -833,7 +833,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:02:28Z`，`event
 
 ## M242（2026-12-21，短介绍里的运行库口径）
 
-只读探测（`2026-12-21T07:50:55Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 130，`Install-Muse.ps1` 33，运行时 x64 46、arm64 17，清单 172，说明 14，校验文件 63。
+只读探测（`2026-12-21T07:50:55Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 130，`Install-Muse.ps1` 33，运行时 x64 46、arm64 17，清单 172，说明 14，校验文件 63。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T07:51:37Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z` 这一档到这次记录时已过点，仍没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`00:47Z` 到 `05:47Z` 丢掉的档同样不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50753030586`（`2026-12-21T07:39:03Z`，`2280fdf`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。
 
@@ -845,7 +845,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T07:51:37Z`，`event
 
 ## M222（2026-12-21，定时档离开整点）
 
-只读探测（`2026-12-20T20:20:38Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+只读探测（`2026-12-20T20:20:38Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
 
 `23 * * * *` 在默认分支 `main` 上，从合并 `775c92d`（`2026-12-20T17:24:44Z`）起生效。仓库不是 fork，也没有归档。只读 `GET /repos/Happiness-J/muse-app-mirror/actions/permissions` 是 `enabled: true`、`allowed_actions: all`。四个 workflow 和 Dependabot Updates 都是 `active`。mirror workflow `456781084` 仍是 `active`，接口里的 `updated_at` 仍是 `2026-12-17T00:26:07+08:00`，改 cron 不会改这个时间。最近一次仓库提交是 `2026-12-20T20:13:53Z`，没有到公开仓库 60 天无活动而停用 schedule 的条件。个人 Actions 账单接口仍是 HTTP 404。没有手动触发 mirror，也没有 `workflow_dispatch`。
 
@@ -884,7 +884,7 @@ PR #253（`8e1e6e2`）在读到 latest 时仍改写可见版本和 JSON-LD。失
 
 PR #253 的 `test`、`test-arm64`、`test-linux` 仍全部通过，`mergeable` 为 `MERGEABLE`。`2026-12-20T20:52:38Z` 合并，merge commit `32c31dc`。Pages run `50678488644` 成功。`2026-12-20T20:53:12Z` 线上 `https://happiness-j.github.io/muse-app-mirror/` 为 HTTP 200，`Last-Modified` 是 `Sun, 20 Dec 2026 20:53:06 GMT`，HTML 与仓库 `web/index.html` 一致。`app.js?v=674a33eaf005` 与仓库一致，失败路径会删掉 `softwareVersion`。页头静态版本仍是 `6.36.100.0`。
 
-只读探测（`2026-12-20T20:54:18Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+只读探测（`2026-12-20T20:54:18Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
 
 cron `47 * * * *` 从合并 `7367c8e`（`2026-12-20T20:24:19Z`）起在默认分支生效。到 `2026-12-20T20:54:24Z`，`2026-12-20T20:47:00Z` 这一档没有 schedule run。最近一次仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。mirror workflow `456781084` 仍是 `active`。没有手动触发 mirror。这一档记为刚过点仍无，晚了约 7 分，不是脚本跳过。丢掉的档不会补跑。
 
@@ -892,7 +892,7 @@ cron `47 * * * *` 从合并 `7367c8e`（`2026-12-20T20:24:19Z`）起在默认分
 
 ## M225（2026-12-21，README 首屏安装命令）
 
-只读探测（`2026-12-20T21:16:49Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+只读探测（`2026-12-20T21:16:49Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
 
 cron `47 * * * *` 从合并 `7367c8e`（`2026-12-20T20:24:19Z`）起在默认分支生效。到 `2026-12-20T21:18:27Z`，`2026-12-20T20:47:00Z` 这一档没有 schedule run。最近一次仍是 `50626108546`（`2026-12-20T12:37:37Z`，success）。mirror workflow `456781084` 仍是 `active`。没有手动触发 mirror。这一档记为丢掉，晚了约 31 分仍无，不是脚本跳过。丢掉的档不会补跑。`2026-12-20T21:47:00Z` 当时还没到点。
 
@@ -908,7 +908,7 @@ PR #255（`d2782fb`，合并 `1db3a56`，`2026-12-20T21:17:37Z`）只改中英 R
 
 ## M230（2026-12-21，曝光与下载哪个文件）
 
-只读探测（`2026-12-21T03:36:10Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+只读探测（`2026-12-21T03:36:10Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
 
 cron `47 * * * *` 从合并 `7367c8e`（`2026-12-20T20:24:19Z`）起在默认分支生效。到 `2026-12-21T03:55:17Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z` 都没有 schedule run。`00:47Z` 记为丢掉，到记录时已晚约 3 小时 8 分，不是脚本跳过。`03:47Z` 记为丢掉，晚约 8 分仍无。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。仓库最近推送是 `2026-12-21T03:30:35Z`，没有到公开仓库 60 天无活动而停用 schedule 的条件。没有手动触发 mirror。缺席告警要等下一次真正跑起来的 schedule；间隔超过 6 小时才会打开 **Mirror schedule was absent**。这次记录时还没有这条 open issue。
 
@@ -923,7 +923,7 @@ PR #258（`ae1d111`，合并 `06ee32d`，`2026-12-21T03:54:12Z`）把失败状�
 没有 429，没有 502。本轮没有暂停轮换。
 ## M231（2026-12-21，main 上的 push 也探测）
 
-只读探测（`2026-12-21T04:08:17Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+只读探测（`2026-12-21T04:08:17Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
 
 cron `47 * * * *` 仍在默认分支生效。到记录时，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z`、`04:47:00Z` 都没有 schedule run。`00:47Z` 到 `03:47Z` 四档仍记为丢掉。`04:47Z` 到 `2026-12-21T04:08:17Z` 还没到点，不是丢掉。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有手动触发 mirror。缺席 issue 仍没有：下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开 **Mirror schedule was absent**。
 
@@ -937,7 +937,7 @@ cron `47 * * * *` 仍在默认分支生效。到记录时，`event=schedule` 最
 
 ## M232（2026-12-21，下一版发布路径）
 
-只读探测（`2026-12-21T04:29:57Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+只读探测（`2026-12-21T04:29:57Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T04:34:24Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z` 仍记为丢掉。`04:47:00Z` 到这次记录还没到点。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。最近的 `push` run 是 `50728060340`（`2026-12-21T04:26:17Z`，`bdd99fc`，success），这是 `event=push`，不计入缺席间隔，也不补丢掉的档。没有手动触发 mirror。缺席 issue 仍没有：下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开 **Mirror schedule was absent**。也没有 open 的 **Mirror workflow failed**。合并本记录后的 push run `50729416886`（`2026-12-21T04:37:41Z`，`9bf3a65`，50 秒，success）摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。
 
@@ -949,7 +949,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T04:34:24Z`，`event
 
 ## M233（2026-12-21，分发渠道再核对）
 
-只读探测（`2026-12-21T04:44:48Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 115，`Install-Muse.ps1` 30，运行时 x64 44、arm64 16，清单 147，说明 13，校验文件 58。
+只读探测（`2026-12-21T04:44:48Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 115，`Install-Muse.ps1` 30，运行时 x64 44、arm64 16，清单 147，说明 13，校验文件 58。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T04:47:50Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z`、`04:47:00Z` 都没有 schedule run。`04:47:00Z` 记为丢掉，刚过点仍无，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50729863965`（`2026-12-21T04:41:33Z`，`710db4f`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。没有手动触发 mirror。没有 open 的 **Mirror schedule was absent**，也没有 open 的 **Mirror workflow failed**。下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开缺席 issue。
 
@@ -966,7 +966,7 @@ PR #264（`2e3bc71`，合并 `e031433`，`2026-12-21T04:53:08Z`）只改 sitemap
 
 ## M234（2026-12-21，社交预览与 About）
 
-只读探测（`2026-12-21T05:01:07Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+只读探测（`2026-12-21T05:01:07Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T05:20:10Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z`、`04:47:00Z` 都没有 schedule run。`05:47:00Z` 到记录时还没到点。`04:47:00Z` 记为丢掉，已过点仍无，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50731654844`（`2026-12-21T04:57:26Z`，`749b097`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。没有手动触发 mirror。没有 open 的 **Mirror schedule was absent**，也没有 open 的 **Mirror workflow failed**。下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开缺席 issue。
 
@@ -980,7 +980,7 @@ PR #266（`eaf7e5c`，合并 `038101c`，`2026-12-21T05:12:01Z`）只加社交�
 
 ## M235（2026-12-21，安装旅程再验）
 
-只读探测（`2026-12-21T05:26:32Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 122，`Install-Muse.ps1` 31，运行时 x64 45、arm64 16，清单 155，说明 13，校验文件 59。
+只读探测（`2026-12-21T05:26:32Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 122，`Install-Muse.ps1` 31，运行时 x64 45、arm64 16，清单 155，说明 13，校验文件 59。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T05:36:39Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z`、`04:47:00Z`、`05:47:00Z` 都没有 schedule run。`05:47:00Z` 记为丢掉，已过点仍无，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50734916155`（`2026-12-21T05:24:02Z`，`bb5e732`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。没有手动触发 mirror。没有 open 的 **Mirror schedule was absent**，也没有 open 的 **Mirror workflow failed**。下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开缺席 issue。
 
@@ -997,7 +997,7 @@ PR #269（`311dc69`，合并 `fb05c97`，`2026-12-21T05:40:39Z`）只改下载�
 
 ## M236（2026-12-21，探测时间能不能看见）
 
-只读探测（`2026-12-21T05:53:59Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
+只读探测（`2026-12-21T05:53:59Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T06:01:19Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z` 到 `05:47:00Z` 都没有 schedule run。`05:47:00Z` 记为丢掉，已过点仍无，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50738167117`（`2026-12-21T05:49:38Z`，`ee72827`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。没有手动触发 mirror。没有 open issue。没有 **Mirror schedule was absent**，也没有 **Mirror workflow failed**。下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开缺席 issue。到这条记录时，间隔已超过 6 小时，但还没有下一次成功的 schedule，所以这条 issue 还没有被打开。
 
@@ -1009,7 +1009,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T06:01:19Z`，`event
 
 ## M237（2026-12-21，收尾 M236）
 
-只读探测（`2026-12-21T06:23:52Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 122，`Install-Muse.ps1` 32，运行时 x64 45、arm64 16，清单 162，说明 14，校验文件 59。
+只读探测（`2026-12-21T06:23:52Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 122，`Install-Muse.ps1` 32，运行时 x64 45、arm64 16，清单 162，说明 14，校验文件 59。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T06:24:11Z`，`event=schedule` 最近一次仍是 `50697604039`（`2026-12-20T23:56:36Z`，success，当时 main 是 `5ac9fc5`）。`2026-12-21T00:47:00Z`、`01:47:00Z`、`02:47:00Z`、`03:47:00Z`、`04:47:00Z`、`05:47:00Z` 都没有 schedule run。`05:47:00Z` 记为丢掉，已过点仍无，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 仍是 `50738167117`（`2026-12-21T05:49:38Z`，`ee72827`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档。没有手动触发 mirror。没有 open issue。没有 **Mirror schedule was absent**，也没有 **Mirror workflow failed**。下一次成功的 schedule 若距 `23:56:36Z` 超过 6 小时才会打开缺席 issue。到这条记录时，间隔已超过 6 小时，但还没有下一次成功的 schedule，所以这条 issue 还没有被打开。
 
@@ -1030,7 +1030,7 @@ PR #272（`da6f751`、`fdfed33`，合并 `91ab181`，`2026-12-21T06:27:52Z`）�
 
 ## M240（2026-12-21，缺席 issue 不要被记录 PR 标完成）
 
-只读探测（`2026-12-21T07:20:32Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 130，`Install-Muse.ps1` 33，运行时 x64 45、arm64 16，清单 168，说明 14，校验文件 63。
+只读探测（`2026-12-21T07:20:32Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 130，`Install-Muse.ps1` 33，运行时 x64 45、arm64 16，清单 168，说明 14，校验文件 63。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T07:20:58Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created:https://github.com/Happiness-J/muse-app-mirror/issues/273`，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔 `6:30:51`，超过 6 小时。`2026-12-21T07:47:00Z` 这一档到这次记录还没到点，不是丢掉。`00:47Z` 到 `05:47Z` 丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50744503640`（`2026-12-21T06:38:10Z`，`7402b52`，success）。摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。
 
@@ -1042,7 +1042,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T07:20:58Z`，`event
 
 ## M241（2026-12-21，对外材料里的 latest 日期）
 
-只读探测（`2026-12-21T07:31:19Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 130，`Install-Muse.ps1` 33，运行时 x64 46、arm64 17，清单 170，说明 14，校验文件 63。
+只读探测（`2026-12-21T07:31:19Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 130，`Install-Muse.ps1` 33，运行时 x64 46、arm64 17，清单 170，说明 14，校验文件 63。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T07:31:19Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z` 这一档到这次探测还没到点，不是丢掉。`00:47Z` 到 `05:47Z` 丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50751406943`（`2026-12-21T07:27:45Z`，`61a2be1`，success）。摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`。关闭步骤打印 `none`。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。
 
@@ -1055,7 +1055,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T07:31:19Z`，`event
 
 ## M244（2026-12-21，下载页键盘焦点）
 
-只读探测（`2026-12-21T08:09:02Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。这一次 TLS 握手没有超时。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 131，`Install-Muse.ps1` 33，运行时 x64 47、arm64 17，清单 175，说明 14，校验文件 63。
+只读探测（`2026-12-21T08:09:02Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。这一次 TLS 握手没有超时。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 131，`Install-Muse.ps1` 33，运行时 x64 47、arm64 17，清单 175，说明 14，校验文件 63。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:09:02Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z` 这一档没有 schedule run，记为丢掉，不是脚本跳过。`2026-12-21T08:47:00Z` 这一档到这次记录还没到点，不是丢掉。`00:47Z` 到 `05:47Z` 丢掉的档同样不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50757077093`（`2026-12-21T08:07:23Z`，`f7e6090`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。
 
@@ -1067,7 +1067,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:09:02Z`，`event
 
 ## M246（2026-12-21，发布前故障仍停在计划）
 
-只读探测（`2026-12-21T08:40:58Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 137，`Install-Muse.ps1` 33，运行时 x64 49、arm64 17，清单 179，说明 14，校验文件 63。
+只读探测（`2026-12-21T08:40:58Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。latest 下载次数：主包 137，`Install-Muse.ps1` 33，运行时 x64 49、arm64 17，清单 179，说明 14，校验文件 63。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:41:27Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z` 这一档没有 schedule run，记为丢掉，不是脚本跳过。`2026-12-21T08:47:00Z` 这一档到这次记录还没到点，不是丢掉。`00:47Z` 到 `05:47Z` 丢掉的档同样不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50759327653`（`2026-12-21T08:21:58Z`，`0c28a44`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。
 
@@ -1080,7 +1080,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:41:27Z`，`event
 
 ## M247（2026-12-21，磁盘满红字仍写 212 MB）
 
-只读探测（`2026-12-21T08:47:34Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T08:51:34Z`，latest 下载次数：主包 141，`Install-Muse.ps1` 35，运行时 x64 49、arm64 17，清单 184，说明 14，校验文件 65。
+只读探测（`2026-12-21T08:47:34Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T08:51:34Z`，latest 下载次数：主包 141，`Install-Muse.ps1` 35，运行时 x64 49、arm64 17，清单 184，说明 14，校验文件 65。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:51:34Z`，`event=schedule` 最近一次仍是 `50743050102`（`2026-12-21T06:27:27Z`，success，当时 main 是 `ee72827`）。它打开了 **Mirror schedule was absent**，关闭步骤打印 `absence:created` 指向编号 273，随后 `absence-close:skipped`。上一档成功 schedule 仍是 `50697604039`（`2026-12-20T23:56:36Z`），间隔超过 6 小时。`2026-12-21T07:47:00Z` 这一档没有 schedule run，记为丢掉，不是脚本跳过。`2026-12-21T08:47:00Z` 到这次记录也没有 schedule run，同样记为丢掉，已过点仍无，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。记录前最近的 `push` run 是 `50762980389`（`2026-12-21T08:45:14Z`，`2373114`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。编号 273 仍 open。没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `06:27:27Z` 在 6 小时以内，才该由关闭步骤把它标完成。
 
@@ -1092,7 +1092,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:51:34Z`，`event
 
 ## M248（2026-12-21，运行库发布者对不上仍会发布）
 
-只读探测（`2026-12-21T08:59:24Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T08:59:24Z`，latest 下载次数：主包 141，`Install-Muse.ps1` 35，运行时 x64 50、arm64 17，清单 184，说明 14，校验文件 65。
+只读探测（`2026-12-21T08:59:24Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T08:59:24Z`，latest 下载次数：主包 141，`Install-Muse.ps1` 35，运行时 x64 50、arm64 17，清单 184，说明 14，校验文件 65。
 
 已发布 `release-manifest.json` 里，主包声明的包依赖最低版本仍是 `Microsoft.WindowsAppRuntime.2` `2.5.1.0`，发布者是 `CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US`。同一次清单附带的两份运行库都是 `2.7.2.0`，x64 与 arm64，文件名发布者标识都是 `8wekyb3d8bbwe`。这串标识等于该发布者 UTF-16LE 的 SHA-256 前 8 字节，末尾补一个 0 位后再按包名字母表编码。最低系统版本仍是 `10.0.19041.0`。可选的外部依赖仍是 `Microsoft.WebView2` `1.1.1.1`，不在附带包里。
 
@@ -1108,7 +1108,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T08:59:36Z`，`event
 
 ## M249（2026-12-21，同版只换运行库仍不重发）
 
-只读探测（`2026-12-21T09:15:49Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T09:15:49Z`，latest 下载次数：主包 141，`Install-Muse.ps1` 35，运行时 x64 50、arm64 17，清单 187，说明 14，校验文件 65。探测仍只在主包有新版本，或同一版主包 SHA-256 变了时 `shouldRelease=true`。同一版 Muse 只换运行库，不重发。
+只读探测（`2026-12-21T09:15:49Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T09:15:49Z`，latest 下载次数：主包 141，`Install-Muse.ps1` 35，运行时 x64 50、arm64 17，清单 187，说明 14，校验文件 65。探测仍只在主包有新版本，或同一版主包 SHA-256 变了时 `shouldRelease=true`。同一版 Muse 只换运行库，不重发。
 
 已发布 `release-manifest.json` 里，主包声明的包依赖最低版本是 `Microsoft.WindowsAppRuntime.2` `2.5.1.0`。同一次清单附带的两份运行库都是 `2.7.2.0`，x64 与 arm64。附带包高于声明的最低版本。用户拿到的是这一版发布时附带的 `2.7.2.0`，不是商店里后来单独换上的另一份，也不是低于 `2.5.1.0` 的旧包。安装脚本在本机已有同架构、状态为 Ok、且不低于这一份时会跳过。所以一份更新的官方运行库不会被镜像里的 `2.7.2.0` 盖掉。一份更旧、但仍不低于 `2.5.1.0` 的已装运行库，才会被这一份装上。这不是把用户降到最低版本以下。
 
@@ -1124,7 +1124,7 @@ PR #284（`42a2162`，合并 `9b5d8da`，`2026-12-21T09:19:27Z`）让探测记�
 
 ## M250（2026-12-21，运行库告警会关、重复只评论）
 
-只读探测（`2026-12-21T09:31:16Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T09:34:01Z`，latest 下载次数：主包 141，`Install-Muse.ps1` 35，运行时 x64 50、arm64 17，清单 192，说明 14，校验文件 65。与 M249 记下的次数相比，只有清单从 187 增到 192，主包和两份运行库没变。
+只读探测（`2026-12-21T09:31:16Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。`gh release view` 确认该标签不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-21T09:34:01Z`，latest 下载次数：主包 141，`Install-Muse.ps1` 35，运行时 x64 50、arm64 17，清单 192，说明 14，校验文件 65。与 M249 记下的次数相比，只有清单从 187 增到 192，主包和两份运行库没变。
 
 M249 起，运行库版本和已发布清单不同时，成功运行打开 **Mirror runtime version changed**。到这次记录，这条 issue 还没有被打开过，所以也还没有被关掉。原先成功步骤只在有差异时打开或评论；差异消失时打印 `runtime:none`，不关闭。模拟核对：商店运行库回到已发布版本，或下一版 Muse 发布并带上新运行库之后再探测，`runtimeChanges` 为空。这时成功步骤应关掉这条 open issue。已经开着、下一次探测仍有同一差异时，只评论，不另开。这条不关 **Mirror workflow failed**，也不关 **Mirror schedule was absent**。缺席 issue 也不关它。
 
@@ -1151,7 +1151,7 @@ cron `47 * * * *` 仍在默认分支生效。到记录时，`event=schedule` 最
 
 ## M256（2026-12-22，已发布脚本的「没有落成文件」后半句还没发出去）
 
-只读探测（`2026-12-21T16:42:14Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T16:42:14Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T16:46:39Z`，`event=schedule` 最近一次是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。摘要是 `should_release: false`、`version: 6.36.100.0`、`skip_reason: release muse-app-6.36.100.0 already exists`、`runtime_changed: false`。下载、清单校验和发布都跳过。关闭步骤打印 `none`，下一行是 `runtime:none`，然后 `absence:commented:273`，再下一行 `absence-close:skipped`。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时，所以编号 273 仍 open，只加了一条评论。`2026-12-21T07:47:00Z` 到 `15:47:00Z` 都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`16:47Z` 到这次记录还没到点。mirror workflow `456781084` 仍是 `active`。没有 open 的 **Mirror workflow failed**，也没有 open 的 **Mirror runtime version changed**。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。记录前最近的 `push` run 是 `50848117098`（`2026-12-21T16:37:32Z`，`9d52e68`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。`gh repo view` 在这一轮是 2 stars、2 forks。
 
@@ -1165,7 +1165,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T16:46:39Z`，`event
 
 ## M257（2026-12-22，校验清单点名的安装脚本对不上仍会排上传）
 
-只读探测（`2026-12-21T16:58:27Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T16:58:27Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到记录时，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`16:47Z` 到这次记录还没到点。mirror workflow `456781084` 仍是 `active`。没有 open 的 **Mirror workflow failed**，也没有 open 的 **Mirror runtime version changed**。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。记录前最近的 `push` run 是 `50851273412`（`2026-12-21T16:53:34Z`，`589f5ee`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。`gh repo view` 在 `2026-12-21T17:07Z` 这一轮是 2 stars、2 forks。
 
@@ -1179,7 +1179,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M258（2026-12-22，对外分享材料里的搜索名次过期）
 
-只读探测（`2026-12-21T17:14:08Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）。第一次探测在连 GitHub API 时遇到 `UNEXPECTED_EOF_WHILE_READING`，没有写出新的 `probe.json`。同一条命令再跑一次成功。商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T17:14:08Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）。第一次探测在连 GitHub API 时遇到 `UNEXPECTED_EOF_WHILE_READING`，没有写出新的 `probe.json`。同一条命令再跑一次成功。商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到记录时，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`16:47Z` 到这次记录还没到点。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。记录前最近的 `push` run 是 `50854790411`（`2026-12-21T17:11:06Z`，`510b9c1`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。`gh repo view` 在 `2026-12-21T17:14Z` 这一轮是 2 stars、2 forks。
 
@@ -1195,7 +1195,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M259（2026-12-22，一条命令的黄色提醒少了后半句）
 
-只读探测（`2026-12-21T17:24:17Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T17:24:17Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T17:33:57Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`16:47Z` 这一档到记录时仍没有 run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`gh repo view` 在 `2026-12-21T17:33:57Z` 这一轮是 2 stars、2 forks。
 
@@ -1217,7 +1217,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M260（2026-12-22，商店版本倒退会当成新包发布）
 
-只读探测（`2026-12-21T17:41:17Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T17:41:17Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T17:41:43Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`16:47Z` 这一档到记录时仍没有 run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。记录前最近的 `push` run 是 `50859798572`（`2026-12-21T17:37:07Z`，`4b57b32`，success）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。`gh api` 在 `2026-12-21T17:41:43Z` 这一轮是 2 stars、2 forks。
 
@@ -1233,7 +1233,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M261（2026-12-22，旧标签离线安装并不读清单）
 
-只读探测（`2026-12-21T17:48:37Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T17:48:37Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T17:55:33Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`16:47Z` 这一档到记录时仍没有 run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`17:47Z` 到 `17:55:33Z` 也没有 schedule run，记为丢掉。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。记录前最近的 `push` run 是 `50863205385`（`2026-12-21T17:55:14Z`，`fe37044`，当时还在跑）。这是 `event=push`，不计入缺席间隔，也不补丢掉的档，也不关闭编号 273。`gh api` 在 `2026-12-21T17:55:24Z` 这一轮是 2 stars、2 forks。
 
@@ -1252,7 +1252,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T17:55:33Z`，`event
 
 ## M262（2026-12-22，装不上时的求助入口停在模板选择页）
 
-只读探测（`2026-12-21T17:57:37Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T17:57:37Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T18:04:32Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`16:47Z` 和 `17:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T18:04:32Z` 这一轮是 2 stars、2 forks。
 
@@ -1268,7 +1268,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T18:04:32Z`，`event
 
 ## M263（2026-12-22，README 引言把未接入写成规划接入）
 
-只读探测（`2026-12-21T18:11:31Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T18:11:31Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T18:11:44Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`16:47Z`、`17:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T18:11:44Z` 这一轮是 2 stars、2 forks。description 仍是 241 个字符，homepage 仍是下载页。
 
@@ -1284,7 +1284,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T18:11:44Z`，`event
 
 ## M264（2026-12-22，管线权限与供应链）
 
-只读探测（`2026-12-21T18:17:56Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T18:17:56Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T18:21:54Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`），间隔超过 6 小时。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`16:47Z`、`17:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`18:47Z` 这一档到 `18:21:54Z` 还没到点，不是迟到，也不是丢掉。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T18:21:54Z` 这一轮是 2 stars、2 forks。
 
@@ -1306,7 +1306,7 @@ fork：最近 20 个 PR 的 head 都是 `Happiness-J/muse-app-mirror`，不是 f
 
 ## M265（2026-12-22，action 钉到完整提交）
 
-只读探测（`2026-12-21T18:30:56Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T18:30:56Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T18:38:03Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z` 和 `18:47Z` 到记录时都没有 schedule run：`18:47Z` 还没到点，`17:47Z` 记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T18:38:03Z` 这一轮是 2 stars、2 forks。
 
@@ -1324,7 +1324,7 @@ Dependabot 仍能提 PR。当前 `dependabot-core` 的 `updated_ref` 在引用�
 
 ## M266（2026-12-22，下载页结构化数据缺发布者和字节数）
 
-只读探测（`2026-12-21T18:42:27Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T18:42:27Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T18:42:44Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z` 和 `18:47Z` 到记录时都没有 schedule run：`18:47Z` 还没到点，`17:47Z` 记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T18:42:44Z` 这一轮是 2 stars、2 forks。
 
@@ -1342,7 +1342,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M267（2026-12-22，下载页键盘与读屏旅程）
 
-只读探测（`2026-12-21T18:52:54Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T18:52:54Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T19:02:15Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z` 和 `18:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`19:47Z` 还没到点。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T19:02:15Z` 这一轮是 2 stars、2 forks。
 
@@ -1358,7 +1358,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M268（2026-12-22，手动下载把清单写成离线必停）
 
-只读探测（`2026-12-21T19:13:03Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T19:13:03Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T19:19:26Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z` 和 `18:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`19:47Z` 还没到点。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T19:19:26Z` 这一轮是 2 stars、2 forks。
 
@@ -1378,7 +1378,7 @@ PR #304（`0fdb0ec`，合并 `eaf4303`，`2026-12-21T19:17:34Z`）的 push run `
 
 ## M269（2026-12-22，慢网与无脚本时首屏仍要能下）
 
-只读探测（`2026-12-21T19:25:46Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T19:25:46Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T19:36:00Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`。`17:47Z`、`18:47Z`、`19:47Z` 到记录时都没有 schedule run。`19:47Z` 当时已过 49 分，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`20:47Z` 还没到点。mirror workflow `456781084` 仍是 `active`。没有别的 open issue，也没有 open 的 **Mirror workflow failed**。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T19:36:00Z` 这一轮是 2 stars、2 forks。
 
@@ -1398,7 +1398,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M270（2026-12-22，README 首屏把下载入口挤出手机视口）
 
-只读探测（`2026-12-21T19:45:02Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T19:45:02Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T19:58:07Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z` 到记录时都没有 schedule run。`19:47Z` 已过，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T19:58:07Z` 这一轮是 2 stars、2 forks。
 
@@ -1416,7 +1416,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M271（2026-12-22，下一版发布说明模板预演）
 
-只读探测（`2026-12-21T20:06:28Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T20:06:28Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T20:06:54Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z` 到记录时都没有 schedule run，记为丢掉。`20:47Z` 这一档到记录时还没到。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T20:06:54Z` 这一轮是 2 stars、2 forks。
 
@@ -1432,7 +1432,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M272（2026-12-22，英文贡献入口读不到规矩）
 
-只读探测（`2026-12-21T20:15:53Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T20:15:53Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T20:15:52Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z` 到记录时都没有 schedule run，记为丢掉。`20:47Z` 这一档到记录时还没到。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T20:15:52Z` 这一轮是 2 stars、2 forks。
 
@@ -1448,7 +1448,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M273（2026-12-22，误发后 latest 指不回去）
 
-只读探测（`2026-12-21T20:28:48Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T20:28:48Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T20:29:04Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z` 到记录时都没有 schedule run，记为丢掉。`20:47Z` 这一档到记录时还没到。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T20:29:18Z` 这一轮是 2 stars、2 forks。
 
@@ -1465,7 +1465,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M274（2026-12-22，架构文档漏了上传 digest 核对）
 
-只读探测（`2026-12-21T20:38:01Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T20:38:01Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T20:39:00Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z` 到记录时都没有 schedule run。`20:47Z` 还没到。`17:47Z` 到 `19:47Z` 记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T20:38:48Z` 这一轮是 2 stars、2 forks。
 
@@ -1481,7 +1481,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M275（2026-12-22，无脚本中文 FAQ 少了账户范围）
 
-只读探测（`2026-12-21T20:44:33Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T20:44:33Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T20:49:03Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z` 到记录时都没有 schedule run。`20:47Z` 已过，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T20:49:03Z` 这一轮是 2 stars、2 forks。
 
@@ -1497,7 +1497,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M276（2026-12-22，下载计数口径）
 
-只读探测（`2026-12-21T20:57:51Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T20:57:51Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T20:57:57Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z` 到记录时都没有 schedule run。`20:47Z` 已过，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T20:57:57Z` 这一轮是 2 stars、2 forks。
 
@@ -1513,7 +1513,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M277（2026-12-22，旧 Release 说明把主包说成不在最上面）
 
-只读探测（`2026-12-21T21:06:35Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T21:06:35Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T21:14:36Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z` 到记录时，`21:47Z` 还没到，前四档都没有 schedule run。`17:47Z` 到 `20:47Z` 记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T21:14:36Z` 这一轮是 2 stars、2 forks。
 
@@ -1529,7 +1529,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T21:14:36Z`，`event
 
 ## M278（2026-12-22，已发布脚本的主包红字被写成下一版包名）
 
-只读探测（`2026-12-21T21:21:54Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T21:21:54Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T21:26:03Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z` 到记录时都没有 schedule run。`20:47Z` 已过，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`21:47Z` 到 `2026-12-21T21:26:03Z` 还没到。`21:19:22Z` 的 `50901608862` 是 push，不是定时档。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T21:25:45Z` 这一轮是 2 stars、2 forks。
 
@@ -1545,7 +1545,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M279（2026-12-22，仓库首页元数据再核）
 
-只读探测（`2026-12-21T21:36:54Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T21:36:54Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T21:45:03Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`21:47Z` 到 `2026-12-21T21:45:03Z` 还没到。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T21:44:44Z` 这一轮是 2 stars、2 forks。
 
@@ -1567,7 +1567,7 @@ About 只读核对，没有登录，也没有调用修改接口。description �
 
 ## M280（2026-12-22，未知地址落到 GitHub 默认 404）
 
-只读探测（`2026-12-21T21:52:27Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T21:52:27Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T21:54:26Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z` 到记录时都没有 schedule run。`21:47Z` 这一档到 `21:54:26Z` 仍没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T21:54:26Z` 这一轮是 2 stars、2 forks。
 
@@ -1583,7 +1583,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`。�
 
 ## M281（2026-12-22，告警只关掉搜索页的第一条）
 
-只读探测（`2026-12-21T22:03:38Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T22:03:38Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T22:03:53Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。`22:47Z` 这一档到 `22:03:53Z` 还没到点，不是丢掉。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。`gh api` 在 `2026-12-21T22:03:53Z` 这一轮是 2 stars、2 forks。同一分钟里第一次 `gh api repos/Happiness-J/muse-app-mirror` 是 HTTP 503，正文是 `No server is currently available to service your request`。重试一次得到 2 stars、2 forks。没有 429，没有 502。本轮没有暂停轮换。
 
@@ -1597,7 +1597,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M282（2026-12-22，中英切换丢掉展开的问题和失败提示）
 
-只读探测（`2026-12-21T22:11:38Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T22:11:38Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T22:24:31Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。`22:47Z` 这一档到 `22:24:31Z` 还没到点，不是丢掉。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 之前不会到这个窗口。到这条记录时，`22:19:23Z` 已过，但下一次准时的 schedule 还没有出现，所以编号 273 仍 open。`gh api` 在 `2026-12-21T22:24:31Z` 这一轮是 2 stars、2 forks。
 
@@ -1613,7 +1613,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M283（2026-12-22，依赖版本与供应链再核）
 
-只读探测（`2026-12-21T22:31:04Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T22:31:04Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T22:33:08Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`22:47Z` 到 `2026-12-21T22:33:08Z` 还没到。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 已经过了，所以下一次准时成功只该评论，再下一次准时成功才关闭。`gh api` 在 `2026-12-21T22:33:08Z` 这一轮是 2 stars、2 forks。
 
@@ -1634,7 +1634,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M284（2026-12-22，搜索名次再核：精确名不再只有这一仓）
 
-只读探测（`2026-12-21T22:39:58Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T22:39:58Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T22:40:02Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`22:47Z` 到 `2026-12-21T22:40:02Z` 还没到。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 已经过了，所以下一次准时成功只该评论，再下一次准时成功才关闭。`gh api` 在 `2026-12-21T22:40:02Z` 这一轮是 2 stars、2 forks。
 
@@ -1652,7 +1652,7 @@ Bing 公开 RSS 在 `2026-12-21T22:41:54Z`，`format=rss`、`setlang=zh-CN`，�
 
 ## M285（2026-12-22，清单 schema 放过不是 https 的商店地址）
 
-只读探测（`2026-12-21T22:52:52Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T22:52:52Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T22:53:21Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。`22:47Z` 到 `2026-12-21T22:53:21Z` 还没到。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 已经过了，所以下一次准时成功只该评论，再下一次准时成功才关闭。`gh api` 在 `2026-12-21T22:53:12Z` 这一轮是 2 stars、2 forks。
 
@@ -1670,7 +1670,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M286（2026-12-22，390 宽校验命令把包名从中间拆开）
 
-只读探测（`2026-12-21T23:01:59Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T23:01:59Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T23:08:59Z`，`event=schedule` 最近一次仍是 `50844478204`（`2026-12-21T16:19:23Z`，success，当时 main 是 `1bd5dd1`）。上一档成功 schedule 是 `50743050102`（`2026-12-21T06:27:27Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T16:20:37Z`，2 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z`、`22:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `16:19:23Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`22:19:23Z` 已经过了，所以下一次准时成功只该评论，再下一次准时成功才关闭。`gh api` 在 `2026-12-21T23:01:41Z` 这一轮是 2 stars、2 forks。
 
@@ -1684,7 +1684,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T23:08:59Z`，`event
 
 ## M287（2026-12-22，中性探测把资源包当成主包）
 
-只读探测（`2026-12-21T23:16:50Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T23:16:50Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T23:20:18Z`，`event=schedule` 最近一次是 `50923411268`（`2026-12-21T23:17:22Z`，success，当时 main 是 `076c779`）。上一档成功 schedule 是 `50844478204`（`2026-12-21T16:19:23Z`）。这一档距上一档成功超过 6 小时，workflow 只给编号 273 加了评论（`2026-12-21T23:18:15Z`），没有关闭。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T23:18:16Z`，3 条评论。`17:47Z`、`18:47Z`、`19:47Z`、`20:47Z`、`21:47Z`、`22:47Z` 到记录时都没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `23:17:22Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`gh api` 在 `2026-12-21T23:20:04Z` 这一轮是 2 stars、2 forks。
 
@@ -1700,7 +1700,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M288（2026-12-22，分享材料里的 sitemap 日期过期）
 
-只读探测（`2026-12-21T23:29:29Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T23:29:29Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T23:33:30Z`，`event=schedule` 最近一次仍是 `50923411268`（`2026-12-21T23:17:22Z`，success，当时 main 是 `076c779`）。上一档成功 schedule 是 `50844478204`（`2026-12-21T16:19:23Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T23:18:16Z`，3 条评论。这一档距上一档成功超过 6 小时，workflow 只加了评论，没有关闭。`23:47Z` 到记录时还没到。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `23:17:22Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`gh api` 在 `2026-12-21T23:33:30Z` 这一轮是 2 stars、2 forks。
 
@@ -1718,7 +1718,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M289（2026-12-22，退出码 42 漏了 0 字节）
 
-只读探测（`2026-12-21T23:40:24Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-21T23:40:24Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-21T23:42:27Z`，`event=schedule` 最近一次仍是 `50923411268`（`2026-12-21T23:17:22Z`，success，当时 main 是 `076c779`）。上一档成功 schedule 是 `50844478204`（`2026-12-21T16:19:23Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T23:18:16Z`，3 条评论。这一档距上一档成功超过 6 小时，workflow 只加了评论，没有关闭。`23:47Z` 到记录时还没到。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `23:17:22Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成。`gh api` 在 `2026-12-21T23:42:27Z` 这一轮是 2 stars、2 forks。
 
@@ -1737,7 +1737,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M290（2026-12-22，运行库目录短链打开的是 Bing）
 
-只读探测（`2026-12-22T00:04:19Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-22T00:04:19Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-22T00:04:41Z`，`event=schedule` 最近一次仍是 `50923411268`（`2026-12-21T23:17:22Z`，success，当时 main 是 `076c779`）。上一档成功 schedule 是 `50844478204`（`2026-12-21T16:19:23Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T23:18:16Z`，3 条评论。`23:47Z` 到 `2026-12-22T00:04:41Z` 没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `23:17:22Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成，也就是 `2026-12-22T05:17:22Z` 之前。`gh api` 在 `2026-12-22T00:04:41Z` 这一轮是 2 stars、2 forks。
 
@@ -1753,7 +1753,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M291（2026-12-22，平台徽章点不了）
 
-只读探测（`2026-12-22T00:11:06Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-22T00:11:06Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-22T00:17:05Z`，`event=schedule` 最近一次仍是 `50923411268`（`2026-12-21T23:17:22Z`，success，当时 main 是 `076c779`）。上一档成功 schedule 是 `50844478204`（`2026-12-21T16:19:23Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T23:18:16Z`，3 条评论。`23:47Z` 到 `2026-12-22T00:17:20Z` 没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `23:17:22Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成，也就是 `2026-12-22T05:17:22Z` 之前。`gh api` 在 `2026-12-22T00:17:05Z` 这一轮是 2 stars、2 forks。
 
@@ -1769,7 +1769,7 @@ latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7
 
 ## M292（2026-12-22，macOS 文档还停在 12 月 18 日）
 
-只读探测（`2026-12-22T00:24:05Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-22T00:24:05Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-22T00:28:54Z`，`event=schedule` 最近一次仍是 `50923411268`（`2026-12-21T23:17:22Z`，success，当时 main 是 `076c779`）。上一档成功 schedule 是 `50844478204`（`2026-12-21T16:19:23Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T23:18:16Z`，3 条评论。`23:47Z` 到 `2026-12-22T00:28:54Z` 没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `23:17:22Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成，也就是 `2026-12-22T05:17:22Z` 之前。`gh api` 在 `2026-12-22T00:28:54Z` 这一轮是 2 stars、2 forks。
 
@@ -1783,7 +1783,7 @@ macOS 文档和 2026-12-22 当天能打开的公开页面不完全一致，但�
 
 ## M293（2026-12-22，CI 三次安装依赖，pip 缓存没开）
 
-只读探测（`2026-12-22T00:38:59Z`，`DOTNET_EXE=/home/kam/.dotnet/dotnet`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
+只读探测（`2026-12-22T00:38:59Z`，SDK `10.0.405`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店包仍是 `Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-6.36.100.0 already exists`。同一次解析的运行库是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更新的版本，没有下载，没有发布，虚拟机没有升级。
 
 cron `47 * * * *` 仍在默认分支生效。到 `2026-12-22T00:39:13Z`，`event=schedule` 最近一次仍是 `50923411268`（`2026-12-21T23:17:22Z`，success，当时 main 是 `076c779`）。上一档成功 schedule 是 `50844478204`（`2026-12-21T16:19:23Z`）。编号 273 仍 open，标题 **Mirror schedule was absent**，`updatedAt` 是 `2026-12-21T23:18:16Z`，3 条评论。`23:47Z` 到 `2026-12-22T00:39:13Z` 没有 schedule run，记为丢掉，不是脚本跳过。丢掉的档不会补跑。mirror workflow `456781084` 仍是 `active`。没有别的 open issue。下一次准时的 schedule 若距 `23:17:22Z` 在 6 小时以内，才该由关闭步骤把编号 273 标完成，也就是 `2026-12-22T05:17:22Z` 之前。`gh api` 在 `2026-12-22T00:39:13Z` 这一轮是 2 stars、2 forks。
 
@@ -2020,7 +2020,7 @@ Bing 网页（浏览器，国际版与国内版）：`muse-app-mirror` 与 `"mus
 
 已发布的 `Install-Muse.ps1` 第二行仍是 `ScriptVersion: 2026-12-20`。仓库 `scripts/install-windows.ps1` 也是这一行。仓库文件是 LF，45775 字节；Release 上这一份是 CRLF，46609 字节。把换行还原成 LF 之后，两边字节相同。
 
-虚拟机 `muse-mirror-win` 开机后 DHCP 仍是 `192.168.200.23`。装前 `Get-AppxPackage Facebook.Muse` 是 `Facebook.Muse_6.39.200.0_x64__8xx8rvfyw5nnt`，Status Ok，Architecture X64。系统仍是 Windows 10 Pro China Only，`DisplayVersion=26H2`，`Build=26300.10251`，x64。下载页同一行命令加 `-Online`，退出码 0。三条校验都是 `OK`。x64 运行库已存在并跳过。装后是 `Facebook.Muse_7.16.0.0_x64__8xx8rvfyw5nnt`，Status Ok。官方包原样，没有改注册表，没有卸系统运行库。`virsh shutdown` 后 `domstate` 为 shut off。
+虚拟机 `muse-mirror-win` 开机后仍拿到同一段内网地址。装前 `Get-AppxPackage Facebook.Muse` 是 `Facebook.Muse_6.39.200.0_x64__8xx8rvfyw5nnt`，Status Ok，Architecture X64。系统仍是 Windows 10 Pro China Only，`DisplayVersion=26H2`，`Build=26300.10251`，x64。下载页同一行命令加 `-Online`，退出码 0。三条校验都是 `OK`。x64 运行库已存在并跳过。装后是 `Facebook.Muse_7.16.0.0_x64__8xx8rvfyw5nnt`，Status Ok。官方包原样，没有改注册表，没有卸系统运行库。`virsh shutdown` 后 `domstate` 为 shut off。
 
 缺口是页头 JSON-LD 仍写 `softwareVersion` `6.39.200.0` 和 `fileSize` `222738263`。页面脚本读到 latest 之后会改写这两项，但没有脚本的客户端和搜索引擎一直读到旧版。把页头改成 7.16.0.0 和 226692270 也会在下一次发版后再次过时。现在页头不写 `softwareVersion` 和 `fileSize`。可见版本仍从 latest 填。脚本读到主包后把版本和大小写进 JSON-LD；读不到、版本是 `unknown`、或主包没有正数字节时删掉这两项。单测不再要求页头带上一版的版本和大小，并继续要求脚本在读到、失败、以及空校验清单时分别写上或删掉。非官方声明没有改。
 
