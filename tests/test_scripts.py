@@ -838,6 +838,48 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertNotIn("不读它", notes)
         self.assertNotIn("does not read it", notes)
 
+    def test_next_release_notes_do_not_call_exit_23_new(self):
+        """A dry-run of the next notes must not say curl exit 23 is new.
+
+        muse-app-7.16.0.0 already ships that sentence in Install-Muse.ps1
+        ScriptVersion 2026-12-20. Notes that say the next copy is the first
+        to have it would be wrong the moment that copy is published.
+        """
+        published = (ROOT / "tests" / "fixtures" / "published-install-muse-7.16.0.0.ps1").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("# ScriptVersion: 2026-12-20", published)
+        self.assertIn(
+            "Exit 23 means the download could not be written because the disk is full.",
+            published,
+        )
+        manifest = {
+            "product": {"storeProductId": "9PPFK9B2FP5M"},
+            "windows": {
+                "version": "7.99.0.0",
+                "packageMoniker": "Facebook.Muse_7.99.0.0_neutral_~_8xx8rvfyw5nnt",
+                "architectures": ["x64", "arm64"],
+                "minWindowsVersion": "10.0.19041.0",
+                "contentLength": 1024 * 1024,
+                "sha256": "c" * 64,
+                "fileName": "Facebook.Muse_7.99.0.0_neutral_._8xx8rvfyw5nnt.msixbundle",
+                "dependencies": [],
+            },
+        }
+        notes = mirror_windows.render_release_notes(manifest)
+        chinese = notes.split("## English", 1)[0]
+        english = notes.split("## English", 1)[1]
+        self.assertIn("已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）里就有这一句，不是下一版才有。", chinese)
+        self.assertIn(
+            "The published Install-Muse.ps1 (ScriptVersion 2026-12-20) already has this sentence. It is not new in the next release.",
+            english,
+        )
+        self.assertNotIn("exit 23` 是磁盘写不下这一份。这一版附带的 Install-Muse.ps1 才有这一句。", notes)
+        self.assertNotIn(
+            "disk is full. The Install-Muse.ps1 shipped with this release is the copy that has this sentence.",
+            notes,
+        )
+
     def test_release_notes_keep_backticks_inside_code_spans(self):
         notes = mirror_windows.render_release_notes(
             {
