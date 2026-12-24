@@ -2130,15 +2130,17 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("docs/operations.md", readme)
         self.assertIn("docs/operations.md", readme_en)
         self.assertIn("Mirror schedule was absent", text)
-        self.assertIn("超过 6 小时", text)
+        self.assertIn("超过 90 分钟", text)
         self.assertIn("Mirror schedule was absent", (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8"))
-        self.assertIn("超过 6 小时", readme)
-        self.assertIn("more than 6 hours older", readme_en)
+        self.assertIn("超过 90 分钟", readme)
+        self.assertIn("more than 90 minutes older", readme_en)
+        self.assertIn('cron: "17 * * * *"', workflow)
+        self.assertIn('cron: "47 * * * *"', workflow)
         self.assertIn("手动运行和合并到 `main` 的 `push` 运行都不比较", (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8"))
         self.assertIn("手动运行和 `push` 运行都不开关这条 issue", readme)
         self.assertIn("A manual run and a `push` run neither open nor close that issue.", readme_en)
 
-    def test_schedule_absence_comments_when_the_gap_is_over_six_hours(self):
+    def test_schedule_absence_comments_when_the_gap_is_over_ninety_minutes(self):
         calls, fake = self.gh(
             [
                 (
@@ -2160,10 +2162,10 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertTrue(result.startswith("created:"))
         self.assertEqual(calls[-1][0:2], ["issue", "create"])
         self.assertIn("Mirror schedule was absent", calls[-1])
-        self.assertIn("Threshold: 6 hours", calls[-1][-1])
+        self.assertIn("Threshold: 90 minutes", calls[-1][-1])
         self.assertIn("https://example/runs/1", calls[-1][-1])
 
-    def test_schedule_absence_stays_quiet_inside_six_hours_and_closes(self):
+    def test_schedule_absence_stays_quiet_inside_ninety_minutes_and_closes(self):
         calls, fake = self.gh(
             [
                 (
@@ -2767,7 +2769,7 @@ class WorkflowReportTests(unittest.TestCase):
                 "--event",
                 "schedule",
                 "--created-at",
-                "2026-12-21T22:19:23Z",
+                "2026-12-21T17:49:23Z",
             ],
             fake,
         )
@@ -2777,10 +2779,10 @@ class WorkflowReportTests(unittest.TestCase):
         joined = " ".join(" ".join(call) for call in calls)
         self.assertNotIn("issue close 4", joined)
         self.assertNotIn("issue create", joined)
-        self.assertIn("within 6 hours again", calls[-1][-1])
+        self.assertIn("within 90 minutes again", calls[-1][-1])
 
-    def test_exact_six_hour_gap_closes_absence_and_one_second_over_only_comments(self):
-        """A gap of exactly 6 hours is still on time. One second later only comments.
+    def test_exact_absence_gap_closes_absence_and_one_second_over_only_comments(self):
+        """A gap of exactly 90 minutes is still on time. One second later only comments.
 
         The close path used to be easy to flip to a strict less-than. At the
         boundary the open absence issue must close, and the failure issue must
@@ -2811,7 +2813,7 @@ class WorkflowReportTests(unittest.TestCase):
                 "--event",
                 "schedule",
                 "--created-at",
-                "2026-12-22T18:10:35Z",
+                "2026-12-22T13:40:35Z",
             ],
             fake,
         )
@@ -2821,7 +2823,7 @@ class WorkflowReportTests(unittest.TestCase):
         joined = " ".join(" ".join(call) for call in calls)
         self.assertNotIn("issue create", joined)
         self.assertNotIn("older than the absence threshold", joined)
-        self.assertIn("within 6 hours again", calls[-1][-1])
+        self.assertIn("within 90 minutes again", calls[-1][-1])
 
         calls, fake = self.gh(
             [
@@ -2848,7 +2850,7 @@ class WorkflowReportTests(unittest.TestCase):
                 "--event",
                 "schedule",
                 "--created-at",
-                "2026-12-22T18:10:36Z",
+                "2026-12-22T13:40:36Z",
             ],
             fake,
         )
@@ -2856,7 +2858,7 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertEqual(calls[-1][:3], ["issue", "comment", "331"])
         self.assertIn("older than the absence threshold", calls[-1][-1])
         self.assertIn("2026-12-22T12:10:35Z", calls[-1][-1])
-        self.assertIn("2026-12-22T18:10:36Z", calls[-1][-1])
+        self.assertIn("2026-12-22T13:40:36Z", calls[-1][-1])
         joined = " ".join(" ".join(call) for call in calls)
         self.assertNotIn("issue close", joined)
         self.assertNotIn("issue create", joined)
@@ -3690,7 +3692,8 @@ class RecoveryDocTests(unittest.TestCase):
     def test_operations_retry_uses_the_current_schedule_and_next_release_path(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         retry = text.split("## 故障时怎么判断、怎么重试", 1)[1].split("## ", 1)[0]
-        self.assertIn("cron 是 `47 * * * *`", retry)
+        self.assertIn("cron 是 `17 * * * *` 和 `47 * * * *`", retry)
+        self.assertNotIn("cron 是 `47 * * * *`（UTC，每小时第 47 分）", retry)
         self.assertNotIn("cron 是 `23 * * * *`", retry)
         self.assertIn("合并到 `main` 的 `push` 也会探测，但不算定时档", retry)
         drill = text.split("## 新版本发布演练", 1)[1].split("## ", 1)[0]
