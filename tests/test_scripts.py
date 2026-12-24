@@ -713,7 +713,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("When the red text includes `-ReleaseTag` and that older tag", english_upgrade)
         self.assertIn("remove Muse for this account only", english_upgrade)
         self.assertIn("开始菜单里没有它、但脚本说已安装时，用装的时候同一个 Windows 账户登录。", chinese_check)
-        self.assertIn("If Start has no Muse but the script said it installed, sign in with the same Windows account you used for the install.", english_check)
+        self.assertIn("If Start has no Muse but the script said it installed, sign in with that same Windows account.", english_check)
+        self.assertIn("An administrator window registers every account on this PC.", english_check)
         self.assertIn("%USERPROFILE%\\MuseAppMirror", notes)
         help_zh = "上面这些对不上、窗口停住，或红字不在上面时"
         help_en = "If none of the notes above match, the window stays still, or the red text is not listed"
@@ -1615,12 +1616,17 @@ class InstallScriptStaticTests(unittest.TestCase):
         )
         self.assertIn("Downloaded packages for release $releaseLabel. Next: checksums.", self.script)
         install_call = self.script.rindex("Add-AppxPackage -Path $bundle.FullName")
-        confirm = self.script.index("Muse $($registeredMuse.Version) is installed for this account (Status Ok). Launch it from the Start menu.", install_call)
+        confirm = self.script.index("Write-InstallScope -Version $registeredMuse.Version", install_call)
         self.assertLess(install_call, confirm)
+        scope_fn = self.script.index("function Write-InstallScope")
+        self.assertLess(scope_fn, install_call)
+        self.assertLess(scope_fn, self.script.index("Muse $Version is installed for this account (Status Ok). Launch it from the Start menu.", scope_fn))
+        self.assertLess(scope_fn, self.script.index("Muse $Version is installed for every account on this PC (Status Ok). Launch it from the Start menu.", scope_fn))
         self.assertLess(install_call, self.script.index("Muse was not registered for this account", install_call))
         self.assertLess(install_call, self.script.index("Windows reported Status $reportedStatus", install_call))
         self.assertLess(install_call, self.script.index("[string]$_.Status -eq 'Ok'", install_call))
-        self.assertIn("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", self.script)
+        self.assertIn("Success: this account can now open Muse. Other accounts on this PC were not installed. Press the Windows key, type Muse, and press Enter.", self.script)
+        self.assertIn("Success: every account on this PC can now open Muse. Press the Windows key, type Muse, and press Enter.", self.script)
         verify_only = self.script.index("if ($VerifyOnly)")
         verify_line = self.script.index("Checksums match, so nothing was installed.", verify_only)
         self.assertLess(verify_line, self.script.index("Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.", verify_line))
@@ -1631,6 +1637,7 @@ class InstallScriptStaticTests(unittest.TestCase):
         same_version = self.script.index("is already installed (Status Ok). Nothing changed.")
         self.assertLess(self.script.index("Where-Object { [string]$_.Status -eq 'Ok' }", self.script.index("$installedMuse = Get-AppxPackage -Name $packageIdentity")), same_version)
         self.assertLess(same_version, self.script.index("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", same_version))
+        self.assertNotIn("every account", self.script[same_version:self.script.index("return", same_version)])
         self.assertLess(same_version, self.script.index("return", same_version))
         self.assertIn("Delete that file, download it again, and run this script again. No package was installed.", self.script)
         self.assertEqual(self.script.count("Invalid checksum line in SHA256SUMS-windows.txt"), 2)
@@ -6132,6 +6139,107 @@ exit $LASTEXITCODE
         self.assertIn("so Muse was not installed either.", output)
         self.assertNotIn("Installing Facebook.Muse_", output)
 
+    def test_normal_window_and_administrator_window_name_different_scopes(self):
+        """A normal install stays on this account. An elevated window is every account.
+
+        Add-AppxPackage from a normal window registers the current account only.
+        The same call from an administrator window registers every account on
+        the PC. The success lines have to say which one happened. A copy that
+        was already Status Ok did not install again, so it stays this account.
+        The role check runs in a child process because a finished install exits.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Name)
+    if ($Name -eq 'Microsoft.WindowsAppRuntime.2') {
+        [pscustomobject]@{
+            Name = $Name
+            Version = [version]'2.8.0.0'
+            Architecture = 'X64'
+            Status = 'Ok'
+        }
+        return
+    }
+    if ($Name -eq 'Facebook.Muse' -and $env:M376_REGISTERED -eq '1') {
+        [pscustomobject]@{
+            Name = $Name
+            Version = [version]'9.9.9.9'
+            Architecture = 'X64'
+            Status = 'Ok'
+        }
+    }
+}
+function global:Add-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Path)
+    $env:M376_REGISTERED = '1'
+    Write-Output ('fixture accepted ' + (Split-Path -Leaf $Path))
+}
+$source = $env:M376_SCRIPT
+$needle = 'return $elevated'
+$replacement = 'return $env:M376_SCOPE -eq ''all-users'''
+$body = (Get-Content -LiteralPath $source -Raw).Replace($needle, $replacement)
+if ($body -eq (Get-Content -LiteralPath $source -Raw)) { throw 'scope check was not replaced' }
+$copy = Join-Path ([System.IO.Path]::GetTempPath()) ('Install-Muse-m376-' + [guid]::NewGuid().ToString() + '.ps1')
+Set-Content -LiteralPath $copy -Value $body -Encoding utf8
+try {
+    & $copy -Destination $env:M376_ROOT -Architecture x64
+} finally {
+    Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue
+}
+"""
+        def run(scope, registered):
+            env = self.windows_env()
+            env["M376_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+            env["M376_ROOT"] = str(self.root)
+            env["M376_SCOPE"] = scope
+            env["M376_REGISTERED"] = registered
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+            return completed.returncode, completed.stdout + completed.stderr
+
+        code, installed = run("this-account", "0")
+        self.assertEqual(code, 0, installed)
+        self.assertIn("fixture accepted Facebook.Muse_9.9.9.9", installed)
+        self.assertIn("Muse 9.9.9.9 is installed for this account (Status Ok). Launch it from the Start menu.", installed)
+        self.assertIn("Success: this account can now open Muse. Other accounts on this PC were not installed.", installed)
+        self.assertNotIn("every account", installed)
+
+        code, again = run("this-account", "1")
+        self.assertEqual(code, 0, again)
+        self.assertIn("Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.", again)
+        self.assertIn("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", again)
+        self.assertNotIn("every account", again)
+        self.assertNotIn("Other accounts on this PC were not installed.", again)
+        self.assertNotIn("fixture accepted", again)
+
+        code, installed = run("all-users", "0")
+        self.assertEqual(code, 0, installed)
+        self.assertIn("fixture accepted Facebook.Muse_9.9.9.9", installed)
+        self.assertIn("Muse 9.9.9.9 is installed for every account on this PC (Status Ok). Launch it from the Start menu.", installed)
+        self.assertIn("Success: every account on this PC can now open Muse. Press the Windows key, type Muse, and press Enter.", installed)
+        self.assertNotIn("for this account", installed)
+        self.assertNotIn("Other accounts", installed)
+
+        code, again = run("all-users", "1")
+        self.assertEqual(code, 0, again)
+        self.assertIn("Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.", again)
+        self.assertIn("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", again)
+        self.assertNotIn("every account", again)
+        self.assertNotIn("fixture accepted", again)
+
     def test_install_that_leaves_no_registration_stops(self):
         code, output = self.run_case(
             [self.runtime("2.8.0.0")],
@@ -8075,8 +8183,10 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("count 0", en)
         self.assertIn("exit code was 0", en)
         self.assertNotIn("no runtime at all, then the script installs it", en)
-        self.assertIn("当前 Windows 账户", (ROOT / "README.md").read_text(encoding="utf-8"))
-        self.assertIn("this Windows account can see", (ROOT / "README.en.md").read_text(encoding="utf-8"))
+        self.assertIn("普通窗口只登记当前 Windows 账户", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("管理员窗口会登记到这台电脑上的每个账户", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("A normal window installs for this Windows account only.", (ROOT / "README.en.md").read_text(encoding="utf-8"))
+        self.assertIn("An administrator window registers Muse for every account on this PC.", (ROOT / "README.en.md").read_text(encoding="utf-8"))
         self.assertIn("0x80073D02", (ROOT / "README.md").read_text(encoding="utf-8"))
         self.assertNotIn("0x80073D02", (ROOT / "web" / "app.js").read_text(encoding="utf-8"))
         self.assertIn("Do not delete system files", (ROOT / "README.en.md").read_text(encoding="utf-8"))

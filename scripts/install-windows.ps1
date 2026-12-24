@@ -76,6 +76,36 @@ function Remove-EmptyDownloadFolder {
     }
 }
 
+
+function Test-InstallRunsAsAdministrator {
+    # A normal window registers the package for this account only.
+    # An elevated window registers that same package for every account on this PC.
+    # The role check is not available on every PowerShell host. A host that
+    # cannot answer is not an elevated window.
+    $elevated = $false
+    try {
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+        $administratorRole = [Security.Principal.WindowsBuiltInRole]::Administrator
+        $elevated = $principal.IsInRole($administratorRole)
+    } catch {
+        $elevated = $false
+    }
+    return $elevated
+}
+
+function Write-InstallScope {
+    param($Version)
+
+    if (Test-InstallRunsAsAdministrator) {
+        Write-Host "Muse $Version is installed for every account on this PC (Status Ok). Launch it from the Start menu." -ForegroundColor Green
+        Write-Host 'Success: every account on this PC can now open Muse. Press the Windows key, type Muse, and press Enter.'
+        return
+    }
+    Write-Host "Muse $Version is installed for this account (Status Ok). Launch it from the Start menu." -ForegroundColor Green
+    Write-Host 'Success: this account can now open Muse. Other accounts on this PC were not installed. Press the Windows key, type Muse, and press Enter.'
+}
+
 function Stop-Install {
     param(
         [int]$Code,
@@ -949,8 +979,7 @@ try {
             }
             Stop-Install -Code 54 -Message "Muse $($registeredMuse.Version) is registered for this account, not $($Matches[1]). The package from this folder was not the one Windows registered. Run the command again without -ReleaseTag to install the latest release. The registered copy was left unchanged."
         }
-        Write-Host "Muse $($registeredMuse.Version) is installed for this account (Status Ok). Launch it from the Start menu." -ForegroundColor Green
-        Write-Host 'Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.'
+        Write-InstallScope -Version $registeredMuse.Version
     }
 } finally {
     Exit-InstallLock

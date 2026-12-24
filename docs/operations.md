@@ -2278,3 +2278,13 @@ workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查�
 本地 `python3 -m unittest discover -s tests` 是 302 项通过、1 项跳过。`def test_` 有 302 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M376（2026-12-25，普通窗口和全机窗口的成功文案分开）
+
+官方探测一次（`generatedAt` `2026-12-24T22:41:54Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.17.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`，不是草稿，也不是预发布。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-24T22:41:52Z` 时，最近一次成功 schedule 仍是 `51671549426`（创建 `2026-12-24T21:38:37Z`，success，head `20086ed`）。它落在 `21:17:00Z` 这一档之后，是迟到，不是补档。上一档成功 schedule 仍是 `51619686458`（`2026-12-24T15:57:15Z`）。`16:17:00Z`、`16:47:00Z`、`17:17:00Z`、`17:47:00Z`、`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z`、`20:47:00Z`、`21:47:00Z`、`22:17:00Z` 这十二档没有 schedule run，记为丢掉。`22:47:00Z` 当时还没到点。没有手动补档，也没有用 sleep 等下一档。issue 395 仍 open，标题 Mirror schedule was absent。评论仍是 2 条，都是 github-actions 写的。本轮没有关它，也没有评论。stars 3，forks 2。
+
+本地夹具复测当前账户和全机。普通窗口安装之后，绿色一行仍是 `for this account`，成功行写明 `Other accounts on this PC were not installed`。管理员窗口安装之后，绿色一行是 `for every account on this PC`，成功行是 `Success: every account on this PC can now open Muse`。已经是同一版、Status 为 Ok 时没有再安装，成功行仍只说当前账户。免责声明原文没有改。已发布的 `Install-Muse.ps1` 没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 303 项通过、1 项跳过。`def test_` 有 303 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
