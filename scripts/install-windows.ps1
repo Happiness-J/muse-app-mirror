@@ -34,8 +34,10 @@
 .PARAMETER Destination
     Directory that receives downloaded files. Defaults to the script directory.
 #>
-[CmdletBinding(SupportsShouldProcess = $true)]
+function Install-MuseMirror {
+[CmdletBinding(SupportsShouldProcess = $true, PositionalBinding = $false)]
 param(
+    [string]$InstallCommandPath,
     [ValidateSet('auto', 'x64', 'arm64')]
     [string]$Architecture = 'auto',
 
@@ -54,6 +56,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# -File binds parameters before any of this file runs, so -Help, a missing
+# value, and a repeated switch never reach Stop-Install. The one-line command
+# is the path that can say what to do next. A direct -File call of this same
+# file is rebound through that path before the install body.
 function Remove-EmptyDownloadFolder {
     # Stop-Install exits the process, so a catch around the download never runs.
     # A folder this run created, and that is still empty, is removed here.
@@ -667,13 +673,25 @@ function Receive-ReleasePackages {
 }
 
 $architectureName = Get-TargetArchitecture -Requested $Architecture
-$invokedFromRelease = [bool]($PSCommandPath -and ($PSCommandPath -match '(?i)^https?://'))
+if (-not $InstallCommandPath) {
+    $InstallCommandPath = $PSCommandPath
+}
+if (-not $InstallCommandPath) {
+    $InstallCommandPath = $MyInvocation.PSCommandPath
+}
+$installCommandPath = $InstallCommandPath
+$installScriptRoot = $PSScriptRoot
+if (-not $installScriptRoot -and $installCommandPath -and ($installCommandPath -notmatch '(?i)^https?://')) {
+    $installScriptRoot = Split-Path -Parent $installCommandPath
+}
+# A release URL in $PSCommandPath means this file was run from the Release.
+$invokedFromRelease = [bool]($installCommandPath -and ($PSCommandPath -match '(?i)^https?://' -or $installCommandPath -match '(?i)^https?://'))
 if ($Destination) {
     $packageDir = $Destination
-} elseif ($invokedFromRelease -or -not $PSScriptRoot) {
+} elseif ($invokedFromRelease -or -not $installScriptRoot) {
     $packageDir = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'MuseAppMirror'
 } else {
-    $packageDir = $PSScriptRoot
+    $packageDir = $installScriptRoot
 }
 $packageDirExisted = Test-Path -LiteralPath $packageDir
 try {
@@ -912,4 +930,90 @@ try {
     }
 } finally {
     Exit-InstallLock
+}
+
+}
+
+$mirrorParameterNames = @(
+    'Architecture',
+    'VerifyOnly',
+    'SkipDependencies',
+    'Online',
+    'ReleaseTag',
+    'Repository',
+    'Destination',
+    'WhatIf',
+    'Confirm'
+)
+foreach ($token in @($args)) {
+    if ($token -notmatch '^[-/]([^:]+)(?::.*)?$') {
+        continue
+    }
+    $given = $Matches[1]
+    if ($given -eq '?' -or $given -eq 'Help' -or $given -eq 'h') {
+        continue
+    }
+    $exact = @($mirrorParameterNames | Where-Object { $_ -eq $given })
+    if ($exact.Count -eq 1) {
+        continue
+    }
+    $prefix = @($mirrorParameterNames | Where-Object { $_.StartsWith($given) })
+    if ($prefix.Count -eq 1) {
+        $next = "-$given is not a parameter of this script. The full name is -$($prefix[0]). Run the same command again with -$($prefix[0]). Nothing was downloaded and nothing was installed."
+    } elseif ($prefix.Count -gt 1) {
+        $listed = ($prefix | ForEach-Object { "-$_" }) -join ', '
+        $next = "-$given matches more than one parameter ($listed). Run the same command again with the full name. Nothing was downloaded and nothing was installed."
+    } else {
+        continue
+    }
+    Write-Host $next -ForegroundColor Red
+    $Host.SetShouldExit(19)
+    exit 19
+}
+try {
+    $outerCommandPath = $PSCommandPath
+    if (-not $outerCommandPath) {
+        $outerCommandPath = $MyInvocation.PSCommandPath
+    }
+    # irm into a scriptblock has no path. $PSScriptRoot is also empty there.
+    # The file URL that fetched this body is the script, and it is not a folder
+    # on this PC, so downloads still go to MuseAppMirror.
+    if (-not $outerCommandPath -and $MyInvocation.MyCommand -and $MyInvocation.MyCommand.ScriptBlock) {
+        $blockFile = [string]$MyInvocation.MyCommand.ScriptBlock.File
+        if ($blockFile -match '(?i)^https?://') {
+            $outerCommandPath = $blockFile
+        }
+    }
+    Install-MuseMirror -InstallCommandPath $outerCommandPath @args
+    $installExit = $LASTEXITCODE
+    if ($null -eq $installExit) {
+        $installExit = 0
+    }
+    exit $installExit
+} catch [System.Management.Automation.ParameterBindingException] {
+    $failed = $_.Exception
+    $name = [string]$failed.ParameterName
+    $errorId = [string]$_.FullyQualifiedErrorId
+    if ($errorId -like 'NamedParameterNotFound*') {
+        if ($name -eq 'Help' -or $name -eq 'h') {
+            $next = "-$name is not a parameter. Run the same command again with -? to list the parameters. Nothing was downloaded and nothing was installed."
+        } else {
+            $next = "-$name is not a parameter of this script. Run the same command again without -$name. To list the parameters, run the same command with -?. Nothing was downloaded and nothing was installed."
+        }
+    } elseif ($errorId -like 'MissingArgument*') {
+        $next = "-$name needs a value after it. Run the same command again with a value for -$name, or drop -$name. Nothing was downloaded and nothing was installed."
+    } elseif ($errorId -like 'AmbiguousParameter*') {
+        $next = "-$name matches more than one parameter. Run the same command again with the full name, or run it with -? to list the parameters. Nothing was downloaded and nothing was installed."
+    } elseif ($errorId -like 'ParameterAlreadyBound*') {
+        $next = "-$name is already set. Run the same command again with -$name only once. Nothing was downloaded and nothing was installed."
+    } elseif ($errorId -like 'ParameterArgumentValidationError*' -and $name -eq 'Architecture') {
+        $next = "-Architecture only accepts auto, x64, or arm64. Run the same command again with one of those, or drop -Architecture. Nothing was downloaded and nothing was installed."
+    } elseif ($errorId -like 'PositionalParameterNotFound*') {
+        $next = "This script does not take a bare extra word. Run the same command again with -? and use only the names it lists. Nothing was downloaded and nothing was installed."
+    } else {
+        $next = "The parameters could not be read. Run the same command again with -? and use only the names it lists. Nothing was downloaded and nothing was installed."
+    }
+    Write-Host $next -ForegroundColor Red
+    $Host.SetShouldExit(19)
+    exit 19
 }

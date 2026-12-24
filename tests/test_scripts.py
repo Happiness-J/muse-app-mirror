@@ -6355,8 +6355,93 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
             capture_output=True,
             timeout=60,
         )
-        self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
-        self.assertIn("Cannot validate argument on parameter 'Architecture'", bad.stdout + bad.stderr)
+        self.assertEqual(bad.returncode, 19, bad.stdout + bad.stderr)
+        self.assertIn("-Architecture only accepts auto, x64, or arm64.", bad.stdout + bad.stderr)
+        self.assertIn("or drop -Architecture", bad.stdout + bad.stderr)
+        self.assertNotIn("Verifying package checksums", bad.stdout + bad.stderr)
+
+    def test_parameter_misuse_names_the_next_step(self):
+        """-Help, a missing value, and a repeated parameter stop before install.
+
+        powershell -File binds parameters before the script body, so those
+        mistakes used to name the parameter and then stop. The red text now
+        says what to run next. A short -On is not -Online and does not download.
+        The published 7.17 script does not have exit code 19.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        script = ROOT / "scripts" / "install-windows.ps1"
+        published = ROOT / "tests" / "fixtures" / "published-install-muse-7.17.0.0.ps1"
+        script_text = script.read_text(encoding="utf-8")
+        self.assertIn("function Install-MuseMirror", script_text)
+        self.assertIn("PositionalBinding = $false", script_text)
+        self.assertNotIn("SetShouldExit(19)", published.read_text(encoding="utf-8"))
+        self.assertIn("SetShouldExit(19)", script_text)
+
+        def invoke(argument_line):
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-File", str(script), *argument_line],
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+            return completed.returncode, completed.stdout + completed.stderr
+
+        cases = [
+            (["-Help"], "-Help is not a parameter.", "with -?"),
+            (["-Nope"], "-Nope is not a parameter of this script.", "without -Nope"),
+            (["-Destination"], "-Destination needs a value after it.", "or drop -Destination"),
+            (["-ReleaseTag"], "-ReleaseTag needs a value after it.", "or drop -ReleaseTag"),
+            (["-Architecture"], "-Architecture needs a value after it.", "or drop -Architecture"),
+            (["-VerifyOnly", "-VerifyOnly"], "-VerifyOnly is already set.", "only once"),
+            (["extra"], "does not take a bare extra word.", "with -?"),
+            (["-Architecture", "ppc"], "-Architecture only accepts auto, x64, or arm64.", "or drop -Architecture"),
+            (["-On"], "-On is not a parameter of this script.", "with -Online"),
+            (["-Ver"], "-Ver is not a parameter of this script.", "with -VerifyOnly"),
+        ]
+        for args, first, second in cases:
+            code, output = invoke(args)
+            self.assertEqual(code, 19, output)
+            self.assertIn(first, output)
+            self.assertIn(second, output)
+            self.assertIn("Nothing was downloaded and nothing was installed.", output)
+            self.assertNotIn("Downloading release files", output)
+            self.assertNotIn("Verifying package checksums", output)
+
+        listed = subprocess.run(
+            [pwsh, "-NoProfile", "-File", str(script), "-?"],
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        self.assertEqual(listed.returncode, 0, listed.stdout + listed.stderr)
+        help_text = listed.stdout + listed.stderr
+        for name in ("-Architecture", "-VerifyOnly", "-Online", "-ReleaseTag", "-Destination"):
+            self.assertIn(name, help_text)
+
+        one_line = subprocess.run(
+            [
+                pwsh,
+                "-NoProfile",
+                "-Command",
+                "& ([scriptblock]::Create((Get-Content -Raw $env:M369_SCRIPT))) -Help",
+            ],
+            env={**os.environ, "M369_SCRIPT": str(script)},
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        self.assertEqual(one_line.returncode, 19, one_line.stdout + one_line.stderr)
+        self.assertIn("-Help is not a parameter.", one_line.stdout + one_line.stderr)
+        self.assertIn("with -?", one_line.stdout + one_line.stderr)
+
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn("19 是参数没用对。", readme)
+        self.assertIn("已发布的 Install-Muse.ps1 没有这一码。", readme)
+        self.assertIn("19 is a parameter that was not used as written.", readme_en)
+        self.assertIn("The published Install-Muse.ps1 does not have this code.", readme_en)
 
     def test_published_717_stops_on_exit_code_18_for_an_empty_architecture(self):
         """The one-line install downloads the published 7.17 script, which already stops.
