@@ -5131,6 +5131,12 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", self.page)
         self.assertIn("Do not remove Windows App Runtime", self.script)
         self.assertIn("不是微软商店入口", self.page)
+        store = self.page.split('id="faq-3-a"', 1)[1].split("</p>", 1)[0]
+        self.assertIn('id="nav-store"', store)
+        self.assertIn("https://apps.microsoft.com/detail/9PPFK9B2FP5M", store)
+        self.assertIn("faq3aBefore", self.script)
+        self.assertIn('store.id = "nav-store"', self.script)
+        self.assertNotIn('textOf("faq-3-a", strings.faq3a)', self.script)
 
     def test_print_keeps_the_install_command_and_hides_screen_controls(self):
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
@@ -9329,12 +9335,13 @@ function element(tag) {
 }
 const elements = {};
 function make(id, tag) { const node = element(tag || "button"); node.id = id; elements[id] = node; return node; }
-["status","release-meta","main-download","main-download-label","main-download-meta","dependencies","verification-links","release-page-link","hash-value","hash-label","copy-hash","copy-command","copy-status","copy-name-status","install-command","lang-zh","lang-en","nav-faq","hero-title","guide-errors","verify-command","verify-note"].forEach((id)=>make(id));
+["status","release-meta","main-download","main-download-label","main-download-meta","dependencies","verification-links","release-page-link","hash-value","hash-label","copy-hash","copy-command","copy-status","copy-name-status","install-command","lang-zh","lang-en","nav-faq","hero-title","guide-errors","verify-command","verify-note","faq-3-a","nav-store"].forEach((id)=>make(id));
 elements["verify-command"].textContent = "(Get-FileHash -Algorithm SHA256 -LiteralPath '.\\Facebook.Muse_6.36.100.0_neutral.msixbundle').Hash.ToLowerInvariant()";
 ["feature-row","feature-cards","install-info","notice"].forEach((id)=>make(id, "section"));
 elements["copy-command"].setAttribute("aria-describedby","copy-status");
 elements["copy-hash"].setAttribute("aria-describedby","copy-name-status");
 elements["nav-faq"].setAttribute("href","#faq-uninstall");
+elements["nav-store"].setAttribute("href","https://apps.microsoft.com/detail/9PPFK9B2FP5M");
 elements["guide-errors"].querySelectorAll = function(selector){
   if (selector !== "details") return [];
   return this.children.filter((child)=>child.tagName==="details");
@@ -9391,7 +9398,7 @@ setImmediate(() => {
     info: elements["install-info"].getAttribute("aria-label"),
     notice: elements["notice"].getAttribute("aria-label")
   };
-  const english = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), verify: elements["verify-command"].textContent, note: elements["verify-note"].textContent, open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})) };
+  const english = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), verify: elements["verify-command"].textContent, note: elements["verify-note"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})) };
   const fresh = guide.children.filter((child)=>child.tagName==="details");
   english.open = fresh.filter((row)=>row.open).map((row)=>row.children[0] ? row.children[0].textContent : "");
   elements["lang-zh"].click();
@@ -9401,7 +9408,7 @@ setImmediate(() => {
     info: elements["install-info"].getAttribute("aria-label"),
     notice: elements["notice"].getAttribute("aria-label")
   };
-  const chinese = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, verify: elements["verify-command"].textContent };
+  const chinese = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, verify: elements["verify-command"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href") };
   process.stdout.write(JSON.stringify({ failed, live, english, chinese, regions: { en: englishRegions, zh: chineseRegions }, stored: storage["muse-mirror-lang"] || "", rowCount: rows.length }));
 });
 """
@@ -9421,6 +9428,10 @@ setImmediate(() => {
         self.assertEqual(seen["live"], "没复制上，请手动选中复制")
         self.assertEqual(seen["english"]["lang"], "en")
         self.assertEqual(seen["english"]["title"], "Muse download: Windows install (unofficial mirror, not the Microsoft Store entry)")
+        self.assertEqual(seen["english"]["faqStore"], "No. This is an unofficial mirror, not the Microsoft Store entry. Use the Microsoft Store when it works.")
+        self.assertEqual(seen["english"]["storeHref"], "https://apps.microsoft.com/detail/9PPFK9B2FP5M")
+        self.assertEqual(seen["chinese"]["faqStore"], "不是。这是非官方镜像，不是微软商店入口。商店能用时请用 Microsoft Store。")
+        self.assertEqual(seen["chinese"]["storeHref"], "https://apps.microsoft.com/detail/9PPFK9B2FP5M")
         self.assertEqual(seen["chinese"]["title"], "Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）")
         self.assertEqual(seen["english"]["search"], "?utm=share&lang=en")
         self.assertEqual(seen["english"]["hash"], "#faq-uninstall")
