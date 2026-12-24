@@ -450,7 +450,7 @@ function Test-ReleaseTagExists {
         Stop-Install -Code 21 -Message "-ReleaseTag $Tag was not found. The name is allowed, but this repository has no release with that tag. Nothing was downloaded and nothing was installed. Use the tag from the Release page, for example -ReleaseTag muse-app-6.33.100.0, or run the same command again without -ReleaseTag to install the latest release."
     }
     if ($status -eq '407') {
-        Stop-Install -Code 22 -Message "Could not check -ReleaseTag $Tag because this PC's proxy refused the request (HTTP 407). This does not mean the tag is missing. Nothing was downloaded and nothing was installed."
+        Stop-Install -Code 22 -Message "Could not check -ReleaseTag $Tag because this PC's proxy refused the request (HTTP 407). This does not mean the tag is missing. Sign in to this network's proxy, or ask whoever runs it to allow github.com, then run the same command again in this window. Do not turn certificate checking off, and do not open another window with Run as administrator. Nothing was downloaded and nothing was installed."
     }
     if ($status -eq '403' -or $status -eq '429') {
         Stop-Install -Code 23 -Message "Could not check -ReleaseTag $Tag because GitHub refused or limited the request (HTTP $status). This does not mean the tag is missing. Wait, then run the same command again. Nothing was downloaded and nothing was installed."
@@ -484,7 +484,17 @@ function Save-ReleaseFile {
             # --silent would leave a slow download of a few hundred MB looking frozen.
             & $curl.Source --fail --location --proto-redir =https --progress-bar --show-error --retry 5 --retry-all-errors --retry-delay 2 --output $partPath $Url
             if ($LASTEXITCODE -ne 0) {
-                Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit $LASTEXITCODE). Check the network connection and run the same command again. Files that already match are kept. No package was installed. The lines above from curl.exe name the failure: exit 22 with 407 means this PC's proxy refused the download; exit 22 with 403 or 429 means GitHub refused or limited it; exit 60 means the TLS certificate check failed. Stop there. Do not turn certificate checking off, and do not bypass this network's policy. Exit 23 means the download could not be written because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again."
+                $curlExit = $LASTEXITCODE
+                if ($curlExit -eq 22) {
+                    Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 22). The lines above from curl.exe name the HTTP status. 407 means this PC's proxy refused the download. Sign in to this network's proxy, or ask whoever runs it to allow github.com, then run the same command again in this window. 403 or 429 means GitHub refused or limited it. Wait, then run the same command again. Do not turn certificate checking off, and do not open another window with Run as administrator. Files that already match are kept. No package was installed."
+                }
+                if ($curlExit -eq 60) {
+                    Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 60). The TLS certificate check failed. Stop there. Do not turn certificate checking off, and do not bypass this network's policy. Ask whoever runs this network to fix the TLS certificate, then run the same command again in this window. This is not a full disk, and it is not a missing release. Files that already match are kept. No package was installed."
+                }
+                if ($curlExit -eq 23) {
+                    Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 23). The download could not be written because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. Files that already match are kept. No package was installed."
+                }
+                Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit $curlExit). Check the network connection and run the same command again. Files that already match are kept. No package was installed."
             }
         } else {
             try {

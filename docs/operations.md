@@ -140,7 +140,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 18 | 仓库脚本认不出这台电脑是 x64 还是 arm64。已发布的 ScriptVersion 2026-12-20 没有这一码，空架构会当成 x64 继续 | 仓库脚本不会下载，也不会安装。不要改 `-Architecture` 再试。一行命令下的已发布脚本不会停在这句 |
 | 20 | 查标签时连不上 GitHub | 不是没有这个标签。检查网络后再跑同一条命令 |
 | 21 | 没有这个标签 | 用 Release 页上的标签，或去掉 `-ReleaseTag` |
-| 22 | 代理拒绝（HTTP 407） | 不是没有这个标签。按这台电脑的代理策略处理后再跑 |
+| 22 | 代理拒绝（HTTP 407） | 不是没有这个标签。先登录这台网络的代理，或请管理这台网络的人放行 github.com，再在这一扇窗口跑。不要关掉证书检查，也不要另开「以管理员身份运行」 |
 | 23 | GitHub 拒绝或限速（HTTP 403 或 429） | 不是没有这个标签。等一会儿再跑同一条命令 |
 | 24 | 查标签得到其他 HTTP 状态 | 不是没有这个标签。检查网络后再跑 |
 | 30 | 安装包下载中断 | 同一条命令再跑。已经对得上的文件会留下。没有 curl.exe 时也是这一码，红字写 Could not download |
@@ -2298,5 +2298,17 @@ workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查�
 本地夹具复测普通窗口和安装失败，没有下载官方包，也没有调用安装接口。运行库还没装好时，`Add-AppxPackage` 报 `The operation was canceled by the user` 或 `0x800704C7`，退出码仍是 50。主包安装时同样取消，退出码仍是 52。这两句原来写成管理员拦住了应用。现在红字是 `The confirmation was canceled, so nothing was installed`，下一步是在同一扇窗口再跑并确认，并写 `Do not open another window with Run as administrator`。`Access is denied` 以及主包上的 `HRESULT 0x80070005` 原来和 `PackagesInUseClosed` 共用一句「Muse 仍开着或部署服务忙」。现在退出码仍是 50 或 52，红字是 `This account does not have permission to install it`，下一步是管理员放行后仍在这一扇再跑。`PackagesInUseClosed` 仍说先关掉 Muse。其余失败仍走原来的管理员拦截或先装匹配运行库。运维表里的 50 和 52 改成这三句。免责声明原文没有改。已发布的 `Install-Muse.ps1` 没有改。
 
 本地 `python3 -m unittest discover -s tests` 是 304 项通过、1 项跳过。`def test_` 有 304 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。
+
+## M378（2026-12-25，代理、TLS 和 GitHub 不可达的下一步分开）
+
+官方探测一次（`generatedAt` `2026-12-24T23:22:03Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.17.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`，不是草稿，也不是预发布。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-24T23:28:00Z` 时，最近一次成功 schedule 仍是 `51681656312`（创建 `2026-12-24T22:52:46Z`，success，head `2005d4e`）。它落在 `22:47:00Z` 这一档之后，是迟到，不是补档。上一档成功 schedule 是 `51671549426`（创建 `2026-12-24T21:38:37Z`，success，head `20086ed`），落在 `21:17:00Z` 之后，也是迟到。更早一档成功 schedule 仍是 `51619686458`（`2026-12-24T15:57:15Z`）。`16:17:00Z`、`16:47:00Z`、`17:17:00Z`、`17:47:00Z`、`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z`、`20:47:00Z`、`21:47:00Z`、`22:17:00Z`、`23:17:00Z` 这十三档没有 schedule run，记为丢掉。`23:47:00Z` 当时还没到点。其间的 mirror run 都是合并后的 `event=push`（最近一次 `51685157461`，head `e44cd57`），不计入缺席间隔。没有手动补档，也没有用 sleep 等下一档。issue `#395` 仍是 closed，标题仍是 Mirror schedule was absent，`updated_at` `2026-12-24T22:53:38Z`，评论仍是 3 条。本轮没有关它，也没有评论，也没有重开。stars 3，forks 2。没有 open PR（本段开始时）。
+
+本地夹具复测代理、TLS 和 GitHub 不可达，没有下载官方包，也没有调用安装接口。查标签得到 HTTP 407 时，退出码仍是 22。红字原来只说代理拒绝、标签不一定不存在，没有下一步。现在写先登录这台网络的代理，或请管理这台网络的人放行 github.com，再在这一扇窗口跑同一条命令，并写不要关掉证书检查，也不要另开「以管理员身份运行」。连不上 GitHub 仍是退出码 20，仍写检查网络后再跑。下载阶段原来把 `exit 22`、`exit 60` 和 `exit 23` 写在同一句，磁盘满的下一步会盖住代理和证书。现在 `curl.exe` 退出码 22 仍是退出码 30，红字只讲 407 的代理登录或放行，以及 403、429 再等一会儿。退出码 60 仍是 30，红字只讲 TLS 证书检查没通过，请管理这台网络的人修好证书，并写这不是磁盘满，也不是没有这个版本。退出码 23 仍是 30，红字只讲磁盘满。其他退出码（夹具用 6）仍是 30，只写检查网络后再跑。三种都留下已经对得上的文件，不开始校验。下一版说明把查标签的 407 和连不上、限速分开，也写明随这一版发出的 `Install-Muse.ps1` 仍把下载的这几种写在同一句，仓库脚本才按退出码分开。运维表里的 22 改成代理登录或放行。免责声明原文没有改。已发布的 `Install-Muse.ps1` 没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 308 项通过、1 项跳过。`def test_` 有 308 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
