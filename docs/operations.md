@@ -157,9 +157,9 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 43 | SHA-256 对不上，或校验清单和 release-manifest.json 给同一份文件写下不同的哈希 | 删掉对不上的那一份；两份记录不同就重新下载校验清单和 release-manifest.json，不要加 `-Online` |
 | 44 | 校验清单没有点名 Muse 主包 | 把校验清单、`release-manifest.json` 和主包下到同一文件夹，不要加 `-Online` |
 | 45 | 清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包 | 把 `release-manifest.json` 下到同一文件夹再跑。不要加 `-Online`。电脑上原来的应用不改 |
-| 50 | 运行库没装上 | Muse 也没装。管理员拦住就得由管理员放行；红字有 `HRESULT 0x80070005` 或 `PackagesInUseClosed` 时先关掉 Muse 再跑 |
+| 50 | 运行库没装上 | Muse 也没装。红字写 confirmation was canceled 时，在同一扇窗口再跑并确认。红字写 does not have permission 时，管理员放行后仍在这一扇再跑，不要另开「以管理员身份运行」。红字有 `PackagesInUseClosed` 时先关掉 Muse 再跑 |
 | 51 | 电脑上的 Muse 更新，不会用旧版替换 | 红字没有 `-ReleaseTag` 时，去掉它再跑；红字里有旧标签时，先只卸当前账户的 Muse，再带同一个 `-ReleaseTag` 跑 |
-| 52 | 主包没装上 | 先装和这台电脑匹配的运行库再跑；红字有 `HRESULT 0x80070005` 或 `PackagesInUseClosed` 时先关掉 Muse 再跑 |
+| 52 | 主包没装上 | 红字写 confirmation was canceled 时，在同一扇窗口再跑并确认。红字写 does not have permission 时，管理员放行后仍在这一扇再跑，不要另开「以管理员身份运行」。红字有 `PackagesInUseClosed` 时先关掉 Muse 再跑。其余失败先装和这台电脑匹配的运行库再跑 |
 | 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
 | 54 | 登记上的不是这一份 | 去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
 
@@ -2288,3 +2288,15 @@ workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查�
 本地夹具复测当前账户和全机。普通窗口安装之后，绿色一行仍是 `for this account`，成功行写明 `Other accounts on this PC were not installed`。管理员窗口安装之后，绿色一行是 `for every account on this PC`，成功行是 `Success: every account on this PC can now open Muse`。已经是同一版、Status 为 Ok 时没有再安装，成功行仍只说当前账户。免责声明原文没有改。已发布的 `Install-Muse.ps1` 没有改。
 
 本地 `python3 -m unittest discover -s tests` 是 303 项通过、1 项跳过。`def test_` 有 303 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+## M377（2026-12-25，提权取消和权限不足的下一步分开）
+
+官方探测一次（`generatedAt` `2026-12-24T23:11:07Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.17.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`，不是草稿，也不是预发布。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-24T23:15:08Z` 时，最近一次成功 schedule 是 `51681656312`（创建 `2026-12-24T22:52:46Z`，success，head `2005d4e`）。它落在 `22:47:00Z` 这一档之后，是迟到，不是补档。上一档成功 schedule 是 `51671549426`（创建 `2026-12-24T21:38:37Z`，success，head `20086ed`），落在 `21:17:00Z` 之后，也是迟到。更早一档成功 schedule 仍是 `51619686458`（`2026-12-24T15:57:15Z`）。`16:17:00Z`、`16:47:00Z`、`17:17:00Z`、`17:47:00Z`、`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z`、`20:47:00Z`、`21:47:00Z`、`22:17:00Z` 这十二档没有 schedule run，记为丢掉。`23:17:00Z` 到这次记录时还没到点。其间的 mirror run 都是合并后的 `event=push`（最近一次 `51683495775`，head `a232ede`），不计入缺席间隔。没有手动补档，也没有用 sleep 等下一档。issue `#395` 在 `2026-12-24T22:53:38Z` 被 github-actions 关掉，标题仍是 Mirror schedule was absent。评论现在是 3 条，第三条是那次关闭说明，指向 `51681656312`。本轮没有关它，也没有评论。stars 3，forks 2。没有 open PR（本段开始时）。
+
+本地夹具复测普通窗口和安装失败，没有下载官方包，也没有调用安装接口。运行库还没装好时，`Add-AppxPackage` 报 `The operation was canceled by the user` 或 `0x800704C7`，退出码仍是 50。主包安装时同样取消，退出码仍是 52。这两句原来写成管理员拦住了应用。现在红字是 `The confirmation was canceled, so nothing was installed`，下一步是在同一扇窗口再跑并确认，并写 `Do not open another window with Run as administrator`。`Access is denied` 以及主包上的 `HRESULT 0x80070005` 原来和 `PackagesInUseClosed` 共用一句「Muse 仍开着或部署服务忙」。现在退出码仍是 50 或 52，红字是 `This account does not have permission to install it`，下一步是管理员放行后仍在这一扇再跑。`PackagesInUseClosed` 仍说先关掉 Muse。其余失败仍走原来的管理员拦截或先装匹配运行库。运维表里的 50 和 52 改成这三句。免责声明原文没有改。已发布的 `Install-Muse.ps1` 没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 304 项通过、1 项跳过。`def test_` 有 304 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。

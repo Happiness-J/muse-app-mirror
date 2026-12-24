@@ -6398,6 +6398,109 @@ function global:Add-AppxPackage {
         self.assertNotIn("deployment service is busy", output)
         self.assertNotIn("Close Muse", output)
 
+
+    def test_canceled_confirmation_and_denied_install_name_different_next_steps(self):
+        """Canceling the prompt is not a missing runtime, and denial is not a busy service.
+
+        A normal window and an administrator window both stop when Windows
+        reports that the confirmation was canceled, or that this account cannot
+        install. Those two reports used to share the blocked-app sentence, and
+        Access is denied used to share the PackagesInUseClosed sentence because
+        both contain 0x80070005. The next step now says which one happened.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Name)
+    if ($env:M377_RUNTIME -eq 'ready' -and $Name -eq 'Microsoft.WindowsAppRuntime.2') {
+        [pscustomobject]@{
+            Name = $Name
+            Version = [version]'2.8.0.0'
+            Architecture = 'X64'
+            Status = 'Ok'
+        }
+    }
+}
+function global:Add-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Path)
+    throw $env:M377_REASON
+}
+& $env:M377_SCRIPT -Destination $env:M377_ROOT -Architecture x64
+"""
+        cases = (
+            ("runtime", "The operation was canceled by the user.", 50),
+            ("runtime", "Error 0x800704C7: The operation was cancelled by the user.", 50),
+            ("runtime", "Access is denied.", 50),
+            ("muse", "The operation was canceled by the user.", 52),
+            ("muse", "Access is denied. (Exception from HRESULT: 0x80070005)", 52),
+        )
+
+        def run(stage, reason):
+            env = self.windows_env()
+            env["M377_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+            env["M377_ROOT"] = str(self.root)
+            env["M377_REASON"] = reason
+            env["M377_RUNTIME"] = "ready" if stage == "muse" else ""
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+            return completed.returncode, completed.stdout + completed.stderr
+
+        code, runtime_cancel = run(*cases[0][:2])
+        self.assertEqual(code, 50, runtime_cancel)
+        self.assertIn("Installing dependency", runtime_cancel)
+        self.assertIn("The confirmation was canceled, so nothing was installed.", runtime_cancel)
+        self.assertIn("Run the same command again and confirm that prompt.", runtime_cancel)
+        self.assertIn("Do not open another window with Run as administrator.", runtime_cancel)
+        self.assertIn("Windows reported: The operation was canceled by the user.", runtime_cancel)
+        self.assertNotIn("an administrator has to allow", runtime_cancel)
+        self.assertNotIn("PackagesInUseClosed", runtime_cancel)
+        self.assertNotIn("Installing Facebook.Muse_", runtime_cancel)
+
+        code, runtime_hresult = run(*cases[1][:2])
+        self.assertEqual(code, 50, runtime_hresult)
+        self.assertIn("The confirmation was canceled, so nothing was installed.", runtime_hresult)
+        self.assertIn("0x800704C7", runtime_hresult)
+        self.assertNotIn("does not have permission", runtime_hresult)
+
+        code, runtime_denied = run(*cases[2][:2])
+        self.assertEqual(code, 50, runtime_denied)
+        self.assertIn("This account does not have permission to install it.", runtime_denied)
+        self.assertIn("then run the same command again in this window.", runtime_denied)
+        self.assertIn("Do not open another window with Run as administrator.", runtime_denied)
+        self.assertNotIn("deployment service is busy", runtime_denied)
+        self.assertNotIn("Close Muse", runtime_denied)
+        self.assertNotIn("confirmation was canceled", runtime_denied)
+        self.assertNotIn("Installing Facebook.Muse_", runtime_denied)
+
+        code, muse_cancel = run(*cases[3][:2])
+        self.assertEqual(code, 52, muse_cancel)
+        self.assertIn("already installed. Skipping that runtime.", muse_cancel)
+        self.assertIn("Installing Facebook.Muse_", muse_cancel)
+        self.assertIn("The confirmation was canceled, so nothing was installed.", muse_cancel)
+        self.assertNotIn("install the matching runtime .appx first", muse_cancel)
+        self.assertNotIn("an administrator has to allow", muse_cancel)
+
+        code, muse_denied = run(*cases[4][:2])
+        self.assertEqual(code, 52, muse_denied)
+        self.assertIn("This account does not have permission to install it.", muse_denied)
+        self.assertIn("Windows reported: Access is denied.", muse_denied)
+        self.assertNotIn("deployment service is busy", muse_denied)
+        self.assertNotIn("install the matching runtime .appx first", muse_denied)
+        self.assertNotIn("confirmation was canceled", muse_denied)
+
+
     def test_manual_hash_command_prints_lowercase_that_matches_the_checksum_line(self):
         """A manual check must print the same lowercase hash the checksum file lists.
 
