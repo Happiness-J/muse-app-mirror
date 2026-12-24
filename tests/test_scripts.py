@@ -839,19 +839,28 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertNotIn("does not read it", notes)
 
     def test_next_release_notes_do_not_call_exit_23_new(self):
-        """A dry-run of the next notes must not say curl exit 23 is new.
+        """A dry-run of the next notes must not call this copy the next release.
 
-        muse-app-7.16.0.0 already ships that sentence in Install-Muse.ps1
-        ScriptVersion 2026-12-20. Notes that say the next copy is the first
-        to have it would be wrong the moment that copy is published.
+        muse-app-7.17.0.0 already ships the disk-full sentence in Install-Muse.ps1
+        ScriptVersion 2026-12-24. The notes rendered for the next release are
+        that next copy. They must say this release already has the sentence,
+        not that a still-later release will be the first.
         """
-        published = (ROOT / "tests" / "fixtures" / "published-install-muse-7.16.0.0.ps1").read_text(
-            encoding="utf-8"
+        published = (
+            "# muse-app-mirror Install-Muse.ps1\n"
+            "# ScriptVersion: 2026-12-24\n"
+            "Exit 23 means the download could not be written because the disk is full.\n"
         )
-        self.assertIn("# ScriptVersion: 2026-12-20", published)
+        self.assertIn("# ScriptVersion: 2026-12-24", published)
         self.assertIn(
             "Exit 23 means the download could not be written because the disk is full.",
             published,
+        )
+        repository = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertIn("# ScriptVersion: 2026-12-24", repository)
+        self.assertIn(
+            "Exit 23 means the download could not be written because the disk is full.",
+            repository,
         )
         manifest = {
             "product": {"storeProductId": "9PPFK9B2FP5M"},
@@ -869,16 +878,23 @@ class MirrorHelperTests(unittest.TestCase):
         notes = mirror_windows.render_release_notes(manifest)
         chinese = notes.split("## English", 1)[0]
         english = notes.split("## English", 1)[1]
-        self.assertIn("已发布的 Install-Muse.ps1（ScriptVersion 2026-12-20）里就有这一句，不是下一版才有。", chinese)
+        self.assertIn("exit 23` 是磁盘写不下这一份。这一版附带的 Install-Muse.ps1 里就有这一句。", chinese)
         self.assertIn(
-            "The published Install-Muse.ps1 (ScriptVersion 2026-12-20) already has this sentence. It is not new in the next release.",
+            "disk is full. The Install-Muse.ps1 shipped with this release is the copy that has this sentence.",
             english,
         )
-        self.assertNotIn("exit 23` 是磁盘写不下这一份。这一版附带的 Install-Muse.ps1 才有这一句。", notes)
-        self.assertNotIn(
-            "disk is full. The Install-Muse.ps1 shipped with this release is the copy that has this sentence.",
-            notes,
-        )
+        self.assertNotIn("不是下一版才有", notes)
+        self.assertNotIn("It is not new in the next release", notes)
+        self.assertNotIn("ScriptVersion 2026-12-20", notes)
+        self.assertNotIn("已发布的 Install-Muse.ps1（ScriptVersion", notes)
+        shipped = (ROOT / "tests" / "fixtures" / "published-install-muse-7.17.0.0.ps1").read_text(encoding="utf-8")
+        repo = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertIn("Another install is already using this folder", shipped)
+        self.assertNotIn("Could not create the install lock", shipped)
+        self.assertIn("Could not create the install lock", repo)
+        self.assertIn("14 是另一个窗口占用这个文件夹", notes)
+        self.assertNotIn("不是另一个窗口占用这个文件夹", notes)
+
 
     def test_release_notes_keep_backticks_inside_code_spans(self):
         notes = mirror_windows.render_release_notes(
@@ -6204,13 +6220,23 @@ function global:Add-AppxPackage {
         self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
         self.assertIn("Cannot validate argument on parameter 'Architecture'", bad.stdout + bad.stderr)
 
-    def test_published_script_has_no_exit_code_18_for_an_empty_architecture(self):
+    def test_published_717_stops_on_exit_code_18_for_an_empty_architecture(self):
+        """The one-line install downloads the published 7.17 script, which already stops.
+
+        muse-app-7.17.0.0 ships exit code 18. An empty PROCESSOR_ARCHITECTURE
+        is not x64. README must not still say the published copy continues.
+        The download page does not list this code.
+        """
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
-        published = ROOT / "tests" / "fixtures" / "published-install-muse-7.16.0.0.ps1"
+        published = ROOT / "tests" / "fixtures" / "published-install-muse-7.17.0.0.ps1"
+        self.assertTrue(published.is_file(), "published 7.17 Install-Muse.ps1 fixture is missing")
         repo = ROOT / "scripts" / "install-windows.ps1"
-        self.assertTrue(published.is_file(), "published Install-Muse.ps1 fixture is missing")
+        published_text = published.read_text(encoding="utf-8")
+        self.assertIn("# ScriptVersion: 2026-12-24", published_text)
+        self.assertIn("Stop-Install -Code 18", published_text)
+        self.assertNotIn("M143_NATIVE_ARCHITECTURE", (repo).read_text(encoding="utf-8"))
 
         def invoke(script):
             folder = Path(tempfile.mkdtemp())
@@ -6220,7 +6246,7 @@ function global:Add-AppxPackage {
                 "$ErrorActionPreference = 'Stop'\n"
                 "Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR\n"
                 "Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW\n"
-                                "& '%s' -VerifyOnly -Destination '%s'\n" % (script, folder),
+                "& '%s' -VerifyOnly -Destination '%s'\n" % (script, folder),
                 encoding="utf-8",
             )
             completed = subprocess.run(
@@ -6237,35 +6263,35 @@ function global:Add-AppxPackage {
             return completed.returncode, completed.stdout + completed.stderr
 
         published_code, published_output = invoke(published)
-        self.assertEqual(published_code, 15, published_output)
-        self.assertIn("SHA256SUMS-windows.txt was not found", published_output)
-        self.assertNotIn("processor architecture was not recognized", published_output)
-        self.assertNotIn("Stop-Install -Code 18", published.read_text(encoding="utf-8"))
+        self.assertEqual(published_code, 18, published_output)
+        self.assertIn("processor architecture was not recognized", published_output)
+        self.assertNotIn("SHA256SUMS-windows.txt was not found", published_output)
 
         repo_code, repo_output = invoke(repo)
         self.assertEqual(repo_code, 18, repo_output)
         self.assertIn("processor architecture was not recognized", repo_output)
-        self.assertNotIn("SHA256SUMS-windows.txt was not found", repo_output)
 
         page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
-        published_clause = "18 不是这一份的退出码，认不出架构时已发布脚本会当成 x64 继续，仓库脚本才会停"
-        published_clause_en = "18 is not an exit code of this copy; an unrecognized architecture is treated as x64 and the script continues, and only the repository script stops"
+        stale = "18 不是这一份的退出码，认不出架构时已发布脚本会当成 x64 继续，仓库脚本才会停"
+        stale_en = "18 is not an exit code of this copy; an unrecognized architecture is treated as x64 and the script continues, and only the repository script stops"
+        current = "18 是认不出这台电脑的架构。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。"
+        current_en = "18 is an unrecognized architecture. The published Install-Muse.ps1 (ScriptVersion 2026-12-24) stops, and nothing is downloaded or installed."
         for text in (page, app):
-            self.assertEqual(text.count(published_clause), 0)
-            self.assertNotIn("空的 PROCESSOR_ARCHITECTURE 会走到退出码 15", text)
-            self.assertNotIn("18 是认不出这台电脑的架构", text)
-        self.assertEqual(readme.count(published_clause), 1)
-        self.assertIn("空的 `PROCESSOR_ARCHITECTURE` 会走到退出码 15", readme)
-        self.assertNotIn("18 是认不出这台电脑的架构", readme)
-        self.assertNotIn("18 是这台电脑的处理器架构认不出来", readme)
-        self.assertEqual(app.count(published_clause_en), 0)
-        self.assertEqual(readme_en.count(published_clause_en), 1)
-        self.assertNotIn("An empty PROCESSOR_ARCHITECTURE continues and reaches exit code 15", app)
-        self.assertIn("An empty `PROCESSOR_ARCHITECTURE` continues and reaches exit code 15", readme_en)
-        self.assertNotIn("退出码是 18。", page)
+            self.assertNotIn(stale, text)
+            self.assertNotIn(current, text)
+            self.assertNotIn("退出码是 18。", text)
+        self.assertNotIn(stale, readme)
+        self.assertEqual(readme.count(current), 1)
+        self.assertIn("空的 `PROCESSOR_ARCHITECTURE` 会走到这一码", readme)
+        self.assertNotIn("空的 `PROCESSOR_ARCHITECTURE` 会走到退出码 15", readme)
+        self.assertNotIn(stale_en, readme_en)
+        self.assertEqual(readme_en.count(current_en), 1)
+        self.assertIn("An empty `PROCESSOR_ARCHITECTURE` reaches this code", readme_en)
+        self.assertNotIn("An empty `PROCESSOR_ARCHITECTURE` continues and reaches exit code 15", readme_en)
+
 
     def test_release_notes_follow_a_higher_minimum_windows_version(self):
         notes = mirror_windows.render_release_notes(
@@ -7630,6 +7656,7 @@ class DocumentLinkTests(unittest.TestCase):
         section_zh = readme_zh.split("## 版本与发布规则", 1)[1].split("\n## ", 1)[0]
         section_en = readme_en.split("## Version and release rules", 1)[1].split("\n## ", 1)[0]
         rows = (
+            ("7.17.0.0", "2026-12-24T15:58:22Z", "227432582"),
             ("7.16.0.0", "2026-12-23T14:27:12Z", "226692270"),
             ("6.39.200.0", "2026-12-22T12:11:40Z", "222738263"),
             ("6.36.100.0", "2026-12-19T01:48:20Z", "222633742"),
@@ -7651,15 +7678,19 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("The one-line command without `-ReleaseTag`, and the download page, follow latest only", section_en)
         self.assertIn("a newer version does not remove them", section_en)
         self.assertIn("This repository has no Muse app changelog", section_en)
+        self.assertLess(section_zh.index("7.17.0.0"), section_zh.index("7.16.0.0"))
         self.assertLess(section_zh.index("7.16.0.0"), section_zh.index("6.39.200.0"))
+        self.assertLess(section_en.index("7.17.0.0"), section_en.index("7.16.0.0"))
         self.assertLess(section_en.index("7.16.0.0"), section_en.index("6.39.200.0"))
         self.assertLess(section_zh.index("6.39.200.0"), section_zh.index("6.36.100.0"))
         self.assertLess(section_en.index("6.39.200.0"), section_en.index("6.36.100.0"))
         self.assertEqual(section_zh.count("字节，是 latest"), 1)
         self.assertEqual(section_en.count("bytes, and is latest"), 1)
-        self.assertIn("2026-12-23 的 latest 是 `muse-app-7.16.0.0`", section_zh)
+        self.assertIn("2026-12-24 的 latest 是 `muse-app-7.17.0.0`", section_zh)
+        self.assertNotIn("2026-12-23 的 latest 是 `muse-app-7.16.0.0`", section_zh)
         self.assertNotIn("2026-12-22 的 latest 是 `muse-app-6.39.200.0`", section_zh)
-        self.assertIn("On 2026-12-23, latest is `muse-app-7.16.0.0`", section_en)
+        self.assertIn("On 2026-12-24, latest is `muse-app-7.17.0.0`", section_en)
+        self.assertNotIn("On 2026-12-23, latest is `muse-app-7.16.0.0`", section_en)
         self.assertNotIn("On 2026-12-22, latest is `muse-app-6.39.200.0`", section_en)
 
     def test_nominal_schedule_is_not_a_freshness_promise(self):

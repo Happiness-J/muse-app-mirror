@@ -86,7 +86,7 @@ These red lines are the short names. The script prints the next step:
 - `Could not read release-manifest.json`: the manifest did not load, so nothing is installed.
 - 31 is a downloaded file whose byte count does not match the release, or the manifest lists no size for that file.
 - 42 is a file named by the checksum list that is missing, that file is 0 bytes, or that name is a folder here instead of a file.
-- 18 is not an exit code of this copy; an unrecognized architecture is treated as x64 and the script continues, and only the repository script stops. An empty `PROCESSOR_ARCHITECTURE` continues and reaches exit code 15.
+- 18 is an unrecognized architecture. The published Install-Muse.ps1 (ScriptVersion 2026-12-24) stops, and nothing is downloaded or installed. An empty `PROCESSOR_ARCHITECTURE` reaches this code, and the red text is `processor architecture was not recognized`.
 - Red text says `-ReleaseTag` is not a release name. Red text says `-ReleaseTag` and `was not found`.
 - `so that runtime is not downloaded`: this PC does not need the other architecture.
 - If this PC already has a newer Muse, the script does not replace it.
@@ -98,11 +98,12 @@ A successful scheduled run more than 90 minutes older opens `Mirror schedule was
 
 ## Version and release rules
 
-The one-line command without `-ReleaseTag`, and the download page, follow latest only. On 2026-12-23, latest is `muse-app-7.16.0.0`. Older tags stay, and a newer version does not remove them. `muse-app-6.39.200.0` and `muse-app-6.36.100.0` stay too. This repository has no Muse app changelog.
+The one-line command without `-ReleaseTag`, and the download page, follow latest only. On 2026-12-24, latest is `muse-app-7.17.0.0`. Older tags stay, and a newer version does not remove them. `muse-app-7.16.0.0` and `muse-app-6.39.200.0` stay too. This repository has no Muse app changelog.
 
 | Version | Published | Bytes |
 | --- | --- | --- |
-| 7.16.0.0 | 2026-12-23T14:27:12Z | 226692270 bytes, and is latest |
+| 7.17.0.0 | 2026-12-24T15:58:22Z | 227432582 bytes, and is latest |
+| 7.16.0.0 | 2026-12-23T14:27:12Z | 226692270 |
 | 6.39.200.0 | 2026-12-22T12:11:40Z | 222738263 |
 | 6.36.100.0 | 2026-12-19T01:48:20Z | 222633742 |
 | 6.33.100.0 | 2026-12-18T01:50:11Z | 222408499 |

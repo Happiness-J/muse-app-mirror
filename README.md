@@ -84,7 +84,7 @@ Get-AuthenticodeSignature -LiteralPath .\<主包文件名>.msixbundle |
 - `Could not read release-manifest.json`：清单读不到，不安装。
 - 31 是下到的字节数和清单不一致，或清单没写这一份的大小。
 - 42 是清单点名的文件缺失、那个文件是 0 字节，或这个名字在文件夹里是一个文件夹而不是文件。
-- 18 不是这一份的退出码，认不出架构时已发布脚本会当成 x64 继续，仓库脚本才会停。空的 `PROCESSOR_ARCHITECTURE` 会走到退出码 15。`processor architecture was not recognized` 是仓库脚本。
+- 18 是认不出这台电脑的架构。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。空的 `PROCESSOR_ARCHITECTURE` 会走到这一码，红字是 `processor architecture was not recognized`。
 - 红字 `-ReleaseTag` 后面不是发布名称。红字 `-ReleaseTag` 并写 `was not found`。
 - `so that runtime is not downloaded`：这一台不需要那一套架构的运行库。
 
@@ -95,11 +95,12 @@ MIT 只覆盖本仓库代码，不适用本仓库的 MIT License 的是官方安
 
 ## 版本与发布规则
 
-不带 `-ReleaseTag` 的一行命令和下载页都只跟 latest。2026-12-23 的 latest 是 `muse-app-7.16.0.0`。旧标签还在，不会被新版本清掉。`muse-app-6.39.200.0` 与 `muse-app-6.36.100.0` 仍保留。本仓库没有 Muse 应用的更新日志。
+不带 `-ReleaseTag` 的一行命令和下载页都只跟 latest。2026-12-24 的 latest 是 `muse-app-7.17.0.0`。旧标签还在，不会被新版本清掉。`muse-app-7.16.0.0` 与 `muse-app-6.39.200.0` 仍保留。本仓库没有 Muse 应用的更新日志。
 
 | 版本 | 发布 | 字节 |
 | --- | --- | --- |
-| 7.16.0.0 | 2026-12-23T14:27:12Z | 226692270 字节，是 latest |
+| 7.17.0.0 | 2026-12-24T15:58:22Z | 227432582 字节，是 latest |
+| 7.16.0.0 | 2026-12-23T14:27:12Z | 226692270 |
 | 6.39.200.0 | 2026-12-22T12:11:40Z | 222738263 |
 | 6.36.100.0 | 2026-12-19T01:48:20Z | 222633742 |
 | 6.33.100.0 | 2026-12-18T01:50:11Z | 222408499 |
