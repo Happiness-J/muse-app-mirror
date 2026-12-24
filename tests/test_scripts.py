@@ -7497,15 +7497,28 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
 
         blocked = self.root / "长路径" / "下载 目录"
         blocked.mkdir(parents=True)
-        bindir = self.root / "bin"
-        bindir.mkdir()
-        curl = bindir / "curl.exe"
-        curl.write_text("#!/bin/sh\nprintf '%s\\n' 200\nexit 0\n", encoding="utf-8")
-        curl.chmod(0o755)
+        # A shell script named curl.exe keeps Windows from reading the status
+        # file. This stand-in only prints 200, the same shape as the tag lookup.
+        status_script = self.root / "tag-status.ps1"
+        status_script.write_text("[Console]::Out.Write('200')\nexit 0\n", encoding="utf-8")
+        stand_in = self.root / ("tag-status.cmd" if os.name == "nt" else "tag-status")
+        if os.name == "nt":
+            stand_in.write_text(f'@"{pwsh}" -NoProfile -File "{status_script}" %*\r\n', encoding="utf-8")
+        else:
+            stand_in.write_text(
+                "#!/bin/sh\n" + f'exec "{pwsh}" -NoProfile -File "{status_script}" "$@"\n',
+                encoding="utf-8",
+            )
+            stand_in.chmod(0o755)
         create_runner = r"""
 $ErrorActionPreference = 'Stop'
 Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
 Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-Command {
+    param([Parameter(Position = 0)][string]$Name)
+    if ($Name -eq 'curl.exe') { return [pscustomobject]@{ Source = $env:M379_CURL } }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
 function global:New-Item {
     param(
         [string]$ItemType,
@@ -7517,7 +7530,7 @@ function global:New-Item {
 & $env:M379_SCRIPT -Online -ReleaseTag muse-app-9.9.9.9 -VerifyOnly -Destination $env:M379_BLOCKED
 """
         env["M379_BLOCKED"] = str(blocked)
-        env["PATH"] = str(bindir) + os.pathsep + env.get("PATH", "")
+        env["M379_CURL"] = str(stand_in)
         created = subprocess.run(
             [pwsh, "-NoProfile", "-Command", create_runner],
             env=env,
@@ -7550,11 +7563,15 @@ function global:Invoke-WebRequest {
 }
 function global:Get-Command {
     param([Parameter(Position = 0)][string]$Name)
-    if ($Name -eq 'curl.exe') { return $null }
+    if ($Name -eq 'curl.exe') {
+        if ($env:M379_CURL) { return [pscustomobject]@{ Source = $env:M379_CURL } }
+        return $null
+    }
     return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
 }
 & $env:M379_SCRIPT -Online -ReleaseTag muse-app-9.9.9.9 -VerifyOnly -Destination $env:M379_BLOCKED
 """
+        env.pop("M379_CURL", None)
         saved = subprocess.run(
             [pwsh, "-NoProfile", "-Command", save_runner],
             env=env,
