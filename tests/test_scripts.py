@@ -3196,6 +3196,52 @@ class DiscoverabilityTests(unittest.TestCase):
             self.assertNotIn("checked every 3 hours", readme)
             self.assertNotIn("3-hour schedule", readme)
 
+    def test_visual_assets_match_the_plain_page_and_skip_a_fixed_version(self):
+        disclaimer = (ROOT / "DISCLAIMER.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "本仓库是一个**非官方、非商业的开源镜像项目**，与 Meta Platforms, Inc.、Microsoft Corporation 及其关联公司没有任何隶属、合作或背书关系。",
+            disclaimer,
+        )
+        sizes = {
+            "mirror-banner.svg": (1200, 380),
+            "mirror-banner.en.svg": (1200, 380),
+            "mirror-banner-narrow.svg": (720, 500),
+            "mirror-banner-narrow.en.svg": (720, 500),
+        }
+        for name, (width, height) in sizes.items():
+            text = (ROOT / "assets" / name).read_text(encoding="utf-8")
+            self.assertTrue((ROOT / "assets" / name).is_file())
+            self.assertIn(f'viewBox="0 0 {width} {height}"', text)
+            self.assertIn("#f7f8f6", text)
+            self.assertIn("#17211c", text)
+            self.assertIn("#0f6e56", text)
+            self.assertNotIn("7.16.0.0", text)
+            self.assertNotIn("7.17.0.0", text)
+            self.assertNotIn("href=", text)
+            self.assertNotIn("url(", text)
+            self.assertNotIn("xlink", text)
+        chinese = (ROOT / "assets" / "mirror-banner.svg").read_text(encoding="utf-8")
+        english = (ROOT / "assets" / "mirror-banner.en.svg").read_text(encoding="utf-8")
+        self.assertIn("不用微软商店，装 Muse", chinese)
+        self.assertIn("Install Muse without the Store", english)
+        self.assertIn("Windows", chinese)
+        self.assertIn("Windows", english)
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow is not installed")
+        share = {
+            ROOT / "web" / "og.png": (1200, 630),
+            ROOT / "assets" / "social-preview.png": (1280, 640),
+        }
+        for path, size in share.items():
+            self.assertTrue(path.is_file())
+            with Image.open(path) as opened:
+                self.assertEqual(opened.size, size)
+                self.assertEqual(opened.format, "PNG")
+                self.assertEqual(opened.mode, "RGB")
+                self.assertLess(path.stat().st_size, 200_000)
+
     def test_share_image_names_the_hourly_probe(self):
         image = ROOT / "web" / "og.png"
         self.assertTrue(image.is_file())
