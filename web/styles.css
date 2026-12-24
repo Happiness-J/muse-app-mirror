@@ -339,3 +339,17 @@ code { font-family: "Cascadia Code", "Sarasa Mono SC", ui-monospace, monospace; 
   body { background: white; color: black; }
   .command-card, .verify, pre { box-shadow: none; }
 }
+
+.missing-main { padding-top: 48px; }
+.missing-card {
+  max-width: 40rem;
+  padding: 24px;
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.missing-card h1 { font-size: clamp(1.75rem, 4vw, 2.4rem); }
+.missing-card p { margin: 12px 0 0; color: var(--muted); line-height: 1.55; }
+.missing-card .button { margin-top: 8px; background: var(--accent); color: var(--accent-ink); }
+.missing-card .button:hover { background: var(--accent-2); }

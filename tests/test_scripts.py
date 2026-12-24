@@ -9223,11 +9223,31 @@ const dropped = vm.createContext({
 droppedWindow.location = { search: "?lang=fr&theme=blue", hash: "#not a place" };
 droppedWindow.window = droppedWindow;
 vm.runInContext(script, dropped, { filename: "404.html" });
+const legacyLink = { href: "./" };
+const legacyWindow = {};
+const legacy = vm.createContext({
+  window: legacyWindow,
+  document: { getElementById(id) { return id === "back-to-download" ? legacyLink : null; } }
+});
+legacyWindow.location = { search: "", hash: "#faq-uninstall&lang=en&theme=dark" };
+legacyWindow.window = legacyWindow;
+vm.runInContext(script, legacy, { filename: "404.html" });
+const queryWinsLink = { href: "./" };
+const queryWinsWindow = {};
+const queryWins = vm.createContext({
+  window: queryWinsWindow,
+  document: { getElementById(id) { return id === "back-to-download" ? queryWinsLink : null; } }
+});
+queryWinsWindow.location = { search: "?lang=zh&theme=light", hash: "#manual&lang=en&theme=dark" };
+queryWinsWindow.window = queryWinsWindow;
+vm.runInContext(script, queryWins, { filename: "404.html" });
 process.stdout.write(JSON.stringify({
   painted,
   flipped,
   back: backLink.href,
-  dropped: droppedLink.href
+  dropped: droppedLink.href,
+  legacy: legacyLink.href,
+  queryWins: queryWinsLink.href
 }));
 """
         with tempfile.TemporaryDirectory() as directory:
@@ -9257,6 +9277,18 @@ process.stdout.write(JSON.stringify({
         self.assertEqual(seen["flipped"]["storedTheme"], "light")
         self.assertEqual(seen["back"], "./?lang=en&theme=dark#verify")
         self.assertEqual(seen["dropped"], "./")
+        self.assertEqual(seen["legacy"], "./?lang=en&theme=dark#faq-uninstall")
+        self.assertEqual(seen["queryWins"], "./?lang=zh&theme=light#manual")
+        missing_page = (ROOT / "web" / "404.html").read_text(encoding="utf-8")
+        self.assertLess(len(missing_page), 7000)
+        self.assertIn('id="missing-copy-zh"', missing_page)
+        self.assertIn('id="missing-copy-en"', missing_page)
+        self.assertIn("Windows 电脑才能装", missing_page)
+        self.assertIn("Only a Windows PC can install it.", missing_page)
+        self.assertIn("不是微软商店入口", missing_page)
+        self.assertIn("not the Microsoft Store entry", missing_page)
+        self.assertNotIn("官方下载", missing_page)
+        self.assertEqual(missing_page.count("This address is not on the download page."), 1)
 
 
 class DownloadPageLanguageSwitchTests(unittest.TestCase):

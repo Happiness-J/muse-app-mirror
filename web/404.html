@@ -6,11 +6,59 @@
   <meta name="robots" content="noindex">
   <title>找不到这一页 · Muse App Mirror</title>
   <meta name="description" content="这个地址不在 Muse Windows 下载页上。回到非官方镜像首页再安装。手机和平板不能装。">
+  <meta name="theme-color" content="#12171c" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f7f8f6" media="(prefers-color-scheme: light)">
   <link rel="canonical" href="https://happiness-j.github.io/muse-app-mirror/">
   <link rel="icon" href="./favicon.ico" sizes="any">
   <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="./favicon-16.png" type="image/png" sizes="16x16">
-  <link rel="stylesheet" href="./styles.css?v=e17a25c6a127">
+  <link rel="stylesheet" href="./styles.css?v=de2b712307c2">
+  <style>
+    html:has(#missing-theme-dark:target) { color-scheme: dark; }
+    html:has(#missing-theme-dark:target) body {
+      color: #e7eeea;
+      background: #12171c;
+    }
+    html:has(#missing-theme-dark:target) .site-header {
+      background: #12171c;
+      border-bottom-color: #2a333b;
+    }
+    html:has(#missing-theme-dark:target) .brand { color: #e7eeea; }
+    html:has(#missing-theme-dark:target) .brand-mark { background: #3dd6a5; }
+    html:has(#missing-theme-dark:target) .missing-card {
+      background: #1b232b;
+      border-color: #2a333b;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+    html:has(#missing-theme-dark:target) .button {
+      background: #3dd6a5;
+      color: #06281d;
+    }
+    html:has(#missing-theme-light:target) { color-scheme: light; }
+    html:has(#missing-theme-light:target) body {
+      color: #17211c;
+      background: #f7f8f6;
+    }
+    html:has(#missing-theme-light:target) .site-header {
+      background: #f7f8f6;
+      border-bottom-color: #e4e7e3;
+    }
+    html:has(#missing-theme-light:target) .brand { color: #17211c; }
+    html:has(#missing-theme-light:target) .brand-mark { background: #0f6e56; }
+    html:has(#missing-theme-light:target) .missing-card {
+      background: #ffffff;
+      border-color: #e4e7e3;
+    }
+    html:has(#missing-theme-light:target) .button {
+      background: #0f6e56;
+      color: #f4fbf8;
+    }
+    #missing-copy-en { display: none; }
+    html:has(#missing-lang-en:target) #missing-copy-zh,
+    html[lang="en"] #missing-copy-zh { display: none; }
+    html:has(#missing-lang-en:target) #missing-copy-en,
+    html[lang="en"] #missing-copy-en { display: block; }
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#content">跳到主内容</a>
@@ -22,14 +70,20 @@
       </a>
     </div>
   </header>
+  <span id="missing-theme-dark" hidden></span>
+  <span id="missing-theme-light" hidden></span>
+  <span id="missing-lang-en" hidden></span>
+  <span id="missing-lang-zh" hidden></span>
   <main id="content" class="container missing-main">
     <article class="card missing-card">
-      <h1>找不到这一页</h1>
-      <p>This address is not on the download page. 安装包仍在首页，Windows 电脑才能装，手机和平板不能装。这是非官方镜像，不是微软商店入口。</p>
+      <h1 id="missing-title">找不到这一页</h1>
+      <p id="missing-copy-zh">这个地址不在下载页上。安装包仍在首页，Windows 电脑才能装，手机和平板不能装。这是非官方镜像，不是微软商店入口。</p>
+      <p id="missing-copy-en">This address is not on the download page. The package stays on the home page. Only a Windows PC can install it. Phones and tablets cannot. This is an unofficial mirror, not the Microsoft Store entry.</p>
       <p><a id="back-to-download" class="button" href="./">回到下载页</a></p>
       <script>
         (function () {
           var link = document.getElementById("back-to-download");
+          var title = document.getElementById("missing-title");
           if (!link) return;
           var search = "";
           var hash = "";
@@ -39,13 +93,29 @@
           } catch (error) {
             return;
           }
-          var kept = [];
+          var bare = hash.charAt(0) === "#" ? hash.slice(1) : hash;
+          var cut = bare.search(/[&?]/);
+          var anchorName = cut === -1 ? bare : bare.slice(0, cut);
+          var tail = cut === -1 ? "" : bare.slice(cut);
           var lang = /(?:^|[?&])lang=(en|zh)(?:&|$)/.exec(search);
           var theme = /(?:^|[?&])theme=(dark|light)(?:&|$)/.exec(search);
+          if (!lang) lang = /(?:^|[&?])lang=(en|zh)(?:&|$)/.exec(tail);
+          if (!theme) theme = /(?:^|[&?])theme=(dark|light)(?:&|$)/.exec(tail);
+          var kept = [];
           if (lang) kept.push("lang=" + lang[1]);
           if (theme) kept.push("theme=" + theme[1]);
-          var anchor = /^#[A-Za-z][\w-]*$/.test(hash) ? hash : "";
+          var anchor = /^[A-Za-z][\w-]*$/.test(anchorName) ? "#" + anchorName : "";
           link.href = "./" + (kept.length ? "?" + kept.join("&") : "") + anchor;
+          var english = lang && lang[1] === "en";
+          if (title) title.textContent = english ? "Page not found" : "找不到这一页";
+          var root = document.documentElement;
+          if (english && root) root.lang = "en";
+          else if (lang && root) root.lang = "zh-CN";
+          if (theme && root && root.setAttribute) root.setAttribute("data-theme", theme[1]);
+          if (english && document.title !== undefined) {
+            document.title = "Page not found · Muse App Mirror";
+          }
+          link.textContent = english ? "Back to the download page" : "回到下载页";
         })();
       </script>
     </article>
