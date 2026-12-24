@@ -5075,6 +5075,27 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn(".eyebrow", (ROOT / "web" / "styles.css").read_text(encoding="utf-8"))
         self.assertNotIn("官方下载", self.page.split("<title>", 1)[1].split("</title>", 1)[0])
 
+    def test_column_status_and_title_share_one_centered_frame(self):
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        frame = css.split(".container {", 1)[1].split("}", 1)[0]
+        self.assertIn("min(960px, calc(100% - 48px))", frame)
+        self.assertIn("margin-inline: auto", frame)
+        narrow = css.split("@media (max-width: 720px)", 1)[1].split("@media print", 1)[0]
+        self.assertIn("width: min(960px, calc(100% - 40px))", narrow)
+        title = css.split("h1 {", 1)[1].split("}", 1)[0]
+        self.assertIn("clamp(1.75rem, 4.6vw, 3.25rem)", title)
+        self.assertIn("overflow-wrap: anywhere", title)
+        phone_title = narrow.split("h1 {", 1)[1].split("}", 1)[0]
+        self.assertIn("clamp(1.7rem, 7.2vw, 2.15rem)", phone_title)
+        self.assertIn(".status:empty", css)
+        self.assertIn("display: none", css.split(".status:empty", 1)[1].split("}", 1)[0])
+        self.assertNotIn("安装包与", self.page)
+        self.assertNotIn("release files are ready", self.script)
+        self.assertIn('else setStatus("", "")', self.script)
+        self.assertIn('id="probe-time"', self.page)
+        self.assertNotIn("radial-gradient", css)
+        self.assertNotIn("backdrop-filter", css)
+
 class RuntimeRegistrationFixtureTests(unittest.TestCase):
     """Offline packages plus stand-in Get-AppxPackage results. Nothing is installed."""
 
@@ -7460,10 +7481,10 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("GitHub 定时档可能迟到或丢掉", page)
         self.assertNotIn("每小时跟新版", page)
         self.assertNotIn('feat3:', script)
-        self.assertIn('checkedLabel: "最近一次成功探测："', script)
-        self.assertIn('checkedLabel: "Last successful probe: "', script)
+        self.assertIn('checkedLabel: "探测 "', script)
+        self.assertIn('checkedLabel: "Probed "', script)
         self.assertIn("actions/workflows/mirror.yml/runs?status=success&per_page=1", script)
-        self.assertIn("The last successful probe time did not load", script)
+        self.assertIn('id="probe-time"', (ROOT / "web" / "index.html").read_text(encoding="utf-8"))
         self.assertNotIn("每 3 小时", page)
         self.assertNotIn("every 3 hours", script)
 
@@ -8145,7 +8166,9 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertEqual(loaded[0]["href"], "https://example.test/muse-app-9.9.9.9.msixbundle")
         self.assertIn("9.9.9.9", loaded[0]["label"])
         self.assertNotIn("6.36.100.0", loaded[0]["meta"])
-        self.assertIn("最近一次成功探测", loaded[0]["meta"])
+        self.assertIn("9.9.9.9", loaded[0]["meta"])
+        self.assertNotIn("最近一次成功探测", loaded[0]["meta"])
+        self.assertNotIn("Last successful probe", loaded[0]["meta"])
         self.assertFalse(loaded[1]["versionPresent"])
         self.assertIsNone(loaded[1]["softwareVersion"])
         self.assertIsNone(loaded[1]["fileSize"])
@@ -8271,7 +8294,7 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertIn("没有 https 下载地址", loaded[1]["status"])
         self.assertNotIn("http://example.test/main", loaded[1]["href"])
         self.assertEqual(loaded[2]["href"], "https://example.test/main")
-        self.assertIn("已就绪", loaded[2]["status"])
+        self.assertEqual(loaded[2]["status"], "")
         self.assertIn(main, loaded[2]["hash"])
         self.assertIn(main, loaded[2]["verify"])
         self.assertEqual(loaded[3]["href"], "https://github.com/fixture/mirror/releases/latest")
@@ -8530,7 +8553,9 @@ process.stdout.write(JSON.stringify(seen));
         self.assertEqual(ready_result["href"], "https://example.test/bundle")
         self.assertNotIn("disabled", ready_result["className"])
         self.assertFalse(ready_result["prevented"])
-        self.assertIn("1.2.3.4", ready_result["status"])
+        self.assertEqual(ready_result["status"], "")
+        self.assertIn("1.2.3.4", ready_result["meta"])
+        self.assertNotIn("已找到", ready_result["status"])
         self.assertIn("Windows App Runtime (x64)", ready_result["deps"])
 
 
@@ -8618,7 +8643,7 @@ process.stdout.write(JSON.stringify(seen));
         self.assertEqual(waiting["versionMinHeight"], "1.5em")
         self.assertEqual(waiting["fileMetaMinHeight"], "1.4em")
         self.assertIn("Version 7.16.0.0", loaded["meta"])
-        self.assertIn("The last successful probe time did not load", loaded["meta"])
+        self.assertNotIn("probe", loaded["meta"].lower())
         self.assertEqual(loaded["versionMinHeight"], "1.5em")
         self.assertEqual(loaded["fileMetaMinHeight"], "1.4em")
         self.assertIn("216.2 MB", loaded["fileMeta"])

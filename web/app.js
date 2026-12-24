@@ -68,9 +68,9 @@
       copyFailed: "没复制上，请手动选中复制",
       skip: "跳到主内容",
       version: "版本 ",
-      published: "发布于 ",
-      checkedLabel: "最近一次成功探测：",
-      checkedMissing: "探测时间没读到。",
+      published: "",
+      checkedLabel: "探测 ",
+      checkedMissing: "",
       neutralNote: "",
       noBundle: "这一版的 Release 里没有 .msixbundle 主包，按钮打不开安装包。",
       emptyBundle: "这一版的主包是 0 字节，按钮没有链接，不会下载。",
@@ -82,9 +82,9 @@
       checksum: "SHA-256 校验和",
       manifest: "release-manifest.json",
       scriptFile: "安装脚本",
-      ready: "已找到 ",
-      readyMid: "：安装包与 ",
-      readyEnd: " 个发布文件已就绪。",
+      ready: "",
+      readyMid: "",
+      readyEnd: "",
       noRepo: "尚未配置 GitHub 仓库。",
       fileListCleared: "版本号没读到，这一版的依赖和校验链接已清掉。",
       fetchFail: "读取最新 Release 失败：",
@@ -154,9 +154,9 @@
       copyFailed: "Not copied. Select the text and copy it yourself.",
       skip: "Skip to content",
       version: "Version ",
-      published: "Published ",
-      checkedLabel: "Last successful probe: ",
-      checkedMissing: "The last successful probe time did not load.",
+      published: "",
+      checkedLabel: "Probed ",
+      checkedMissing: "",
       neutralNote: "",
       noBundle: "This Release has no .msixbundle main package, so the button does not open an installer.",
       emptyBundle: "This version's main package is 0 bytes, so the button has no link and does not download.",
@@ -168,9 +168,9 @@
       checksum: "SHA-256 checksums",
       manifest: "Release manifest",
       scriptFile: "Install script",
-      ready: "Found ",
-      readyMid: ": the package and ",
-      readyEnd: " release files are ready.",
+      ready: "",
+      readyMid: "",
+      readyEnd: "",
       noRepo: "No GitHub repository is configured.",
       fileListCleared: "The file list was cleared.",
       fetchFail: "Could not read the latest Release: ",
@@ -238,6 +238,15 @@
     var date = new Date(value);
     if (isNaN(date.getTime())) return value;
     return date.toLocaleString(t().locale, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" });
+  }
+
+  function formatDay(value) {
+    if (!value) return "";
+    var date = new Date(value);
+    if (isNaN(date.getTime())) return String(value).slice(0, 10);
+    var month = String(date.getMonth() + 1).padStart(2, "0");
+    var day = String(date.getDate()).padStart(2, "0");
+    return date.getFullYear() + "-" + month + "-" + day;
   }
 
   function createAssetLink(asset, label) {
@@ -338,10 +347,12 @@
     var meta = byId("release-meta");
     if (meta) {
       var parts = ["Windows 10/11", t().version + version];
-      if (release.published_at) parts.push(t().published + formatDate(release.published_at));
-      if (lastProbeAt) parts.push(t().checkedLabel + formatDate(lastProbeAt));
-      else parts.push(t().checkedMissing);
+      if (release.published_at) parts.push(formatDay(release.published_at));
       meta.textContent = parts.join(" · ");
+    }
+    var probe = byId("probe-time");
+    if (probe) {
+      probe.textContent = lastProbeAt ? (t().checkedLabel + formatDate(lastProbeAt)) : "";
     }
 
     var mainButton = byId("main-download");
@@ -459,7 +470,7 @@
     if (!mainAsset) setStatus(t().noBundle, "error");
     else if (mainUnlinked) setStatus(t().missingDownload, "error");
     else if (mainBlocked) setStatus(t().emptyBundle, "error");
-    else setStatus(t().ready + version + t().readyMid + assets.length + t().readyEnd, "ok");
+    else setStatus("", "");
     setStructuredVersion(version, mainAsset && positiveSize(mainAsset.size) ? mainAsset.size : 0);
     if (!mainAsset || mainBlocked || mainUnlinked) clearPackageIdentity();
   }
@@ -913,6 +924,8 @@
     if (failedMeta) failedMeta.textContent = t().waitingMeta;
     var meta = byId("release-meta");
     if (meta) meta.textContent = t().loadingFailed;
+    var probe = byId("probe-time");
+    if (probe) probe.textContent = "";
     ["dependencies", "verification-links"].forEach(function (id) {
       var list = byId(id);
       if (!list) return;
