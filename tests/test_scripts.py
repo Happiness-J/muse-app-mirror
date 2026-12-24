@@ -8568,13 +8568,21 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("已经向 winget-pkgs 提交", recheck)
         about = text.split("`2026-12-22` 只改了 description。", 1)[1].split("Dependabot", 1)[0]
         description = (
-            "非官方镜像。Muse Windows 下载与安装：一条命令安装官方 .msixbundle，字节不改。"
-            "微软商店打不开、或商店里搜不到时用这一页，不是官方下载，也不改系统地区。"
+            "非官方镜像。不是官方下载。Muse Windows 下载与安装：一条命令安装官方 .msixbundle，字节不改。"
+            "微软商店打不开、或商店里搜不到时用这一页，也不改系统地区。"
             "手机、Mac、Linux 装不了。Unofficial mirror. Not an official download, "
             "and it does not change the Windows region. A phone, Mac, or Linux machine cannot install it."
         )
         self.assertIn(description, about)
         self.assertLessEqual(len(description), 350)
+        search_card = description[:138]
+        self.assertIn("不是官方下载", search_card)
+        self.assertIn("Muse Windows 下载", search_card)
+        self.assertIn("也不改系统地区", description)
+        self.assertNotIn("不是官方下载，也不改系统地区", description)
+        self.assertIn("搜索卡片只画出简介前 138 个字符", about)
+        self.assertIn("Not an officia", about)
+        self.assertIn("`2026-12-24` 只把「不是官方下载」提前", about)
         self.assertNotIn("改地区", description)
         self.assertNotIn("绕过", description)
         self.assertIn("https://happiness-j.github.io/muse-app-mirror/", about)

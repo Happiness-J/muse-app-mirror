@@ -153,9 +153,10 @@ Chocolatey 社区包通常是 nuspec 加 `chocolateyInstall.ps1`，由脚本下�
 
 | 字段 | 现状 |
 | --- | --- |
-| description | `非官方镜像。Muse Windows 下载与安装：一条命令安装官方 .msixbundle，字节不改。微软商店打不开、或商店里搜不到时用这一页，不是官方下载，也不改系统地区。手机、Mac、Linux 装不了。Unofficial mirror. Not an official download, and it does not change the Windows region. A phone, Mac, or Linux machine cannot install it.` |
+| description | `非官方镜像。不是官方下载。Muse Windows 下载与安装：一条命令安装官方 .msixbundle，字节不改。微软商店打不开、或商店里搜不到时用这一页，也不改系统地区。手机、Mac、Linux 装不了。Unofficial mirror. Not an official download, and it does not change the Windows region. A phone, Mac, or Linux machine cannot install it.` |
 | homepage | `https://happiness-j.github.io/muse-app-mirror/` |
 | topics | `direct-download`、`microsoft-store`、`mirror`、`msix`、`msixbundle`、`muse`、`windows`、`windows-install` |
 
 description 仍没有写版本号，也没有写探测间隔。补上的是商店里可能搜不到，以及这一页不改系统地区。这两句 README 里已经有，仓库简介之前没有。241 个字符，低于 350。当时的 latest 是 `muse-app-6.36.100.0`。homepage 是下载页，不是仓库地址。topics 仍是上面这 8 个。
+`2026-12-24` 只把「不是官方下载」提前，字符数仍是 241，没有调用 topics 或 homepage 接口。GitHub 仓库搜索卡片只画出简介前 138 个字符，后面变成省略号。改前这 138 个字符里没有「不是官方下载」，英文 `Not an official download` 被截成 `Not an officia`。改后这 138 个字符同时有「不是官方下载」和「Muse Windows 下载」。「也不改系统地区」仍在全文里，只是落到卡片后面。homepage 和 topics 没有改。
 Dependabot 的漏洞告警要仓库管理员在 Settings → Advanced Security 里打开。只读接口返回的是告警未启用，本仓库不能代为打开。版本更新配置在 `.github/dependabot.yml`，已经覆盖 github-actions 和 pip。
