@@ -87,6 +87,7 @@ These red lines are the short names. The script prints the next step:
 - 31 is a downloaded file whose byte count does not match the release, or the manifest lists no size for that file.
 - 42 is a file named by the checksum list that is missing, that file is 0 bytes, or that name is a folder here instead of a file.
 - 18 is an unrecognized architecture. The published Install-Muse.ps1 (ScriptVersion 2026-12-24) stops, and nothing is downloaded or installed. An empty `PROCESSOR_ARCHITECTURE` reaches this code, and the red text is `processor architecture was not recognized`.
+- 19 is a parameter that was not used as written. `-Help` is not a parameter; the next step is `-?`. An unknown parameter such as `-Nope` is dropped. `-Destination`, `-ReleaseTag`, or `-Architecture` with no value needs that value, or the parameter is dropped. `-Architecture ppc` accepts only `auto`, `x64`, or `arm64`. A parameter written twice is written once. A bare extra word is left off. The short `-On` does not download; the red text names `-Online`. The published Install-Muse.ps1 does not have this code.
 - Red text says `-ReleaseTag` is not a release name. Red text says `-ReleaseTag` and `was not found`.
 - `so that runtime is not downloaded`: this PC does not need the other architecture.
 - If this PC already has a newer Muse, the script does not replace it.
