@@ -57,14 +57,14 @@ For a manual download, put the main package, both runtimes, `SHA256SUMS-windows.
 
 On failure the script prints the reason and the next step. The copy button says it was not copied, or the line was split in two: delete that line break and paste it as one line. The button text is `Not copied. Select the text and copy it yourself.`
 
-Success includes `Success: this account can now open Muse.` The line `Nothing was installed. Run the same command again without -WhatIf.` belongs to preview only. A second window on the same folder prints `Another install is already using this folder.`
+A normal window includes `Success: this account can now open Muse. Other accounts on this PC were not installed.` An administrator window instead includes `Success: every account on this PC can now open Muse.` The line `Nothing was installed. Run the same command again without -WhatIf.` belongs to preview only. A second window on the same folder prints `Another install is already using this folder.`
 
 Remove it for this account only: `Get-AppxPackage Facebook.Muse | Remove-AppxPackage`. Do not remove Windows App Runtime.
 
 If Muse is open, Close Muse, wait a moment, and run the same command again. If Windows says the deployment service is busy, restart this PC and run the same command again. Do not turn security software off, and do not turn certificate checking off. Nothing was downloaded and nothing was installed until the checks pass.
 
 
-It installs for this Windows account. Muse in the Start menu is what this Windows account can see. Do not delete system files or change the registry. Do not open another window with Run as administrator and run `Add-AppxPackage`. A runtime version change is recorded and alerted. It does not republish the same version. A repeat `Mirror runtime version changed` comments on that issue and does not open another. When the runtime matches the published release again, it comments if one is already open.
+A normal window installs for this Windows account only. An administrator window registers Muse for every account on this PC. Muse in the Start menu is what that registration can see. Do not delete system files or change the registry. Do not open another window with Run as administrator and run `Add-AppxPackage`. A runtime version change is recorded and alerted. It does not republish the same version. A repeat `Mirror runtime version changed` comments on that issue and does not open another. When the runtime matches the published release again, it comments if one is already open.
 
 ## Verifying the packages
 
