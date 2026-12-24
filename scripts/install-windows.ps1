@@ -892,8 +892,14 @@ try {
                         Add-AppxPackage -Path $dependency.FullName -ErrorAction Stop
                     } catch {
                         $reason = $_.Exception.Message
-                        if ($reason -match '0x80070005|PackagesInUseClosed') {
+                        if ($reason -match 'PackagesInUseClosed') {
                             Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. Windows could not finish because Muse is still open, or the deployment service is busy (HRESULT 0x80070005, PackagesInUseClosed). Close Muse, wait a moment, and run the same command again. If it still fails, restart this PC and run the same command again. Do not turn security software off, and do not turn certificate checking off. Windows reported: $reason"
+                        }
+                        if ($reason -match 'canceled by the user|cancelled by the user|0x800704C7') {
+                            Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. The confirmation was canceled, so nothing was installed. Run the same command again and confirm that prompt. Do not open another window with Run as administrator. Windows reported: $reason"
+                        }
+                        if ($reason -match 'Access is denied|0x80070005|denied|拒绝访问|unauthorized') {
+                            Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. This account does not have permission to install it. An administrator has to allow an app from outside the Store, then run the same command again in this window. Do not open another window with Run as administrator. Windows reported: $reason"
                         }
                         Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise run the same command again. Windows reported: $reason"
                     }
@@ -953,8 +959,14 @@ try {
             Add-AppxPackage -Path $bundle.FullName -ErrorAction Stop
         } catch {
             $reason = $_.Exception.Message
-            if ($reason -match '0x80070005|PackagesInUseClosed') {
+            if ($reason -match 'PackagesInUseClosed') {
                 Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. Windows could not finish because Muse is still open, or the deployment service is busy (HRESULT 0x80070005, PackagesInUseClosed). Close Muse, wait a moment, and run the same command again. If it still fails, restart this PC and run the same command again. Do not turn security software off, and do not turn certificate checking off. Windows reported: $reason"
+            }
+            if ($reason -match 'canceled by the user|cancelled by the user|0x800704C7') {
+                Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. The confirmation was canceled, so nothing was installed. Run the same command again and confirm that prompt. Do not open another window with Run as administrator. Windows reported: $reason"
+            }
+            if ($reason -match 'Access is denied|0x80070005|denied|拒绝访问|unauthorized') {
+                Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. This account does not have permission to install it. An administrator has to allow an app from outside the Store, then run the same command again in this window. Do not open another window with Run as administrator. Windows reported: $reason"
             }
             Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise install the matching runtime .appx first, then run this script again. Windows reported: $reason"
         }
