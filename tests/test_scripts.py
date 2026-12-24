@@ -640,6 +640,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("`-ReleaseTag` 名字对，但仓库里没有这个标签", notes)
         self.assertIn("`-ReleaseTag` and `was not found`", notes)
         self.assertIn("does not mean the tag is missing", notes)
+        self.assertIn("HTTP 407 means this network's proxy refused it.", notes)
+        self.assertIn("红字是 HTTP 407 时", notes)
         self.assertIn("Nothing was downloaded and nothing was installed. To install the latest, run the same command again without `-ReleaseTag`.", notes)
         self.assertIn("Not enough free disk space", notes)
         self.assertIn("Could not create the download folder", notes)
@@ -864,9 +866,10 @@ class MirrorHelperTests(unittest.TestCase):
         repository = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("# ScriptVersion: 2026-12-24", repository)
         self.assertIn(
-            "Exit 23 means the download could not be written because the disk is full.",
+            "The download could not be written because the disk is full.",
             repository,
         )
+        self.assertIn("if ($curlExit -eq 23)", repository)
         manifest = {
             "product": {"storeProductId": "9PPFK9B2FP5M"},
             "windows": {
@@ -883,11 +886,16 @@ class MirrorHelperTests(unittest.TestCase):
         notes = mirror_windows.render_release_notes(manifest)
         chinese = notes.split("## English", 1)[0]
         english = notes.split("## English", 1)[1]
-        self.assertIn("exit 23` 是磁盘写不下这一份。这一版附带的 Install-Muse.ps1 里就有这一句。", chinese)
+        self.assertIn("exit 23` 才是磁盘写不下这一份。", chinese)
+        self.assertIn("仓库里的安装脚本按 `curl.exe` 退出码分开这几句。", chinese)
+        self.assertIn("随这一版发出的 `Install-Muse.ps1` 仍把 407、403、429、`exit 60` 和 `exit 23` 写在同一句。", chinese)
         self.assertIn(
-            "disk is full. The Install-Muse.ps1 shipped with this release is the copy that has this sentence.",
+            "The install script in the repository splits these by the `curl.exe` exit code.",
             english,
         )
+        self.assertIn("The `Install-Muse.ps1` shipped with this release still names 407, 403, 429, `exit 60`, and `exit 23` in one sentence.", english)
+        self.assertNotIn("这一版附带的 Install-Muse.ps1 里就有这一句。", chinese)
+        self.assertNotIn("已发布的 Install-Muse.ps1（ScriptVersion", notes)
         self.assertNotIn("不是下一版才有", notes)
         self.assertNotIn("It is not new in the next release", notes)
         self.assertNotIn("ScriptVersion 2026-12-20", notes)
@@ -1542,9 +1550,12 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.rindex("Add-AppxPackage -Path $bundle.FullName"),
         )
         self.assertIn("Could not download $FileName after 6 attempts", self.script)
-        self.assertIn("exit 22 with 407 means this PC's proxy refused the download", self.script)
-        self.assertIn("exit 60 means the TLS certificate check failed", self.script)
-        self.assertIn("Exit 23 means the download could not be written because the disk is full.", self.script)
+        self.assertIn("407 means this PC's proxy refused the download.", self.script)
+        self.assertIn("Sign in to this network's proxy, or ask whoever runs it to allow github.com", self.script)
+        self.assertIn("The TLS certificate check failed.", self.script)
+        self.assertIn("Ask whoever runs this network to fix the TLS certificate", self.script)
+        self.assertIn("The download could not be written because the disk is full.", self.script)
+        self.assertNotIn("exit 22 with 407 means this PC's proxy refused the download; exit 22 with 403", self.script)
         self.assertIn("Do not turn certificate checking off", self.script)
         save = self.script.split("function Save-ReleaseFile", 1)[1].split("function Save-ReleaseFileUnlessCurrent", 1)[0]
         self.assertNotIn(" -k ", save)
@@ -7159,12 +7170,24 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
 
     def test_proxy_refusal_is_not_a_missing_release_tag(self):
         code, output = self.run_tag_lookup("muse-app-0.0.0.1", "407")
-        self.assertNotEqual(code, 0, output)
+        self.assertEqual(code, 22, output)
         self.assertIn("this PC's proxy", output)
         self.assertIn("refused the request (HTTP 407).", output)
         self.assertIn("not mean the tag is missing.", output)
+        self.assertIn("Sign in to this network's proxy", output)
+        self.assertIn("allow github.com", output)
+        self.assertIn("run the same command again in this window", output)
+        self.assertIn("Do not turn certificate checking off", output)
+        self.assertIn("do not open another window with Run as administrator", output)
+        self.assertIn("Nothing was downloaded and nothing was installed.", output)
         self.assertNotIn("was not found", output)
+        self.assertNotIn("Wait, then run", output)
         self.assertNotIn("Downloading release files", output)
+        self.assertNotIn("Verifying package checksums", output)
+        self.assertEqual(
+            sorted(path.name for path in self.root.iterdir()),
+            sorted(self.names + ["SHA256SUMS-windows.txt", "release-manifest.json"]),
+        )
 
     def test_lookup_failure_is_not_a_missing_release_tag(self):
         code, output = self.run_tag_lookup("muse-app-0.0.0.1", "exit:6")
@@ -7228,11 +7251,131 @@ function global:Get-PSDrive {
         self.assertIn("--retry 5 --retry-all-errors", save)
         self.assertNotIn("--continue-at", save)
         self.assertIn("if ($LASTEXITCODE -ne 0)", save)
-        self.assertIn("Exit 23 means the download could not be written because the disk is full.", save)
-        self.assertLess(save.index("if ($LASTEXITCODE -ne 0)"), save.index("Exit 23 means the download"))
+        self.assertIn("if ($curlExit -eq 23)", save)
+        self.assertIn("The download could not be written because the disk is full.", save)
+        self.assertLess(save.index("if ($curlExit -eq 22)"), save.index("if ($curlExit -eq 60)"))
+        self.assertLess(save.index("if ($curlExit -eq 60)"), save.index("if ($curlExit -eq 23)"))
         finally_at = save.index("} finally {")
         self.assertLess(save.index("if ($LASTEXITCODE -ne 0)"), finally_at)
         self.assertIn("Remove-Item -LiteralPath $partPath -Force", save[finally_at:])
+
+    def run_curl_download(self, exit_code):
+        """Run one online download whose stand-in curl exits before any package lands."""
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        script_path = self.root.parent / ("curl-exit-" + self.root.name + ".ps1")
+        script_path.write_text(
+            "param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Args)\n"
+            "exit ([int]$env:M378_CURL_EXIT)\n",
+            encoding="utf-8",
+        )
+        stand_in = self.root.parent / ("curl-exit-" + self.root.name + (".cmd" if os.name == "nt" else ""))
+        if os.name == "nt":
+            stand_in.write_text(f'@"{pwsh}" -NoProfile -File "{script_path}" %*\r\n', encoding="utf-8")
+        else:
+            stand_in.write_text(
+                "#!/bin/sh\n"
+                f'exec "{pwsh}" -NoProfile -File "{script_path}" "$@"\n',
+                encoding="utf-8",
+            )
+            stand_in.chmod(0o755)
+        folder = self.root / f"curl-exit-{exit_code}"
+        folder.mkdir()
+        (folder / "SHA256SUMS-windows.txt").write_text("already here\n", encoding="utf-8")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
+function global:Get-Command {
+    param(
+        [Parameter(Position = 0)]
+        [string]$Name
+    )
+    if ($Name -eq 'curl.exe') {
+        return [pscustomobject]@{ Source = $env:M378_CURL }
+    }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Get-PSDrive {
+    param([string]$Name)
+    return $null
+}
+& $env:M378_SCRIPT -Online -VerifyOnly -Destination $env:M378_ROOT
+"""
+        env = self.windows_env()
+        env["M378_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M378_ROOT"] = str(folder)
+        env["M378_CURL"] = str(stand_in)
+        env["M378_CURL_EXIT"] = str(exit_code)
+        env["M344_PROCESSOR"] = "AMD64"
+        env["M344_WOW"] = ""
+        try:
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+        finally:
+            stand_in.unlink(missing_ok=True)
+            script_path.unlink(missing_ok=True)
+        return completed.returncode, completed.stdout + completed.stderr, folder
+
+    def test_curl_exit_22_names_the_proxy_next_step(self):
+        """HTTP 407 during download is a proxy refusal, not a missing file or a full disk."""
+        code, output, folder = self.run_curl_download(22)
+        self.assertEqual(code, 30, output)
+        self.assertIn("curl.exe exit 22", output)
+        self.assertIn("407 means this PC's proxy refused the download.", output)
+        self.assertIn("Sign in to this network's proxy", output)
+        self.assertIn("allow github.com", output)
+        self.assertIn("run the same command again in this window", output)
+        self.assertIn("Do not turn certificate checking off", output)
+        self.assertNotIn("disk is full", output)
+        self.assertNotIn("TLS certificate check failed", output)
+        self.assertNotIn("Verifying package checksums", output)
+        self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
+
+    def test_curl_exit_60_names_the_tls_next_step(self):
+        """A failed TLS check stops without telling anyone to free disk space or skip the check."""
+        code, output, folder = self.run_curl_download(60)
+        self.assertEqual(code, 30, output)
+        self.assertIn("curl.exe exit 60", output)
+        self.assertIn("The TLS certificate check failed.", output)
+        self.assertIn("Do not turn certificate checking off", output)
+        self.assertIn("do not bypass this network's policy", output)
+        self.assertIn("Ask whoever runs this network to fix the TLS certificate", output)
+        self.assertIn("This is not a full disk", output)
+        self.assertNotIn("proxy refused", output)
+        self.assertNotIn("Free space", output)
+        self.assertNotIn("Verifying package checksums", output)
+        self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
+
+    def test_curl_exit_23_names_only_the_full_disk(self):
+        """Exit 23 is the disk. It does not mention a proxy or a TLS certificate."""
+        code, output, folder = self.run_curl_download(23)
+        self.assertEqual(code, 30, output)
+        self.assertIn("curl.exe exit 23", output)
+        self.assertIn("disk is full", output)
+        self.assertIn("Free space for the Muse package", output)
+        self.assertNotIn("proxy refused", output)
+        self.assertNotIn("TLS certificate", output)
+        self.assertNotIn("Verifying package checksums", output)
+        self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
+
+    def test_curl_exit_6_names_github_unreachable(self):
+        """A curl failure that is not 22, 60, or 23 stays a network retry, not a proxy or a certificate."""
+        code, output, folder = self.run_curl_download(6)
+        self.assertEqual(code, 30, output)
+        self.assertIn("curl.exe exit 6", output)
+        self.assertIn("Check the network connection and run the same command again.", output)
+        self.assertNotIn("proxy refused", output)
+        self.assertNotIn("TLS certificate", output)
+        self.assertNotIn("disk is full", output)
+        self.assertNotIn("Verifying package checksums", output)
+        self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
 
     def test_webrequest_failure_stops_with_exit_30_and_keeps_matching_files(self):
         """Without curl, a failed download is red text and exit 30, not an uncaught throw.
