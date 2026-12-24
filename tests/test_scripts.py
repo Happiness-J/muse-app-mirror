@@ -9109,8 +9109,45 @@ process.stdout.write(JSON.stringify(seen));
         self.assertNotIn("LiteralPath '.", verify_source)
         self.assertIn("').Hash.ToLowerInvariant()", verify_source)
         built = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-        marker = "createTextNode(" + chr(34) + " '." + chr(92) + chr(92) + chr(34) + ")"
-        self.assertEqual(built.count(marker), 1)
+        glued = "createTextNode(" + chr(34) + " '." + chr(92) + chr(92) + chr(34) + ")"
+        self.assertEqual(built.count(glued), 1)
+
+    def test_printed_verify_path_keeps_the_backslash_with_the_file_name(self):
+        """A printed check command must not leave the backslash behind the quote.
+
+        The paper wraps the long package name. A break after '.\\' prints a
+        line that ends at LiteralPath '.\\' and starts the file name on the
+        next line. Pasting those lines is not the path shown on screen.
+        The break now sits after the publisher, so '.\\Facebook.Muse_' stays together.
+        """
+        main = "Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt.msixbundle"
+        ready = {
+            "tag_name": "muse-app-7.17.0.0",
+            "published_at": "2026-12-24T15:58:22Z",
+            "assets": [
+                {"name": main, "size": 227432582, "browser_download_url": "https://example.test/main"},
+            ],
+        }
+        loaded = self.run_page_fetch(
+            [
+                {"status": 200, "body": ready},
+                {"status": 200, "body": {"workflow_runs": []}},
+            ]
+        )
+        verify = loaded[0]["verify"]
+        self.assertIn("'.\\" + main, verify)
+        self.assertNotIn("<主包文件名>", verify)
+        built = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        line = built.split("function appendVerifyLine", 1)[1].split("function appendBrokenPackageName", 1)[0]
+        glued = "createTextNode(" + chr(34) + " '." + chr(92) + chr(92) + chr(34) + ")"
+        broken = "createTextNode(" + chr(34) + " '" + chr(34) + ")"
+        self.assertEqual(line.count(glued), 1)
+        self.assertNotIn(broken, line)
+        name = built.split("function appendBrokenPackageName", 1)[1].split("function fillWrapped", 1)[0]
+        self.assertIn('tail.slice(0, at + mark.length)', name)
+        self.assertLess(name.index('pieces[1] + "_"'), name.index("createElement(" + chr(34) + "wbr" + chr(34) + ")"))
+        self.assertLess(name.index("createElement(" + chr(34) + "wbr" + chr(34) + ")"), name.index("tail.slice(0, at + mark.length)"))
+
 
 class DownloadPageThemeLinkTests(unittest.TestCase):
     """A shared theme query has to paint before the system preference, and the 404 link keeps it."""
