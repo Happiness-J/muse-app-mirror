@@ -2216,3 +2216,20 @@ workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查�
 本地 `python3 -m unittest discover -s tests` 是 295 项通过、1 项跳过。`def test_` 有 295 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+
+## M371（2026-12-25，商店问答在换语言后仍能用键盘打开）
+
+官方探测一次（`generatedAt` `2026-12-24T21:25:10Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.17.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`，不是草稿，也不是预发布。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-24T21:36:03Z` 时，最近一次成功 schedule 仍是 `51619686458`（创建 `2026-12-24T15:57:15Z`，success，head `ae0238f`）。从那之后的 `16:17:00Z`、`16:47:00Z`、`17:17:00Z`、`17:47:00Z`、`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z`、`20:47:00Z`、`21:17:00Z` 都没有 schedule run，这十一档记为丢掉。`21:47:00Z` 到这次记录时还没到点。其间的 mirror run 都是合并后的 `event=push`（最近一次 `51669076310`，head `20086ed`），不计入缺席间隔。没有手动补档。issue `#395` 仍 open，本轮不关不评论。stars 3，forks 2。没有 open PR（本段开始时）。
+
+键盘与读屏把落地页走了一遍，没有打 GitHub API。Tab 顺序是跳过链接、品牌、中文、English、主题、下载钮、GitHub Release、复制、校验清单链接、手动下载、四条常见问题、页脚四个链接。焦点都有 3px 外框。折叠着的手动下载和常见问题，里面的链接不在 Tab 序里。Enter 和空格都能打开、再合上。打开后再按 Tab，焦点进到里面的链接。复制按钮按 Enter 后，按钮写成「已复制」，`#copy-status` 仍是 `role="status"`、`aria-live="polite"`，文字也是「已复制」。
+
+缺口在「这是微软商店吗」。中文页展开后，Tab 能进到 Microsoft Store 链接。换英文时，脚本把整句写成纯文本，链接被清掉。展开后下一停是下一条问题，键盘到不了商店。现在中文和英文都把链接留在句子里，地址仍是 `https://apps.microsoft.com/detail/9PPFK9B2FP5M`。换语言后再展开，Tab 仍停在这个链接上。免责声明原文没有改。
+
+截图在 `/tmp/m371-shots`：`01-zh-store-focus.png`、`02-zh-copy.png`、`03-en-store-focus.png`、`04-manual-open-focus.png`。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 296 项通过、1 项跳过。`def test_` 有 296 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。

@@ -48,7 +48,8 @@
       faq2q: "手机能装吗",
       faq2a: "不能。手机和平板打得开这一页，但不能安装。把链接转到 Windows 电脑再打开。",
       faq3q: "这是微软商店吗",
-      faq3a: "不是。这是非官方镜像，不是微软商店入口。商店能用时请用 Microsoft Store。",
+      faq3aBefore: "不是。这是非官方镜像，不是微软商店入口。商店能用时请用 ",
+      faq3aAfter: "。",
       faq4q: "没有 JavaScript 呢",
       faq4a: "上面的命令仍可复制。下载钮打开最新 Release，到 Assets 取主包。",
       noticeLabel: "声明：",
@@ -134,7 +135,8 @@
       faq2q: "Can a phone install it?",
       faq2a: "No. A phone or tablet can open this page, but cannot install it. Send the link to a Windows PC.",
       faq3q: "Is this the Microsoft Store?",
-      faq3a: "No. This is an unofficial mirror, not the Microsoft Store entry. Use the Microsoft Store when it works.",
+      faq3aBefore: "No. This is an unofficial mirror, not the Microsoft Store entry. Use the ",
+      faq3aAfter: " when it works.",
       faq4q: "What if JavaScript is off?",
       faq4a: "The command above can still be copied. The download button opens the latest Release. Get the package from Assets.",
       noticeLabel: "Notice:",
@@ -649,7 +651,19 @@
     textOf("faq-2-q", strings.faq2q);
     textOf("faq-2-a", strings.faq2a);
     textOf("faq-3-q", strings.faq3q);
-    textOf("faq-3-a", strings.faq3a);
+    var faqStore = byId("faq-3-a");
+    if (faqStore) {
+      var storeLink = byId("nav-store");
+      var storeHref = storeLink ? storeLink.getAttribute("href") : "";
+      faqStore.textContent = "";
+      faqStore.appendChild(document.createTextNode(strings.faq3aBefore));
+      var store = document.createElement("a");
+      store.id = "nav-store";
+      store.href = storeHref || "https://apps.microsoft.com/detail/9PPFK9B2FP5M";
+      store.textContent = "Microsoft Store";
+      faqStore.appendChild(store);
+      faqStore.appendChild(document.createTextNode(strings.faq3aAfter));
+    }
     textOf("faq-4-q", strings.faq4q);
     textOf("faq-4-a", strings.faq4a);
     textOf("notice-label", strings.noticeLabel);
