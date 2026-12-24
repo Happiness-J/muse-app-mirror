@@ -113,8 +113,9 @@
 
     <section class="verify" id="verify" aria-labelledby="verify-title">
       <h2 id="verify-title">校验</h2>
-      <p id="verify-line">哈希要和 <a id="checksum-link" href="https://github.com/Happiness-J/muse-app-mirror/releases/latest">SHA256SUMS-windows.txt</a> 相同，签名状态应为 Valid。</p>
-      <pre><code id="verify-command">Get-FileHash -Algorithm SHA256 -LiteralPath .\<主包文件名>.msixbundle</code></pre>
+      <p id="verify-line">打出来的是小写，要和 <a id="checksum-link" href="https://github.com/Happiness-J/muse-app-mirror/releases/latest">SHA256SUMS-windows.txt</a> 里该文件那一行相同。签名状态应为 Valid。</p>
+      <pre><code id="verify-command">(Get-FileHash -Algorithm SHA256 -LiteralPath '.\<主包文件名>.msixbundle').Hash.ToLowerInvariant()
+Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle'</code></pre>
     </section>
 
     <details class="fold" id="manual">
@@ -173,6 +174,6 @@
   <a id="nav-faq" class="visually-hidden" href="#faq-uninstall">常见问题</a>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=26a69088166d" defer></script>
+  <script src="./app.js?v=738324dbf200" defer></script>
 </body>
 </html>

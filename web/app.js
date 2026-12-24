@@ -38,8 +38,8 @@
       step3: "从开始菜单打开 Muse。",
       failLine: "失败时脚本会打印原因和下一步。",
       verifyTitle: "校验",
-      verifyLineBefore: "哈希要和 ",
-      verifyLineAfter: " 相同，签名状态应为 Valid。",
+      verifyLineBefore: "打出来的是小写，要和 ",
+      verifyLineAfter: " 里该文件那一行相同。签名状态应为 Valid。",
       manualSummary: "手动下载",
       manualRelease: "Release 资产",
       faqTitle: "常见问题",
@@ -124,7 +124,7 @@
       step3: "Open Muse from the Start menu.",
       failLine: "On failure the script prints the reason and the next step.",
       verifyTitle: "Check",
-      verifyLineBefore: "The hash must match ",
+      verifyLineBefore: "The printed hash is lowercase. It must match the line for that file in ",
       verifyLineAfter: ". Signature status should be Valid.",
       manualSummary: "Manual download",
       manualRelease: "Release assets",
@@ -278,9 +278,13 @@
     mainMeta.textContent = note;
   }
 
+  function hashCommand(name) {
+    return "(Get-FileHash -Algorithm SHA256 -LiteralPath '.\\" + name + "').Hash.ToLowerInvariant()";
+  }
+
   function placeholderVerifyCommand(node) {
-    var name = lang === "en" ? "<package file name>" : "<主包文件名>";
-    node.textContent = "Get-FileHash -Algorithm SHA256 -LiteralPath .\\" + name + ".msixbundle\nGet-AuthenticodeSignature -LiteralPath .\\" + name + ".msixbundle";
+    var name = (lang === "en" ? "<package file name>" : "<主包文件名>") + ".msixbundle";
+    node.textContent = hashCommand(name) + "\nGet-AuthenticodeSignature -LiteralPath '.\\" + name + "'";
   }
 
   function clearPackageIdentity() {
@@ -390,9 +394,10 @@
         var verifyCommand = byId("verify-command");
         if (verifyCommand) {
           verifyCommand.textContent = "";
-          appendVerifyLine(verifyCommand, "Get-FileHash -Algorithm SHA256 -LiteralPath .\\", mainAsset.name);
-          verifyCommand.appendChild(document.createTextNode("\n"));
-          appendVerifyLine(verifyCommand, "Get-AuthenticodeSignature -LiteralPath .\\", mainAsset.name);
+          appendVerifyLine(verifyCommand, "(Get-FileHash -Algorithm SHA256 -LiteralPath '.", mainAsset.name);
+          verifyCommand.appendChild(document.createTextNode("').Hash.ToLowerInvariant()\n"));
+          appendVerifyLine(verifyCommand, "Get-AuthenticodeSignature -LiteralPath '.", mainAsset.name);
+          verifyCommand.appendChild(document.createTextNode("'"));
         }
       }
     } else if (mainButton && mainLabel && mainMeta) {

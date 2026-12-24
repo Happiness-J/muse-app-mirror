@@ -2174,3 +2174,17 @@ workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查�
 本地 `python3 -m unittest discover -s tests` 是 293 项通过、1 项跳过。`def test_` 有 293 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M366（2026-12-25，手动校验打出的哈希改成小写）
+
+官方探测一次（`generatedAt` `2026-12-24T20:05:30Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.17.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`，不是草稿，也不是预发布。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-24T20:12:36Z` 时，最近一次成功 schedule 仍是 `51619686458`（创建 `2026-12-24T15:57:15Z`，success，head `ae0238f`）。从那之后的 `16:17:00Z`、`16:47:00Z`、`17:17:00Z`、`17:47:00Z`、`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z` 都没有 schedule run。`20:17` 到这次记录时还没到点，其余八档记为丢掉。没有手动补档。issue `#395` 仍 open，本轮不关不评论。stars 3，forks 2。没有 open PR（本段开始时）。
+
+离线安装旅程用本地夹具走了一遍，没有下载官方包。顺序是先放 `release-manifest.json`，再放 `SHA256SUMS-windows.txt`，再放主包和两个运行库，然后 `pwsh -File` 加 `-VerifyOnly`、不加 `-Online`。文件齐全且哈希一致时退出码 0，红字不出现，打印 `Nothing was installed.`。缺主包、缺运行库、0 字节、同名文件夹、清单缺失、校验行坏掉、字节被改，分别停在 42、42、42、42、45、40、43，下一步都写在红字里。已发布的 `muse-app-7.17.0.0` 校验清单是 CRLF，三行哈希和 `release-manifest.json` 里的主包与两个运行库一致。主包文件名在清单里是 `Facebook.Muse_7.17.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，moniker 仍带 `~`。
+
+缺口在手动核对。`Get-FileHash` 打出的 `Hash` 是大写。`SHA256SUMS-windows.txt` 那一行是小写。夹具里同一份字节，大写和清单逐字对比是 False，转成小写才是 True。安装脚本自己会转小写，所以 `-VerifyOnly` 仍退出码 0。下载页、README 中英文，以及下一版 `release-notes.md` 的核对命令，以前只写 `Get-FileHash`，照着抄会得到对不上的大写。现在这三处都改成 `(Get-FileHash -Algorithm SHA256 -LiteralPath '.<文件名>').Hash.ToLowerInvariant()`，打出来的才是清单里那一行。下一版说明不再写「大小写不同仍算相同」。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 294 项通过、1 项跳过。`def test_` 有 294 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。
