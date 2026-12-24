@@ -39,9 +39,9 @@
       hashLabel: "主包文件名",
       hashWaiting: "读取 Release 后显示主包文件名。SHA-256 在下方校验文件里，一行一个。",
       verifyPlaceholder: "<主包文件名>.msixbundle",
-      title: "Muse for Windows\n直链下载",
+      title: "不用微软商店，装 Muse",
       phoneNote: "这一页只在 Windows 电脑上安装。手机和平板打得开，但不能安装。把链接转到电脑再打开。",
-      lead: "Muse Windows 下载与安装：原样镜像 Microsoft Store 中的官方安装包。微软商店打不开时用这一页，不是微软商店入口。保留原始签名，提供可直接下载的 .msixbundle、依赖包、SHA-256 校验与机器可读版本清单。",
+      lead: "官方 Windows 安装包原样镜像，非官方。微软商店打不开时用这一页，不是微软商店入口。",
       downloadTitle: "最新版本",
       releasePage: "查看 Release 页面",
       loading: "还没有读到版本号。正在读取 GitHub Release，读到之前这不是某一版。",
@@ -56,7 +56,14 @@
       missingDownload: "这一版的主包没有 https 下载地址，按钮没有链接，不会下载。到 Release 页面看 Assets。",
       depLabel: "安装依赖：",
       verifyLabel: "校验与脚本：",
-      commandLabel: "一行安装（Windows PowerShell）",
+      commandLabel: "一行命令",
+      step1Title: "1. 下载或复制命令",
+      step1Body: "点上面的下载，或复制这一行。",
+      step2Title: "2. 运行安装",
+      step2Body: "在 Windows PowerShell 里回车。",
+      step3Title: "3. 打开 Muse",
+      step3Body: "开始菜单里打开 Muse。",
+      moreSummary: "安装说明、校验和常见问题",
       copy: "复制",
       copyCommandLabel: "复制安装命令",
       copyNameLabel: "复制主包文件名",
@@ -69,7 +76,7 @@
       noticeAriaLabel: "免责声明",
       downloadBusy: "正在打开下载…",
       downloadFail: "下载还没准备好。请点「查看 Release 页面」，到 Assets 里下载名字以 Facebook.Muse 开头、以 .msixbundle 结尾的文件。本页按钮还没有链接。",
-      commandNote: "复制上面这一整行，贴到蓝色的 Windows PowerShell 里，按回车。这一行从本仓库的 GitHub Release 下载 Install-Muse.ps1，不是从商店直接下。脚本再从同一个 Release 下载安装包，按 SHA256SUMS-windows.txt 核对每个文件，对不上就不安装。文件在你的用户文件夹里的 MuseAppMirror。安装包本身仍由 Microsoft Store 签名，签发者是 Microsoft Marketplace CA，状态应为 Valid。本仓库的脚本没有那份签名。绿色的一行 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu. 就是装好了，下一行以 Success: 开头。这是非官方镜像，不修改官方包。不想跑脚本时，用下面的手动下载，顺序一样：先核对，再装运行库，最后装主包。",
+      commandNote: "粘贴到 PowerShell 回车即可。这一行从本仓库的 GitHub Release 下载 Install-Muse.ps1，不是从商店直接下。签发者是 Microsoft Marketplace CA，状态应为 Valid。本仓库的脚本没有那份签名。",
       guideTitle: "第一次安装，照着做",
       guideOnlineTitle: "推荐：一条命令",
       guideOfflineTitle: "或者：手动下载",
@@ -197,9 +204,9 @@
       hashLabel: "Main package file name",
       hashWaiting: "The main package file name appears after the Release loads. SHA-256 is in the checksum file below, one line per file.",
       verifyPlaceholder: "<package file name>.msixbundle",
-      title: "Muse for Windows\ndirect download",
+      title: "Install Muse without the Microsoft Store",
       phoneNote: "This page installs only on a Windows PC. A phone or tablet can open it, but cannot install it. Send the link to the PC, then open it there.",
-      lead: "Mirrors the official Microsoft Store package unchanged, keeps the original signature, and offers a direct .msixbundle, dependency packages, SHA-256 checksums, and a machine-readable manifest.",
+      lead: "An unofficial mirror of the official Windows package. Use this page when the Microsoft Store will not open. This is not the Microsoft Store entry.",
       downloadTitle: "Latest version",
       releasePage: "View the Release",
       loading: "The version is not loaded yet. Reading the GitHub Release. Until it loads, this is not a version.",
@@ -214,7 +221,14 @@
       missingDownload: "This version's main package has no https download address, so the button has no link and does not download. Open the Release page and look at Assets.",
       depLabel: "Dependencies:",
       verifyLabel: "Checksums and script:",
-      commandLabel: "One-line install (Windows PowerShell)",
+      commandLabel: "One command",
+      step1Title: "1. Download or copy",
+      step1Body: "Use the download button, or copy this line.",
+      step2Title: "2. Run the install",
+      step2Body: "Press Enter in Windows PowerShell.",
+      step3Title: "3. Open Muse",
+      step3Body: "Open Muse from the Start menu.",
+      moreSummary: "Install notes, checksums, and common questions",
       copy: "Copy",
       copyCommandLabel: "Copy the install command",
       copyNameLabel: "Copy the main package file name",
@@ -227,7 +241,7 @@
       noticeAriaLabel: "Disclaimer",
       downloadBusy: "Opening the download…",
       downloadFail: "The download is not ready yet. Open View the Release, then in Assets download the file whose name starts with Facebook.Muse and ends in .msixbundle. The button on this page has no link yet.",
-      commandNote: "Copy the whole line above, paste it into the blue Windows PowerShell window, and press Enter. That line downloads Install-Muse.ps1 from this repository's GitHub Release, not from the Store. The script then downloads the packages from that same Release and checks each file against SHA256SUMS-windows.txt. A mismatch does not install. Files go in MuseAppMirror inside your user folder. The packages themselves stay signed by the Microsoft Store. The issuer is Microsoft Marketplace CA, and the status should be Valid. This repository's script does not carry that signature. The green line Muse <version> is installed for this account (Status Ok). Launch it from the Start menu. means it finished, and the next line starts with Success:. This is an unofficial mirror and it does not modify the official package. If you do not want to run the script, use the manual download below. The order is the same: check the files, install the runtime, then install the main package.",
+      commandNote: "Paste into PowerShell and press Enter. That line downloads Install-Muse.ps1 from this repository's GitHub Release, not from the Store. The issuer is Microsoft Marketplace CA, and the status should be Valid. This repository's script does not carry that signature.",
       guideTitle: "First install, step by step",
       guideOnlineTitle: "Recommended: one command",
       guideOfflineTitle: "Or: download the files yourself",
@@ -484,7 +498,7 @@
 
     var meta = byId("release-meta");
     if (meta) {
-      var parts = [t().version + version];
+      var parts = ["Windows 10/11", t().version + version];
       if (release.published_at) parts.push(t().published + formatDate(release.published_at));
       if (lastProbeAt) parts.push(t().checkedLabel + formatDate(lastProbeAt));
       else parts.push(t().checkedMissing);
@@ -883,7 +897,19 @@
       if (owner && owner.classList.contains("is-copied")) live.textContent = strings.copied;
       else if (owner && owner.dataset.copyState === "failed") live.textContent = strings.copyFailed;
     });
-    textOf("command-note", strings.commandNote);
+    var commandNote=byId("command-note");
+    if(commandNote){
+      var shortNote=String(strings.commandNote).split("。")[0];
+      if(lang==="en") shortNote=String(strings.commandNote).split(". ")[0]+".";
+      commandNote.textContent=shortNote;
+    }
+    textOf("step-1-title", strings.step1Title);
+    textOf("step-1-body", strings.step1Body);
+    textOf("step-2-title", strings.step2Title);
+    textOf("step-2-body", strings.step2Body);
+    textOf("step-3-title", strings.step3Title);
+    textOf("step-3-body", strings.step3Body);
+    textOf("more-guide-summary", strings.moreSummary);
     textOf("info-title", strings.infoTitle);
     textOf("fact-id-label", strings.factId);
     textOf("fact-arch-label", strings.factArchLabel);

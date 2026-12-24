@@ -56,7 +56,7 @@
   <meta name="twitter:description" content="非官方镜像，只在 Windows 电脑上安装。手机和平板不能装，把链接转到电脑再打开。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。">
   <meta name="twitter:image" content="https://happiness-j.github.io/muse-app-mirror/og.png">
   <meta name="twitter:image:alt" content="Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。">
-  <link rel="stylesheet" href="./styles.css?v=7a739b85358d">
+  <link rel="stylesheet" href="./styles.css?v=56ffef6935c8">
 </head>
 <body>
   <a class="skip-link" href="#content">跳到主内容</a>
@@ -84,19 +84,9 @@
   <main id="content" class="container" tabindex="-1">
     <section class="hero">
       <div class="hero-copy">
-        <span id="badge" class="badge">非官方开源镜像</span>
-        <h1 id="hero-title">Muse for Windows<br><span id="hero-title-rest">直链下载</span></h1>
         <p id="phone-note" class="phone-note">这一页只在 Windows 电脑上安装。手机和平板打得开，但不能安装。把链接转到电脑再打开。</p>
-        <p id="hero-lead" class="lead">
-          Muse Windows 下载与安装：原样镜像 Microsoft Store 中的官方安装包。微软商店打不开时用这一页，不是微软商店入口。保留原始签名，提供可直接下载的
-          <code>.msixbundle</code>、依赖包、SHA-256 校验与机器可读版本清单。
-        </p>
-        <ul id="feature-row" class="feature-row" aria-label="特性">
-          <li id="feat-1">官方原样</li>
-          <li id="feat-2">SHA-256 校验</li>
-          <li id="feat-3">有新包才发布</li>
-          <li id="feat-4">一条命令安装</li>
-        </ul>
+        <h1 id="hero-title">不用微软商店，装 Muse</h1>
+        <p id="hero-lead" class="lead">官方 Windows 安装包原样镜像，非官方。微软商店打不开时用这一页，不是微软商店入口。</p>
       </div>
       <aside class="hero-panel card">
         <p id="release-meta" class="version-line">还没有读到版本号。正在读取 GitHub Release，读到之前这不是某一版。</p>
@@ -104,12 +94,40 @@
           <span id="main-download-label">正在读取这一版</span>
         </a>
         <p id="main-download-meta" class="file-meta">这一钮正在读版本号，点下去打开最新 Release 页面，不是这一版主包。要先看文件，用下面的「查看 Release 页面」。</p>
-        <div id="status" class="status" role="status" aria-live="polite">正在读取 GitHub Release…</div>
-        <a id="release-page-link" class="text-link" href="https://github.com/Happiness-J/muse-app-mirror/releases/latest" target="_blank" rel="noreferrer">查看 Release 页面</a>
+        <div id="status" class="status visually-hidden" role="status" aria-live="polite">正在读取 GitHub Release…</div>
+        <a id="release-page-link" class="text-link" href="https://github.com/Happiness-J/muse-app-mirror/releases/latest" target="_blank" rel="noreferrer">GitHub Release</a>
       </aside>
     </section>
 
-    <section id="feature-cards" class="grid four" aria-label="特性说明">
+    <section class="card download-card" id="install" aria-labelledby="command-label">
+      <div class="command-block">
+        <div class="command-head">
+          <span id="command-label">一行安装（Windows PowerShell）</span>
+          <button id="copy-command" type="button" aria-label="复制安装命令" aria-describedby="copy-status">复制</button>
+        </div>
+        <div id="copy-status" class="visually-hidden" role="status" aria-live="polite"></div>
+        <pre><code id="install-command" data-copy="line">&amp; ([scriptblock]::Create((irm https://github.com/<wbr>Happiness-J/<wbr>muse-app-mirror/<wbr>releases/<wbr>latest/<wbr>download/<wbr>Install-Muse.ps1))) -Online</code></pre>
+        <p id="command-note" class="muted small">粘贴到 PowerShell 回车即可。</p>
+      </div>
+    </section>
+
+    <ol class="screen-steps" aria-label="三步安装">
+      <li><strong id="step-1-title">1. 下载或复制命令</strong><span id="step-1-body">点上面的下载，或复制这一行。</span></li>
+      <li><strong id="step-2-title">2. 运行安装</strong><span id="step-2-body">在 Windows PowerShell 里回车。</span></li>
+      <li><strong id="step-3-title">3. 打开 Muse</strong><span id="step-3-body">开始菜单里打开 Muse。</span></li>
+    </ol>
+
+    <details class="more" id="more-guide">
+      <summary id="more-guide-summary">安装说明、校验和常见问题</summary>
+      <div class="more-body">
+    <ul id="feature-row" class="feature-row" aria-label="特性">
+      <li id="feat-1">官方原样</li>
+      <li id="feat-2">SHA-256 校验</li>
+      <li id="feat-3">有新包才发布</li>
+      <li id="feat-4">一条命令安装</li>
+    </ul>
+    <span id="badge" class="badge visually-hidden">非官方开源镜像</span>
+    <section id="feature-cards" class="grid four more-cards" aria-label="特性说明">
       <article class="card feature">
         <svg class="feature-icon" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><rect x="3" y="4" width="18" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 11h8M9 15.5h8M9 20h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M18.5 18.5l3.2 3.2 6-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <h2 id="card-1-title">官方原样</h2>
@@ -130,18 +148,6 @@
         <h2 id="card-4-title">一条命令安装</h2>
         <p id="card-4-body" class="muted">PowerShell 里贴一行：先核对，再装运行库，最后装 Muse。</p>
       </article>
-    </section>
-
-    <section class="card download-card" id="install" aria-labelledby="command-label">
-      <div class="command-block">
-        <div class="command-head">
-          <span id="command-label">一行安装（Windows PowerShell）</span>
-          <button id="copy-command" type="button" aria-label="复制安装命令" aria-describedby="copy-status">复制</button>
-        </div>
-        <div id="copy-status" class="visually-hidden" role="status" aria-live="polite"></div>
-        <pre><code id="install-command" data-copy="line">&amp; ([scriptblock]::Create((irm https://github.com/<wbr>Happiness-J/<wbr>muse-app-mirror/<wbr>releases/<wbr>latest/<wbr>download/<wbr>Install-Muse.ps1))) -Online</code></pre>
-        <p id="command-note" class="muted small">粘贴到 Windows PowerShell 后回车。这一行从本仓库的 GitHub Release 下载 Install-Muse.ps1，不是从商店直接下。脚本再从同一个 Release 下载安装包，按 SHA256SUMS-windows.txt 核对每个文件，对不上就不安装。文件放在你的用户文件夹里的 MuseAppMirror。安装包本身仍由 Microsoft Store 签名，签发者是 Microsoft Marketplace CA，状态应为 Valid。本仓库的脚本没有那份签名。绿色的一行是 Muse 版本号 is installed for this account (Status Ok). Launch it from the Start menu.，下一行以 Success: 开头。这是非官方镜像，不修改官方包。不想跑脚本时，用下面的手动下载，顺序一样：先核对，再装运行库，最后装主包。</p>
-      </div>
     </section>
 
     <section class="guide" aria-labelledby="steps-title">
@@ -336,7 +342,7 @@
         <pre><code id="verify-command">Get-FileHash -Algorithm SHA256 -LiteralPath .\<主包文件名>.msixbundle
 Get-AuthenticodeSignature -LiteralPath .\<主包文件名>.msixbundle |
   Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate</code></pre>
-        <p id="verify-note" class="muted small">上面的 &lt;主包文件名&gt; 不是文件名。读到这一版后会换成主包全名；还没读到时，到 Release 的 Assets 复制以 Facebook.Muse 开头、以 .msixbundle 结尾的那一个，整段换掉，不要用星号。同一文件夹里若还有旧包，星号会把旧包一起算进去。Get-FileHash 先打表头，下一行的 Hash 要和 SHA256SUMS-windows.txt 里该文件名那一行的 64 位哈希相同，大小写不同仍算相同，不同就不要安装。不要只看第二条命令的默认表。默认表的列是指纹、Status 和 Path。加上 Format-List 后，Status 应为 Valid，StatusMessage 应为 Signature verified.，SignerCertificate 的 Issuer 以 CN=Microsoft Marketplace CA 开头，并且要有 TimeStamperCertificate。Issuer 里的 Not After 早于今天，只说明叶子证书过期；有时间戳且 Status 仍是 Valid 时，签名仍然有效。不要关掉证书检查。这只说明这份安装包仍是商店签过的，不说明本仓库的安装脚本也有这份签名。本项目不修改官方安装包，也不绕过账号、地区或组织策略限制。脚本源码在本仓库的 scripts/install-windows.ps1，Release 里的 Install-Muse.ps1 是同一次发布带上的那一份。</p>
+        <p id="verify-note" class="muted small">不想跑脚本时，用下面的手动下载，顺序一样：先核对，再装运行库，最后装主包。这一行从本仓库的 GitHub Release 下载 Install-Muse.ps1，不是从商店直接下。签发者是 Microsoft Marketplace CA，状态应为 Valid。本仓库的脚本没有那份签名。上面的 &lt;主包文件名&gt; 不是文件名。读到这一版后会换成主包全名；还没读到时，到 Release 的 Assets 复制以 Facebook.Muse 开头、以 .msixbundle 结尾的那一个，整段换掉，不要用星号。同一文件夹里若还有旧包，星号会把旧包一起算进去。Get-FileHash 先打表头，下一行的 Hash 要和 SHA256SUMS-windows.txt 里该文件名那一行的 64 位哈希相同，大小写不同仍算相同，不同就不要安装。不要只看第二条命令的默认表。默认表的列是指纹、Status 和 Path。加上 Format-List 后，Status 应为 Valid，StatusMessage 应为 Signature verified.，SignerCertificate 的 Issuer 以 CN=Microsoft Marketplace CA 开头，并且要有 TimeStamperCertificate。Issuer 里的 Not After 早于今天，只说明叶子证书过期；有时间戳且 Status 仍是 Valid 时，签名仍然有效。不要关掉证书检查。这只说明这份安装包仍是商店签过的，不说明本仓库的安装脚本也有这份签名。本项目不修改官方安装包，也不绕过账号、地区或组织策略限制。脚本源码在本仓库的 scripts/install-windows.ps1，Release 里的 Install-Muse.ps1 是同一次发布带上的那一份。</p>
         <div class="hash-box">
           <div class="command-head">
             <span id="hash-label">主包文件名</span>
@@ -348,6 +354,9 @@ Get-AuthenticodeSignature -LiteralPath .\<主包文件名>.msixbundle |
         <div class="assist-row"><span id="verify-label">校验与脚本：</span><span id="verification-links" class="asset-list"></span></div>
       </article>
     </section>
+
+      </div>
+    </details>
 
     <section id="notice" class="notice" aria-label="免责声明">
       <strong id="notice-label">声明：</strong>
@@ -367,6 +376,6 @@ Get-AuthenticodeSignature -LiteralPath .\<主包文件名>.msixbundle |
   </footer>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=ee7c0d3dc69e" defer></script>
+  <script src="./app.js?v=6a31bc0868ea" defer></script>
 </body>
 </html>

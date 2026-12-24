@@ -1,6 +1,6 @@
 # muse-app-mirror
 
-Muse for Windows download and install: an unofficial mirror. One PowerShell command installs the official `.msixbundle`, unchanged, when the Microsoft Store will not open, or when Muse is installed without the Microsoft Store. This is not the Microsoft Store entry. The latest version is the [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest). A phone, Mac, or Linux machine cannot install it.
+Muse for Windows download and install: Install Muse without the Microsoft Store. This is an unofficial mirror of the official Windows package. One PowerShell command installs the official `.msixbundle`, unchanged, when the Microsoft Store will not open, or when Muse is installed without the Microsoft Store. This is not the Microsoft Store entry. The latest version is the [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest). A phone, Mac, or Linux machine cannot install it.
 
 One command (Windows PowerShell, installs the latest version):
 
@@ -39,54 +39,9 @@ This is for people who prefer a direct download over the Microsoft Store, who ca
 
 ## Why this exists
 
-### 1. Many people just want an installer file
+Use this page when the Microsoft Store will not open, or when you do not want the Store. The Windows package bytes stay unchanged, and SHA-256 is published. Prefer the Microsoft Store when it works.
 
-On Windows, many people expect to download an `.exe` from a web page and follow a wizard, not to open the Microsoft Store, search, sign in, and click Install.
-
-That preference is about the path, not the file extension:
-
-- **Direct entry**: a page or a link is enough; the Store client is not required.
-- **Visible files**: the name, version, size, and publish time are visible, and the hash can be computed locally.
-- **Portable**: the file can be backed up, copied onto an internal network or a USB drive, or installed on an offline machine.
-- **Pinned versions**: a specific build can be kept for rollback or bulk deployment.
-- **Checkable**: SHA-256 and the digital signature can be verified instead of only clicking Install.
-
-### 2. The Microsoft Store is not always the easiest path
-
-The Microsoft Store is the official channel, but it is not convenient for everyone:
-
-- It depends on the Store client, an account sign-in, regional catalog availability, and the network.
-- In some regions, including mainland China, Muse may not show up in Store search.
-- Old versions, exact version links, offline distribution, and automated deployment are not straightforward.
-- A failed download or install can come from the Store, the account, the region, the network, or local policy, and the chain is long to debug.
-
-This project is a **mirror of the official direct download**. It does not replace the official channel, and it does not change Meta's limits on accounts, regions, or service availability.
-
-### 3. Mirror the bytes; do not repack them
-
-The official Windows build is a digitally signed `.msixbundle`. Meta does not ship an official `.exe` or `.msi`. Unpacking that bundle into an `.msi`, or dressing it up as an official `.exe`, would:
-
-- break the original Meta / Microsoft signature, so the file origin can no longer be proved;
-- risk breaking the package manifest, dependency declarations, update behavior, and permission model;
-- make it hard to tell an official package from a third-party rebuild;
-- add avoidable security and compliance risk.
-
-This repository therefore:
-
-1. mirrors the official `.msixbundle` and the runtime `.appx` dependencies unchanged;
-2. computes SHA-256 and checks the Authenticode signature and the manifests inside the package;
-3. ships a PowerShell script that checks the files, installs the dependency, then installs Muse;
-4. may later add a **separate, open-source, unofficial** `.exe` bootstrapper that only downloads or reads the official package, checks integrity and signature, and calls the system install API. It would not modify Muse itself.
-
-### 4. Why macOS and Linux are still in the plan
-
-Muse is a cross-platform product, and each system has its own official distribution path:
-
-- **Windows**: the official package is a Microsoft Store `.msixbundle`. People who expect an `.exe` do not have a direct download.
-- **macOS**: a recheck on 2026-12-18 still confirms an official Muse app on Mac, but no official `.dmg` or `.pkg` link and no separate Mac App Store record. A recheck on 2026-12-22 moved the iOS listing from `20.1` to `21.0`, and it still names no Mac device. Sources are in [docs/macos-feasibility.md](docs/macos-feasibility.md). It is not listed as supported until a verifiable official package exists.
-- **Linux**: as of 2026-12-18, Meta has not published an official Linux desktop client. Snapcraft and the Ubuntu package index had no matching package that day. The Linux computer mentioned on `muse.ai` is Meta's hosted VM, not a downloadable client. This project will not build or ship an unofficial repack. If Meta publishes one, it will be mirrored and checked the same way.
-
-The goal is a **cross-platform archive of official Meta Muse desktop installers**: Windows, macOS, or Linux, with a clear source and a way to check that the file was not modified.
+macOS recheck: the iOS listing moved from `20.1` to `21.0`. It is still the iOS listing `21.0`, not a Mac package.
 
 ## Goals
 
