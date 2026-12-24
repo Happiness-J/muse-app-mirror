@@ -621,6 +621,9 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Muse was not registered for this account", notes)
         self.assertIn("红字 `is registered for this account, not`", notes)
         self.assertIn("says `is registered for this account, not`", notes)
+        self.assertIn("did not replace the older copy", notes)
+        self.assertIn("关掉 Muse 后再跑同一条命令", notes)
+        self.assertIn("close Muse and run the same command again", notes)
         self.assertIn("去掉 `-ReleaseTag` 再跑一次", notes)
         self.assertIn("without `-ReleaseTag`", notes)
         self.assertIn("Success: this account can now open Muse.", notes)
@@ -5992,18 +5995,97 @@ Write-Output 'REMOVED-END'
         self.assertNotIn("Nothing changed.", output)
         self.assertNotIn("Success: this account can now open Muse.", output)
 
-    def test_registered_muse_version_other_than_the_bundle_stops(self):
-        code, output = self.run_case([
-            self.runtime("2.8.0.0"),
-            self.muse(version="6.33.100.0", status="Ok"),
-            self.muse(version="9.9.9.9", status="Staged"),
-        ], accept_names=["Facebook.Muse_*.msixbundle"])
-        self.assertNotEqual(code, 0)
+    def test_older_installed_muse_that_stays_registered_says_upgrade(self):
+        """An older Status Ok copy that Windows leaves in place is not a wrong package.
+
+        The folder holds a newer bundle. Add-AppxPackage accepts it, but the
+        account still shows the older version. Exit 54 has to say the older
+        copy was not replaced, not that this folder is the wrong release.
+        """
+        code, output = self.run_case(
+            [self.runtime("2.8.0.0"), self.muse(version="6.33.100.0", status="Ok")],
+            accept_names=["Facebook.Muse_*.msixbundle"],
+        )
+        self.assertEqual(code, 54, output)
         self.assertIn("Installing Facebook.Muse_9.9.9.9", output)
-        self.assertIn("Muse 6.33.100.0 is registered for this account, not", output)
+        self.assertIn("fixture accepted Facebook.Muse_9.9.9.9", output)
+        self.assertIn("Muse 6.33.100.0 is still registered for this account, not", output)
+        self.assertIn("9.9.9.9 from this folder.", output)
+        self.assertIn("Windows did not replace the older copy.", output)
+        self.assertIn("Close Muse, then run the same command again.", output)
+        self.assertIn("The registered copy was left unchanged.", output)
+        self.assertNotIn("was not the one Windows registered", output)
+        self.assertNotIn("without -ReleaseTag", output)
+        self.assertNotIn("Nothing changed.", output)
+        self.assertNotIn("Status Ok). Launch it from the Start menu.", output)
+
+    def test_registered_muse_version_other_than_the_bundle_stops(self):
+        """A newer Status Ok copy that appears only after install is not an upgrade.
+
+        Nothing is installed before Add-AppxPackage. Windows then reports a
+        newer Muse than the file in this folder, so exit 54 still says this
+        package was not the one registered.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
+$native = if ($env:PROCESSOR_ARCHITECTURE -match '^(?i)ARM64$' -or $env:PROCESSOR_ARCHITEW6432 -match '^(?i)ARM64$') { 'arm64' } else { 'x64' }
+$script:installed = $false
+function global:Get-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Name)
+    if ($Name -eq 'Microsoft.WindowsAppRuntime.2') {
+        [pscustomobject]@{
+            Name = $Name
+            Version = [version]'2.8.0.0'
+            Architecture = $(if ($native -eq 'arm64') { 'Arm64' } else { 'X64' })
+            Status = 'Ok'
+        }
+        return
+    }
+    if ($Name -eq 'Facebook.Muse' -and $script:installed) {
+        [pscustomobject]@{
+            Name = 'Facebook.Muse'
+            Version = [version]'9.9.9.10'
+            Architecture = 'neutral'
+            Status = 'Ok'
+        }
+    }
+}
+function global:Add-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Path)
+    $fileName = Split-Path -Leaf $Path
+    if ($fileName -like '*.appx') { return }
+    $script:installed = $true
+    Write-Output "fixture accepted $fileName"
+}
+& $env:M374_SCRIPT -Destination $env:M374_ROOT -Architecture $native
+exit $LASTEXITCODE
+"""
+        env = self.windows_env()
+        env["M374_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M374_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 54, output)
+        self.assertIn("Installing Facebook.Muse_9.9.9.9", output)
+        self.assertIn("fixture accepted Facebook.Muse_9.9.9.9", output)
+        self.assertIn("Muse 9.9.9.10 is registered for this account, not", output)
         self.assertIn("9.9.9.9.", output)
         self.assertIn("from this folder was not the one", output)
         self.assertIn("Windows registered.", output)
+        self.assertNotIn("did not replace the older copy", output)
         self.assertNotIn("Nothing changed.", output)
         self.assertNotIn("Status Ok). Launch it from the Start menu.", output)
 

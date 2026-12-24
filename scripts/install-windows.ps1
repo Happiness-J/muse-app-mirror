@@ -928,6 +928,9 @@ try {
             $namedBundleVersion = ConvertTo-DottedVersion -Text $Matches[1]
         }
         if ($null -ne $namedBundleVersion -and $null -ne $registeredMuseVersion -and $registeredMuseVersion -ne $namedBundleVersion) {
+            if ($registeredMuseVersion -lt $namedBundleVersion) {
+                Stop-Install -Code 54 -Message "Muse $($registeredMuse.Version) is still registered for this account, not $($Matches[1]) from this folder. Windows did not replace the older copy. Close Muse, then run the same command again. The registered copy was left unchanged."
+            }
             Stop-Install -Code 54 -Message "Muse $($registeredMuse.Version) is registered for this account, not $($Matches[1]). The package from this folder was not the one Windows registered. Run the command again without -ReleaseTag to install the latest release. The registered copy was left unchanged."
         }
         Write-Host "Muse $($registeredMuse.Version) is installed for this account (Status Ok). Launch it from the Start menu." -ForegroundColor Green
