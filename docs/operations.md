@@ -2188,3 +2188,31 @@ workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查�
 本地 `python3 -m unittest discover -s tests` 是 294 项通过、1 项跳过。`def test_` 有 294 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M367（2026-12-25，缺运行库的提示改成安装脚本真正挑选的 arm64 标记）
+
+这一段补记已合并的 PR `#406`（head `d7157d3`，合并 `5ef4d64`）。当时没有单独再探一次商店。M366 的探测仍是 `7.17.0.0`，M368 的探测也仍是这一版，中间没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。issue `#395` 仍 open，本轮不关不评论。stars 3，forks 2。
+
+缺口在缺运行库时的文件名。安装脚本挑选 arm64 运行库时只认文件名里的 `_arm64__`。提示里以前写 `_arm64_`，少一条下划线。按那一行手动下载的文件，脚本不会拿来安装。现在提示改成 `_arm64__`，和挑选用的标记一致。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。
+
+本地当时是 295 项通过、1 项跳过。`def test_` 有 295 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。
+
+## M368（2026-12-25，校验命令保留 .\，读失败的红字不再藏起来）
+
+官方探测一次（`generatedAt` `2026-12-24T20:31:48Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.17.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`，不是草稿，也不是预发布。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-24T20:43:51Z` 时，最近一次成功 schedule 仍是 `51619686458`（创建 `2026-12-24T15:57:15Z`，success，head `ae0238f`）。从那之后的 `16:17:00Z`、`16:47:00Z`、`17:17:00Z`、`17:47:00Z`、`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z` 都没有 schedule run，这九档记为丢掉。`20:47:00Z` 到这次记录时还没到点。其后的 mirror run 是合并后的 `event=push`（`51663799624`，head `5c6d84c`），不计入缺席间隔。没有手动补档。issue `#395` 仍 open，本轮不关不评论。stars 3，forks 2。没有 open PR（本段合并之后）。
+
+落地页用本地夹具复测三种状态，没有打 GitHub API。没有 JavaScript 时，下载钮仍指向 `releases/latest`，一行命令仍是 `Install-Muse.ps1` 加 `-Online`，校验命令仍是 `Get-FileHash` 的 `.Hash.ToLowerInvariant()` 和 `Get-AuthenticodeSignature`。脚本失败（HTTP 500）和 API 限流（HTTP 403）时，版本行写「版本没读到。下载钮仍打开最新 Release。」，下载钮回到最新 Release，不显示旧版本号。读到版本时，按钮是 `下载 Muse 7.17.0.0`，指向这一版主包。
+
+缺口有两处。读到版本之后，校验命令按空格拆开再拼，前缀 `' .` 里的反斜杠被丢掉，页面上变成 `'.Facebook.Muse_…msixbundle'`。照着抄，`-LiteralPath` 不是当前目录下那个文件。现在 `'.\` 单独写成一个文本节点，换行也不收掉这个反斜杠。窄屏上这一行仍能看见 `'.\`。另一处是读失败的红字。`#status` 在页面上带 `hidden`，失败时只改了文字，属性还在，所以 HTTP 500 和 HTTP 403 的「读取最新 Release 失败」看不见。现在有文字就去掉 `hidden`，没有文字再藏回去。没有脚本时，版本行以前写「正在读取版本」，像还在读。现在改成「版本号要等这一页的脚本读到。没有脚本时，下面这一钮打开最新 Release。」按钮上的「正在读取这一版」没有改，它仍指向最新 Release。
+
+截图在 `/tmp/m368-shots`：`01-no-js.png`、`02-js-ok.png`、`02-verify-crop.png`、`03-js-fail.png`、`04-rate-limit.png`、`05-narrow-ok.png`。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。Pages 部署 `51663799499`（push，head `5c6d84c`）success。
+
+本地 `python3 -m unittest discover -s tests` 是 295 项通过、1 项跳过。`def test_` 有 295 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。
