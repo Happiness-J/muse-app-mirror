@@ -67,12 +67,12 @@ macOS 复核：iOS 记录已从 `20.1` 变为 `21.0`，仍是 iOS 包 `21.0`，�
 ## 校验安装包
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\<主包文件名>.msixbundle
-Get-AuthenticodeSignature -LiteralPath .\<主包文件名>.msixbundle |
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\<主包文件名>.msixbundle').Hash.ToLowerInvariant()
+Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' |
   Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
 ```
 
-哈希要和 `SHA256SUMS-windows.txt` 里该文件那一行相同。Status 应为 Valid，签发者是 `CN=Microsoft Marketplace CA`。不要关掉证书检查。本仓库的脚本没有那份签名。
+打出来的是小写，要和 `SHA256SUMS-windows.txt` 里该文件那一行相同。`Get-FileHash` 默认打出的是大写，和这一行逐字对比会对不上。Status 应为 Valid，签发者是 `CN=Microsoft Marketplace CA`。不要关掉证书检查。本仓库的脚本没有那份签名。
 
 `6.27.0.0` 的叶子证书在 `2026-12-19T17:18:58Z` 之后仍测过，Status 为 Valid，Status Ok，退出码 0。这是这一版的结果，不是对以后版本的承诺。
 

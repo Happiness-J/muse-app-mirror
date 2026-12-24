@@ -579,7 +579,7 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("普通 64 位电脑只装名字里有 `_x64_` 的", notes)
         self.assertIn("`SHA256SUMS-windows.txt`、`release-manifest.json` 和 `Install-Muse.ps1`。`release-notes.md` 不用下", notes)
         self.assertNotIn("`release-manifest.json` 和 `release-notes.md` 不用下", notes)
-        self.assertLess(notes.index("```powershell\nGet-FileHash"), notes.index("## 这一版"))
+        self.assertLess(notes.index("```powershell\n(Get-FileHash"), notes.index("## 这一版"))
         self.assertEqual(notes.count("约 212.0 MB（222307897 bytes）"), 4)
         self.assertEqual(notes.count("about 212.0 MB (222307897 bytes)"), 4)
         self.assertNotIn("大约 212 MB", notes)
@@ -611,7 +611,7 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("TimeStamperCertificate", notes)
         self.assertIn("不要关掉证书检查", notes)
         self.assertIn("Do not turn certificate checks off", notes)
-        self.assertIn(r"-LiteralPath .\Facebook.Muse_6.27.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", notes)
+        self.assertIn(r"-LiteralPath '.\Facebook.Muse_6.27.0.0_neutral_._8xx8rvfyw5nnt.msixbundle'", notes)
         self.assertIn("Install-Muse.ps1))) -Online", notes)
         self.assertIn(r"powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1", notes)
         self.assertIn("不要加 `-Online`", notes)
@@ -753,7 +753,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertNotIn("## This release", chinese)
         self.assertNotIn("## Notice", chinese)
         english_verify = english.split("## Verify", 1)[1].split("## Notice", 1)[0]
-        self.assertEqual(english_verify.count("Get-FileHash -Algorithm SHA256 -LiteralPath"), 1)
+        self.assertEqual(english_verify.count("(Get-FileHash -Algorithm SHA256 -LiteralPath"), 1)
+        self.assertEqual(english_verify.count(".Hash.ToLowerInvariant()"), 1)
         self.assertEqual(
             english_verify.count("Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate"),
             1,
@@ -5102,8 +5103,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("clearPackageIdentity()", show)
         self.assertIn("/releases/latest", show)
         verify = self.page.split('id="verify-command"', 1)[1].split("</code>", 1)[0]
-        self.assertIn("Get-FileHash -Algorithm SHA256", verify)
-        self.assertNotIn("Get-AuthenticodeSignature", verify)
+        self.assertIn("(Get-FileHash -Algorithm SHA256", verify)
+        self.assertIn(".Hash.ToLowerInvariant()", verify)
+        self.assertEqual(verify.count("Get-AuthenticodeSignature"), 1)
         self.assertIn("签名状态应为 Valid", self.page)
         self.assertNotIn("第一次安装，照着做", self.page)
         self.assertNotIn('id="more-guide"', self.page)
@@ -6018,6 +6020,80 @@ function global:Add-AppxPackage {
         self.assertIn("install the matching runtime .appx first", output)
         self.assertNotIn("deployment service is busy", output)
         self.assertNotIn("Close Muse", output)
+
+    def test_manual_hash_command_prints_lowercase_that_matches_the_checksum_line(self):
+        """A manual check must print the same lowercase hash the checksum file lists.
+
+        Get-FileHash prints uppercase. SHA256SUMS-windows.txt is lowercase.
+        Comparing those two strings character by character does not match,
+        even when the bytes are this release. The download page command
+        prints .Hash.ToLowerInvariant(), and that value is the checksum line.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        bundle = self.root / self.names[0]
+        digest = hashlib.sha256(bundle.read_bytes()).hexdigest()
+        self.assertEqual(digest, digest.lower())
+        self.assertNotEqual(digest, digest.upper())
+        sums = (self.root / "SHA256SUMS-windows.txt").read_text(encoding="utf-8")
+        self.assertIn(f"{digest}  {bundle.name}", sums)
+        self.assertNotIn(digest.upper(), sums)
+        page = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        self.assertIn(".Hash.ToLowerInvariant()", page)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn(".Hash.ToLowerInvariant()", readme)
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Location -LiteralPath $env:M366_ROOT
+$name = $env:M366_NAME
+$printed = (Get-FileHash -Algorithm SHA256 -LiteralPath $name).Hash
+$lowered = (Get-FileHash -Algorithm SHA256 -LiteralPath $name).Hash.ToLowerInvariant()
+$line = (Get-Content -LiteralPath .\SHA256SUMS-windows.txt | Where-Object { $_.TrimEnd().EndsWith($name) } | Select-Object -First 1)
+$listed = ($line -split '  ', 2)[0]
+Write-Output ("PRINTED " + $printed)
+Write-Output ("LOWERED " + $lowered)
+Write-Output ("LISTED " + $listed)
+Write-Output ("ORDINAL " + [string]::Equals($printed, $listed, [StringComparison]::Ordinal))
+Write-Output ("LOWER-MATCH " + [string]::Equals($lowered, $listed, [StringComparison]::Ordinal))
+"""
+        env = os.environ.copy()
+        env["M366_ROOT"] = str(self.root)
+        env["M366_NAME"] = bundle.name
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 0, output)
+        self.assertIn(f"PRINTED {digest.upper()}", output)
+        self.assertIn(f"LOWERED {digest}", output)
+        self.assertIn(f"LISTED {digest}", output)
+        self.assertIn("ORDINAL False", output)
+        self.assertIn("LOWER-MATCH True", output)
+        verify_runner = """
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+& $env:M366_SCRIPT -VerifyOnly -Destination $env:M366_ROOT
+"""
+        verify_env = os.environ.copy()
+        verify_env["M366_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        verify_env["M366_ROOT"] = str(self.root)
+        verify = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", verify_runner],
+            env=verify_env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        verify_text = verify.stdout + verify.stderr
+        self.assertEqual(verify.returncode, 0, verify_text)
+        self.assertIn(f"OK  {bundle.name}", verify_text)
+        self.assertIn("Nothing was installed.", verify_text)
 
     def test_exit_codes_distinguish_offline_failures(self):
         pwsh = shutil.which("pwsh")
@@ -8501,6 +8577,7 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertNotIn("undefined", loaded[0]["href"])
         self.assertEqual(loaded[0]["hash"], "读取 Release 后显示主包文件名。SHA-256 在下方校验文件里，一行一个。")
         self.assertIn("<主包文件名>.msixbundle", loaded[0]["verify"])
+        self.assertIn(".Hash.ToLowerInvariant()", loaded[0]["verify"])
         self.assertNotIn("6.36.100.0", loaded[0]["verify"])
         self.assertNotIn("6.39.200.0", loaded[0]["verify"])
         self.assertEqual(loaded[0]["verify"].count("-LiteralPath"), 2)
@@ -8515,7 +8592,8 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertEqual(loaded[2]["status"], "")
         self.assertIn(main, loaded[2]["hash"])
         self.assertIn(main, loaded[2]["verify"])
-        self.assertEqual(loaded[2]["verify"].count("Get-FileHash -Algorithm SHA256 -LiteralPath"), 1)
+        self.assertEqual(loaded[2]["verify"].count("(Get-FileHash -Algorithm SHA256 -LiteralPath"), 1)
+        self.assertEqual(loaded[2]["verify"].count(".Hash.ToLowerInvariant()"), 1)
         self.assertEqual(loaded[2]["verify"].count("Get-AuthenticodeSignature -LiteralPath"), 1)
         self.assertEqual(loaded[2]["verify"].count(main), 2)
         self.assertLess(loaded[2]["verify"].index("Get-FileHash"), loaded[2]["verify"].index("Get-AuthenticodeSignature"))
@@ -9066,7 +9144,7 @@ function element(tag) {
 const elements = {};
 function make(id, tag) { const node = element(tag || "button"); node.id = id; elements[id] = node; return node; }
 ["status","release-meta","main-download","main-download-label","main-download-meta","dependencies","verification-links","release-page-link","hash-value","hash-label","copy-hash","copy-command","copy-status","copy-name-status","install-command","lang-zh","lang-en","nav-faq","hero-title","guide-errors","verify-command","verify-note"].forEach((id)=>make(id));
-elements["verify-command"].textContent = "Get-FileHash Facebook.Muse_6.36.100.0_neutral.msixbundle";
+elements["verify-command"].textContent = "(Get-FileHash -Algorithm SHA256 -LiteralPath '.\\Facebook.Muse_6.36.100.0_neutral.msixbundle').Hash.ToLowerInvariant()";
 ["feature-row","feature-cards","install-info","notice"].forEach((id)=>make(id, "section"));
 elements["copy-command"].setAttribute("aria-describedby","copy-status");
 elements["copy-hash"].setAttribute("aria-describedby","copy-name-status");

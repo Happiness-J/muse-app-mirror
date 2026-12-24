@@ -69,12 +69,12 @@ It installs for this Windows account. Muse in the Start menu is what this Window
 ## Verifying the packages
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\<package file name>.msixbundle
-Get-AuthenticodeSignature -LiteralPath .\<package file name>.msixbundle |
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\<package file name>.msixbundle').Hash.ToLowerInvariant()
+Get-AuthenticodeSignature -LiteralPath '.\<package file name>.msixbundle' |
   Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
 ```
 
-The hash must match the line for that file in `SHA256SUMS-windows.txt`. Status should be Valid, and the issuer is `CN=Microsoft Marketplace CA`. Do not turn certificate checks off. This repository's script does not carry that signature.
+The printed hash is lowercase. It must match the line for that file in `SHA256SUMS-windows.txt`. `Get-FileHash` prints uppercase by default, so comparing that output to the line character by character does not match. Status should be Valid, and the issuer is `CN=Microsoft Marketplace CA`. Do not turn certificate checks off. This repository's script does not carry that signature.
 
 `6.27.0.0` still installed after the leaf date `2026-12-19T17:18:58Z`, with Status Valid, Status Ok, and exit code 0. That is this build, not a promise for later versions.
 
