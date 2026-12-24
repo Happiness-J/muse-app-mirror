@@ -2158,3 +2158,19 @@ GitHub 仓库搜索（已登录 `gh`，前 30）：「Muse 下载」30 条、本
 缺口在安装脚本退出码 14。锁文件被另一个进程占用时，红字仍是 `Another install is already using this folder.`。临时文件夹不可写、锁文件建不起来时，以前也是这句，并让人等另一扇窗口。离线测试用 `M363_LOCK_PATH` 把锁文件指到建不了的路径；真安装不设这个变量。现在这一种改成 `Could not create the install lock for this folder`，并写 `This is not another window using the folder.`，退出码仍是 14，下载和安装都不开始。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M364（2026-12-25，生产脚本不再读测试环境变量）
+
+官方探测一次（`generatedAt` `2026-12-24T19:34:58Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.17.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-24T19:33:50Z` 时，最近一次成功 schedule 仍是 `51619686458`（创建 `2026-12-24T15:57:15Z`，success，head `ae0238f`）。从那之后的 `16:17:00Z`、`16:47:00Z`、`17:17:00Z`、`17:47:00Z`、`18:17:00Z`、`18:47:00Z`、`19:17:00Z` 都没有 schedule run，记为丢掉。`19:17` 到这次记录时已过点。没有手动补档。issue `#395` 仍 open，本轮不关不评论。stars 3，forks 2。
+
+缺口在仓库 `scripts/install-windows.ps1`。它读五个测试环境变量：`M143_NATIVE_ARCHITECTURE` 改本机架构，`M146_WINDOWS_BUILD` 改 Windows 版本，`M133_CURL_RESULT` 改发行标签的查询结果，`M311_PATH_ROOT` 改剩余空间看到的盘符，`M363_LOCK_PATH` 改锁文件路径。普通用户如果环境里带了这些名字，安装语义会变。现在这五个都从仓库脚本里拿掉。脚本只读本进程的 `PROCESSOR_ARCHITECTURE` 和 `PROCESSOR_ARCHITEW6432`，Windows 版本只读这台电脑的注册表，标签查询只看 `curl.exe` 的退出码和输出，剩余空间只看下载文件夹自己的路径根，锁文件只写哈希后的临时路径。
+
+测试改走这些真实路径。架构仍由测试进程自己设置 `PROCESSOR_*`。Windows 版本由夹具里的 `Get-ItemProperty` 返回注册表项。标签的 404、429、407 和连不上，由测试放在临时目录外的一个命令返回，脚本仍调用 `Get-Command curl.exe` 给出的路径。不是盘符的根仍跑完整的 `-Online -VerifyOnly`，严格模式不会在下载前抛错。盘符上不足 700 MB 和刚好 700 MB，用脚本里同一段 `Get-PSDrive` 判断，退出码仍是 36 或继续。锁被另一个进程占用时，红字仍是 `Another install is already using this folder.`。临时目录不可写时，脚本用自己算出的锁路径建文件，退出码仍是 14，红字仍是 `Could not create the install lock for this folder`，并写 `This is not another window using the folder.`，下载和安装都不开始。
+
+`tests/fixtures/published-install-muse-7.16.0.0.ps1` 是已发布 `7.16.0.0` 那一份的原样副本，里面仍有当时的四个测试变量。它不是当前生产脚本，本轮不改。`web/` 和其他生产脚本没有 `M3xx_` 环境变量。已发布的 `Install-Muse.ps1` 没有改。非官方声明没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 293 项通过、1 项跳过。`def test_` 有 293 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。
