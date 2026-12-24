@@ -5562,6 +5562,59 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
                 other = "x64" if selected == "arm64" else "arm64"
                 self.assertNotIn(f"_{other}__", output.split("WhatIf: would install dependency", 1)[1])
 
+    def test_missing_arm64_runtime_names_the_double_underscore(self):
+        """A manual file with one underscore after arm64 is not the runtime.
+
+        The selector keeps a name only when it contains _arm64__. The warning
+        used to say _arm64_, so a download with that shorter token looked right
+        and was still left unused. The yellow line now names _arm64__.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        kept = [self.names[0], self.names[1]]
+        lines = []
+        for name in kept:
+            path = self.root / name
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            lines.append(f"{digest}  {name}")
+        newline = chr(10)
+        (self.root / "SHA256SUMS-windows.txt").write_text(newline.join(lines) + newline, encoding="utf-8")
+        (self.root / self.names[2]).unlink()
+        decoy = self.root / "Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64_8wekyb3d8bbwe.appx"
+        decoy.write_text("not-the-runtime", encoding="utf-8")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'ARM64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
+function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
+& $env:M367_SCRIPT -Destination $env:M367_ROOT -Architecture arm64
+"""
+        env = os.environ.copy()
+        env["M367_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M367_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 52, output)
+        self.assertIn("Detected architecture: arm64", output)
+        self.assertIn("No dependency packages for architecture arm64", output)
+        self.assertIn("whose name contains _arm64__", output)
+        self.assertNotIn("whose name contains _arm64_ into", output)
+        self.assertIn("OK  " + self.names[1], output)
+        self.assertIn("Installing " + self.names[0], output)
+        self.assertNotIn("Installing dependency", output)
+        self.assertNotIn(decoy.name, output)
+        self.assertIn("fixture refused", output)
+        self.assertIn(self.names[0], output.split("fixture refused", 1)[1])
+        self.assertTrue(decoy.exists())
+
     def test_higher_same_architecture_skips_the_runtime(self):
         code, output = self.run_case([self.runtime("2.8.0.0"), self.muse()])
         self.assertNotEqual(code, 0)

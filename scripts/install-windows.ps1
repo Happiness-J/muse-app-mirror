@@ -803,7 +803,7 @@ try {
         )
 
         if ($dependencies.Count -eq 0) {
-            Write-Warning "No dependency packages for architecture $architectureName were found next to this script. Download the .appx whose name contains _${architectureName}_ into this folder. If Windows later says a component is missing, install that runtime before the Muse package."
+            Write-Warning "No dependency packages for architecture $architectureName were found next to this script. Download the .appx whose name contains _${architectureName}__ into this folder. If Windows later says a component is missing, install that runtime before the Muse package."
         }
 
         foreach ($dependency in $dependencies) {
