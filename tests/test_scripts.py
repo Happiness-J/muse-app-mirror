@@ -5076,6 +5076,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("is-pending", hero)
         self.assertIn('aria-busy="true"', hero)
         self.assertIn("正在读取这一版", hero)
+        version_line = self.page.split('id="release-meta"', 1)[1].split("</p>", 1)[0]
+        self.assertIn("没有脚本时，下面这一钮打开最新 Release。", version_line)
+        self.assertNotIn("正在读取版本", version_line)
         for asset_name in ("styles.css", "app.js", "config.js"):
             digest = hashlib.sha256((ROOT / "web" / asset_name).read_bytes()).hexdigest()[:12]
             self.assertIn(f"{asset_name}?v={digest}", self.page)
@@ -5100,11 +5103,17 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("function clearPackageIdentity()", self.script)
         show = self.script.split("function showLoadError", 1)[1].split("function loadProbeTime", 1)[0]
         self.assertIn("loadingFailed", show)
+        self.assertIn('status.removeAttribute("hidden")', show)
         self.assertIn("clearPackageIdentity()", show)
         self.assertIn("/releases/latest", show)
         verify = self.page.split('id="verify-command"', 1)[1].split("</code>", 1)[0]
         self.assertIn("(Get-FileHash -Algorithm SHA256", verify)
         self.assertIn(".Hash.ToLowerInvariant()", verify)
+        self.assertIn("'.\\<主包文件名>.msixbundle'", verify)
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        verify_css = css.split(".verify pre code", 1)[1].split("}", 1)[0]
+        self.assertIn("white-space: pre-wrap", verify_css)
+        self.assertNotIn("pre-line", verify_css)
         self.assertEqual(verify.count("Get-AuthenticodeSignature"), 1)
         self.assertIn("签名状态应为 Valid", self.page)
         self.assertNotIn("第一次安装，照着做", self.page)
@@ -8990,8 +8999,10 @@ process.stdout.write(JSON.stringify(seen));
             english=True,
         )
         waiting, loaded = seen[0], seen[1]
-        self.assertIn("The version is not loaded yet", waiting["meta"])
+        self.assertIn("The version waits for this page's script", waiting["meta"])
+        self.assertNotIn("The version is not loaded yet", waiting["meta"])
         self.assertNotIn("还没有读到版本号", waiting["meta"])
+        self.assertIn("Without that script, the button below opens the latest Release", waiting["meta"])
         self.assertIn("This button waits for the version", waiting["fileMeta"])
         self.assertEqual(waiting["versionMinHeight"], "1.5em")
         self.assertEqual(waiting["fileMetaMinHeight"], "1.4em")
@@ -9001,9 +9012,14 @@ process.stdout.write(JSON.stringify(seen));
         self.assertEqual(loaded["fileMetaMinHeight"], "1.4em")
         self.assertIn("216.2 MB", loaded["fileMeta"])
         self.assertIn(main, loaded["fileMeta"])
-
-
-
+        verify_source = (ROOT / "web" / "app.js").read_text(encoding="utf-8").split("function renderRelease", 1)[1].split("function setStructuredVersion", 1)[0]
+        self.assertIn("appendVerifyLine(verifyCommand,", verify_source)
+        self.assertIn('appendVerifyLine(verifyCommand, "(Get-FileHash -Algorithm SHA256 -LiteralPath", mainAsset.name)', verify_source)
+        self.assertNotIn("LiteralPath '.", verify_source)
+        self.assertIn("').Hash.ToLowerInvariant()", verify_source)
+        built = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        marker = "createTextNode(" + chr(34) + " '." + chr(92) + chr(92) + chr(34) + ")"
+        self.assertEqual(built.count(marker), 1)
 
 class DownloadPageThemeLinkTests(unittest.TestCase):
     """A shared theme query has to paint before the system preference, and the 404 link keeps it."""

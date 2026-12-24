@@ -23,7 +23,7 @@
       eyebrow: "只在 Windows 电脑上安装",
       title: "不用微软商店，装 Muse",
       lead: "官方 Windows 安装包原样镜像，非官方。",
-      loading: "正在读取版本",
+      loading: "版本号要等这一页的脚本读到。没有脚本时，下面这一钮打开最新 Release。",
       loadingFailed: "版本没读到。下载钮仍打开最新 Release。",
       downloadPending: "正在读取这一版",
       pendingMeta: "读到版本后，这一钮换成这一版主包。",
@@ -109,7 +109,7 @@
       eyebrow: "Installs on a Windows PC only",
       title: "Install Muse without the Microsoft Store",
       lead: "An unofficial mirror of the official Windows package.",
-      loading: "The version is not loaded yet",
+      loading: "The version waits for this page's script. Without that script, the button below opens the latest Release.",
       loadingFailed: "The version did not load. The download button still opens the latest Release.",
       downloadPending: "Reading this version",
       pendingMeta: "This button waits for the version, then becomes this version's package.",
@@ -218,6 +218,8 @@
     if (!element) return;
     element.textContent = message;
     element.className = "status" + (kind ? " " + kind : "");
+    if (message) element.removeAttribute("hidden");
+    else element.setAttribute("hidden", "");
   }
 
   function formatBytes(bytes) {
@@ -284,7 +286,11 @@
 
   function placeholderVerifyCommand(node) {
     var name = (lang === "en" ? "<package file name>" : "<主包文件名>") + ".msixbundle";
-    node.textContent = hashCommand(name) + "\nGet-AuthenticodeSignature -LiteralPath '.\\" + name + "'";
+    node.textContent = "";
+    appendVerifyLine(node, "(Get-FileHash -Algorithm SHA256 -LiteralPath", name);
+    node.appendChild(document.createTextNode("').Hash.ToLowerInvariant()\n"));
+    appendVerifyLine(node, "Get-AuthenticodeSignature -LiteralPath", name);
+    node.appendChild(document.createTextNode("'"));
   }
 
   function clearPackageIdentity() {
@@ -394,9 +400,9 @@
         var verifyCommand = byId("verify-command");
         if (verifyCommand) {
           verifyCommand.textContent = "";
-          appendVerifyLine(verifyCommand, "(Get-FileHash -Algorithm SHA256 -LiteralPath '.", mainAsset.name);
+          appendVerifyLine(verifyCommand, "(Get-FileHash -Algorithm SHA256 -LiteralPath", mainAsset.name);
           verifyCommand.appendChild(document.createTextNode("').Hash.ToLowerInvariant()\n"));
-          appendVerifyLine(verifyCommand, "Get-AuthenticodeSignature -LiteralPath '.", mainAsset.name);
+          appendVerifyLine(verifyCommand, "Get-AuthenticodeSignature -LiteralPath", mainAsset.name);
           verifyCommand.appendChild(document.createTextNode("'"));
         }
       }
@@ -666,6 +672,7 @@
       if (index) node.appendChild(document.createElement("wbr"));
       node.appendChild(document.createTextNode((index ? " " : "") + word));
     });
+    node.appendChild(document.createTextNode(" '.\\"));
     node.appendChild(document.createElement("wbr"));
     appendBrokenPackageName(node, name);
   }
@@ -919,6 +926,7 @@
     var status = byId("status");
     if (status) {
       status.className = "status error";
+      status.removeAttribute("hidden");
       status.textContent = "";
       status.appendChild(document.createTextNode(t().fetchFail + failure.message + t().fetchFailMid));
       link.textContent = t().openReleases;
