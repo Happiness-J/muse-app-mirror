@@ -274,7 +274,7 @@ pre {
   border: 1px solid var(--card-line);
 }
 pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
-.verify pre code { white-space: pre-line; overflow-wrap: normal; word-break: keep-all; }
+.verify pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
 code { font-family: "Cascadia Code", "Sarasa Mono SC", ui-monospace, monospace; font-size: 0.92rem; }
 .command-card .small { margin: 8px 0 0; }
 .steps {
