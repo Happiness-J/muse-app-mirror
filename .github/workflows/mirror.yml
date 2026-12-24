@@ -13,10 +13,12 @@ on:
         required: false
         type: string
   schedule:
-    # UTC minute 47, every hour. GitHub delays or drops schedules at the
-    # start of the hour. A dropped slot is not retried. The next slot still
-    # probes. Same-version releases stay skipped unless the package hash changed.
+    # Two UTC minutes each hour: 17 and 47. GitHub delays or drops schedules.
+    # A dropped slot is not retried. The other minute is another chance, not a
+    # guarantee that GitHub will create a run. Same-version releases stay
+    # skipped unless the package hash changed.
     # A runtime version change is recorded and alerted. It does not republish.
+    - cron: "17 * * * *"
     - cron: "47 * * * *"
   push:
     # A merge to main probes too. This does not stand in for a scheduled slot.
@@ -44,7 +46,8 @@ jobs:
     runs-on: windows-latest
     # Bound a stuck download or signature check. The job shares
     # muse-app-mirror with cancel-in-progress false, so a hang would queue
-    # every later probe. Six hours matches the schedule-absence threshold.
+    # every later probe. Six hours is the job cap, not the absence threshold.
+    # Absence compares scheduled runs 90 minutes apart.
     # A timeout fails the job and opens Mirror workflow failed.
     timeout-minutes: 360
     steps:

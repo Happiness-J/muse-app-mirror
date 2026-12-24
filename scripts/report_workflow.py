@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 FAILURE_TITLE = "Mirror workflow failed"
 ABSENCE_TITLE = "Mirror schedule was absent"
 RUNTIME_TITLE = "Mirror runtime version changed"
-ABSENCE_GAP = "6 hours"
+ABSENCE_GAP = "90 minutes"
 
 
 def run_gh(args: list[str], env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
@@ -516,10 +516,13 @@ def close_schedule_absence(repo: str, run_url: str, gh=run_gh) -> str:
 
 
 def parse_timestamp_gap(value: str) -> timedelta:
-    amount, unit = value.split()
-    if unit != "hours":
-        raise ValueError(f"unsupported gap: {value}")
-    return timedelta(hours=int(amount))
+    amount_text, unit = value.split()
+    amount = int(amount_text)
+    if unit == "hours":
+        return timedelta(hours=amount)
+    if unit == "minutes":
+        return timedelta(minutes=amount)
+    raise ValueError(f"unsupported gap: {value}")
 
 
 def close_failure(repo: str, run_url: str, gh=run_gh) -> str:

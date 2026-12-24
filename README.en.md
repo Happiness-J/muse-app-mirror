@@ -94,7 +94,7 @@ These red lines are the short names. The script prints the next step:
 The MIT license does not cover the mirrored official installers: they are not covered by this repository's MIT License. The repository page shows License as Other.
 
 
-A successful scheduled run more than 6 hours older opens `Mirror schedule was absent`. A manual run and a `push` run neither open nor close that issue. A failed run opens `Mirror workflow failed`. See `docs/operations.md`.
+A successful scheduled run more than 90 minutes older opens `Mirror schedule was absent`. A manual run and a `push` run neither open nor close that issue. A failed run opens `Mirror workflow failed`. See `docs/operations.md`.
 
 ## Version and release rules
 
