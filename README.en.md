@@ -103,11 +103,12 @@ A successful scheduled run more than 12 hours older opens `Mirror schedule was a
 
 ## Version and release rules
 
-The one-line command without `-ReleaseTag`, and the download page, follow latest only. On 2026-12-24, latest is `muse-app-7.17.0.0`. Older tags stay, and a newer version does not remove them. `muse-app-7.16.0.0` and `muse-app-6.39.200.0` stay too. This repository has no Muse app changelog.
+The one-line command without `-ReleaseTag`, and the download page, follow latest only. On 2026-12-25, latest is `muse-app-7.19.0.0`. Older tags stay, and a newer version does not remove them. `muse-app-7.17.0.0` and `muse-app-7.16.0.0` stay too. This repository has no Muse app changelog.
 
 | Version | Published | Bytes |
 | --- | --- | --- |
-| 7.17.0.0 | 2026-12-24T15:58:22Z | 227432582 bytes, and is latest |
+| 7.19.0.0 | 2026-12-25T03:05:00Z | 227714195 bytes, and is latest |
+| 7.17.0.0 | 2026-12-24T15:58:22Z | 227432582 |
 | 7.16.0.0 | 2026-12-23T14:27:12Z | 226692270 |
 | 6.39.200.0 | 2026-12-22T12:11:40Z | 222738263 |
 | 6.36.100.0 | 2026-12-19T01:48:20Z | 222633742 |
