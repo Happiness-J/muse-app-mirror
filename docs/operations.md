@@ -2511,3 +2511,9 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 缺口在中英文 README 的红字清单。那里没有退出码 35，深目录或长文件名停住时，README 没有写出下一步。现在中英文都补上：35 是路径太长，已发布脚本会停、不安装，下一步是更短的文件夹或 `-Destination`，中文和空格本身可以用。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+Muse 运行中升级、包文件被占用，用仓库脚本、已发布 `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 和 `render_release_notes` 核对，没有下载官方安装包，也没有调用安装接口。保存文件时 `Move-Item` 报 `being used by another process`，仓库脚本和已发布脚本都是退出码 38，红字是 `Could not save <文件名> because another program has that file open`。下一步是关掉 Muse、关掉这个文件夹的预览，等杀毒扫描结束，再在同一扇窗口重跑，并写不要关掉安全软件。另一个窗口占用安装文件夹仍是退出码 14，红字是 `Another install is already using this folder.`。Muse 仍开着导致部署停在 `PackagesInUseClosed` 时，运行库是 50，主包是 52，红字仍说先关掉 Muse。这三句互不混用。
+
+缺口在下一版说明。中英文都写随这一版发出的 `Install-Muse.ps1` 仍把文件被占用和别的保存失败写在同一句。已发布的 `muse-app-7.19.0.0` 说明也是这一句，但随它发出的脚本已经把占用单独写成退出码 38。现在下一版说明改成这一句用退出码 38，不再和别的保存失败写在同一句。退出码清单里的 38 没有改。路径太长仍写和别的保存失败同一句，那一条本轮没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。
