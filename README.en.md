@@ -87,6 +87,7 @@ These red lines are the short names. The script prints the next step:
 - 30 is a package download that stopped. The unfinished download was removed. Files that already match are kept. Without curl.exe this is the same code, and the red text says Could not download.
 - 31 is a downloaded file whose byte count does not match the release, or the manifest lists no size for that file. The unfinished download was removed.
 - 42 is a file named by the checksum list that is missing, that file is 0 bytes, or that name is a folder here instead of a file.
+- 35 is a path that is too long. The published Install-Muse.ps1 (ScriptVersion 2026-12-24) stops, and nothing is installed. The next step is a shorter folder, or `-Destination` naming a short folder such as `C:\MuseAppMirror`. Chinese characters and spaces in the folder name are fine.
 - 10 is 32-bit Windows. The published Install-Muse.ps1 (ScriptVersion 2026-12-24) stops, and nothing is downloaded or installed. The next step is a 64-bit PC. Do not add `-Architecture x64` and run the command again on this PC.
 - 16 is a Windows build below the manifest. Use a PC that meets that line, then run the same command again. Do not change `-Architecture`. The published Install-Muse.ps1 stops, but it does not say to leave `-Architecture` unchanged.
 - 18 is an unrecognized architecture. The published Install-Muse.ps1 (ScriptVersion 2026-12-24) stops, and nothing is downloaded or installed. An empty `PROCESSOR_ARCHITECTURE` reaches this code, and the red text is `processor architecture was not recognized`.
