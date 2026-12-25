@@ -488,15 +488,15 @@ function Save-ReleaseFile {
             if ($LASTEXITCODE -ne 0) {
                 $curlExit = $LASTEXITCODE
                 if ($curlExit -eq 22) {
-                    Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 22). The lines above from curl.exe name the HTTP status. 407 means this PC's proxy refused the download. Sign in to this network's proxy, or ask whoever runs it to allow github.com, then run the same command again in this window. 403 or 429 means GitHub refused or limited it. Wait, then run the same command again. Do not turn certificate checking off, and do not open another window with Run as administrator. Files that already match are kept. No package was installed."
+                    Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 22). The lines above from curl.exe name the HTTP status. 407 means this PC's proxy refused the download. Sign in to this network's proxy, or ask whoever runs it to allow github.com, then run the same command again in this window. 403 or 429 means GitHub refused or limited it. Wait, then run the same command again. Do not turn certificate checking off, and do not open another window with Run as administrator. The unfinished download was removed. Files that already match are kept. No package was installed."
                 }
                 if ($curlExit -eq 60) {
-                    Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 60). The TLS certificate check failed. Stop there. Do not turn certificate checking off, and do not bypass this network's policy. Ask whoever runs this network to fix the TLS certificate, then run the same command again in this window. This is not a full disk, and it is not a missing release. Files that already match are kept. No package was installed."
+                    Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 60). The TLS certificate check failed. Stop there. Do not turn certificate checking off, and do not bypass this network's policy. Ask whoever runs this network to fix the TLS certificate, then run the same command again in this window. This is not a full disk, and it is not a missing release. The unfinished download was removed. Files that already match are kept. No package was installed."
                 }
                 if ($curlExit -eq 23) {
-                    Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 23). The download could not be written because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. Files that already match are kept. No package was installed."
+                    Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 23). The download could not be written because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. The unfinished download was removed. Files that already match are kept. No package was installed."
                 }
-                Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit $curlExit). Check the network connection and run the same command again. Files that already match are kept. No package was installed."
+                Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit $curlExit). Check the network connection and run the same command again. The unfinished download was removed. Files that already match are kept. No package was installed."
             }
         } else {
             try {
@@ -504,21 +504,21 @@ function Save-ReleaseFile {
             } catch {
                 $reason = $_.Exception.Message
                 if ($reason -match 'disk|space|空间不足|0x80070070') {
-                    Stop-Install -Code 30 -Message "Could not download $FileName because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. Files that already match are kept. No package was installed. Windows reported: $reason"
+                    Stop-Install -Code 30 -Message "Could not download $FileName because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. The unfinished download was removed. Files that already match are kept. No package was installed. Windows reported: $reason"
                 }
-                Stop-Install -Code 30 -Message "Could not download $FileName. Check the network connection and run the same command again. Files that already match are kept. No package was installed. Windows reported: $reason"
+                Stop-Install -Code 30 -Message "Could not download $FileName. Check the network connection and run the same command again. The unfinished download was removed. Files that already match are kept. No package was installed. Windows reported: $reason"
             }
         }
 
         $downloaded = Get-Item -LiteralPath $partPath
         if (-not $downloaded.PSIsContainer -and $downloaded.Length -eq 0) {
-            Stop-Install -Code 31 -Message "Downloaded $FileName is 0 bytes, so this copy cannot be installed. Run the same command again. No package was installed."
+            Stop-Install -Code 31 -Message "Downloaded $FileName is 0 bytes, so this copy cannot be installed. The unfinished download was removed. Run the same command again. No package was installed."
         }
         if (-not $downloaded.PSIsContainer -and $ExpectedSize -gt 0 -and $downloaded.Length -ne $ExpectedSize) {
-            Stop-Install -Code 31 -Message "Downloaded $FileName is $($downloaded.Length) bytes; the release lists $ExpectedSize. Run the same command again. No package was installed."
+            Stop-Install -Code 31 -Message "Downloaded $FileName is $($downloaded.Length) bytes; the release lists $ExpectedSize. The unfinished download was removed. Run the same command again. No package was installed."
         }
         if ($downloaded.PSIsContainer) {
-            Stop-Install -Code 32 -Message "Download for $FileName did not produce a file. Nothing was installed. Run the same command again. Files that already match are kept."
+            Stop-Install -Code 32 -Message "Download for $FileName did not produce a file. The unfinished download was removed. Nothing was installed. Run the same command again. Files that already match are kept."
         }
 
         try {
@@ -560,7 +560,7 @@ function Save-ReleaseFileUnlessCurrent {
     try {
         $incomingItem = Get-Item -LiteralPath $incoming -Force
         if ($incomingItem.PSIsContainer) {
-            Stop-Install -Code 32 -Message "Download for $FileName did not produce a file. Nothing was installed. Run the same command again. Files that already match are kept."
+            Stop-Install -Code 32 -Message "Download for $FileName did not produce a file. The unfinished download was removed. Nothing was installed. Run the same command again. Files that already match are kept."
         }
         $incomingHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $incoming).Hash.ToLowerInvariant()
         if (Test-Path -LiteralPath $TargetPath) {

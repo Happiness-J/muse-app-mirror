@@ -82,7 +82,8 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' |
 - `Checksum entry is not a plain file name`：清单里的名字带了路径。
 - `SHA256SUMS-windows.txt does not name a` Facebook.Muse `.msixbundle`：清单没有点名主包。
 - `Could not read release-manifest.json`：清单读不到，不安装。
-- 31 是下到的字节数和清单不一致，或清单没写这一份的大小。
+- 30 是安装包下载中断。未完成的那一份已经删掉。已经对得上的文件会留下。没有 curl.exe 时也是这一码，红字写 Could not download。
+- 31 是下到的字节数和清单不一致，或清单没写这一份的大小。未完成的那一份已经删掉。
 - 42 是清单点名的文件缺失、那个文件是 0 字节，或这个名字在文件夹里是一个文件夹而不是文件。
 - 10 是 32 位。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。下一步是换一台 64 位电脑，不要加 `-Architecture x64` 在这台再跑。
 - 16 是内部版本低于清单。换一台达到那一行的电脑，再跑同一条命令。不要改 `-Architecture`。已发布的 Install-Muse.ps1 会停，但没有写出不要改 `-Architecture`。

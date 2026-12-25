@@ -7560,6 +7560,7 @@ function global:Get-PSDrive {
         self.assertEqual(completed.returncode, 30, output)
         self.assertIn("Could not download SHA256SUMS-windows.txt.", output)
         self.assertIn("Check the network connection and run the same command again.", output)
+        self.assertIn("The unfinished download was removed.", output)
         self.assertIn("Files that already match are kept.", output)
         self.assertIn("No package was installed.", output)
         self.assertIn("The remote name could not be resolved: github.com", output)
@@ -7568,6 +7569,80 @@ function global:Get-PSDrive {
         self.assertTrue(marker.is_file(), output)
         partial = Path(marker.read_text(encoding="ascii").strip())
         self.assertFalse(partial.exists(), output)
+
+    def test_repeat_download_removes_only_the_unfinished_file(self):
+        """A second download that stops deletes its partial and keeps a match.
+
+        The checksum list already matches, so it stays. The package body is a
+        short unfinished file. Exit 30 names that this copy was removed. The
+        random partial is gone, and verification does not start.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        folder = self.root / "repeat-download"
+        folder.mkdir()
+        sums = "already here\n"
+        (folder / "SHA256SUMS-windows.txt").write_text(sums, encoding="utf-8")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
+function global:Get-Command {
+    param(
+        [Parameter(Position = 0)]
+        [string]$Name
+    )
+    if ($Name -eq 'curl.exe') { return $null }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Invoke-WebRequest {
+    param($Uri, $OutFile)
+    $name = [IO.Path]::GetFileName(([Uri]$Uri).AbsolutePath)
+    if ($name -eq 'SHA256SUMS-windows.txt') {
+        Set-Content -LiteralPath $OutFile -Value $env:M383_SUMS -Encoding ascii
+        return
+    }
+    Set-Content -LiteralPath $env:M383_PARTIAL -Value $OutFile -Encoding ascii
+    Set-Content -LiteralPath $OutFile -Value 'partial' -Encoding ascii
+    throw 'The download was interrupted.'
+}
+function global:Get-PSDrive {
+    param([string]$Name)
+    return $null
+}
+& $env:M383_SCRIPT -Online -VerifyOnly -Destination $env:M383_ROOT
+"""
+        marker = self.root / "repeat-partial.txt"
+        env = os.environ.copy()
+        env["M344_PROCESSOR"] = "AMD64"
+        env["M344_WOW"] = ""
+        env["M383_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M383_ROOT"] = str(folder)
+        env["M383_PARTIAL"] = str(marker)
+        env["M383_SUMS"] = sums
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 30, output)
+        self.assertIn("Could not download release-manifest.json.", output)
+        self.assertIn("The unfinished download was removed.", output)
+        self.assertIn("The download was interrupted.", output)
+        self.assertIn("Files that already match are kept.", output)
+        self.assertNotIn("Verifying package checksums", output)
+        kept = (folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8")
+        self.assertEqual(kept.strip(), "already here")
+        self.assertNotIn("partial", kept)
+        self.assertFalse((folder / "release-manifest.json").exists(), output)
+        self.assertTrue(marker.is_file(), output)
+        partial = Path(marker.read_text(encoding="ascii").strip())
+        self.assertFalse(partial.exists(), output)
+        self.assertEqual([path.name for path in folder.iterdir()], ["SHA256SUMS-windows.txt"])
 
 class InstallScriptOfflineSimulationTests(unittest.TestCase):
     def test_chinese_space_folder_verifies_and_a_long_path_names_the_next_step(self):
@@ -8625,7 +8700,7 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             source = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
             published.write_text(
                 source.replace(
-                    "Download for $FileName did not produce a file. Nothing was installed. Run the same command again. Files that already match are kept.",
+                    "Download for $FileName did not produce a file. The unfinished download was removed. Nothing was installed. Run the same command again. Files that already match are kept.",
                     "Download for $FileName did not produce a file.",
                     2,
                 ),
@@ -8637,7 +8712,10 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
                 publish_release_assets.plan_release_assets(assets, incoming)
             shortened = published.read_text(encoding="utf-8")
             self.assertEqual(shortened.count("Download for $FileName did not produce a file."), 2)
-            self.assertNotIn("Download for $FileName did not produce a file. Nothing was installed.", shortened)
+            self.assertNotIn(
+                "Download for $FileName did not produce a file. The unfinished download was removed.",
+                shortened,
+            )
 
     def test_plan_stops_when_an_extra_file_is_not_in_the_checksum_list(self):
         with tempfile.TemporaryDirectory() as temp_dir:
