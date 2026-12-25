@@ -5985,7 +5985,7 @@ function global:Get-Content {
         mark_env = os.environ.copy()
         mark_env["M382_MARKED"] = str(marked / "Install-Muse.ps1")
         marked_run = subprocess.run(
-            [pwsh, "-NoProfile", "-Command", mark_runner],
+            [pwsh, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", mark_runner],
             env=mark_env,
             text=True,
             capture_output=True,
@@ -6003,7 +6003,7 @@ function global:Get-Content {
         self.assertTrue(zone.exists())
 
         plain = subprocess.run(
-            [pwsh, "-NoProfile", "-Command", "Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'; Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''; & $env:M382_SCRIPT -VerifyOnly -Destination $env:M382_ROOT"],
+            [pwsh, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'; Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''; & $env:M382_SCRIPT -VerifyOnly -Destination $env:M382_ROOT"],
             env={**os.environ, "M382_SCRIPT": str(script), "M382_ROOT": str(self.root), "PROCESSOR_ARCHITECTURE": "AMD64"},
             text=True,
             capture_output=True,
