@@ -10275,6 +10275,10 @@ process.stdout.write(JSON.stringify(seen));
         self.assertIn("The download button uses the last version saved in this page", switched["status"])
         self.assertNotIn("latest Release", switched["status"])
         self.assertNotIn("HTTP 403", switched["status"])
+        cleared = "The version did not load. This version's dependency and checksum links were cleared."
+        self.assertEqual(switched["links"], [{"text": cleared, "href": ""}])
+        self.assertEqual(switched["deps"], [{"text": cleared, "href": ""}])
+        self.assertNotIn("版本号没读到", str(switched["links"] + switched["deps"]))
 
     def test_language_switch_restores_the_placeholder_instead_of_an_old_package(self):
         main = "Facebook.Muse_7.16.0.0_neutral_~_x.msixbundle"

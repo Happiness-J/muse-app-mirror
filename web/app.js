@@ -179,7 +179,7 @@
       readyMid: "",
       readyEnd: "",
       noRepo: "No GitHub repository is configured.",
-      fileListCleared: "The file list was cleared.",
+      fileListCleared: "The version did not load. This version's dependency and checksum links were cleared.",
       fetchFail: "Could not read the latest Release: ",
       fetchFailMid: ". Open ",
       openReleases: "the latest Release",
@@ -651,6 +651,15 @@
     }
     textOf("manual-summary", strings.manualSummary);
     textOf("manual-release", strings.manualRelease);
+    if (loadError) {
+      ["dependencies", "verification-links"].forEach(function (id) {
+        var list = byId(id);
+        if (!list) return;
+        Array.prototype.forEach.call(list.children || [], function (child) {
+          if (!child.getAttribute("href")) child.textContent = strings.fileListCleared;
+        });
+      });
+    }
     textOf("faq-title", strings.faqTitle);
     textOf("faq-1-q", strings.faq1q);
     textOf("faq-1-a", strings.faq1a);
