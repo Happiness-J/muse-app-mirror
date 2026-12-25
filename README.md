@@ -84,6 +84,8 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' |
 - `Could not read release-manifest.json`：清单读不到，不安装。
 - 31 是下到的字节数和清单不一致，或清单没写这一份的大小。
 - 42 是清单点名的文件缺失、那个文件是 0 字节，或这个名字在文件夹里是一个文件夹而不是文件。
+- 10 是 32 位。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。下一步是换一台 64 位电脑，不要加 `-Architecture x64` 在这台再跑。
+- 16 是内部版本低于清单。换一台达到那一行的电脑，再跑同一条命令。不要改 `-Architecture`。已发布的 Install-Muse.ps1 会停，但没有写出不要改 `-Architecture`。
 - 18 是认不出这台电脑的架构。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。空的 `PROCESSOR_ARCHITECTURE` 会走到这一码，红字是 `processor architecture was not recognized`。
 - 19 是参数没用对。`-Help` 不是参数，下一步是改用 `-?`。`-Nope` 这类未知参数要去掉。`-Destination`、`-ReleaseTag` 或 `-Architecture` 后面没写值，要补上值或去掉这个参数。`-Architecture ppc` 只接受 `auto`、`x64` 或 `arm64`。同一个参数写了两次，只留一次。多出来的裸词去掉。缩写 `-On` 不会下载，红字会给出 `-Online`。已发布的 Install-Muse.ps1 没有这一码。
 - 红字 `-ReleaseTag` 后面不是发布名称。红字 `-ReleaseTag` 并写 `was not found`。

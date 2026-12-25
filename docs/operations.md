@@ -129,13 +129,13 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 
 | 退出码 | 含义 | 下一步 |
 | --- | --- | --- |
-| 10 | 32 位 Windows | 这台电脑装不了。不要改架构再试 |
+| 10 | 32 位 Windows | 换一台 64 位电脑。不要加 `-Architecture x64` 在这台再试 |
 | 11 | 指定了另一套架构 | 去掉 `-Architecture` 再跑 |
 | 12 | 下载地址不是 https，或 `-Repository` 不像 owner/name | 地址改回 https。再跑时不要带仓库名参数。不要把仓库名写成带空格的网址 |
 | 13 | `-ReleaseTag` 不是发布名称 | 用 Release 页上的标签，或去掉 `-ReleaseTag` 装最新版 |
 | 14 | 同一个文件夹已有另一个窗口，或临时文件夹建不起锁文件 | 红字写另一个窗口时，等那一扇结束再跑。红字写 Could not create the install lock 时，不是另一扇，先确认这个账户能在 Windows 临时文件夹里建文件 |
 | 15 | 找不到 `SHA256SUMS-windows.txt` | 把校验文件放进同一文件夹，或加上 `-Online` |
-| 16 | 内部版本低于这一版清单里的最低 Windows | 文件已在，不会安装。换一台达到那一行的电脑 |
+| 16 | 内部版本低于这一版清单里的最低 Windows | 文件已在，不会安装。换一台达到那一行的电脑再跑同一条命令。不要改 `-Architecture` |
 | 17 | 清单缺失、读不了，或没有可用的最低 Windows | 这一次没有拿来比较，不会安装。把 `release-manifest.json` 重新放进同一文件夹再跑 |
 | 18 | 仓库脚本认不出这台电脑是 x64 还是 arm64。已发布的 ScriptVersion 2026-12-20 没有这一码，空架构会当成 x64 继续 | 仓库脚本不会下载，也不会安装。不要改 `-Architecture` 再试。一行命令下的已发布脚本不会停在这句 |
 | 20 | 查标签时连不上 GitHub | 不是没有这个标签。检查网络后再跑同一条命令 |
@@ -164,7 +164,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
 | 54 | 登记上的不是这一份 | 去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
 
-这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-7.16.0.0` 的 `Install-Muse.ps1` 是 46609 字节、CRLF、`ScriptVersion: 2026-12-20`。换行归一后是 45775 字节。仓库脚本现在是 50566 字节、LF。换行归一后仍是 50566 字节，两者不再相同。2026-12-23 用 `pwsh -File` 对这份已发布脚本和仓库脚本各跑一次 `-VerifyOnly`：`PROCESSOR_ARCHITECTURE` 为空时，已发布脚本退出码是 15，红字是 `SHA256SUMS-windows.txt was not found`，没有 `processor architecture was not recognized`；仓库脚本退出码是 18，红字才是那一句。x86 且没有 WOW64 时两边都是退出码 10。AMD64、ARM64，以及 x86 进程带 `PROCESSOR_ARCHITEW6432=AMD64` 时，两边都继续到校验文件，空文件夹都是退出码 15。多出来的是退出码 12 的仓库名红字、不是盘符的路径不再去查剩余空间、没有 curl.exe 时下载失败改走退出码 30、认不出 x64 或 arm64 时改走退出码 18、不再当成 x64，以及校验清单和 `release-manifest.json` 给同一份文件写下不同的哈希时改走退出码 43、安装前停住。认架构只看本进程的 `PROCESSOR_ARCHITECTURE` 和 `PROCESSOR_ARCHITEW6432`，不再读可被调用者改掉的 `M343_` 变量。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里，也不重发。
+这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-7.16.0.0` 的 `Install-Muse.ps1` 是 46609 字节、CRLF、`ScriptVersion: 2026-12-20`。换行归一后是 45775 字节。仓库脚本现在是 64371 字节、LF。换行归一后仍是 64371 字节，两者不再相同。2026-12-23 用 `pwsh -File` 对这份已发布脚本和仓库脚本各跑一次 `-VerifyOnly`：`PROCESSOR_ARCHITECTURE` 为空时，已发布脚本退出码是 15，红字是 `SHA256SUMS-windows.txt was not found`，没有 `processor architecture was not recognized`；仓库脚本退出码是 18，红字才是那一句。x86 且没有 WOW64 时两边都是退出码 10。AMD64、ARM64，以及 x86 进程带 `PROCESSOR_ARCHITEW6432=AMD64` 时，两边都继续到校验文件，空文件夹都是退出码 15。多出来的是退出码 12 的仓库名红字、不是盘符的路径不再去查剩余空间、没有 curl.exe 时下载失败改走退出码 30、认不出 x64 或 arm64 时改走退出码 18、不再当成 x64，以及校验清单和 `release-manifest.json` 给同一份文件写下不同的哈希时改走退出码 43、安装前停住。认架构只看本进程的 `PROCESSOR_ARCHITECTURE` 和 `PROCESSOR_ARCHITEW6432`，不再读可被调用者改掉的 `M343_` 变量。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里，也不重发。
 
 ## 故障时怎么判断、怎么重试
 
@@ -2337,6 +2337,21 @@ workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查�
 本地夹具复测只读下载目录和文件被占用，没有下载官方包，也没有调用安装接口。下载目录权限是 `0555` 时，`Move-Item` 报拒绝访问，退出码仍是 33，红字仍是 `because this folder refused the write`，下一步仍是换一个能写的文件夹或加上 `-Destination`。目录里没有留下文件，也没有开始校验。
 
 缺口在文件被占用。保存校验清单时 `Move-Item` 报 `being used by another process`，原来落到退出码 35 的笼统句 `Could not save <文件名> into this folder`，下一步和路径太长混在一起。现在退出码是 38，红字是 `Could not save <文件名> because another program has that file open`。下一步是关掉 Muse、关掉这个文件夹的文件预览，等杀毒软件扫完这个文件夹，再在同一扇窗口跑同一条命令，并写 `Do not turn security software off`。已经对得上的文件会留下。路径太长仍是 35，磁盘满仍是 34。没有 `curl.exe` 的夹具停在校验清单，主包没有开始下。下一版说明把 38 单独写出，并写明随这一版发出的 `Install-Muse.ps1` 仍把文件被占用和别的保存失败写在同一句。运维表补了 38。免责声明原文没有改。已发布的 `Install-Muse.ps1` 没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 310 项通过、1 项跳过。`def test_` 有 310 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。
+
+
+## M381（2026-12-25，32 位和版本过低都写出下一步）
+
+官方探测一次（`generatedAt` `2026-12-25T00:08:31Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.17.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.17.0.0`，发布于 `2026-12-24T15:58:22Z`，不是草稿，也不是预发布。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-25T00:16:35Z` 时，最近一次成功 schedule 仍是 `51681656312`（创建 `2026-12-24T22:52:46Z`，success，head `2005d4e`）。它落在 `22:47:00Z` 这一档之后，是迟到，不是补档。上一档成功 schedule 是 `51671549426`（创建 `2026-12-24T21:38:37Z`，success，head `20086ed`），落在 `21:17:00Z` 之后，也是迟到。更早一档成功 schedule 仍是 `51619686458`（`2026-12-24T15:57:15Z`）。`16:17:00Z`、`16:47:00Z`、`17:17:00Z`、`17:47:00Z`、`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z`、`20:47:00Z`、`21:47:00Z`、`22:17:00Z`、`23:17:00Z`、`23:47:00Z` 这十四档没有 schedule run，记为丢掉。`00:17:00Z` 到这次记录时还没到点。其间的 mirror run 是合并后的 `event=push`（最近一次 `51690681305`，head `539625f`），不计入缺席间隔。没有手动补档，也没有用 sleep 等下一档。issue `#395` 仍是 closed，标题仍是 Mirror schedule was absent，`updated_at` `2026-12-24T22:53:38Z`，评论仍是 3 条。本轮没有关它，也没有评论，也没有重开。stars 3，forks 2。没有 open PR（本段开始时）。
+
+本地夹具复测 32 位和内部版本过低，没有下载官方包，也没有调用安装接口。`PROCESSOR_ARCHITECTURE=x86` 且没有 WOW64 时，退出码仍是 10，还没校验，也没下载。红字仍以 `This PC is 32-bit (x86)` 开头。下一步现在写成换一台 64 位电脑，并写 `Do not add -Architecture x64`。清单要求内部版本 22000、夹具报 19041 时，退出码仍是 16，红字仍是 `This PC is Windows build 19041` 和 `needs Windows build 22000 or newer`。下一步现在写成换一台达到那一行的电脑，再跑同一条命令，并写 `Do not change -Architecture`。没有安装，也没有改电脑上原来的应用。内部版本刚好是清单那一行时仍会走到安装。读不到内部版本时仍不比较，避免把没有 Windows 注册表的环境说成版本过低。
+
+下一版说明把这两句下一步写明，并写明随这一版发出的 `Install-Muse.ps1` 会停，但没有这两句下一步。运维表里的 10 和 16 改成同样的下一步。中英 README 的常见红字补了 10 和 16。免责声明原文没有改。已发布的 `Install-Muse.ps1` 没有改。
 
 本地 `python3 -m unittest discover -s tests` 是 310 项通过、1 项跳过。`def test_` 有 310 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
