@@ -5193,6 +5193,10 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("function clearPackageIdentity()", self.script)
         show = self.script.split("function showLoadError", 1)[1].split("function loadProbeTime", 1)[0]
         self.assertIn("loadingFailed", show)
+        self.assertIn("The download button uses the last version saved in this page.", self.script)
+        self.assertIn("下载钮改用页面记下的最近一版。", self.script)
+        self.assertNotIn("The download button still opens the latest Release.", self.script)
+        self.assertNotIn("下载钮仍打开最新 Release", self.script)
         self.assertIn('status.removeAttribute("hidden")', show)
         self.assertIn("clearPackageIdentity()", show)
         self.assertIn("/releases/latest", show)
