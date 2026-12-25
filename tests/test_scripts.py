@@ -10164,6 +10164,39 @@ process.stdout.write(JSON.stringify(seen));
         self.assertLess(name.index('pieces[1] + "_"'), name.index("createElement(" + chr(34) + "wbr" + chr(34) + ")"))
         self.assertLess(name.index("createElement(" + chr(34) + "wbr" + chr(34) + ")"), name.index("tail.slice(0, at + mark.length)"))
 
+    def test_shown_package_name_keeps_the_tilde(self):
+        """The name under the button and the check command keep the published tilde.
+
+        A break that only knows dots and underscores drops the tilde, so the
+        page shows neutral_._ and a copied name is not the file that downloaded.
+        The tilde stays in the visible name, and the line can still break there.
+        """
+        main = "Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt.msixbundle"
+        ready = {
+            "tag_name": "muse-app-7.17.0.0",
+            "published_at": "2026-12-24T15:58:22Z",
+            "assets": [
+                {"name": main, "size": 227432582, "browser_download_url": "https://example.test/main"},
+            ],
+        }
+        loaded = self.run_page_fetch(
+            [
+                {"status": 200, "body": ready},
+                {"status": 200, "body": {"workflow_runs": []}},
+            ]
+        )
+        shown = loaded[0]
+        self.assertIn(main, shown["fileMeta"])
+        self.assertNotIn("neutral_.", shown["fileMeta"])
+        self.assertIn("'.\\" + main, shown["verify"])
+        self.assertNotIn("neutral_.", shown["verify"])
+        self.assertEqual(shown["hash"], main)
+        built = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        breaker = built.split("function breakableName", 1)[1].split("function fillBreakable", 1)[0]
+        self.assertIn("/([._~])/", breaker)
+        name = built.split("function appendBrokenPackageName", 1)[1].split("function fillWrapped", 1)[0]
+        self.assertLess(name.index('var mark = "_~_"'), name.index('mark = "._"'))
+
 
 class DownloadPageThemeLinkTests(unittest.TestCase):
     """A shared theme query has to paint before the system preference, and the 404 link keeps it."""
