@@ -290,7 +290,10 @@
     var name = (lang === "en" ? "<package file name>" : "<主包文件名>") + ".msixbundle";
     node.textContent = "";
     appendVerifyLine(node, "(Get-FileHash -Algorithm SHA256 -LiteralPath", name);
-    node.appendChild(document.createTextNode("').Hash.ToLowerInvariant()\n"));
+    var hashTail = "').Hash.ToLowerInvariant()\n";
+    node.appendChild(document.createTextNode(hashTail.slice(0, 8)));
+    node.appendChild(document.createElement("wbr"));
+    node.appendChild(document.createTextNode(hashTail.slice(8)));
     appendVerifyLine(node, "Get-AuthenticodeSignature -LiteralPath", name);
     node.appendChild(document.createTextNode("'"));
   }
@@ -332,9 +335,9 @@
 
   function breakableName(name) {
     var frag = document.createDocumentFragment();
-    String(name).split(/([._])/).forEach(function (part) {
+    String(name).split(/([._~])/).forEach(function (part) {
       frag.appendChild(document.createTextNode(part));
-      if (part === "." || part === "_") {
+      if (part === "." || part === "_" || part === "~") {
         frag.appendChild(document.createElement("wbr"));
       }
     });
@@ -403,7 +406,10 @@
         if (verifyCommand) {
           verifyCommand.textContent = "";
           appendVerifyLine(verifyCommand, "(Get-FileHash -Algorithm SHA256 -LiteralPath", mainAsset.name);
-          verifyCommand.appendChild(document.createTextNode("').Hash.ToLowerInvariant()\n"));
+          var hashTail = "').Hash.ToLowerInvariant()\n";
+          verifyCommand.appendChild(document.createTextNode(hashTail.slice(0, 8)));
+          verifyCommand.appendChild(document.createElement("wbr"));
+          verifyCommand.appendChild(document.createTextNode(hashTail.slice(8)));
           appendVerifyLine(verifyCommand, "Get-AuthenticodeSignature -LiteralPath", mainAsset.name);
           verifyCommand.appendChild(document.createTextNode("'"));
         }
@@ -682,10 +688,7 @@
 
 
   function appendVerifyLine(node, prefix, name) {
-    String(prefix).split(" ").forEach(function (word, index) {
-      if (index) node.appendChild(document.createElement("wbr"));
-      node.appendChild(document.createTextNode((index ? " " : "") + word));
-    });
+    node.appendChild(document.createTextNode(prefix));
     node.appendChild(document.createTextNode(" '.\\"));
     appendBrokenPackageName(node, name);
   }
@@ -697,8 +700,12 @@
       return;
     }
     var tail = pieces.slice(2).join("_");
-    var mark = "._";
+    var mark = "_~_";
     var at = tail.lastIndexOf(mark);
+    if (at < 0) {
+      mark = "._";
+      at = tail.lastIndexOf(mark);
+    }
     if (at < 0) {
       node.appendChild(document.createTextNode(pieces[0] + "_" + pieces[1] + "_" + tail));
       return;
