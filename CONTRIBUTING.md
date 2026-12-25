@@ -64,4 +64,4 @@ dotnet build scripts/store-link/StoreLink.csproj -c Release
 - GitHub token、SSH 私钥、cookie、邮箱和电话
 - 安装后 Muse 里的登录身份、聊天、文件或截图中的个人信息
 
-提交前搜索自己新增的改动。`dist/`、`probe.json` 和安装包已经在 `.gitignore` 里，不要强行加入。上游安装包的版权归原权利人，本仓库的 MIT License 不覆盖这些二进制。
+提交前搜索自己新增的改动。`dist/`、`probe.json` 和安装包已经在 `.gitignore` 里，不要强行加入。`probe.json` 只是这次探测的本地输出，版本会过期，不是当前 Release。上游安装包的版权归原权利人，本仓库的 MIT License 不覆盖这些二进制。
