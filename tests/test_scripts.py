@@ -9771,6 +9771,42 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertIsNotNone(published, "latest release page has no publish time")
         self.assertEqual(bundle["published_at"][:16], published.group(1).decode("ascii")[:16])
 
+    def test_documented_latest_matches_the_bundled_release(self):
+        """README and the share note name the same latest as the page fallback.
+
+        Publishing a release updates bundledRelease in web/app.js. These three
+        documents must name that version as latest in the same change, or this
+        test fails. Older rows may stay. The disclaimer text is not touched.
+        """
+        bundle = json.loads(
+            (ROOT / "web" / "app.js").read_text(encoding="utf-8").split("var bundledRelease = ", 1)[1].split(";", 1)[0]
+        )
+        version = bundle["version"]
+        self.assertRegex(version, r"^\d+\.\d+\.\d+\.\d+$")
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        share = (ROOT / "docs" / "share.md").read_text(encoding="utf-8")
+        section_zh = readme_zh.split("## 版本与发布规则", 1)[1].split("\n## ", 1)[0]
+        section_en = readme_en.split("## Version and release rules", 1)[1].split("\n## ", 1)[0]
+        share_zh, share_en = share.split("## English", 1)
+        self.assertIn(f"的 latest 是 `muse-app-{version}`", section_zh)
+        self.assertIn(f"| {version} |", section_zh)
+        self.assertIn(f"{bundle['size']} 字节，是 latest", section_zh)
+        self.assertEqual(section_zh.count("是 latest"), 1)
+        self.assertIn(f"latest is `muse-app-{version}`", section_en)
+        self.assertIn(f"| {version} |", section_en)
+        self.assertIn(f"{bundle['size']} bytes, and is latest", section_en)
+        self.assertEqual(section_en.count("and is latest"), 1)
+        self.assertIn(f"最新版是 `{version}`", share_zh)
+        self.assertIn(f"the latest build was `{version}`", share_en)
+        for stale in ("7.17.0.0", "7.16.0.0", "6.39.200.0"):
+            if stale == version:
+                continue
+            self.assertNotIn(f"的 latest 是 `muse-app-{stale}`", section_zh)
+            self.assertNotIn(f"latest is `muse-app-{stale}`", section_en)
+            self.assertNotIn(f"最新版是 `{stale}`", share_zh)
+            self.assertNotIn(f"the latest build was `{stale}`", share_en)
+
     def test_failed_reload_clears_the_previous_file_list_and_an_empty_checksum_has_no_link(self):
         def asset(name, size, url):
             body = {"name": name, "browser_download_url": url}
