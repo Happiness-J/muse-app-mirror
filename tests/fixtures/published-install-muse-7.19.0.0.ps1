@@ -1,0 +1,1157 @@
+# muse-app-mirror Install-Muse.ps1
+# ScriptVersion: 2026-12-24
+# The package version comes from the Release SHA256SUMS, not from this comment.
+#Requires -Version 5.1
+<#
+.SYNOPSIS
+    Verify and install the Muse packages downloaded from the unofficial mirror.
+
+.DESCRIPTION
+    Checks SHA-256 checksums for all package files in the script directory, installs the matching
+    Microsoft Windows App Runtime dependency when needed, and then installs the Muse MSIX bundle.
+
+.PARAMETER Architecture
+    Target architecture: auto (default), x64, or arm64.
+
+.PARAMETER VerifyOnly
+    Only verify checksums; do not install anything.
+
+.PARAMETER SkipDependencies
+    Skip installing the bundled Windows App Runtime dependency package.
+
+.PARAMETER Online
+    Download the checksum list and every package it names from a GitHub Release
+    before verifying and installing. Files that already match their checksum are
+    not downloaded again. Omit it only when every package is already next to the
+    script. Running the script from its Release URL turns this on automatically.
+
+.PARAMETER ReleaseTag
+    GitHub Release tag to download. Defaults to the latest release.
+
+.PARAMETER Repository
+    GitHub repository that publishes the mirror, in owner/name form.
+
+.PARAMETER Destination
+    Directory that receives downloaded files. Defaults to the script directory.
+#>
+function Install-MuseMirror {
+[CmdletBinding(SupportsShouldProcess = $true, PositionalBinding = $false)]
+param(
+    [string]$InstallCommandPath,
+    [ValidateSet('auto', 'x64', 'arm64')]
+    [string]$Architecture = 'auto',
+
+    [switch]$VerifyOnly,
+
+    [switch]$SkipDependencies,
+
+    [switch]$Online,
+
+    [string]$ReleaseTag,
+
+    [string]$Repository = 'Happiness-J/muse-app-mirror',
+
+    [string]$Destination
+)
+
+$ErrorActionPreference = 'Stop'
+
+# -File binds parameters before any of this file runs, so -Help, a missing
+# value, and a repeated switch never reach Stop-Install. The one-line command
+# is the path that can say what to do next. A direct -File call of this same
+# file is rebound through that path before the install body.
+function Remove-EmptyDownloadFolder {
+    # Stop-Install exits the process, so a catch around the download never runs.
+    # A folder this run created, and that is still empty, is removed here.
+    if (-not $script:removeEmptyDownloadFolder) {
+        return
+    }
+    $folder = $script:downloadFolder
+    if (-not $folder -or -not (Test-Path -LiteralPath $folder)) {
+        return
+    }
+    $leftovers = @(Get-ChildItem -LiteralPath $folder -Force -ErrorAction SilentlyContinue)
+    if ($leftovers.Count -eq 0) {
+        Remove-Item -LiteralPath $folder -Force -ErrorAction SilentlyContinue
+    }
+}
+
+
+function Test-InstallRunsAsAdministrator {
+    # A normal window registers the package for this account only.
+    # An elevated window registers that same package for every account on this PC.
+    # The role check is not available on every PowerShell host. A host that
+    # cannot answer is not an elevated window.
+    $elevated = $false
+    try {
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+        $administratorRole = [Security.Principal.WindowsBuiltInRole]::Administrator
+        $elevated = $principal.IsInRole($administratorRole)
+    } catch {
+        $elevated = $false
+    }
+    return $elevated
+}
+
+function Write-InstallScope {
+    param($Version)
+
+    if (Test-InstallRunsAsAdministrator) {
+        Write-Host "Muse $Version is installed for every account on this PC (Status Ok). Launch it from the Start menu." -ForegroundColor Green
+        Write-Host 'Success: every account on this PC can now open Muse. Press the Windows key, type Muse, and press Enter.'
+        return
+    }
+    Write-Host "Muse $Version is installed for this account (Status Ok). Launch it from the Start menu." -ForegroundColor Green
+    Write-Host 'Success: this account can now open Muse. Other accounts on this PC were not installed. Press the Windows key, type Muse, and press Enter.'
+}
+
+function Stop-Install {
+    param(
+        [int]$Code,
+        [string]$Message
+    )
+
+    # The message is the red text. The host exit code is set before exit so
+    # powershell -File, and the one-line scriptblock, both keep this number.
+    # throw would leave that one-line command at 1 for every failure.
+    Remove-EmptyDownloadFolder
+    $Host.SetShouldExit($Code)
+    Write-Host $Message -ForegroundColor Red
+    exit $Code
+}
+
+$previewOnly = [bool]$WhatIfPreference
+$WhatIfPreference = $false
+$script:installLock = $null
+$script:removeEmptyDownloadFolder = $false
+# PowerShell 7 renders Write-Warning with ANSI when output is redirected.
+# Plain text keeps the same wording as Windows PowerShell 5.1.
+if (Get-Variable -Name PSStyle -ErrorAction SilentlyContinue) {
+    $PSStyle.OutputRendering = 'PlainText'
+}
+
+function Get-NativeArchitecture {
+    # The process architecture is the PC's. Offline tests set PROCESSOR_* in
+    # their own PowerShell process before they call this script.
+    $processorArchitecture = ([string]$env:PROCESSOR_ARCHITECTURE).ToUpperInvariant()
+    $processorArchitectureWow = ([string]$env:PROCESSOR_ARCHITEW6432).ToUpperInvariant()
+    # An x64 or x86 process on ARM64 still has PROCESSOR_ARCHITEW6432=ARM64.
+    # That PC registers the arm64 runtime, not the x64 one.
+    if ($processorArchitecture -eq 'ARM64' -or $processorArchitectureWow -eq 'ARM64') {
+        return 'arm64'
+    }
+    if ($processorArchitecture -eq 'AMD64' -or $processorArchitectureWow -eq 'AMD64') {
+        return 'x64'
+    }
+
+    # A 32-bit Windows PC reports x86. The Store package has x64 and arm64 only.
+    # Treating x86 as x64 would download the wrong runtime and then fail the install.
+    if ($processorArchitecture -eq 'X86' -and $processorArchitectureWow -ne 'AMD64') {
+        return 'x86'
+    }
+
+    # An empty or unrecognized architecture is not an x64 PC. Guessing x64
+    # would install the x64 runtime and then fail on the Muse package.
+    return 'unknown'
+}
+
+function Get-TargetArchitecture {
+    param([string]$Requested)
+
+    $native = Get-NativeArchitecture
+    if ($native -eq 'x86') {
+        Stop-Install -Code 10 -Message "This PC is 32-bit (x86). This Muse package only has x64 and arm64, so it cannot be installed here. Nothing was downloaded and nothing was installed. Use a 64-bit PC. Do not add -Architecture x64 and run this command again on this PC."
+    }
+    if ($native -eq 'unknown') {
+        Stop-Install -Code 18 -Message "This PC's processor architecture was not recognized. This Muse package only has x64 and arm64, so it cannot be installed until the architecture is known. Nothing was downloaded and nothing was installed."
+    }
+
+    if ($Requested -eq 'auto') {
+        return $native
+    }
+
+    if ($Requested -ne $native) {
+        Stop-Install -Code 11 -Message "This PC is $native, so -Architecture $Requested cannot be installed. Run the command again without -Architecture."
+    }
+
+    return $Requested
+}
+
+function Get-WindowsBuild {
+    # The registry is this PC. A missing key falls through to the OS version.
+    $current = $null
+    try {
+        $current = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop
+    } catch {
+        $current = $null
+    }
+    if ($null -ne $current -and [string]$current.CurrentBuildNumber -match '^[0-9]+$') {
+        return [int]$current.CurrentBuildNumber
+    }
+    return [int][Environment]::OSVersion.Version.Build
+}
+
+function Get-ManifestPackageIdentity {
+    param($Manifest)
+
+    $identity = ""
+    if ($null -ne $Manifest -and $null -ne $Manifest.product) {
+        $identity = ([string]$Manifest.product.packageIdentity).Trim()
+    }
+    if (-not $identity -and $null -ne $Manifest -and $null -ne $Manifest.windows) {
+        $moniker = ([string]$Manifest.windows.packageMoniker).Trim()
+        $separator = $moniker.IndexOf("_")
+        if ($separator -gt 0) {
+            $identity = $moniker.Substring(0, $separator)
+        }
+    }
+    if ($identity -notmatch '^[A-Za-z0-9][A-Za-z0-9.]{0,63}$') {
+        return $null
+    }
+    return $identity
+}
+
+function Test-ManifestHashesMatchChecksumList {
+    param(
+        $Manifest,
+        [string]$ChecksumFile
+    )
+
+    # A replaced checksum list can name the bytes now in this folder. Those
+    # bytes are still not this release when the manifest lists another hash.
+    $listed = @{}
+    foreach ($line in Get-Content -LiteralPath $ChecksumFile) {
+        $trimmed = $line.Trim()
+        if ($trimmed -match '^([0-9a-fA-F]{64})\s{2}(\S+)$') {
+            $listed[$Matches[2]] = $Matches[1].ToLowerInvariant()
+        }
+    }
+
+    $entries = @()
+    if ($null -ne $Manifest -and $null -ne $Manifest.windows) {
+        $windows = $Manifest.windows
+        if ($windows.fileName) {
+            $entries += [pscustomobject]@{
+                FileName = [string]$windows.fileName
+                Sha256 = [string]$windows.sha256
+            }
+        }
+        foreach ($dependency in @($windows.dependencies)) {
+            if ($null -ne $dependency -and $dependency.fileName) {
+                $entries += [pscustomobject]@{
+                    FileName = [string]$dependency.fileName
+                    Sha256 = [string]$dependency.sha256
+                }
+            }
+        }
+    }
+
+    foreach ($entry in $entries) {
+        $declared = $entry.Sha256.Trim().ToLowerInvariant()
+        if (-not $declared) {
+            continue
+        }
+        $checksumName = $entry.FileName
+        if (-not $listed.ContainsKey($checksumName)) {
+            $dotted = $checksumName.Replace('~', '.')
+            if ($listed.ContainsKey($dotted)) {
+                $checksumName = $dotted
+            } else {
+                continue
+            }
+        }
+        $checksumHash = [string]$listed[$checksumName]
+        if ($declared -notmatch '^[0-9a-f]{64}$' -or $declared -ne $checksumHash) {
+            Stop-Install -Code 43 -Message "SHA256SUMS-windows.txt lists $checksumHash for $checksumName, but release-manifest.json lists $($entry.Sha256.Trim()) for that same file. Those two records are not the same file, so this folder cannot be installed. Nothing was installed. Download SHA256SUMS-windows.txt and release-manifest.json again into this same folder. Do not add -Online."
+        }
+    }
+}
+
+function Test-MinimumWindowsBuild {
+    param([string]$PackageDirectory)
+
+    $manifestPath = Join-Path $PackageDirectory 'release-manifest.json'
+    if (-not (Test-Path -LiteralPath $manifestPath)) {
+        Stop-Install -Code 17 -Message "release-manifest.json was not found next to the packages, so this PC's Windows build was not compared with this package. Nothing was installed. Download that file into the same folder, then run the command again. The copy already on this PC was left unchanged."
+    }
+    $manifest = $null
+    try {
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw -ErrorAction Stop | ConvertFrom-Json
+    } catch {
+        Stop-Install -Code 17 -Message "Could not read release-manifest.json, so this PC's Windows build was not compared with this package. Nothing was installed. Download that file again into the same folder, then run the command again. The copy already on this PC was left unchanged. Windows reported: $($_.Exception.Message)"
+    }
+    $declared = [string]$manifest.windows.minWindowsVersion
+    $required = ConvertTo-DottedVersion -Text $declared
+    if ($null -eq $required -or $required.Build -le 0) {
+        Stop-Install -Code 17 -Message "release-manifest.json has no usable minimum Windows version, so this PC's Windows build was not compared with this package. Nothing was installed. Download that file again into the same folder, then run the command again. The copy already on this PC was left unchanged."
+    }
+    $build = Get-WindowsBuild
+    # A build of 0 means this lookup has no Windows build. That is not an old
+    # PC, so it is not compared. A numbered build below the manifest stops.
+    if ($build -le 0 -or $build -ge $required.Build) {
+        return
+    }
+    Stop-Install -Code 16 -Message "This PC is Windows build $build. This Muse package needs Windows build $($required.Build) or newer. Nothing was installed. The copy already on this PC was left unchanged. Use a PC on Windows build $($required.Build) or newer, then run the same command again. Do not change -Architecture."
+}
+
+function ConvertTo-DottedVersion {
+    param([string]$Text)
+
+    # [version]'2.7' is older than [version]'2.7.0.0'. Pad to four parts so a
+    # shorter runtime version compares equal to the same number with trailing zeros.
+    $parts = @($Text.Trim() -split '\.')
+    if ($parts.Count -lt 1 -or $parts.Count -gt 4) {
+        return $null
+    }
+    foreach ($part in $parts) {
+        if ($part -notmatch '^[0-9]+$') {
+            return $null
+        }
+    }
+    while ($parts.Count -lt 4) {
+        $parts += '0'
+    }
+    return [version]($parts -join '.')
+}
+
+function Get-ReleaseDownloadBase {
+    param(
+        [string]$Repo,
+        [string]$Tag
+    )
+
+    # Fixed asset names are served by github.com without the unauthenticated
+    # releases API quota. "latest" and a tag both redirect to that tag.
+    if ($Tag) {
+        return "https://github.com/$Repo/releases/download/$Tag"
+    }
+
+    return "https://github.com/$Repo/releases/latest/download"
+}
+
+function Get-InstallLockPath {
+    param([string]$Folder)
+
+    $full = [System.IO.Path]::GetFullPath($Folder)
+    $digest = [System.Security.Cryptography.SHA256]::Create().ComputeHash(
+        [System.Text.Encoding]::UTF8.GetBytes($full.TrimEnd('\', '/').ToLowerInvariant())
+    )
+    $name = ([System.BitConverter]::ToString($digest)).Replace('-', '').ToLowerInvariant().Substring(0, 32)
+    return (Join-Path ([System.IO.Path]::GetTempPath()) ("muse-app-mirror-" + $name + ".lock"))
+}
+
+function Enter-InstallLock {
+    param([string]$Folder)
+
+    $path = Get-InstallLockPath -Folder $Folder
+    $stream = [System.IO.File]::Open(
+        $path,
+        [System.IO.FileMode]::OpenOrCreate,
+        [System.IO.FileAccess]::ReadWrite,
+        [System.IO.FileShare]::None
+    )
+    try {
+        $stream.SetLength(0)
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes([string]$PID)
+        $stream.Write($bytes, 0, $bytes.Length)
+        $stream.Flush()
+    } catch {
+        $stream.Dispose()
+        throw
+    }
+    $script:installLock = $stream
+}
+
+function Exit-InstallLock {
+    if ($null -ne $script:installLock) {
+        $script:installLock.Dispose()
+        $script:installLock = $null
+    }
+}
+
+function Test-HttpsUrl {
+    param([string]$Url)
+
+    $parsed = $Url -as [uri]
+    if ($null -eq $parsed -or $parsed.Scheme -ne 'https' -or $parsed.IsUnc) {
+        Stop-Install -Code 12 -Message "Refusing a download URL that is not https: $Url"
+    }
+}
+
+function Get-CurlHttpStatus {
+    param(
+        [string]$CurlPath,
+        [string]$Url
+    )
+
+    # Ask only for the status. --retry is off so a missing tag is one 404,
+    # and a proxy or rate limit stays that status instead of looking missing.
+    # Write to files. Assigning native output with 2>&1 fails on Windows
+    # PowerShell 7 before curl.exe can run.
+    $statusFile = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
+    $errorFile = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
+    $nativePreference = $null
+    if (Get-Variable -Name PSNativeCommandUseErrorActionPreference -ErrorAction SilentlyContinue) {
+        $nativePreference = $PSNativeCommandUseErrorActionPreference
+        $PSNativeCommandUseErrorActionPreference = $false
+    }
+    try {
+        & $CurlPath --silent --show-error --location --proto-redir =https --output NUL --write-out '%{http_code}' $Url 1> $statusFile 2> $errorFile
+        $exitCode = $LASTEXITCODE
+        # Read after the redirection closes. Windows PowerShell can still
+        # hold the file when ReadAllText runs in the same statement as the
+        # native command, and that is a file lock, not a missing tag.
+        $status = ''
+        $detail = ''
+    } finally {
+        if ($null -ne $nativePreference) {
+            $PSNativeCommandUseErrorActionPreference = $nativePreference
+        }
+        if (Test-Path -LiteralPath $statusFile) {
+            $status = ([System.IO.File]::ReadAllText($statusFile)).Trim()
+        }
+        if (Test-Path -LiteralPath $errorFile) {
+            $detail = ([System.IO.File]::ReadAllText($errorFile)).Trim()
+        }
+        Remove-Item -LiteralPath $statusFile, $errorFile -Force -ErrorAction SilentlyContinue
+    }
+    if ($exitCode -ne 0) {
+        if ($detail.Length -gt 300) {
+            $detail = $detail.Substring(0, 300)
+        }
+        Stop-Install -Code 20 -Message "Could not reach GitHub to check -ReleaseTag (curl.exe exit $exitCode). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: $detail"
+    }
+    if ($status -notmatch '^[0-9]{3}$') {
+        Stop-Install -Code 20 -Message "Could not read the GitHub response for -ReleaseTag. This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: $status"
+    }
+    return $status
+}
+
+function Test-ReleaseTagExists {
+    param(
+        [string]$Repo,
+        [string]$Tag
+    )
+
+    if (-not $Tag) {
+        return
+    }
+
+    $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+    if (-not $curl) {
+        return
+    }
+    $url = "https://github.com/$Repo/releases/download/$Tag/SHA256SUMS-windows.txt"
+    Test-HttpsUrl -Url $url
+    $status = Get-CurlHttpStatus -CurlPath $curl.Source -Url $url
+    if ($status -eq '200') {
+        return
+    }
+    if ($status -eq '404') {
+        Stop-Install -Code 21 -Message "-ReleaseTag $Tag was not found. The name is allowed, but this repository has no release with that tag. Nothing was downloaded and nothing was installed. Use the tag from the Release page, for example -ReleaseTag muse-app-6.33.100.0, or run the same command again without -ReleaseTag to install the latest release."
+    }
+    if ($status -eq '407') {
+        Stop-Install -Code 22 -Message "Could not check -ReleaseTag $Tag because this PC's proxy refused the request (HTTP 407). This does not mean the tag is missing. Sign in to this network's proxy, or ask whoever runs it to allow github.com, then run the same command again in this window. Do not turn certificate checking off, and do not open another window with Run as administrator. Nothing was downloaded and nothing was installed."
+    }
+    if ($status -eq '403' -or $status -eq '429') {
+        Stop-Install -Code 23 -Message "Could not check -ReleaseTag $Tag because GitHub refused or limited the request (HTTP $status). This does not mean the tag is missing. Wait, then run the same command again. Nothing was downloaded and nothing was installed."
+    }
+    Stop-Install -Code 24 -Message "Could not check -ReleaseTag $Tag (HTTP $status). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed."
+}
+
+function Save-ReleaseFile {
+    param(
+        [string]$Url,
+        [string]$FileName,
+        [string]$TargetPath,
+        [long]$ExpectedSize = 0
+    )
+
+    Test-HttpsUrl -Url $Url
+
+    # A predictable sibling such as "<name>.download" can be planted as a directory,
+    # junction, or symlink before this script runs. Download into a new random file
+    # in the user temp directory, then replace the destination.
+    $partPath = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
+    $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+    try {
+        if ($curl) {
+            # Invoke-WebRequest on this Windows build stopped a roughly 220 MB asset at 20 MB.
+            # curl retries a fresh random file; it does not resume a planted file.
+            # --location follows GitHub's release redirect, but only to https.
+            # A redirect to file, http, or another scheme is refused.
+            Write-Host "  Still working on $FileName. A slow connection can sit here for several minutes. This is not stuck, and nothing is installed yet."
+            # --progress-bar is the only output while a large file is moving.
+            # --silent would leave a slow download of a few hundred MB looking frozen.
+            & $curl.Source --fail --location --proto-redir =https --progress-bar --show-error --retry 5 --retry-all-errors --retry-delay 2 --output $partPath $Url
+            if ($LASTEXITCODE -ne 0) {
+                $curlExit = $LASTEXITCODE
+                if ($curlExit -eq 22) {
+                    Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 22). The lines above from curl.exe name the HTTP status. 407 means this PC's proxy refused the download. Sign in to this network's proxy, or ask whoever runs it to allow github.com, then run the same command again in this window. 403 or 429 means GitHub refused or limited it. Wait, then run the same command again. Do not turn certificate checking off, and do not open another window with Run as administrator. The unfinished download was removed. Files that already match are kept. No package was installed."
+                }
+                if ($curlExit -eq 60) {
+                    Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 60). The TLS certificate check failed. Stop there. Do not turn certificate checking off, and do not bypass this network's policy. Ask whoever runs this network to fix the TLS certificate, then run the same command again in this window. This is not a full disk, and it is not a missing release. The unfinished download was removed. Files that already match are kept. No package was installed."
+                }
+                if ($curlExit -eq 23) {
+                    Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 23). The download could not be written because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. The unfinished download was removed. Files that already match are kept. No package was installed."
+                }
+                Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit $curlExit). Check the network connection and run the same command again. The unfinished download was removed. Files that already match are kept. No package was installed."
+            }
+        } else {
+            try {
+                Invoke-WebRequest -Uri $Url -OutFile $partPath -UseBasicParsing
+            } catch {
+                $reason = $_.Exception.Message
+                if ($reason -match 'disk|space|空间不足|0x80070070') {
+                    Stop-Install -Code 30 -Message "Could not download $FileName because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. The unfinished download was removed. Files that already match are kept. No package was installed. Windows reported: $reason"
+                }
+                Stop-Install -Code 30 -Message "Could not download $FileName. Check the network connection and run the same command again. The unfinished download was removed. Files that already match are kept. No package was installed. Windows reported: $reason"
+            }
+        }
+
+        $downloaded = Get-Item -LiteralPath $partPath
+        if (-not $downloaded.PSIsContainer -and $downloaded.Length -eq 0) {
+            Stop-Install -Code 31 -Message "Downloaded $FileName is 0 bytes, so this copy cannot be installed. The unfinished download was removed. Run the same command again. No package was installed."
+        }
+        if (-not $downloaded.PSIsContainer -and $ExpectedSize -gt 0 -and $downloaded.Length -ne $ExpectedSize) {
+            Stop-Install -Code 31 -Message "Downloaded $FileName is $($downloaded.Length) bytes; the release lists $ExpectedSize. The unfinished download was removed. Run the same command again. No package was installed."
+        }
+        if ($downloaded.PSIsContainer) {
+            Stop-Install -Code 32 -Message "Download for $FileName did not produce a file. The unfinished download was removed. Nothing was installed. Run the same command again. Files that already match are kept."
+        }
+
+        try {
+            Move-Item -LiteralPath $partPath -Destination $TargetPath -Force -ErrorAction Stop
+        } catch {
+            $reason = $_.Exception.Message
+            if ($reason -match 'denied|拒绝访问|unauthorized|0x80070005') {
+                Stop-Install -Code 33 -Message "Could not save $FileName because this folder refused the write. Run the command again from a folder you can write, or add -Destination and name that folder. No package was installed. Windows reported: $reason"
+            }
+            if ($reason -match 'disk|space|空间不足|0x80070070') {
+                Stop-Install -Code 34 -Message "Could not save $FileName because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. No package was installed. Windows reported: $reason"
+            }
+            if ($reason -match 'too long|路径太长|0x800700CE') {
+                Stop-Install -Code 35 -Message "Could not save $FileName because this folder's path is too long. Pick a shorter folder, or add -Destination and name a short folder such as C:\MuseAppMirror. Chinese characters and spaces in the folder name are fine. No package was installed. Windows reported: $reason"
+            }
+            if ($reason -match 'being used by another process|used by another process|sharing violation|0x80070020') {
+                Stop-Install -Code 38 -Message "Could not save $FileName because another program has that file open. Close Muse, File Explorer preview, and any antivirus scan of this folder, then run the same command again in this window. Do not turn security software off. Files that already match are kept. No package was installed. Windows reported: $reason"
+            }
+            Stop-Install -Code 35 -Message "Could not save $FileName into this folder. No package was installed. Windows reported: $reason"
+        }
+    } finally {
+        if (Test-Path -LiteralPath $partPath) {
+            Remove-Item -LiteralPath $partPath -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+
+function Save-ReleaseFileUnlessCurrent {
+    param(
+        [string]$Url,
+        [string]$FileName,
+        [string]$TargetPath
+    )
+
+    # Download beside a random name. Replace the current file only when it differs.
+    $incoming = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
+    Save-ReleaseFile -Url $Url -FileName $FileName -TargetPath $incoming
+    try {
+        $incomingItem = Get-Item -LiteralPath $incoming -Force
+        if ($incomingItem.PSIsContainer) {
+            Stop-Install -Code 32 -Message "Download for $FileName did not produce a file. The unfinished download was removed. Nothing was installed. Run the same command again. Files that already match are kept."
+        }
+        $incomingHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $incoming).Hash.ToLowerInvariant()
+        if (Test-Path -LiteralPath $TargetPath) {
+            $existing = Get-Item -LiteralPath $TargetPath -Force
+            if (-not $existing.PSIsContainer) {
+                $currentHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $TargetPath).Hash.ToLowerInvariant()
+                if ($currentHash -eq $incomingHash) {
+                    Write-Host "  keep  $FileName (already matches this release)"
+                    return
+                }
+            }
+            Write-Host "  replace  $FileName (the copy here does not match this release, so it will be downloaded again)"
+        } else {
+            Write-Host "  download  $FileName" -ForegroundColor Cyan
+        }
+        try {
+            Move-Item -LiteralPath $incoming -Destination $TargetPath -Force -ErrorAction Stop
+        } catch {
+            $reason = $_.Exception.Message
+            if ($reason -match 'denied|拒绝访问|unauthorized|0x80070005') {
+                Stop-Install -Code 33 -Message "Could not save $FileName because this folder refused the write. Run the command again from a folder you can write, or add -Destination and name that folder. No package was installed. Windows reported: $reason"
+            }
+            if ($reason -match 'disk|space|空间不足|0x80070070') {
+                Stop-Install -Code 34 -Message "Could not save $FileName because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. No package was installed. Windows reported: $reason"
+            }
+            if ($reason -match 'too long|路径太长|0x800700CE') {
+                Stop-Install -Code 35 -Message "Could not save $FileName because this folder's path is too long. Pick a shorter folder, or add -Destination and name a short folder such as C:\MuseAppMirror. Chinese characters and spaces in the folder name are fine. No package was installed. Windows reported: $reason"
+            }
+            if ($reason -match 'being used by another process|used by another process|sharing violation|0x80070020') {
+                Stop-Install -Code 38 -Message "Could not save $FileName because another program has that file open. Close Muse, File Explorer preview, and any antivirus scan of this folder, then run the same command again in this window. Do not turn security software off. Files that already match are kept. No package was installed. Windows reported: $reason"
+            }
+            Stop-Install -Code 35 -Message "Could not save $FileName into this folder. No package was installed. Windows reported: $reason"
+        }
+    } finally {
+        if (Test-Path -LiteralPath $incoming) {
+            Remove-Item -LiteralPath $incoming -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+function Receive-ReleasePackages {
+    param(
+        [string]$Repo,
+        [string]$Tag,
+        [string]$TargetDirectory
+    )
+
+    if ($Repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
+        Stop-Install -Code 12 -Message "-Repository $Repo is not owner/name. Run the same command again and leave -Repository off. Nothing was downloaded and nothing was installed."
+    }
+
+    # A release tag is one name, such as muse-app-6.33.100.0. A space, slash,
+    # or question mark is not a tag. Stop before creating a folder or downloading.
+    if ($Tag -and $Tag -notmatch '^[A-Za-z0-9._-]{1,128}$') {
+        Stop-Install -Code 13 -Message "-ReleaseTag $Tag is not a release name. Use the tag from the Release page, for example -ReleaseTag muse-app-6.33.100.0, or run the same command again without -ReleaseTag to install the latest release. Nothing was downloaded and nothing was installed."
+    }
+
+    # A well-formed tag can still be absent. A 404 stops here. A proxy,
+    # rate limit, or connection failure says so, and is not reported as a missing tag.
+    Test-ReleaseTagExists -Repo $Repo -Tag $Tag
+
+    try {
+        New-Item -ItemType Directory -Force -Path $TargetDirectory -ErrorAction Stop | Out-Null
+    } catch {
+        $reason = $_.Exception.Message
+        if ($reason -match 'denied|拒绝访问|unauthorized|0x80070005') {
+            Stop-Install -Code 33 -Message "Could not create the download folder because this account cannot write there. Pick a folder you can write, or add -Destination and name that folder. No package was installed. Windows reported: $reason"
+        }
+        if ($reason -match 'disk|space|空间不足|0x80070070') {
+            Stop-Install -Code 34 -Message "Could not create the download folder because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. No package was installed. Windows reported: $reason"
+        }
+        if ($reason -match 'too long|路径太长|0x800700CE') {
+            Stop-Install -Code 35 -Message "Could not create the download folder because this path is too long. Pick a shorter folder, or add -Destination and name a short folder such as C:\MuseAppMirror. Chinese characters and spaces in the folder name are fine. No package was installed. Windows reported: $reason"
+        }
+        Stop-Install -Code 35 -Message "Could not create the download folder. No package was installed. Windows reported: $reason"
+    }
+    $folderRoot = [System.IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $TargetDirectory).Path)
+    $driveName = $folderRoot.TrimEnd('\', '/')
+    # A drive letter is "C:\". A UNC share is "\\server\share".
+    # "/" is not a drive name. Get-PSDrive rejects an empty name before -ErrorAction can hide it.
+    $spaceName = $null
+    if ($driveName.Length -ge 2 -and $driveName[1] -eq ':') {
+        $spaceName = $driveName.Substring(0, 1)
+    } elseif ($driveName.StartsWith('\\') -and $driveName.Length -gt 2) {
+        $spaceName = $driveName
+    }
+    if ($spaceName) {
+        $drive = Get-PSDrive -Name $spaceName -ErrorAction SilentlyContinue
+        if ($null -ne $drive -and $null -ne $drive.Free -and $drive.Free -lt 700MB) {
+            Stop-Install -Code 36 -Message "Not enough free disk space to download Muse and its runtime (about 220 MB for Muse in recent releases, plus about 50 MB for the runtime). Free at least 700 MB on $folderRoot, then run the same command again. No package was installed."
+        }
+    }
+
+    $downloadBase = Get-ReleaseDownloadBase -Repo $Repo -Tag $Tag
+    Test-HttpsUrl -Url "$downloadBase/SHA256SUMS-windows.txt"
+    $releaseLabel = if ($Tag) { $Tag } else { 'latest' }
+    Write-Host "Downloading release files from $Repo ($releaseLabel)..." -ForegroundColor Cyan
+    Write-Host "  This step saves the checksum list, then each package. A finished file that already matches is kept."
+
+    $checksumPath = Join-Path $TargetDirectory 'SHA256SUMS-windows.txt'
+    Save-ReleaseFileUnlessCurrent -Url "$downloadBase/SHA256SUMS-windows.txt" -FileName 'SHA256SUMS-windows.txt' -TargetPath $checksumPath
+
+    $manifestPath = Join-Path $TargetDirectory 'release-manifest.json'
+    Save-ReleaseFileUnlessCurrent -Url "$downloadBase/release-manifest.json" -FileName 'release-manifest.json' -TargetPath $manifestPath
+    $sizeByName = @{}
+    try {
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+        $candidates = @($manifest.windows)
+        if ($manifest.windows.dependencies) {
+            $candidates += @($manifest.windows.dependencies)
+        }
+        foreach ($candidate in $candidates) {
+            if ($candidate.fileName -and $candidate.contentLength) {
+                # Manifest fileName may still use the package moniker's "~".
+                # Release asset names replace that character with ".".
+                $assetName = [string]$candidate.fileName
+                $sizeByName[$assetName] = [int64]$candidate.contentLength
+                $sizeByName[$assetName.Replace('~', '.')] = [int64]$candidate.contentLength
+            }
+        }
+    } catch {
+        Stop-Install -Code 37 -Message "Could not read release-manifest.json from $Repo. No package was installed. Download the packages from the Release page instead, then run Install-Muse.ps1 in that folder without -Online. Windows reported: $($_.Exception.Message)"
+    }
+
+    foreach ($line in Get-Content -LiteralPath $checksumPath) {
+        $trimmed = $line.Trim()
+        if (-not $trimmed -or $trimmed.StartsWith('#')) {
+            continue
+        }
+        if ($trimmed -notmatch '^([0-9a-fA-F]{64})\s{2}(\S+)$') {
+            Stop-Install -Code 40 -Message "Invalid checksum line in SHA256SUMS-windows.txt: $line. That line is not a 64-character hash, two spaces, and one file name, so this checksum list cannot be used. Nothing else is downloaded and nothing is installed. Run the same command again. If the same red line comes back, download the packages from the Release page and run Install-Muse.ps1 in that folder without -Online."
+        }
+
+        $expectedHash = $Matches[1].ToLowerInvariant()
+        $fileName = $Matches[2]
+        if ($fileName -match '[\\/]' -or $fileName -match '^\.' ) {
+            Stop-Install -Code 41 -Message "Checksum entry is not a plain file name: $fileName. A checksum line has to name one file in this folder, not a path, so this checksum list cannot be used. Nothing is downloaded and nothing is installed. Download SHA256SUMS-windows.txt from the Release page again into this same folder. Do not add -Online unless you meant to download a new copy."
+        }
+
+        $filePath = Join-Path $TargetDirectory $fileName
+        # The checksum list names both runtime architectures. Online install
+        # only needs the one this PC can register. A file already here is still
+        # checked, so a bad copy is not left behind for the offline verify.
+        $otherRuntime = $fileName -like '*.appx' -and $fileName -like '*_*__*' -and $fileName -notlike '*.msixbundle' -and $fileName -notlike "*_${architectureName}__*"
+        if ($otherRuntime -and -not (Test-Path -LiteralPath $filePath)) {
+            Write-Host "  skip  $fileName (this PC is $architectureName, so that runtime is not downloaded)"
+            continue
+        }
+        if (Test-Path -LiteralPath $filePath) {
+            $existingHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $filePath).Hash.ToLowerInvariant()
+            if ($existingHash -eq $expectedHash) {
+                Write-Host "  keep  $fileName (already matches this release)"
+                continue
+            }
+            Write-Host "  replace  $fileName (the copy here does not match this release, so it will be downloaded again)"
+        }
+
+        $expectedSize = 0
+        if ($sizeByName.ContainsKey($fileName)) {
+            $expectedSize = $sizeByName[$fileName]
+        }
+        if ($expectedSize -le 0) {
+            Stop-Install -Code 31 -Message "release-manifest.json does not list a size for $fileName, so this file cannot be downloaded. Nothing was installed. Download the packages from the Release page, then run Install-Muse.ps1 in that folder without -Online."
+        }
+        $fileUrl = "$downloadBase/$([uri]::EscapeDataString($fileName))"
+        Test-HttpsUrl -Url $fileUrl
+        Write-Host "  download  $fileName" -ForegroundColor Cyan
+        Save-ReleaseFile -Url $fileUrl -FileName $fileName -TargetPath $filePath -ExpectedSize $expectedSize
+    }
+
+    Write-Host "Downloaded packages for release $releaseLabel. Next: checksums." -ForegroundColor Green
+}
+
+$architectureName = Get-TargetArchitecture -Requested $Architecture
+if (-not $InstallCommandPath) {
+    $InstallCommandPath = $PSCommandPath
+}
+if (-not $InstallCommandPath) {
+    $InstallCommandPath = $MyInvocation.PSCommandPath
+}
+$installCommandPath = $InstallCommandPath
+$installScriptRoot = $PSScriptRoot
+if (-not $installScriptRoot -and $installCommandPath -and ($installCommandPath -notmatch '(?i)^https?://')) {
+    $installScriptRoot = Split-Path -Parent $installCommandPath
+}
+# A release URL in $PSCommandPath means this file was run from the Release.
+$invokedFromRelease = [bool]($installCommandPath -and ($PSCommandPath -match '(?i)^https?://' -or $installCommandPath -match '(?i)^https?://'))
+if ($Destination) {
+    $packageDir = $Destination
+} elseif ($invokedFromRelease -or -not $installScriptRoot) {
+    $packageDir = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'MuseAppMirror'
+} else {
+    $packageDir = $installScriptRoot
+}
+$packageDirExisted = Test-Path -LiteralPath $packageDir
+try {
+    Enter-InstallLock -Folder $packageDir
+} catch {
+    $lockReason = $_.Exception.Message
+    $lockBusy = $lockReason -match 'being used by another process|used by another process|sharing violation|0x80070020'
+    if ($lockBusy) {
+        Stop-Install -Code 14 -Message "Another install is already using this folder. Wait until that window finishes, then run this command again. This window did not download or install anything. Windows reported: $lockReason"
+    }
+    Stop-Install -Code 14 -Message "Could not create the install lock for this folder, so this window did not download or install anything. This is not another window using the folder. Check that this account can create a file in the Windows temp folder, then run the same command again. Windows reported: $lockReason"
+}
+try {
+    if ($Online -or $invokedFromRelease) {
+        if (-not $packageDirExisted) {
+            $script:downloadFolder = $packageDir
+            $script:removeEmptyDownloadFolder = $true
+        }
+        try {
+            Receive-ReleasePackages -Repo $Repository -Tag $ReleaseTag -TargetDirectory $packageDir
+        } catch {
+            Remove-EmptyDownloadFolder
+            throw
+        }
+        $script:removeEmptyDownloadFolder = $false
+    }
+    $checksumFile = Join-Path $packageDir 'SHA256SUMS-windows.txt'
+
+    if (-not (Test-Path -LiteralPath $checksumFile)) {
+        Stop-Install -Code 15 -Message 'SHA256SUMS-windows.txt was not found next to this script. Put the checksum file in the same folder as the packages, or run the command again with -Online. No package was installed.'
+    }
+
+    Write-Host 'Verifying package checksums...' -ForegroundColor Cyan
+    $verifiedFiles = 0
+    $verifiedNames = @()
+    foreach ($line in Get-Content -LiteralPath $checksumFile) {
+        $trimmed = $line.Trim()
+        if (-not $trimmed -or $trimmed.StartsWith('#')) {
+            continue
+        }
+        if ($trimmed -notmatch '^([0-9a-fA-F]{64})\s{2}(\S+)$') {
+            Stop-Install -Code 40 -Message "Invalid checksum line in SHA256SUMS-windows.txt: $line. That line is not a 64-character hash, two spaces, and one file name, so this checksum list cannot be used. Nothing is installed. Download SHA256SUMS-windows.txt from the Release page again into this same folder. Do not add -Online unless you meant to download a new copy."
+        }
+
+        $expectedHash = $Matches[1].ToLowerInvariant()
+        $fileName = $Matches[2]
+        if ($fileName -match '[\\/]' -or $fileName -match '^\.') {
+            Stop-Install -Code 41 -Message "Checksum entry is not a plain file name: $fileName. A checksum line has to name one file in this folder, not a path, so this checksum list cannot be used. Nothing is downloaded and nothing is installed. Download SHA256SUMS-windows.txt from the Release page again into this same folder. Do not add -Online unless you meant to download a new copy."
+        }
+        $filePath = Join-Path $packageDir $fileName
+        if (-not (Test-Path -LiteralPath $filePath)) {
+            # Online mode does not download the other architecture. A folder that
+            # already has every file, including a manual download, still checks all of them.
+            $otherRuntime = ($Online -or $invokedFromRelease) -and $fileName -like '*.appx' -and $fileName -like '*_*__*' -and $fileName -notlike '*.msixbundle' -and $fileName -notlike "*_${architectureName}__*"
+            if ($otherRuntime) {
+                Write-Host "  skip  $fileName (not downloaded; this PC is $architectureName)"
+                continue
+            }
+            Stop-Install -Code 42 -Message "Missing file listed in SHA256SUMS-windows.txt: $fileName. Download that file into the same folder as this script, then run it again. No package was installed."
+        }
+
+        $listedFile = Get-Item -LiteralPath $filePath -Force
+        if ($listedFile.PSIsContainer) {
+            Stop-Install -Code 42 -Message "SHA256SUMS-windows.txt names $fileName, but that name is a folder in this directory, not the package file. Move the folder aside, download the file into this same folder, and run the script again. No package was installed."
+        }
+        if ($listedFile.Length -eq 0) {
+            Stop-Install -Code 42 -Message "File listed in SHA256SUMS-windows.txt is 0 bytes: $fileName. Delete that file, download it again into this folder, and run the script again. No package was installed."
+        }
+        $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $filePath).Hash.ToLowerInvariant()
+        if ($actualHash -ne $expectedHash) {
+            Stop-Install -Code 43 -Message "SHA-256 mismatch for $fileName. Expected $expectedHash, got $actualHash. Delete that file, download it again, and run this script again. No package was installed."
+        }
+
+        Write-Host "  OK  $fileName"
+        $verifiedFiles += 1
+        $verifiedNames += $fileName
+    }
+
+    $manifestPath = Join-Path $packageDir 'release-manifest.json'
+    if (-not (Test-Path -LiteralPath $manifestPath)) {
+        Stop-Install -Code 45 -Message "release-manifest.json was not found next to the packages, so this script cannot tell which .msixbundle is Muse. Nothing was installed. Download release-manifest.json from the Release page into this same folder, then run Install-Muse.ps1 again. Do not add -Online. The copy already on this PC was left unchanged."
+    }
+    $packageManifest = $null
+    try {
+        $packageManifest = Get-Content -LiteralPath $manifestPath -Raw -ErrorAction Stop | ConvertFrom-Json
+    } catch {
+        Stop-Install -Code 45 -Message "Could not read release-manifest.json, so this script cannot tell which .msixbundle is Muse. Nothing was installed. Download that file again into the same folder, then run the command again. The copy already on this PC was left unchanged. Windows reported: $($_.Exception.Message)"
+    }
+    $packageIdentity = Get-ManifestPackageIdentity -Manifest $packageManifest
+    if (-not $packageIdentity) {
+        Stop-Install -Code 45 -Message "release-manifest.json has no usable package identity, so this script cannot tell which .msixbundle is Muse. Nothing was installed. Download that file again into the same folder, then run the command again. The copy already on this PC was left unchanged."
+    }
+    Test-ManifestHashesMatchChecksumList -Manifest $packageManifest -ChecksumFile $checksumFile
+    $bundlePattern = '^([0-9a-fA-F]{64})\s{2}(' + [regex]::Escape($packageIdentity) + '_.*\.msixbundle)$'
+    $bundleName = @(
+        Get-Content -LiteralPath $checksumFile |
+            ForEach-Object { $_.Trim() } |
+            Where-Object { $_ -match $bundlePattern } |
+            ForEach-Object { $Matches[2] }
+    ) | Select-Object -First 1
+    if (-not $bundleName) {
+        Stop-Install -Code 44 -Message "SHA256SUMS-windows.txt does not name a $packageIdentity msixbundle. Download the file whose name starts with ${packageIdentity}_ and ends with .msixbundle into this folder, then run the script again. No package was installed."
+    }
+    $bundle = Get-Item -LiteralPath (Join-Path $packageDir $bundleName)
+    if ($null -eq $bundle) {
+        Stop-Install -Code 44 -Message "No $packageIdentity msixbundle named by SHA256SUMS-windows.txt was found in $packageDir."
+    }
+
+    if ($VerifyOnly) {
+        Write-Host "Verified $verifiedFiles package(s). Bundle: $($bundle.Name). Checksums match, so nothing was installed." -ForegroundColor Green
+        Write-Host 'Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.'
+        return
+    }
+
+    Test-MinimumWindowsBuild -PackageDirectory $packageDir
+
+    Write-Warning 'This is an unofficial mirror. Muse accounts, features and service availability are controlled by Meta.'
+    Write-Host "Detected architecture: $architectureName"
+
+    if (-not $SkipDependencies) {
+        $dependencies = @(
+            $verifiedNames |
+                Where-Object { $_ -like '*.appx' } |
+                Where-Object { $_ -like "*_${architectureName}__*" } |
+                Where-Object { $_ -notlike ($packageIdentity + '_*') } |
+                ForEach-Object { Get-Item -LiteralPath (Join-Path $packageDir $_) }
+        )
+
+        if ($dependencies.Count -eq 0) {
+            Write-Warning "No dependency packages for architecture $architectureName were found next to this script. Download the .appx whose name contains _${architectureName}__ into this folder. If Windows later says a component is missing, install that runtime before the Muse package."
+        }
+
+        foreach ($dependency in $dependencies) {
+            $parts = $dependency.BaseName -split '_'
+            $dependencyName = $parts[0]
+            $dependencyVersion = $null
+            if ($parts.Length -gt 1) {
+                $dependencyVersion = ConvertTo-DottedVersion -Text $parts[1]
+            }
+
+            $installed = Get-AppxPackage -Name $dependencyName -ErrorAction SilentlyContinue |
+                Where-Object { $_.Architecture.ToString().ToLowerInvariant() -eq $architectureName } |
+                Where-Object { [string]$_.Status -eq 'Ok' } |
+                Sort-Object Version -Descending |
+                Select-Object -First 1
+
+            $needsInstall = $true
+            $installedVersion = $null
+            if ($null -ne $installed) {
+                $installedVersion = ConvertTo-DottedVersion -Text ([string]$installed.Version)
+            }
+            if ($null -ne $installedVersion -and $null -ne $dependencyVersion -and $installedVersion -ge $dependencyVersion) {
+                $needsInstall = $false
+            }
+
+            if ($needsInstall) {
+                if ($previewOnly) {
+                    Write-Host "WhatIf: would install dependency $($dependency.Name)." -ForegroundColor DarkYellow
+                } else {
+                    Write-Host "Installing dependency $($dependency.Name)..." -ForegroundColor Cyan
+                    Write-Host "  Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself."
+                    try {
+                        Add-AppxPackage -Path $dependency.FullName -ErrorAction Stop
+                    } catch {
+                        $reason = $_.Exception.Message
+                        if ($reason -match 'PackagesInUseClosed') {
+                            Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. Windows could not finish because Muse is still open, or the deployment service is busy (HRESULT 0x80070005, PackagesInUseClosed). Close Muse, wait a moment, and run the same command again. If it still fails, restart this PC and run the same command again. Do not turn security software off, and do not turn certificate checking off. Windows reported: $reason"
+                        }
+                        if ($reason -match 'canceled by the user|cancelled by the user|0x800704C7') {
+                            Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. The confirmation was canceled, so nothing was installed. Run the same command again and confirm that prompt. Do not open another window with Run as administrator. Windows reported: $reason"
+                        }
+                        if ($reason -match 'Access is denied|0x80070005|denied|拒绝访问|unauthorized') {
+                            Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. This account does not have permission to install it. An administrator has to allow an app from outside the Store, then run the same command again in this window. Do not open another window with Run as administrator. Windows reported: $reason"
+                        }
+                        Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise run the same command again. Windows reported: $reason"
+                    }
+                    $registeredRuntime = Get-AppxPackage -Name $dependencyName -ErrorAction SilentlyContinue |
+                        Where-Object { $_.Architecture.ToString().ToLowerInvariant() -eq $architectureName } |
+                        Where-Object { [string]$_.Status -eq 'Ok' } |
+                        Sort-Object Version -Descending |
+                        Select-Object -First 1
+                    $registeredRuntimeVersion = $null
+                    if ($null -ne $registeredRuntime) {
+                        $registeredRuntimeVersion = ConvertTo-DottedVersion -Text ([string]$registeredRuntime.Version)
+                    }
+                    if ($null -eq $registeredRuntimeVersion -or ($null -ne $dependencyVersion -and $registeredRuntimeVersion -lt $dependencyVersion)) {
+                        $runtimePackages = @(Get-AppxPackage -Name $dependencyName -ErrorAction SilentlyContinue |
+                            Where-Object { $_.Architecture.ToString().ToLowerInvariant() -eq $architectureName })
+                        $otherRuntime = $runtimePackages | Sort-Object Version -Descending | Select-Object -First 1
+                        $reportedRuntimeStatus = if ($null -eq $otherRuntime) { 'not registered' } else { [string]$otherRuntime.Status }
+                        Stop-Install -Code 50 -Message "The runtime was not registered for this account (Status $reportedRuntimeStatus), so Muse was not installed either. The copy already on this PC was left unchanged. Sign in with the same Windows account you used for this install, then run the same command again. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store."
+                    }
+                }
+            } else {
+                Write-Host "$dependencyName $($installed.Version) ($architectureName) is already installed. Skipping that runtime."
+            }
+        }
+    }
+
+    if ($previewOnly) {
+        Write-Host "WhatIf: would install $($bundle.Name)." -ForegroundColor DarkYellow
+        Write-Host 'Nothing was installed. Run the same command again without -WhatIf.'
+    } else {
+        $installedMuse = Get-AppxPackage -Name $packageIdentity -ErrorAction SilentlyContinue |
+            Where-Object { [string]$_.Status -eq 'Ok' } |
+            Sort-Object Version -Descending |
+            Select-Object -First 1
+        $bundleVersionPattern = '^' + [regex]::Escape($packageIdentity) + '_(\d+(?:\.\d+){1,3})_'
+        if ($bundle.Name -match $bundleVersionPattern) {
+            $bundleVersion = ConvertTo-DottedVersion -Text $Matches[1]
+            $installedMuseVersion = $null
+            if ($null -ne $installedMuse) {
+                $installedMuseVersion = ConvertTo-DottedVersion -Text ([string]$installedMuse.Version)
+            }
+            if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -gt $bundleVersion) {
+                if ($ReleaseTag) {
+                    Stop-Install -Code 51 -Message "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion from -ReleaseTag $ReleaseTag. To install the latest release, run this command again without -ReleaseTag. To install this older release, remove Muse for this account first, then run the same command again with -ReleaseTag $ReleaseTag. The installed copy was left unchanged."
+                }
+                Stop-Install -Code 51 -Message "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion. To install the latest release, run this command again without -ReleaseTag. The installed copy was left unchanged."
+            }
+            if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -eq $bundleVersion) {
+                Write-Host "Muse $($installedMuse.Version) is already installed (Status Ok). Nothing changed." -ForegroundColor Green
+                Write-Host 'Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.'
+                return
+            }
+        }
+
+        Write-Host "Installing $($bundle.Name)..." -ForegroundColor Cyan
+        try {
+            Add-AppxPackage -Path $bundle.FullName -ErrorAction Stop
+        } catch {
+            $reason = $_.Exception.Message
+            if ($reason -match 'PackagesInUseClosed') {
+                Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. Windows could not finish because Muse is still open, or the deployment service is busy (HRESULT 0x80070005, PackagesInUseClosed). Close Muse, wait a moment, and run the same command again. If it still fails, restart this PC and run the same command again. Do not turn security software off, and do not turn certificate checking off. Windows reported: $reason"
+            }
+            if ($reason -match 'canceled by the user|cancelled by the user|0x800704C7') {
+                Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. The confirmation was canceled, so nothing was installed. Run the same command again and confirm that prompt. Do not open another window with Run as administrator. Windows reported: $reason"
+            }
+            if ($reason -match 'Access is denied|0x80070005|denied|拒绝访问|unauthorized') {
+                Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. This account does not have permission to install it. An administrator has to allow an app from outside the Store, then run the same command again in this window. Do not open another window with Run as administrator. Windows reported: $reason"
+            }
+            Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise install the matching runtime .appx first, then run this script again. Windows reported: $reason"
+        }
+        $registeredPackages = @(Get-AppxPackage -Name $packageIdentity -ErrorAction SilentlyContinue)
+        $registeredMuse = $registeredPackages |
+            Where-Object { [string]$_.Status -eq 'Ok' } |
+            Sort-Object Version -Descending |
+            Select-Object -First 1
+        if ($null -eq $registeredMuse) {
+            $otherMuse = $registeredPackages | Sort-Object Version -Descending | Select-Object -First 1
+            $reportedStatus = if ($null -eq $otherMuse) { 'not registered' } else { [string]$otherMuse.Status }
+            Stop-Install -Code 53 -Message "Muse was not registered for this account. Windows reported Status $reportedStatus. Sign in with the same Windows account you used for this install, then run the command again. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store."
+        }
+        $registeredMuseVersion = ConvertTo-DottedVersion -Text ([string]$registeredMuse.Version)
+        $namedBundleVersion = $null
+        if ($bundle.Name -match $bundleVersionPattern) {
+            $namedBundleVersion = ConvertTo-DottedVersion -Text $Matches[1]
+        }
+        if ($null -ne $namedBundleVersion -and $null -ne $registeredMuseVersion -and $registeredMuseVersion -ne $namedBundleVersion) {
+            if ($registeredMuseVersion -lt $namedBundleVersion) {
+                Stop-Install -Code 54 -Message "Muse $($registeredMuse.Version) is still registered for this account, not $($Matches[1]) from this folder. Windows did not replace the older copy. Close Muse, then run the same command again. The registered copy was left unchanged."
+            }
+            Stop-Install -Code 54 -Message "Muse $($registeredMuse.Version) is registered for this account, not $($Matches[1]). The package from this folder was not the one Windows registered. Run the command again without -ReleaseTag to install the latest release. The registered copy was left unchanged."
+        }
+        Write-InstallScope -Version $registeredMuse.Version
+    }
+} finally {
+    Exit-InstallLock
+}
+
+}
+
+$mirrorParameterNames = @(
+    'Architecture',
+    'VerifyOnly',
+    'SkipDependencies',
+    'Online',
+    'ReleaseTag',
+    'Repository',
+    'Destination',
+    'WhatIf',
+    'Confirm'
+)
+foreach ($token in @($args)) {
+    if ($token -notmatch '^[-/]([^:]+)(?::.*)?$') {
+        continue
+    }
+    $given = $Matches[1]
+    if ($given -eq '?' -or $given -eq 'Help' -or $given -eq 'h') {
+        continue
+    }
+    $exact = @($mirrorParameterNames | Where-Object { $_ -eq $given })
+    if ($exact.Count -eq 1) {
+        continue
+    }
+    $prefix = @($mirrorParameterNames | Where-Object { $_.StartsWith($given) })
+    if ($prefix.Count -eq 1) {
+        $next = "-$given is not a parameter of this script. The full name is -$($prefix[0]). Run the same command again with -$($prefix[0]). Nothing was downloaded and nothing was installed."
+    } elseif ($prefix.Count -gt 1) {
+        $listed = ($prefix | ForEach-Object { "-$_" }) -join ', '
+        $next = "-$given matches more than one parameter ($listed). Run the same command again with the full name. Nothing was downloaded and nothing was installed."
+    } else {
+        continue
+    }
+    Write-Host $next -ForegroundColor Red
+    $Host.SetShouldExit(19)
+    exit 19
+}
+function Get-ScriptBlockedNextStep {
+    param([string]$Reason)
+
+    # Windows stops a .ps1 before any of this file runs when the execution
+    # policy is Restricted or AllSigned. The one-line command is typed into
+    # an open window, so that policy does not block it. Bypass here is only
+    # the one powershell -File process. This script never calls Set-ExecutionPolicy.
+    if ($Reason -match 'running scripts is disabled|execution of scripts is disabled|not digitally signed') {
+        return "PowerShell refused to run this script because the execution policy blocked it. Nothing was downloaded and nothing was installed. Paste the one-line command into this window, or run this file once with powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1. Do not run Set-ExecutionPolicy, and do not turn security software off. Windows reported: $Reason"
+    }
+    return "PowerShell refused to run this script. Nothing was downloaded and nothing was installed. Paste the one-line command into this window and press Enter. Do not run Set-ExecutionPolicy, and do not turn security software off. Windows reported: $Reason"
+}
+
+function Test-DownloadedScriptMark {
+    param([string]$Path)
+
+    # A browser download can mark Install-Muse.ps1. Windows PowerShell 5.1
+    # then asks [R] Run once before this file runs. That prompt is not an
+    # execution-policy block, and it is not a reason to change the policy.
+    if (-not $Path -or $Path -match '(?i)^https?://') {
+        return
+    }
+    $mark = $Path + ':Zone.Identifier'
+    $marked = $false
+    if (Get-Command -Name Get-Content -ErrorAction SilentlyContinue) {
+        try {
+            $stream = Get-Content -LiteralPath $mark -Stream Zone.Identifier -ErrorAction Stop
+            if ($stream -match 'ZoneId=3') {
+                $marked = $true
+            }
+        } catch {
+            $marked = $false
+        }
+    }
+    if (-not $marked) {
+        return
+    }
+    Write-Host "Windows marked the downloaded Install-Muse.ps1. At [R] Run once and [V] Never run, press R and Enter. That runs this copy once. Do not change the execution policy, and do not turn security software off. Nothing has been installed yet."
+}
+
+try {
+    $outerCommandPath = $PSCommandPath
+    if (-not $outerCommandPath) {
+        $outerCommandPath = $MyInvocation.PSCommandPath
+    }
+    # irm into a scriptblock has no path. $PSScriptRoot is also empty there.
+    # The file URL that fetched this body is the script, and it is not a folder
+    # on this PC, so downloads still go to MuseAppMirror.
+    if (-not $outerCommandPath -and $MyInvocation.MyCommand -and $MyInvocation.MyCommand.ScriptBlock) {
+        $blockFile = [string]$MyInvocation.MyCommand.ScriptBlock.File
+        if ($blockFile -match '(?i)^https?://') {
+            $outerCommandPath = $blockFile
+        }
+    }
+    Test-DownloadedScriptMark -Path $outerCommandPath
+    Install-MuseMirror -InstallCommandPath $outerCommandPath @args
+    $installExit = $LASTEXITCODE
+    if ($null -eq $installExit) {
+        $installExit = 0
+    }
+    exit $installExit
+} catch [System.Management.Automation.PSSecurityException] {
+    $next = Get-ScriptBlockedNextStep -Reason $_.Exception.Message
+    Write-Host $next -ForegroundColor Red
+    $Host.SetShouldExit(26)
+    exit 26
+} catch [System.Management.Automation.ParameterBindingException] {
+    $failed = $_.Exception
+    $name = [string]$failed.ParameterName
+    $errorId = [string]$_.FullyQualifiedErrorId
+    if ($errorId -like 'NamedParameterNotFound*') {
+        if ($name -eq 'Help' -or $name -eq 'h') {
+            $next = "-$name is not a parameter. Run the same command again with -? to list the parameters. Nothing was downloaded and nothing was installed."
+        } else {
+            $next = "-$name is not a parameter of this script. Run the same command again without -$name. To list the parameters, run the same command with -?. Nothing was downloaded and nothing was installed."
+        }
+    } elseif ($errorId -like 'MissingArgument*') {
+        $next = "-$name needs a value after it. Run the same command again with a value for -$name, or drop -$name. Nothing was downloaded and nothing was installed."
+    } elseif ($errorId -like 'AmbiguousParameter*') {
+        $next = "-$name matches more than one parameter. Run the same command again with the full name, or run it with -? to list the parameters. Nothing was downloaded and nothing was installed."
+    } elseif ($errorId -like 'ParameterAlreadyBound*') {
+        $next = "-$name is already set. Run the same command again with -$name only once. Nothing was downloaded and nothing was installed."
+    } elseif ($errorId -like 'ParameterArgumentValidationError*' -and $name -eq 'Architecture') {
+        $next = "-Architecture only accepts auto, x64, or arm64. Run the same command again with one of those, or drop -Architecture. Nothing was downloaded and nothing was installed."
+    } elseif ($errorId -like 'PositionalParameterNotFound*') {
+        $next = "This script does not take a bare extra word. Run the same command again with -? and use only the names it lists. Nothing was downloaded and nothing was installed."
+    } else {
+        $next = "The parameters could not be read. Run the same command again with -? and use only the names it lists. Nothing was downloaded and nothing was installed."
+    }
+    Write-Host $next -ForegroundColor Red
+    $Host.SetShouldExit(19)
+    exit 19
+}
