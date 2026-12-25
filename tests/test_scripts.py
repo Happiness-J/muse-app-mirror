@@ -891,13 +891,15 @@ class MirrorHelperTests(unittest.TestCase):
         chinese = notes.split("## English", 1)[0]
         english = notes.split("## English", 1)[1]
         self.assertIn("exit 23` 才是磁盘写不下这一份。", chinese)
-        self.assertIn("仓库里的安装脚本按 `curl.exe` 退出码分开这几句。", chinese)
-        self.assertIn("随这一版发出的 `Install-Muse.ps1` 仍把 407、403、429、`exit 60` 和 `exit 23` 写在同一句。", chinese)
+        self.assertIn("这一版附带的 `Install-Muse.ps1` 按 `curl.exe` 退出码分开这几句。", chinese)
+        self.assertIn("不再把 407、403、429、`exit 60` 和 `exit 23` 写在同一句。", chinese)
+        self.assertNotIn("仍把 407、403、429、`exit 60` 和 `exit 23` 写在同一句。", chinese)
         self.assertIn(
-            "The install script in the repository splits these by the `curl.exe` exit code.",
+            "The `Install-Muse.ps1` shipped with this release splits these by the `curl.exe` exit code.",
             english,
         )
-        self.assertIn("The `Install-Muse.ps1` shipped with this release still names 407, 403, 429, `exit 60`, and `exit 23` in one sentence.", english)
+        self.assertIn("It does not name 407, 403, 429, `exit 60`, and `exit 23` in one sentence.", english)
+        self.assertNotIn("still names 407, 403, 429, `exit 60`, and `exit 23` in one sentence.", english)
         self.assertNotIn("这一版附带的 Install-Muse.ps1 里就有这一句。", chinese)
         self.assertNotIn("已发布的 Install-Muse.ps1（ScriptVersion", notes)
         self.assertNotIn("不是下一版才有", notes)

@@ -2482,3 +2482,18 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 本地 `python3 -m unittest discover -s tests` 是 316 项通过、1 项跳过。`def test_` 有 316 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+## M409（2026-12-26，下载失败的下一步不再说成写在同一句）
+
+官方探测一次（`generatedAt` `2026-12-25T22:19:27Z`，本机 .NET SDK 已安装，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.19.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载包体，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，不是草稿，也不是预发布。7 份资产都是 `uploaded`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle` 是 227714195 字节。已发布的 `Install-Muse.ps1` 是 68352 字节，和仓库 `scripts/install-windows.ps1` 换行归一后相同，`ScriptVersion` 都是 `2026-12-24`。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-25T22:20:30Z` 时，最近一次成功 schedule 是 `51855763115`（创建 `2026-12-25T22:13:07Z`，success，head `3c2248d`），落在 `21:47:00Z` 之后，是迟到。上一档成功 schedule 是 `51823780192`（创建 `2026-12-25T17:43:23Z`，success，head `0535921`），落在 `17:17:00Z` 之后，也是迟到。`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z`、`20:47:00Z`、`21:17:00Z` 这七档没有 schedule run，记为丢掉。`22:17:00Z` 到这次记录时还没到点。其间的 mirror run 是合并后的 `event=push`，最近一次是 `51854994846`（head `3c2248d`），不计入缺席间隔。没有手动补档，也没有用 sleep 等下一档。issue `#395` 仍是 closed，标题仍是 Mirror schedule was absent，`updated_at` `2026-12-24T22:53:38Z`，评论仍是 3 条。本轮没有关它，也没有评论，也没有重开。stars 4，forks 2。没有 open issue。没有 open PR（本段开始时）。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。CI 里该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
+
+代理、TLS 和连不上的旅程用仓库脚本、已发布 `Install-Muse.ps1`、已发布 `release-notes.md` 和本地夹具核对，没有下载官方包，也没有调用安装接口。查标签得到 HTTP 407 时，退出码是 22，红字写先登录这台网络的代理，或请管理这台网络的人放行 github.com，再在这一扇窗口跑，并写不要关掉证书检查。连不上 GitHub 时，退出码是 20，红字写检查网络后再跑。下载时 `curl.exe` 退出码 22 仍是安装脚本退出码 30，红字只讲 407 的代理登录或放行，以及 403、429 再等一会儿。退出码 60 仍是 30，红字只讲 TLS 证书检查没通过，并写这不是磁盘满。退出码 23 仍是 30，红字只讲磁盘满。其他退出码（夹具用 6）仍是 30，只写检查网络后再跑。这四句和下一步一致。
+
+缺口在下一版说明。已发布的 `muse-app-7.19.0.0` 说明和 `render_release_notes` 仍写随这一版发出的 `Install-Muse.ps1` 把 407、403、429、`exit 60` 和 `exit 23` 写在同一句。这一版夹具和已发布脚本已经按 `curl.exe` 退出码分开。更早的 `7.16.0.0`、`7.17.0.0` 才写在同一句。现在下一版说明改成这一版附带的脚本已经分开：`exit 22` 只讲代理和限速，`exit 60` 只讲证书，`exit 23` 只讲磁盘。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。安装脚本没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 316 项通过、1 项跳过。`def test_` 有 316 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。
