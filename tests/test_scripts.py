@@ -8840,6 +8840,8 @@ class DocumentLinkTests(unittest.TestCase):
         for part in (zh, en):
             self.assertIn("https://happiness-j.github.io/muse-app-mirror/", part)
             self.assertIn("Install-Muse.ps1))) -Online", part)
+            self.assertIn("`7.19.0.0`", part)
+            self.assertIn("2026-12-25T03:05:00Z", part)
             self.assertIn("`7.16.0.0`", part)
             self.assertIn("2026-12-23T14:27:12Z", part)
             self.assertIn("`6.36.100.0`", part)
@@ -8854,13 +8856,14 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("Windows only", en)
         self.assertIn("名义上每小时一次", zh)
         self.assertIn("nominal hourly", en)
-        self.assertIn("3 stars", zh)
-        self.assertIn("3 stars", en)
+        self.assertIn("4 stars", zh)
+        self.assertIn("4 stars", en)
+        self.assertNotIn("3 stars", text)
         self.assertNotIn("2 stars", text)
         self.assertIn("没有在 ARM 电脑上装过", zh)
         self.assertIn("has been installed on an ARM PC", en)
-        self.assertIn("2026-12-24 再看时仓库是 3 stars", zh)
-        self.assertIn("On 2026-12-24 the repository had 3 stars", en)
+        self.assertIn("2026-12-25 再看时仓库是 4 stars", zh)
+        self.assertIn("On 2026-12-25 the repository had 4 stars", en)
         self.assertIn("不是以后每一版都保证能装", zh)
         self.assertIn("not a promise for every later build", en)
         self.assertIn("整台电脑都没有运行库", zh)
@@ -8873,8 +8876,8 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("从已安装的 `6.39.200.0` 用下载页同一行在线装过，退出码 0，装后 Status Ok", zh)
         self.assertIn("upgrading an already installed `6.39.200.0`", en)
         self.assertIn("the status after install was Ok", en)
-        self.assertNotIn("还没有在 Windows 虚拟机上用下载页同一行在线装过", zh)
-        self.assertNotIn("has not yet been installed online", en)
+        self.assertIn("这一版还没有在 Windows 虚拟机上用下载页同一行在线装过", zh)
+        self.assertIn("has not yet been installed online", en)
         self.assertIn("count 0", en)
         self.assertIn("exit code was 0", en)
         self.assertNotIn("no runtime at all, then the script installs it", en)
@@ -8901,6 +8904,7 @@ class DocumentLinkTests(unittest.TestCase):
         section_zh = readme_zh.split("## 版本与发布规则", 1)[1].split("\n## ", 1)[0]
         section_en = readme_en.split("## Version and release rules", 1)[1].split("\n## ", 1)[0]
         rows = (
+            ("7.19.0.0", "2026-12-25T03:05:00Z", "227714195"),
             ("7.17.0.0", "2026-12-24T15:58:22Z", "227432582"),
             ("7.16.0.0", "2026-12-23T14:27:12Z", "226692270"),
             ("6.39.200.0", "2026-12-22T12:11:40Z", "222738263"),
@@ -8923,18 +8927,22 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("The one-line command without `-ReleaseTag`, and the download page, follow latest only", section_en)
         self.assertIn("a newer version does not remove them", section_en)
         self.assertIn("This repository has no Muse app changelog", section_en)
+        self.assertLess(section_zh.index("7.19.0.0"), section_zh.index("7.17.0.0"))
         self.assertLess(section_zh.index("7.17.0.0"), section_zh.index("7.16.0.0"))
         self.assertLess(section_zh.index("7.16.0.0"), section_zh.index("6.39.200.0"))
+        self.assertLess(section_en.index("7.19.0.0"), section_en.index("7.17.0.0"))
         self.assertLess(section_en.index("7.17.0.0"), section_en.index("7.16.0.0"))
         self.assertLess(section_en.index("7.16.0.0"), section_en.index("6.39.200.0"))
         self.assertLess(section_zh.index("6.39.200.0"), section_zh.index("6.36.100.0"))
         self.assertLess(section_en.index("6.39.200.0"), section_en.index("6.36.100.0"))
         self.assertEqual(section_zh.count("字节，是 latest"), 1)
         self.assertEqual(section_en.count("bytes, and is latest"), 1)
-        self.assertIn("2026-12-24 的 latest 是 `muse-app-7.17.0.0`", section_zh)
+        self.assertIn("2026-12-25 的 latest 是 `muse-app-7.19.0.0`", section_zh)
+        self.assertNotIn("2026-12-24 的 latest 是 `muse-app-7.17.0.0`", section_zh)
         self.assertNotIn("2026-12-23 的 latest 是 `muse-app-7.16.0.0`", section_zh)
         self.assertNotIn("2026-12-22 的 latest 是 `muse-app-6.39.200.0`", section_zh)
-        self.assertIn("On 2026-12-24, latest is `muse-app-7.17.0.0`", section_en)
+        self.assertIn("On 2026-12-25, latest is `muse-app-7.19.0.0`", section_en)
+        self.assertNotIn("On 2026-12-24, latest is `muse-app-7.17.0.0`", section_en)
         self.assertNotIn("On 2026-12-23, latest is `muse-app-7.16.0.0`", section_en)
         self.assertNotIn("On 2026-12-22, latest is `muse-app-6.39.200.0`", section_en)
 
@@ -9488,7 +9496,8 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("非官方声明没有改", section)
         self.assertNotIn("closes #331", section)
         share = (ROOT / "docs" / "share.md").read_text(encoding="utf-8")
-        self.assertIn("2026-12-24 核对时，最新版是 `7.16.0.0`", share)
+        self.assertIn("2026-12-25 核对时，最新版是 `7.19.0.0`", share)
+        self.assertNotIn("2026-12-24 核对时，最新版是 `7.16.0.0`", share)
         self.assertNotIn("最新版是 `6.39.200.0`", share)
         self.assertNotIn("最新版仍是 `6.36.100.0`", share)
 
