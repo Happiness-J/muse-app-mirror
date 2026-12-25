@@ -2545,3 +2545,17 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 本地 `python3 -m unittest discover -s tests` 是 318 项通过、1 项跳过。`def test_` 有 318 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M415（2026-12-26，磁盘满的下一步不再写成至少 700 MB）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节。仓库 `scripts/install-windows.ps1` 与已发布 `Install-Muse.ps1` 换行归一后仍相同，`ScriptVersion` 都是 `2026-12-24`。没有下载官方包，也没有调用安装接口。
+
+慢下载仍有进度提示。有 `curl.exe` 时，写出 `download` 和文件名之后，下一行是 `Still working on <文件名>. A slow connection can sit here for several minutes. This is not stuck, and nothing is installed yet.`。底下是 `curl.exe --progress-bar`，不是 `--silent`。百分比往前走就是还在下，慢网停在这一行好几分钟也还没安装。没有 `curl.exe` 时走 `Invoke-WebRequest`，这一条没有那一行进度。
+
+磁盘不足有两句下一步，并不相同。下载还没开始、剩余空间不足 700 MB，是退出码 36，红字 `Not enough free disk space`，下一步是腾出至少 700 MB 再跑同一条命令，没有安装。保存或下载时磁盘写满，是退出码 30 或 34，红字 `disk is full`，下一步是腾出 Muse 主包（近年大约 220 MB）和运行库的空间再跑。`curl.exe` 退出码 23 也是这一句，不是至少 700 MB。
+
+缺口在下一版说明。中英文把 `Not enough free disk space` 和保存时磁盘已满写成同一句，下一步都是腾出至少 700 MB。退出码 34 和 `exit 23` 的红字并不写 700 MB。现在分开：退出码 36 才写至少 700 MB；`disk is full` 仍是腾出主包和运行库的空间。`Could not download` 里 `exit 23` 那一句没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 319 项通过、1 项跳过。`def test_` 有 319 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。

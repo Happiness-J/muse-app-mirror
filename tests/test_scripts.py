@@ -907,6 +907,10 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("这一版附带的 `Install-Muse.ps1` 按 `curl.exe` 退出码分开这几句。", chinese)
         self.assertIn("不再把 407、403、429、`exit 60` 和 `exit 23` 写在同一句。", chinese)
         self.assertNotIn("仍把 407、403、429、`exit 60` 和 `exit 23` 写在同一句。", chinese)
+        self.assertIn("退出码 36 才写至少 700 MB。", chinese)
+        self.assertNotIn("或保存文件时磁盘已满：腾出至少 700 MB", chinese)
+        self.assertIn("Only exit code 36 says at least 700 MB.", english)
+        self.assertNotIn("or the disk is full while saving a file: free at least 700 MB", english)
         self.assertIn(
             "The `Install-Muse.ps1` shipped with this release splits these by the `curl.exe` exit code.",
             english,
@@ -9340,6 +9344,14 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("does not list a size", section)
         self.assertIn("还没有下载，没有未完成的那一份", section)
         self.assertIn("318 项通过、1 项跳过", section)
+        self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_disk_full_next_step(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M415（2026-12-26，磁盘满的下一步不再写成至少 700 MB）", 1)[1]
+        self.assertIn("Not enough free disk space", section)
+        self.assertIn("退出码 36 才写至少 700 MB", section)
+        self.assertIn("--progress-bar", section)
         self.assertNotIn("closes #", section)
 
     def test_operations_records_the_exit_code_31_size_gap(self):
