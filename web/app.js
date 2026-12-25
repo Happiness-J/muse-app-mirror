@@ -253,9 +253,9 @@
     if (!value) return "";
     var date = new Date(value);
     if (isNaN(date.getTime())) return String(value).slice(0, 10);
-    var month = String(date.getMonth() + 1).padStart(2, "0");
-    var day = String(date.getDate()).padStart(2, "0");
-    return date.getFullYear() + "-" + month + "-" + day;
+    var month = String(date.getUTCMonth() + 1).padStart(2, "0");
+    var day = String(date.getUTCDate()).padStart(2, "0");
+    return date.getUTCFullYear() + "-" + month + "-" + day;
   }
 
   function createAssetLink(asset, label) {
