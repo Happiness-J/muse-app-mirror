@@ -6042,6 +6042,49 @@ function global:Get-Content {
         self.assertNotIn("Windows marked the downloaded Install-Muse.ps1.", plain_text)
         self.assertIn("Success: the files in this folder match this release.", plain_text)
 
+    def test_published_script_exit_26_matches_the_execution_policy_next_step(self):
+        """Latest Install-Muse.ps1 already stops on an execution-policy block.
+
+        README and the operations table used to say the published script does
+        not have exit code 26. The one-line command downloads that published
+        script, so the next step has to name this code. A browser mark is still
+        press R, not code 26. Code 19 stays written as absent because that
+        sentence is about the 7.17 fixture.
+        """
+        published = ROOT / "tests" / "fixtures" / "published-install-muse-7.19.0.0.ps1"
+        published_text = published.read_text(encoding="utf-8")
+        self.assertIn("# ScriptVersion: 2026-12-24", published_text)
+        self.assertIn("SetShouldExit(26)", published_text)
+        self.assertIn("exit 26", published_text)
+        self.assertIn("Paste the one-line command into this window", published_text)
+        self.assertIn("powershell -ExecutionPolicy Bypass -File .\\Install-Muse.ps1", published_text)
+        self.assertIn("Do not run Set-ExecutionPolicy", published_text)
+        self.assertIn("do not turn security software off", published_text)
+        self.assertNotIn("Set-ExecutionPolicy -", published_text)
+        self.assertIn("press R and Enter", published_text)
+
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        current = "26 是执行策略拦住了下载的 `Install-Muse.ps1`，脚本还没开始。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。"
+        current_en = "26 is the execution policy blocking the downloaded `Install-Muse.ps1` before the script starts. The published Install-Muse.ps1 (ScriptVersion 2026-12-24) stops, and nothing is downloaded or installed."
+        self.assertEqual(readme.count(current), 1)
+        self.assertEqual(readme_en.count(current_en), 1)
+        self.assertIn("浏览器标记了脚本时按 `R`，那不是这一码。", readme)
+        self.assertIn("A browser mark on the script is press `R`, not this code.", readme_en)
+        policy_line = [line for line in readme.splitlines() if line.startswith("- 26 是执行策略")]
+        policy_line_en = [line for line in readme_en.splitlines() if line.startswith("- 26 is the execution policy")]
+        self.assertEqual(len(policy_line), 1)
+        self.assertEqual(len(policy_line_en), 1)
+        self.assertNotIn("没有这一码", policy_line[0])
+        self.assertNotIn("does not have this code", policy_line_en[0])
+        self.assertEqual(readme.count("已发布的 Install-Muse.ps1 没有这一码。"), 1)
+        self.assertEqual(readme_en.count("The published Install-Muse.ps1 does not have this code."), 1)
+
+        table = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8").split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
+        self.assertIn("| 26 | 执行策略拦住了这个脚本文件，脚本还没开始。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装 |", table)
+        self.assertNotIn("不会走到这一码", table)
+        self.assertIn("下载脚本只是带了标记时按 `R`，那不是这一码", table)
+
     def test_newer_muse_without_a_tag_stops_and_leaves_it(self):
         code, output = self.run_case([self.runtime("2.8.0.0"), self.muse(version="9.9.10.0", status="Ok")])
         self.assertEqual(code, 51)

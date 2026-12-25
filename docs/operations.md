@@ -138,7 +138,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 16 | 内部版本低于这一版清单里的最低 Windows | 文件已在，不会安装。换一台达到那一行的电脑再跑同一条命令。不要改 `-Architecture` |
 | 17 | 清单缺失、读不了，或没有可用的最低 Windows | 这一次没有拿来比较，不会安装。把 `release-manifest.json` 重新放进同一文件夹再跑 |
 | 18 | 仓库脚本认不出这台电脑是 x64 还是 arm64。已发布的 ScriptVersion 2026-12-20 没有这一码，空架构会当成 x64 继续 | 仓库脚本不会下载，也不会安装。不要改 `-Architecture` 再试。一行命令下的已发布脚本不会停在这句 |
-| 26 | 执行策略拦住了这个脚本文件，脚本还没开始。已发布的 Install-Muse.ps1 不会走到这一码，窗口里只有 Windows 自己的那句 | 把一行命令贴进已经打开的窗口，或只对这一次用 `powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1`。不要运行 `Set-ExecutionPolicy`，也不要关掉安全软件。下载脚本只是带了标记时按 `R`，那不是这一码 |
+| 26 | 执行策略拦住了这个脚本文件，脚本还没开始。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装 | 把一行命令贴进已经打开的窗口，或只对这一次用 `powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1`。不要运行 `Set-ExecutionPolicy`，也不要关掉安全软件。下载脚本只是带了标记时按 `R`，那不是这一码 |
 | 20 | 查标签时连不上 GitHub | 不是没有这个标签。检查网络后再跑同一条命令 |
 | 21 | 没有这个标签 | 用 Release 页上的标签，或去掉 `-ReleaseTag` |
 | 22 | 代理拒绝（HTTP 407） | 不是没有这个标签。先登录这台网络的代理，或请管理这台网络的人放行 github.com，再在这一扇窗口跑。不要关掉证书检查，也不要另开「以管理员身份运行」 |
@@ -2515,5 +2515,21 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 Muse 运行中升级、包文件被占用，用仓库脚本、已发布 `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 和 `render_release_notes` 核对，没有下载官方安装包，也没有调用安装接口。保存文件时 `Move-Item` 报 `being used by another process`，仓库脚本和已发布脚本都是退出码 38，红字是 `Could not save <文件名> because another program has that file open`。下一步是关掉 Muse、关掉这个文件夹的预览，等杀毒扫描结束，再在同一扇窗口重跑，并写不要关掉安全软件。另一个窗口占用安装文件夹仍是退出码 14，红字是 `Another install is already using this folder.`。Muse 仍开着导致部署停在 `PackagesInUseClosed` 时，运行库是 50，主包是 52，红字仍说先关掉 Muse。这三句互不混用。
 
 缺口在下一版说明。中英文都写随这一版发出的 `Install-Muse.ps1` 仍把文件被占用和别的保存失败写在同一句。已发布的 `muse-app-7.19.0.0` 说明也是这一句，但随它发出的脚本已经把占用单独写成退出码 38。现在下一版说明改成这一句用退出码 38，不再和别的保存失败写在同一句。退出码清单里的 38 没有改。路径太长仍写和别的保存失败同一句，那一条本轮没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。
+
+## M413（2026-12-26，已发布脚本的执行策略拦截已经是退出码 26）
+
+官方探测一次（`generatedAt` `2026-12-25T23:01:51Z`，本机 .NET SDK 已安装，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.19.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载包体，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，不是草稿，也不是预发布。7 份资产都是 `uploaded`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle` 是 227714195 字节。已发布的 `Install-Muse.ps1` 是 68352 字节，和仓库 `scripts/install-windows.ps1` 换行归一后相同，`ScriptVersion` 都是 `2026-12-24`。SHA-256 都是 `f683801b88357b2f9508591060de9788d4fc282908062911db4da497eb7e1819`。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-25T23:02:20Z` 时，最近一次成功 schedule 是 `51860060631`（创建 `2026-12-25T22:50:59Z`，success，head `a44574e`），落在 `22:47:00Z` 之后，是迟到。上一档成功 schedule 是 `51855763115`（创建 `2026-12-25T22:13:07Z`，success，head `3c2248d`），落在 `21:47:00Z` 之后，也是迟到。`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z`、`20:47:00Z`、`21:17:00Z`、`22:17:00Z` 这八档没有 schedule run，记为丢掉。`22:47:00Z` 这一档已经由迟到的 `51860060631` 补上。`23:17:00Z` 到这次记录时还没到点。其间的 mirror run 是合并后的 `event=push`，最近一次是 `51860106219`（head `050e45f`），不计入缺席间隔。没有手动补档，也没有用 sleep 等下一档。issue `#395` 仍是 closed，标题仍是 Mirror schedule was absent，`updated_at` `2026-12-24T22:53:38Z`，评论仍是 3 条。本轮没有关它，也没有评论，也没有重开。stars 4，forks 2。没有 open issue。没有 open PR（本段开始时）。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。CI 里该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
+
+执行策略拦截用已发布 `Install-Muse.ps1`、仓库脚本和 README 核对，没有下载官方包，也没有调用安装接口。latest 的脚本已经接住 `PSSecurityException`。`running scripts is disabled` 和 `not digitally signed` 都写下一步：把一行命令贴进已经打开的窗口，或只对这一次用 `powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1`。不要运行 `Set-ExecutionPolicy`，也不要关掉安全软件。这个 catch 的退出码是 26。浏览器给脚本加上标记时仍是按 `R`，那不是这一码。脚本里没有 `Set-ExecutionPolicy`。
+
+缺口在 README 和运维表。中英 README 写已发布的 Install-Muse.ps1 没有退出码 26，运维表写已发布脚本不会走到这一码、窗口里只有 Windows 自己的那句。这一句和 latest 不一致。现在改成已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装，下一步仍是那两句。退出码 19 那句「已发布脚本没有这一码」仍指 `7.17.0.0` 夹具，没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 317 项通过、1 项跳过。`def test_` 有 317 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
