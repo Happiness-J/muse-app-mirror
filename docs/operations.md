@@ -2497,3 +2497,7 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 本地 `python3 -m unittest discover -s tests` 是 316 项通过、1 项跳过。`def test_` 有 316 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+同意、取消和拒绝的安装确认用仓库脚本、已发布 `Install-Muse.ps1` 和 `render_release_notes` 核对，没有下载官方包，也没有调用安装接口。脚本在装运行库前写 `Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.`。取消确认（`canceled by the user` 或 `0x800704C7`）时，运行库退出码是 50，主包退出码是 52，红字都是 `The confirmation was canceled, so nothing was installed`，下一步是同一扇窗口再跑并确认，并写不要另开「以管理员身份运行」。拒绝权限（`Access is denied` 或 `0x80070005`，且不是 `PackagesInUseClosed`）仍是 50 或 52，红字是 `This account does not have permission to install it`，下一步是管理员允许后仍在这一扇再跑。`PackagesInUseClosed` 仍说先关掉 Muse。已发布脚本这三句已经分开。
+
+缺口在下一版说明。已发布的 `muse-app-7.19.0.0` 说明和改前的 `render_release_notes` 把停在 `Installing dependency` 或 `Installing Facebook.Muse` 的失败写成同一句「管理员拦住时要管理员允许，否则再跑」。取消确认因此被说成管理员拦住。现在中英文各两条改成：红字写 `confirmation was canceled` 时在同一扇窗口再跑并确认，不要另开管理员窗口；红字写 `does not have permission` 时管理员允许后仍在这一扇再跑；其余失败才沿用原来的再跑或先装匹配运行库。`PackagesInUseClosed` 那一句没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。安装脚本没有改。
