@@ -163,7 +163,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 51 | 电脑上的 Muse 更新，不会用旧版替换 | 红字没有 `-ReleaseTag` 时，去掉它再跑；红字里有旧标签时，先只卸当前账户的 Muse，再带同一个 `-ReleaseTag` 跑 |
 | 52 | 主包没装上 | 红字写 confirmation was canceled 时，在同一扇窗口再跑并确认。红字写 does not have permission 时，管理员放行后仍在这一扇再跑，不要另开「以管理员身份运行」。红字有 `PackagesInUseClosed` 时先关掉 Muse 再跑。其余失败先装和这台电脑匹配的运行库再跑 |
 | 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
-| 54 | 登记上的不是这一份 | 去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
+| 54 | 登记上的不是这一份 | 红字写 `did not replace the older copy` 时，关掉 Muse 后再跑同一条命令。红字写不是这一份登记上的时，去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
 
 这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-7.16.0.0` 的 `Install-Muse.ps1` 是 46609 字节、CRLF、`ScriptVersion: 2026-12-20`。换行归一后是 45775 字节。仓库脚本现在是 66825 字节、LF。换行归一后仍是 66825 字节，两者不再相同。2026-12-23 用 `pwsh -File` 对这份已发布脚本和仓库脚本各跑一次 `-VerifyOnly`：`PROCESSOR_ARCHITECTURE` 为空时，已发布脚本退出码是 15，红字是 `SHA256SUMS-windows.txt was not found`，没有 `processor architecture was not recognized`；仓库脚本退出码是 18，红字才是那一句。x86 且没有 WOW64 时两边都是退出码 10。AMD64、ARM64，以及 x86 进程带 `PROCESSOR_ARCHITEW6432=AMD64` 时，两边都继续到校验文件，空文件夹都是退出码 15。多出来的是退出码 12 的仓库名红字、不是盘符的路径不再去查剩余空间、没有 curl.exe 时下载失败改走退出码 30、认不出 x64 或 arm64 时改走退出码 18、不再当成 x64，以及校验清单和 `release-manifest.json` 给同一份文件写下不同的哈希时改走退出码 43、安装前停住。认架构只看本进程的 `PROCESSOR_ARCHITECTURE` 和 `PROCESSOR_ARCHITEW6432`，不再读可被调用者改掉的 `M343_` 变量。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里，也不重发。
 
@@ -2464,3 +2464,21 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 Google 这次要开 JavaScript，没有给出结果页，也没有验证码。Bing 国际版英文，未登录：仓库 `site:` 是 13 results，前 4 都是本仓库。落地页 `site:` 是 1 result，就是本仓库。带引号的 `"happiness-j.github.io/muse-app-mirror"` 是 1,500 results，前 2 是落地页和仓库。`site:github.io muse-app-mirror` 是 9,950 results，第 1 是本仓库落地页，后面不是。国内版网页没有列出结果。没有登录 Search Console 或 Bing Webmaster，也没有代为提交。
 
 安装锁和重复运行核对过仓库脚本、已发布 `Install-Muse.ps1` 和下一版说明。同一个文件夹同时只跑一个窗口。锁被占用时退出码是 14，红字是 `Another install is already using this folder.`，这一扇没有下载，也没有安装。临时文件夹建不起锁文件时退出码仍是 14，红字是 `Could not create the install lock for this folder`，并写 `This is not another window using the folder.`，不要等另一扇。同一版再跑、Status 为 Ok 时退出码是 0，绿字是 `Muse <版本号> is already installed (Status Ok). Nothing changed.`，下一行以 `Success:` 开头，这不是锁冲突。已发布的 7.19.0.0 脚本已经是这两种红字。7.17.0.0 夹具仍把建不起锁说成另一个窗口。下一版说明原先只写 `14 是另一个窗口占用这个文件夹`。现在中文写成另一个窗口占用这个文件夹，或临时文件夹建不起锁文件；英文写成 another window using this folder, or the lock file could not be created in the temp folder。运维表本来就写了这两种。README 的第二扇只引占用那一句。脚本、样式、免责声明和已发布资产没有改。
+
+## M408（2026-12-26，退出码 54 按红字分开下一步）
+
+官方探测一次（`generatedAt` `2026-12-25T21:53:37Z`，本机 .NET SDK 已安装，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.19.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载包体，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，不是草稿，也不是预发布。7 份资产都是 `uploaded`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle` 是 227714195 字节。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-25T21:53:37Z` 时，最近一次成功 schedule 仍是 `51823780192`（创建 `2026-12-25T17:43:23Z`，success，head `0535921`），落在 `17:17:00Z` 之后，是迟到。上一档成功 schedule 是 `51817652597`（创建 `2026-12-25T16:53:21Z`，success，head `341353b`）。`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z`、`20:47:00Z`、`21:17:00Z` 这七档没有 schedule run，记为丢掉。`21:47:00Z` 到这次记录时还没到点。其间的 mirror run 是合并后的 `event=push`，最近一次是 `51851757853`（head `bc3fb70`），不计入缺席间隔。没有手动补档，也没有用 sleep 等下一档。issue `#395` 仍是 closed，标题仍是 Mirror schedule was absent，`updated_at` `2026-12-24T22:53:38Z`，评论仍是 3 条。本轮没有关它，也没有评论，也没有重开。stars 4，forks 2。没有 open issue。没有 open PR（本段开始时）。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。CI 里该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
+
+升级和已安装旅程用仓库脚本、下一版说明和本地夹具核对，没有下载官方包，也没有调用安装接口。同一版 `9.9.9.9`、Status 为 Ok 再跑，退出码是 0，绿字是 `Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.`，下一行以 `Success:` 开头，没有安装。已装更新的 `9.9.9.10` 再跑这个 `9.9.9.9` 文件夹，退出码是 51。红字没有 `-ReleaseTag` 时写 `Windows will not replace it with older version 9.9.9.9`，并写不要加 `-ReleaseTag`。加上 `-ReleaseTag muse-app-9.9.9.9` 仍是退出码 51，红字点出这个旧标签，并写先卸当前账户里的 Muse。已装更旧的 `6.33.100.0`、安装之后仍停在旧版，退出码是 54，红字是 `still registered` 和 `did not replace the older copy`，下一步是关掉 Muse 再跑。安装之后才出现的更新版本，退出码仍是 54，红字写 `was not the one Windows registered`，下一步是去掉 `-ReleaseTag`。这个账户没有登记，退出码是 53，红字是 `Muse was not registered for this account`。这些和脚本、下一版说明一致。
+
+同版再跑的下一行在管理员窗口仍是 `Success: this account can now open Muse.`，没有 `every account`。这不是首次安装。这一行在登记已经是同一版时直接返回，没有再登记。管理员窗口首次安装才会写出 `every account`。把同版再跑改成那句，会把没做的登记说成已经做了。脚本和下一版说明保持原句。
+
+缺口在运维表的 54。脚本和下一版说明已经把旧版没换掉、以及登记的不是这一份分成两句，表上只写去掉 `-ReleaseTag` 再跑。现在红字写 `did not replace the older copy` 时，关掉 Muse 后再跑同一条命令；红字写不是这一份登记上的时，才去掉 `-ReleaseTag`。免责声明原文没有改。样式没有改。脚本没有改。已发布的 `Install-Muse.ps1` 没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 316 项通过、1 项跳过。`def test_` 有 316 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。
