@@ -1757,8 +1757,11 @@ class InstallScriptStaticTests(unittest.TestCase):
         install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         size_at = install.index("does not list a size for $fileName")
         self.assertIn("Stop-Install -Code 31", install[size_at - 180:size_at])
-        self.assertEqual(readme.count("31 是下到的字节数和清单不一致，或清单没写这一份的大小"), 1)
-        self.assertEqual(readme_en.count("31 is a downloaded file whose byte count does not match the release, or the manifest lists no size for that file"), 1)
+        self.assertEqual(readme.count("31 是下到的字节数和清单不一致。未完成的那一份已经删掉。清单没写这一份的大小时还没有下载，没有未完成的那一份。"), 1)
+        self.assertEqual(readme_en.count("31 is a downloaded file whose byte count does not match the release. The unfinished download was removed. When the manifest lists no size for that file, nothing was downloaded, so there is no unfinished download."), 1)
+        self.assertNotIn("The unfinished download was removed", install[size_at:size_at + 280])
+        self.assertIn("还没有下载，没有未完成的那一份", operations)
+        self.assertIn("清单没写大小时还没有下载，没有未完成的那一份", operations)
         self.assertEqual(page.count("31 是字节数和清单不一致，或清单没写这一份的大小"), 0)
         self.assertEqual(page.count("31 is a byte count that does not match, or the manifest lists no size"), 0)
         self.assertEqual(notes.count("31 是字节数和清单不一致，或清单没写这一份的大小"), 1)
@@ -9329,6 +9332,14 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("--proto =https", section)
         self.assertIn("Protocol \"http\" disabled", section)
         self.assertIn("237", section)
+        self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_missing_size_before_download(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M414（2026-12-26，清单没写大小时还没有未完成下载）", 1)[1]
+        self.assertIn("does not list a size", section)
+        self.assertIn("还没有下载，没有未完成的那一份", section)
+        self.assertIn("318 项通过、1 项跳过", section)
         self.assertNotIn("closes #", section)
 
     def test_operations_records_the_exit_code_31_size_gap(self):
