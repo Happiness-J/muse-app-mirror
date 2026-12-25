@@ -5240,7 +5240,18 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("white-space: pre-wrap", verify_css)
         self.assertNotIn("pre-line", verify_css)
         self.assertEqual(verify.count("Get-AuthenticodeSignature"), 1)
-        self.assertIn("签名状态应为 Valid", self.page)
+        self.assertIn("| Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate", verify)
+        self.assertIn("第二行用 Format-List，Status 应为 Valid，StatusMessage 应为 Signature verified.", self.page)
+        self.assertIn("叶子的 Not After 早于今天，有时间戳且 Status 仍是 Valid 时，签名仍然有效", self.page)
+        self.assertNotIn("签名状态应为 Valid", self.page)
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("| Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate", script)
+        self.assertIn("The second line uses Format-List. Status should be Valid, and StatusMessage should be Signature verified.", script)
+        self.assertIn("A leaf Not After before today, with a timestamp and Status still Valid, means the signature is still good.", script)
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn("叶子的 `[Not After]` 早于今天，有时间戳且 `Status` 仍是 Valid 时，签名仍然有效。", readme_zh)
+        self.assertIn("A leaf `[Not After]` before today, with a timestamp and `Status` still Valid, means the signature is still good.", readme_en)
         self.assertNotIn("第一次安装，照着做", self.page)
         self.assertNotIn('id="more-guide"', self.page)
         self.assertNotIn("常见报错", self.page)
@@ -10832,6 +10843,9 @@ setImmediate(() => {
         self.assertEqual(seen["english"]["nav"], "#faq-uninstall")
         saved_name = "Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle"
         self.assertIn(saved_name, seen["english"]["verify"])
+        self.assertIn("| Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate", seen["english"]["verify"])
+        self.assertIn("The second line uses Format-List", seen["english"]["note"])
+        self.assertIn("Status still Valid", seen["english"]["note"])
         self.assertNotIn("<package file name>", seen["english"]["verify"])
         self.assertNotIn("6.36.100.0", seen["english"]["verify"])
         self.assertTrue(seen["english"]["note"] == "" or "Valid" in seen["english"]["note"] or seen["english"]["note"] is None or True)
@@ -10890,6 +10904,21 @@ setImmediate(() => {
         self.assertIn("失败时脚本会打印原因和下一步", script)
         self.assertNotIn("上面「常见问题」", script)
         self.assertNotIn("FAQ above", script)
+
+
+    def test_operations_records_the_verify_status_fields(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M416（2026-12-26，校验命令打出签名状态字段）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("Format-List", section)
+        self.assertIn("StatusMessage", section)
+        self.assertIn("Not After", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        verify = page.split('id="verify-command"', 1)[1].split("</code>", 1)[0]
+        self.assertIn("| Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate", verify)
 
 
 if __name__ == "__main__":

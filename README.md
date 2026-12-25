@@ -72,7 +72,7 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' |
   Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
 ```
 
-打出来的是小写，要和 `SHA256SUMS-windows.txt` 里该文件那一行相同。`Get-FileHash` 默认打出的是大写，和这一行逐字对比会对不上。Status 应为 Valid，签发者是 `CN=Microsoft Marketplace CA`。不要关掉证书检查。本仓库的脚本没有那份签名。
+打出来的是小写，要和 `SHA256SUMS-windows.txt` 里该文件那一行相同。`Get-FileHash` 默认打出的是大写，和这一行逐字对比会对不上。第二行用 `Format-List`。`Status` 应为 Valid，`StatusMessage` 应为 `Signature verified.`，签发者是 `CN=Microsoft Marketplace CA`。叶子的 `[Not After]` 早于今天，有时间戳且 `Status` 仍是 Valid 时，签名仍然有效。不要关掉证书检查。本仓库的脚本没有那份签名。
 
 `6.27.0.0` 的叶子证书在 `2026-12-19T17:18:58Z` 之后仍测过，Status 为 Valid，Status Ok，退出码 0。这是这一版的结果，不是对以后版本的承诺。
 

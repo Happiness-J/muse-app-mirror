@@ -74,7 +74,7 @@ Get-AuthenticodeSignature -LiteralPath '.\<package file name>.msixbundle' |
   Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
 ```
 
-The printed hash is lowercase. It must match the line for that file in `SHA256SUMS-windows.txt`. `Get-FileHash` prints uppercase by default, so comparing that output to the line character by character does not match. Status should be Valid, and the issuer is `CN=Microsoft Marketplace CA`. Do not turn certificate checks off. This repository's script does not carry that signature.
+The printed hash is lowercase. It must match the line for that file in `SHA256SUMS-windows.txt`. `Get-FileHash` prints uppercase by default, so comparing that output to the line character by character does not match. The second line uses `Format-List`. `Status` should be Valid, `StatusMessage` should be `Signature verified.`, and the issuer is `CN=Microsoft Marketplace CA`. A leaf `[Not After]` before today, with a timestamp and `Status` still Valid, means the signature is still good. Do not turn certificate checks off. This repository's script does not carry that signature.
 
 `6.27.0.0` still installed after the leaf date `2026-12-19T17:18:58Z`, with Status Valid, Status Ok, and exit code 0. That is this build, not a promise for later versions.
 

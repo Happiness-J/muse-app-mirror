@@ -2559,3 +2559,15 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 本地 `python3 -m unittest discover -s tests` 是 319 项通过、1 项跳过。`def test_` 有 319 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M416（2026-12-26，校验命令打出签名状态字段）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。没有下载官方包，也没有调用安装接口。
+
+已发布说明里的校验是两行。第一行是小写 SHA-256。第二行是 `Get-AuthenticodeSignature`，后面接 `| Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate`。要看的是 `Status : Valid`、`StatusMessage : Signature verified.`，`SignerCertificate` 的 `[Issuer]` 以 `CN=Microsoft Marketplace CA` 开头，并且要有 `TimeStamperCertificate`。叶子的 `[Not After]` 早于今天只说明叶子证书过期；有时间戳且 `Status` 仍是 `Valid` 时，签名仍然有效。中英 README 的命令已经是这两行。
+
+缺口在下载页。没读到版本时，以及读到 `7.19.0.0` 之后，校验命令都停在 `Get-AuthenticodeSignature`。旁边只写签名状态应为 Valid。没有 `Format-List`，默认打出来的是对象，不是说明里点名的 `Status` 和 `StatusMessage`。过期叶子那一句也没有，和已发布说明不一致。现在下载页两行都带 `Format-List` 这四个字段。中英说明改成第二行用 Format-List，`Status` 应为 Valid，`StatusMessage` 应为 `Signature verified.`，并写明叶子的 Not After 早于今天、有时间戳且 Status 仍是 Valid 时签名仍然有效。中英 README 补上同一句。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 320 项通过、1 项跳过。`def test_` 有 320 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。
