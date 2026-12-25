@@ -145,7 +145,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 23 | GitHub 拒绝或限速（HTTP 403 或 429） | 不是没有这个标签。等一会儿再跑同一条命令 |
 | 24 | 查标签得到其他 HTTP 状态 | 不是没有这个标签。检查网络后再跑 |
 | 30 | 安装包下载中断 | 同一条命令再跑。未完成的那一份已经删掉。已经对得上的文件会留下。没有 curl.exe 时也是这一码，红字写 Could not download |
-| 31 | 下到的字节数和清单不一致，或清单没写这一份的大小 | 同一条命令再跑。未完成的那一份已经删掉。还是没写大小，就到 Release 页下完整文件，不要加 `-Online`。这一次没有安装 |
+| 31 | 下到的字节数和清单不一致，或清单没写这一份的大小 | 字节数对不上时，同一条命令再跑。未完成的那一份已经删掉。清单没写大小时还没有下载，没有未完成的那一份。到 Release 页下完整文件，不要加 `-Online`。这一次没有安装 |
 | 32 | 下载没有落成文件 | 同一条命令再跑。已经对得上的文件会留下 |
 | 33 | 文件夹拒绝写入 | 换一个能写的文件夹，或加上 `-Destination` |
 | 34 | 磁盘已满 | 腾出主包和运行库的空间再跑 |
@@ -2531,5 +2531,17 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 缺口在 README 和运维表。中英 README 写已发布的 Install-Muse.ps1 没有退出码 26，运维表写已发布脚本不会走到这一码、窗口里只有 Windows 自己的那句。这一句和 latest 不一致。现在改成已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装，下一步仍是那两句。退出码 19 那句「已发布脚本没有这一码」仍指 `7.17.0.0` 夹具，没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 本地 `python3 -m unittest discover -s tests` 是 317 项通过、1 项跳过。`def test_` 有 317 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。
+
+## M414（2026-12-26，清单没写大小时还没有未完成下载）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。已发布 `Install-Muse.ps1` 68352 字节。仓库脚本仍是 67195 字节，LF，`ScriptVersion: 2026-12-24`。没有下载官方包，也没有调用安装接口。
+
+下载中断仍停在退出码 30。红字写 `The unfinished download was removed`，已经对得上的文件会留下。字节数和清单不一致仍是退出码 31，这一份也写已经删掉。不会接着半截文件续传。
+
+缺口在退出码 31 的另一句。`release-manifest.json` 没写这一份大小时，脚本在 `download` 那一行之前停下。红字是 `does not list a size`，并写这一份不能下载、没有安装、到 Release 页下完整文件、不要加 `-Online`。这一句没有 `The unfinished download was removed`，因为这一份还没开始下。中英 README 和运维表把「未完成的那一份已经删掉」写在清单没写大小的同一句里。现在这两处分开：字节数对不上才说删掉；清单没写大小时写还没有下载，没有未完成的那一份。下一版说明里 `does not list a size` 本来就没有这句，没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 318 项通过、1 项跳过。`def test_` 有 318 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
