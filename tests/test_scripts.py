@@ -647,6 +647,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Could not create the download folder", notes)
         self.assertIn("path is too long", notes)
         self.assertIn("Chinese characters and spaces in the folder name are fine.", notes)
+        self.assertIn("another program has that file open", notes)
+        self.assertIn("Do not turn security software off.", notes)
         self.assertNotIn("Could not read the GitHub release list", notes)
         self.assertIn("not affiliated with Meta or Microsoft", notes)
         self.assertIn("### 怎么确认装好了", notes)
@@ -1606,6 +1608,8 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("this account cannot write there", self.script)
         self.assertEqual(self.script.count("because this folder's path is too long"), 2)
         self.assertEqual(self.script.count("because this path is too long"), 1)
+        self.assertEqual(self.script.count("because another program has that file open"), 2)
+        self.assertEqual(self.script.count("Stop-Install -Code 38"), 2)
         self.assertIn("Chinese characters and spaces in the folder name are fine.", self.script)
         self.assertLess(
             self.script.index("because this path is too long"),
@@ -7813,6 +7817,104 @@ function global:Get-PSDrive {
         partial = Path(marker.read_text(encoding="ascii").strip())
         self.assertFalse(partial.exists(), output)
 
+
+    def test_read_only_folder_and_a_file_in_use_name_different_next_steps(self):
+        """A read-only download folder and a file held open are not the same stop.
+
+        Mode 0555 refuses the write and stays at exit 33. A sharing violation
+        while replacing a file is exit 38. The red text names the open file,
+        says to close preview and wait for an antivirus scan, and does not
+        say the path is too long. Neither case starts verifying packages.
+        """
+        if os.name != "posix":
+            self.skipTest("directory mode is planted on POSIX")
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        folder = self.root / "read-only"
+        folder.mkdir()
+        os.chmod(folder, 0o555)
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-Command {
+    param([Parameter(Position = 0)][string]$Name)
+    if ($Name -eq 'curl.exe') { return $null }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Invoke-WebRequest {
+    param($Uri, $OutFile)
+    Set-Content -LiteralPath $OutFile -Value 'checksum-new' -Encoding ascii
+}
+function global:Get-PSDrive { param([string]$Name) return $null }
+& $env:M380_SCRIPT -Online -ReleaseTag muse-app-9.9.9.9 -VerifyOnly -Destination $env:M380_ROOT
+"""
+        env = os.environ.copy()
+        env["M380_SCRIPT"] = str(self.script)
+        env["M380_ROOT"] = str(folder)
+        try:
+            refused = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+        finally:
+            os.chmod(folder, 0o755)
+        refused_text = refused.stdout + refused.stderr
+        self.assertEqual(refused.returncode, 33, refused_text)
+        self.assertIn("because this folder refused the write", refused_text)
+        self.assertIn("add -Destination and name that folder", refused_text)
+        self.assertNotIn("another program has that file open", refused_text)
+        self.assertNotIn("Verifying package checksums", refused_text)
+        self.assertEqual(list(folder.iterdir()), [])
+
+        busy = self.root / "file-in-use"
+        busy.mkdir()
+        (busy / "SHA256SUMS-windows.txt").write_text("old\n", encoding="ascii")
+        busy_runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Move-Item {
+    param(
+        [string]$LiteralPath,
+        [string]$Destination,
+        [switch]$Force
+    )
+    throw "The process cannot access the file because it is being used by another process."
+}
+function global:Get-Command {
+    param([Parameter(Position = 0)][string]$Name)
+    if ($Name -eq 'curl.exe') { return $null }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Invoke-WebRequest {
+    param($Uri, $OutFile)
+    Set-Content -LiteralPath $OutFile -Value 'checksum-new' -Encoding ascii
+}
+function global:Get-PSDrive { param([string]$Name) return $null }
+& $env:M380_SCRIPT -Online -ReleaseTag muse-app-9.9.9.9 -VerifyOnly -Destination $env:M380_BUSY
+"""
+        env["M380_BUSY"] = str(busy)
+        held = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", busy_runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        held_text = held.stdout + held.stderr
+        self.assertEqual(held.returncode, 38, held_text)
+        self.assertIn("because another program has that file open", held_text)
+        self.assertIn("Close Muse, File Explorer preview, and any antivirus scan of this folder", held_text)
+        self.assertIn("Do not turn security software off.", held_text)
+        self.assertIn("Files that already match are kept.", held_text)
+        self.assertNotIn("path is too long", held_text)
+        self.assertNotIn("Verifying package checksums", held_text)
+        self.assertTrue((busy / "SHA256SUMS-windows.txt").is_file())
 
     def test_unwritable_temp_lock_is_not_another_window(self):
         """A temp folder this account cannot write is not a second window.
