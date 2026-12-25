@@ -9091,6 +9091,13 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("GitHub 把它计进 `release-manifest.json` 的下载次数", probe)
         self.assertIn("不是有人安装了 Muse，也不能当成用户数", probe)
         self.assertIn("在线安装脚本每次也会再拉同一份清单", probe)
+        self.assertIn("探测结果写到仓库根的 `probe.json`。这是这一次运行的本地输出，不是随发布更新的快照，也不进 Git。", probe)
+        self.assertIn("版本只属于写出它的那一次；文件留着时可以比 GitHub latest 更旧，不能拿它当当前版。", probe)
+        self.assertIn("Actions 每次探测另写一份，用完即弃。", probe)
+        contributing = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+        english = (ROOT / "CONTRIBUTING.en.md").read_text(encoding="utf-8")
+        self.assertIn("`probe.json` 只是这次探测的本地输出，版本会过期，不是当前 Release。", contributing)
+        self.assertIn("`probe.json` is only that probe's local output. Its version goes stale and is not the current Release.", english)
 
     def test_macos_recheck_does_not_keep_the_december_18_package_facts(self):
         doc = (ROOT / "docs" / "macos-feasibility.md").read_text(encoding="utf-8")

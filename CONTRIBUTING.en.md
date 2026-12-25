@@ -64,6 +64,6 @@ None of this may enter Git, an Issue, a PR, or docs:
 - GitHub tokens, SSH private keys, cookies, email addresses, and phone numbers
 - After Muse is installed: signed-in identity, chats, files, or personal information in a screenshot
 
-Search your own added diff before you commit. `dist/`, `probe.json`, and installers are already in `.gitignore`. Do not force them in. Copyright in the upstream installers stays with the rightsholder. This repository's MIT License does not cover those binaries.
+Search your own added diff before you commit. `dist/`, `probe.json`, and installers are already in `.gitignore`. Do not force them in. `probe.json` is only that probe's local output. Its version goes stale and is not the current Release. Copyright in the upstream installers stays with the rightsholder. This repository's MIT License does not cover those binaries.
 
 The full disclaimer is [DISCLAIMER.md](DISCLAIMER.md). Do not edit that text.
