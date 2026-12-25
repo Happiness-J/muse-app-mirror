@@ -2386,3 +2386,17 @@ workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查�
 本地 `python3 -m unittest discover -s tests` 是 312 项通过、1 项跳过。`def test_` 有 312 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M401（2026-12-26，版本没读到时下载钮改用页面记下的那一版）
+
+官方探测一次（`generatedAt` `2026-12-25T19:52:19Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.19.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载包体，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，不是草稿，也不是预发布。7 份资产都是 `uploaded`。清单里的主包是 227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`，和 `SHA256SUMS-windows.txt` 以及 Release 上的字节数一致。运行库 arm64 49794469 字节、x64 50489205 字节，哈希也和校验清单一致。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-25T19:52:19Z` 时，最近一次成功 schedule 是 `51823780192`（创建 `2026-12-25T17:43:23Z`，success，head `0535921`），落在 `17:17:00Z` 之后，是迟到。上一档成功 schedule 是 `51817652597`（创建 `2026-12-25T16:53:21Z`，success，head `341353b`）。更早还有 `51770259192`（`2026-12-25T10:25:56Z`）和 `51763784815`（`2026-12-25T09:34:06Z`）。其间的 mirror run 是合并后的 `event=push`（最近一次 `51829020241`，head `d9e01c2`），不计入缺席间隔。没有手动补档，也没有用 sleep 等下一档。issue `#395` 仍是 closed，标题仍是 Mirror schedule was absent，`updated_at` `2026-12-24T22:53:38Z`，评论仍是 3 条。本轮没有关它，也没有评论，也没有重开。stars 4，forks 2。没有 open issue。没有 open PR（本段开始时）。
+
+multica-ai/multica PR `#13910` 仍 open，不是草稿，`mergeable=MERGEABLE`，`mergeStateStatus=CLEAN`，没有 review decision。CI run `51838130663` 里实际跑过的检查都是 SUCCESS，跳过的仍是 SKIPPED。没有失败项。本轮不评论，不催。
+
+GitHub API 读不到最新 Release 时，下载钮已经改成页面记下的 `7.19.0.0` 主包，版本行也写「页面记下的最近一版」。红字仍说「下载钮仍打开最新 Release」。这句和按钮不一致。现在中文写成「下载钮改用页面记下的最近一版」，英文写成 `The download button uses the last version saved in this page`。JSON-LD 仍不写版本和大小。没有脚本时的静态按钮仍打开 latest。免责声明原文没有改。样式没有改。已发布的 Release 资产没有改。
+
+本地 `python3 -m unittest tests.test_scripts.LandingPageStaticTests tests.test_scripts.DownloadPageReleaseFixtureTests` 是 20 项通过。
+
+没有 429，没有 502。本轮没有暂停轮换。
