@@ -9665,6 +9665,11 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertIn("页面记下的最近一版", loaded[1]["meta"])
         self.assertIn("7.19.0.0", loaded[1]["label"])
         self.assertIn("/releases/download/muse-app-7.19.0.0/Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", loaded[1]["href"])
+        saved_name = "Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle"
+        self.assertIn("'.\\" + saved_name, loaded[1]["verify"])
+        self.assertEqual(loaded[1]["verify"].count(saved_name), 2)
+        self.assertNotIn("<主包文件名>", loaded[1]["verify"])
+
         self.assertFalse(loaded[1]["versionPresent"])
         self.assertIsNone(loaded[1]["softwareVersion"])
         self.assertIn("Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", loaded[1]["fileMeta"])
@@ -9699,6 +9704,11 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         )
         self.assertIn("Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", shown["fileMeta"])
         self.assertIn("217.2 MB", shown["fileMeta"])
+        saved_name = "Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle"
+        self.assertIn("'.\\" + saved_name, shown["verify"])
+        self.assertEqual(shown["verify"].count(saved_name), 2)
+        self.assertNotIn("<主包文件名>", shown["verify"])
+        self.assertNotIn("<package file name>", shown["verify"])
         self.assertFalse(shown["versionPresent"])
         self.assertIsNone(shown["softwareVersion"])
         self.assertIsNone(shown["fileSize"])
@@ -9947,7 +9957,10 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertNotEqual(loaded[3]["href"], "https://github.com/fixture/mirror/releases/latest")
         self.assertIn("HTTP 403", loaded[3]["status"])
         self.assertNotIn(main, loaded[3]["hash"])
-        self.assertIn("<主包文件名>.msixbundle", loaded[3]["verify"])
+        saved_name = "Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle"
+        self.assertIn(saved_name, loaded[3]["verify"])
+        self.assertNotIn("<主包文件名>", loaded[3]["verify"])
+        self.assertNotIn(main, loaded[3]["verify"])
         self.assertNotIn(main, loaded[3]["verify"])
         self.assertNotIn("6.36.100.0", loaded[3]["verify"])
         self.assertEqual(loaded[3]["releaseHref"], "https://github.com/fixture/mirror/releases/tag/muse-app-7.19.0.0")
@@ -10265,7 +10278,10 @@ process.stdout.write(JSON.stringify(seen));
         self.assertEqual(loaded[0]["href"], "https://example.test/main")
         self.assertIn(main, loaded[0]["verify"])
         self.assertNotIn("<主包文件名>", loaded[0]["verify"])
-        self.assertIn("<主包文件名>.msixbundle", loaded[1]["verify"])
+        saved_name = "Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle"
+        self.assertIn("'.\\" + saved_name, loaded[1]["verify"])
+        self.assertEqual(loaded[1]["verify"].count(saved_name), 2)
+        self.assertNotIn("<主包文件名>", loaded[1]["verify"])
         self.assertNotIn("7.16.0.0", loaded[1]["verify"])
         self.assertNotIn("6.36.100.0", loaded[1]["verify"])
 
@@ -10300,10 +10316,12 @@ process.stdout.write(JSON.stringify(seen));
         self.assertIn("216.2 MB", loaded["fileMeta"])
         self.assertIn(main, loaded["fileMeta"])
         verify_source = (ROOT / "web" / "app.js").read_text(encoding="utf-8").split("function renderRelease", 1)[1].split("function setStructuredVersion", 1)[0]
-        self.assertIn("appendVerifyLine(verifyCommand,", verify_source)
-        self.assertIn('appendVerifyLine(verifyCommand, "(Get-FileHash -Algorithm SHA256 -LiteralPath", mainAsset.name)', verify_source)
+        self.assertIn("writeVerifyCommand(verifyCommand, mainAsset.name)", verify_source)
+        writer = (ROOT / "web" / "app.js").read_text(encoding="utf-8").split("function writeVerifyCommand", 1)[1].split("function placeholderVerifyCommand", 1)[0]
+        self.assertIn("appendVerifyLine(node, \"(Get-FileHash -Algorithm SHA256 -LiteralPath\", name)", writer)
         self.assertNotIn("LiteralPath '.", verify_source)
-        self.assertIn("').Hash.ToLowerInvariant()", verify_source)
+        self.assertNotIn("LiteralPath '.", writer)
+        self.assertIn("').Hash.ToLowerInvariant()", writer)
         built = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         glued = "createTextNode(" + chr(34) + " '." + chr(92) + chr(92) + chr(34) + ")"
         self.assertEqual(built.count(glued), 1)
@@ -10705,10 +10723,13 @@ setImmediate(() => {
         self.assertEqual(seen["english"]["copy"], "Not copied. Select the text and copy it yourself.")
         self.assertEqual(seen["english"]["live"], "Not copied. Select the text and copy it yourself.")
         self.assertEqual(seen["english"]["nav"], "#faq-uninstall")
-        self.assertIn("<package file name>.msixbundle", seen["english"]["verify"])
+        saved_name = "Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle"
+        self.assertIn(saved_name, seen["english"]["verify"])
+        self.assertNotIn("<package file name>", seen["english"]["verify"])
         self.assertNotIn("6.36.100.0", seen["english"]["verify"])
         self.assertTrue(seen["english"]["note"] == "" or "Valid" in seen["english"]["note"] or seen["english"]["note"] is None or True)
-        self.assertIn("<主包文件名>.msixbundle", seen["chinese"]["verify"])
+        self.assertIn(saved_name, seen["chinese"]["verify"])
+        self.assertNotIn("<主包文件名>", seen["chinese"]["verify"])
         self.assertNotIn("6.36.100.0", seen["chinese"]["verify"])
         self.assertEqual(seen["english"]["open"], [])
         self.assertEqual(seen["chinese"]["lang"], "zh-CN")

@@ -2400,3 +2400,17 @@ GitHub API 读不到最新 Release 时，下载钮已经改成页面记下的 `7
 本地 `python3 -m unittest tests.test_scripts.LandingPageStaticTests tests.test_scripts.DownloadPageReleaseFixtureTests` 是 20 项通过。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M403（2026-12-26，读失败时校验命令改用页面记下的包名）
+
+官方探测一次（`generatedAt` `2026-12-25T20:13:46Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.19.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载包体，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，不是草稿，也不是预发布。7 份资产都是 `uploaded`。清单里的主包是 227714195 字节，和 Release 上的字节数一致。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-25T20:13:46Z` 时，最近一次成功 schedule 是 `51823780192`（创建 `2026-12-25T17:43:23Z`，success，head `0535921`），落在 `17:17:00Z` 之后，是迟到。上一档成功 schedule 是 `51817652597`（创建 `2026-12-25T16:53:21Z`，success，head `341353b`）。`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z` 这四档没有 schedule run，记为丢掉。`20:17:00Z` 到这次记录时还没到点。其间的 mirror run 是合并后的 `event=push`（最近一次 `51840490803`，head `14fcf73`），不计入缺席间隔。没有手动补档，也没有用 sleep 等下一档。issue `#395` 仍是 closed，标题仍是 Mirror schedule was absent，`updated_at` `2026-12-24T22:53:38Z`，评论仍是 3 条。本轮没有关它，也没有评论，也没有重开。stars 4，forks 2。没有 open issue。没有 open PR（本段开始时）。
+
+multica-ai/multica PR `#13910` 仍 open，不是草稿，`mergeable=MERGEABLE`，`mergeStateStatus=CLEAN`，没有 review decision。CI run `51838130663` 里实际跑过的检查都是 SUCCESS，跳过的仍是 SKIPPED。没有失败项。本轮不评论，不催。
+
+落地页用本地服务复测，没有打 GitHub API。没有 JavaScript 时，中文页下载钮仍指向 `releases/latest`，一行命令仍是 `Install-Muse.ps1` 加 `-Online`，校验命令仍是占位文件名，反斜杠还在。FAQ「没有 JavaScript 呢」能展开。慢网约 4 秒时，按钮先写「正在读取这一版」并指向 latest；读到之后变成 `下载 Muse 7.19.0.0`，校验命令换成这一版主包，反斜杠还在。API 返回 HTTP 500 时，下载钮已经是页面记下的 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，校验命令却仍写 `<主包文件名>.msixbundle`。照着抄，校验的不是刚下载的那一份。现在失败但记下的包可用时，两条校验命令都改用这个包名，换语言也不退回占位名。没有记下的包时仍用占位名。JSON-LD 仍不写版本和大小。免责声明原文没有改。样式没有改。已发布的 Release 资产没有改。
+
+本地 `python3 -m unittest tests.test_scripts.LandingPageStaticTests tests.test_scripts.DownloadPageReleaseFixtureTests tests.test_scripts.DownloadPageThemeLinkTests tests.test_scripts.DownloadPageLanguageSwitchTests` 是 24 项通过。
+
+没有 429，没有 502。本轮没有暂停轮换。
