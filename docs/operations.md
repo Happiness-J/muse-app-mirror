@@ -31,7 +31,7 @@ GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**�
 - 「Close workflow failure issue」自己失败时，同一次运行不会被记成成功，下一步同样走 `step-failure`，不把这次失败留成静默。不要为了这一步再手工开同名 issue。
 - 被取消的运行不会开这条 issue。Actions 里结论是 `cancelled`，issue 列表不会出现它。连续取消要看 Actions 列表，不能只看 issue 还关着。
 - 定时档没触发也没有失败结论，**Mirror workflow failed** 和徽章都不变。那是迟到未触发，不是这条 issue。
-- 一次 schedule 运行成功后，`scripts/report_workflow.py success` 再看上一次 schedule 运行的创建时间。间隔超过 90 分钟，就打开或评论 **Mirror schedule was absent**。GitHub 丢掉的档没有 run，所以不能在丢掉的当时告警；下一次真正跑起来的 schedule 才会记下这段空档。间隔回到 90 分钟以内时，同一次成功步骤关掉这条 issue。手动 `workflow_dispatch` 和合并到 `main` 的 `push` 都不参与这次比较，也不关它。`push` 运行成功只表示这次探测完成，不表示某一档 schedule 已经出现。
+- 一次 schedule 运行成功后，`scripts/report_workflow.py success` 再看上一次 schedule 运行的创建时间。间隔超过 12 小时，就打开或评论 **Mirror schedule was absent**。12 小时盖过 2026-12-17 至 2026-12-25 这 34 次 schedule、33 段间隔里的最大值：2026-12-18T22:07:36Z 到 2026-12-19T09:26:37Z，以及 2026-12-20T12:37:37Z 到 2026-12-20T23:56:36Z，都是 679 分钟。这 33 段里 29 段超过 90 分钟，中位约 418 分钟；90 分钟会把还在跑的丢槽也告警。超过 12 小时才算缺席，下一次成功的 schedule 若真的停摆超过 12 小时仍会打开这条 issue。GitHub 丢掉的档没有 run，所以不能在丢掉的当时告警；下一次真正跑起来的 schedule 才会记下这段空档。间隔回到 12 小时以内时，同一次成功步骤关掉这条 issue。手动 `workflow_dispatch` 和合并到 `main` 的 `push` 都不参与这次比较，也不关它。`push` 运行成功只表示这次探测完成，不表示某一档 schedule 已经出现。
 - 记下这条 issue 时不要写 GitHub 的完成关键词再接 issue 号。`close`、`closes`、`closed`、`fix`、`fixes`、`fixed`、`resolve`、`resolves`、`resolved` 后面紧跟 `#编号`，合并进默认分支就会把那条 issue 标成已完成。2026-12-21 的记录 PR 就是这样在 `2026-12-21T06:33:22Z` 标完成了 **Mirror schedule was absent**，而当时还没有下一次准时的 schedule。正文和提交说明都只写纯文本编号，例如「编号 273」，不要写成带 `#` 的自动关闭写法。PR 模板有同一条提醒。测试会扫描 PR 模板、贡献说明和运维手册里的这段边界。
 - 比较上一次 schedule 时不能只看最近 20 条。`gh run list --limit 20` 是一页。丢掉的档多于 20 个时，上一档成功 schedule 会落到下一页；若只读第一页，脚本会当成没有上一档，缺席 issue 就开不出来。`previous_scheduled_run` 会按创建时间再向后翻页，下一页只要早于这一页最旧那一秒的运行，直到看见另一条 schedule，或这一页已经不满。同一秒排满一页时，含这一秒的条件会反复取回同一页。
 - **Deploy Download Page** 失败不会开 **Mirror workflow failed**。入口是 Actions 里的 **Deploy Download Page** 和 mirror 旁边的 CI 徽章不管它。页面失败按同一节的 Pages 段落重跑。
@@ -2133,7 +2133,7 @@ workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 
 
 `47 * * * *` 在 2026-12-24 连续丢档。白天 `08:47:00Z` 到 `14:47:00Z` 这七档没有 schedule run。`16:47:00Z` 和 `17:47:00Z` 到 `18:04Z` 也没有。`7.17.0.0` 是靠迟到的 schedule 才发出来的。丢掉的档没有补跑。
 
-因此 cron 再加一条 `17 * * * *`，和原来的 `47 * * * *` 一起，名义变成每小时两次、错开 30 分钟。两条 cron 只多一次机会，不保证 GitHub 会创建 run，也不补已经丢掉的档。不会因此重复发布：标签已在且主包 SHA-256 没变时 `shouldRelease=false`，下载和发布都跳过；哈希变了才重发这一版。不勾 `force_release` 不会重发已有版本。并发组仍是 `muse-app-mirror`，`cancel-in-progress: false`，后一次排队，不取消正在发布的运行。`mirror` 这个 job 的 `timeout-minutes` 仍是 360，这是卡住的上限，不是缺席间隔。缺席改成比较相邻 schedule 的创建时间，超过 90 分钟才打开或评论 **Mirror schedule was absent**，回到 90 分钟以内才关。只探测的运行大约 1 分钟，每天名义 48 次。多出来的是探测，不是上传。`push` 和手动运行仍不计入缺席间隔。
+因此 cron 再加一条 `17 * * * *`，和原来的 `47 * * * *` 一起，名义变成每小时两次、错开 30 分钟。两条 cron 只多一次机会，不保证 GitHub 会创建 run，也不补已经丢掉的档。不会因此重复发布：标签已在且主包 SHA-256 没变时 `shouldRelease=false`，下载和发布都跳过；哈希变了才重发这一版。不勾 `force_release` 不会重发已有版本。并发组仍是 `muse-app-mirror`，`cancel-in-progress: false`，后一次排队，不取消正在发布的运行。`mirror` 这个 job 的 `timeout-minutes` 仍是 360，这是卡住的上限，不是缺席间隔。缺席改成比较相邻 schedule 的创建时间，超过 12 小时才打开或评论 **Mirror schedule was absent**，回到 12 小时以内才关。只探测的运行大约 1 分钟，每天名义 48 次。多出来的是探测，不是上传。`push` 和手动运行仍不计入缺席间隔。
 
 
 ## M362（2026-12-25，校验区补上签名这一行）
