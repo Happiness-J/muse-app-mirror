@@ -291,8 +291,7 @@
     return "(Get-FileHash -Algorithm SHA256 -LiteralPath '.\\" + name + "').Hash.ToLowerInvariant()";
   }
 
-  function placeholderVerifyCommand(node) {
-    var name = (lang === "en" ? "<package file name>" : "<主包文件名>") + ".msixbundle";
+  function writeVerifyCommand(node, name) {
     node.textContent = "";
     appendVerifyLine(node, "(Get-FileHash -Algorithm SHA256 -LiteralPath", name);
     var hashTail = "').Hash.ToLowerInvariant()\n";
@@ -301,6 +300,11 @@
     node.appendChild(document.createTextNode(hashTail.slice(8)));
     appendVerifyLine(node, "Get-AuthenticodeSignature -LiteralPath", name);
     node.appendChild(document.createTextNode("'"));
+  }
+
+  function placeholderVerifyCommand(node) {
+    var name = (lang === "en" ? "<package file name>" : "<主包文件名>") + ".msixbundle";
+    writeVerifyCommand(node, name);
   }
 
   function clearPackageIdentity() {
@@ -408,16 +412,7 @@
         mainMeta.appendChild(breakableName(mainAsset.name));
         fillBreakable(byId("hash-value"), mainAsset.name);
         var verifyCommand = byId("verify-command");
-        if (verifyCommand) {
-          verifyCommand.textContent = "";
-          appendVerifyLine(verifyCommand, "(Get-FileHash -Algorithm SHA256 -LiteralPath", mainAsset.name);
-          var hashTail = "').Hash.ToLowerInvariant()\n";
-          verifyCommand.appendChild(document.createTextNode(hashTail.slice(0, 8)));
-          verifyCommand.appendChild(document.createElement("wbr"));
-          verifyCommand.appendChild(document.createTextNode(hashTail.slice(8)));
-          appendVerifyLine(verifyCommand, "Get-AuthenticodeSignature -LiteralPath", mainAsset.name);
-          verifyCommand.appendChild(document.createTextNode("'"));
-        }
+        if (verifyCommand) writeVerifyCommand(verifyCommand, mainAsset.name);
       }
     } else if (mainButton && mainLabel && mainMeta) {
       mainBlocked = true;
@@ -973,6 +968,8 @@
       mainMeta.appendChild(document.createTextNode(formatBytes(release.size) + " · "));
       mainMeta.appendChild(breakableName(release.name));
       fillBreakable(byId("hash-value"), release.name);
+      var verifyCommand = byId("verify-command");
+      if (verifyCommand) writeVerifyCommand(verifyCommand, release.name);
     }
     var releaseLink = byId("release-page-link");
     if (releaseLink) {
