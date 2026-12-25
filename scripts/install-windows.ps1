@@ -1062,6 +1062,46 @@ foreach ($token in @($args)) {
     $Host.SetShouldExit(19)
     exit 19
 }
+function Get-ScriptBlockedNextStep {
+    param([string]$Reason)
+
+    # Windows stops a .ps1 before any of this file runs when the execution
+    # policy is Restricted or AllSigned. The one-line command is typed into
+    # an open window, so that policy does not block it. Bypass here is only
+    # the one powershell -File process. This script never calls Set-ExecutionPolicy.
+    if ($Reason -match 'running scripts is disabled|execution of scripts is disabled|not digitally signed') {
+        return "PowerShell refused to run this script because the execution policy blocked it. Nothing was downloaded and nothing was installed. Paste the one-line command into this window, or run this file once with powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1. Do not run Set-ExecutionPolicy, and do not turn security software off. Windows reported: $Reason"
+    }
+    return "PowerShell refused to run this script. Nothing was downloaded and nothing was installed. Paste the one-line command into this window and press Enter. Do not run Set-ExecutionPolicy, and do not turn security software off. Windows reported: $Reason"
+}
+
+function Test-DownloadedScriptMark {
+    param([string]$Path)
+
+    # A browser download can mark Install-Muse.ps1. Windows PowerShell 5.1
+    # then asks [R] Run once before this file runs. That prompt is not an
+    # execution-policy block, and it is not a reason to change the policy.
+    if (-not $Path -or $Path -match '(?i)^https?://') {
+        return
+    }
+    $mark = $Path + ':Zone.Identifier'
+    $marked = $false
+    if (Get-Command -Name Get-Content -ErrorAction SilentlyContinue) {
+        try {
+            $stream = Get-Content -LiteralPath $mark -Stream Zone.Identifier -ErrorAction Stop
+            if ($stream -match 'ZoneId=3') {
+                $marked = $true
+            }
+        } catch {
+            $marked = $false
+        }
+    }
+    if (-not $marked) {
+        return
+    }
+    Write-Host "Windows marked the downloaded Install-Muse.ps1. At [R] Run once and [V] Never run, press R and Enter. That runs this copy once. Do not change the execution policy, and do not turn security software off. Nothing has been installed yet."
+}
+
 try {
     $outerCommandPath = $PSCommandPath
     if (-not $outerCommandPath) {
@@ -1076,12 +1116,18 @@ try {
             $outerCommandPath = $blockFile
         }
     }
+    Test-DownloadedScriptMark -Path $outerCommandPath
     Install-MuseMirror -InstallCommandPath $outerCommandPath @args
     $installExit = $LASTEXITCODE
     if ($null -eq $installExit) {
         $installExit = 0
     }
     exit $installExit
+} catch [System.Management.Automation.PSSecurityException] {
+    $next = Get-ScriptBlockedNextStep -Reason $_.Exception.Message
+    Write-Host $next -ForegroundColor Red
+    $Host.SetShouldExit(26)
+    exit 26
 } catch [System.Management.Automation.ParameterBindingException] {
     $failed = $_.Exception
     $name = [string]$failed.ParameterName
