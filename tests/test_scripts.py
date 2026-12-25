@@ -5813,6 +5813,8 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         self.assertEqual(completed.returncode, 16, output)
         self.assertIn("This PC is Windows build 19041.", output)
         self.assertIn("needs Windows build 22000 or newer.", output)
+        self.assertIn("Use a PC on Windows build 22000 or newer, then run the same command again.", output)
+        self.assertIn("Do not change -Architecture.", output)
         self.assertIn("Nothing was installed.", output)
         self.assertNotIn("Installing Facebook.Muse_", output)
         self.assertNotIn("fixture refused", output)
@@ -6659,6 +6661,8 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         code, output, _runner = invoke(f"-VerifyOnly -Destination '{self.root}'", proc="x86")
         self.assertEqual(code, 10, output)
         self.assertIn("This PC is 32-bit (x86).", output)
+        self.assertIn("Use a 64-bit PC.", output)
+        self.assertIn("Do not add -Architecture x64", output)
         self.assertNotIn("Verifying package checksums", output)
 
         code, output, _runner = invoke(f"-VerifyOnly -Destination '{self.root}'", proc="UNKNOWN")
@@ -8935,8 +8939,8 @@ class DocumentLinkTests(unittest.TestCase):
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertNotIn("M343_", script)
         table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
-        self.assertIn("仓库脚本现在是 50566 字节", table)
-        self.assertNotIn("仓库脚本现在是 48628 字节", table)
+        self.assertIn("仓库脚本现在是 64371 字节", table)
+        self.assertNotIn("仓库脚本现在是 50566 字节", table)
 
     def test_operations_records_the_manifest_checksum_stop(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
@@ -8984,7 +8988,7 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
         self.assertIn("仓库脚本现在是 45775 字节", section)
-        self.assertIn("仓库脚本现在是 50566 字节", table)
+        self.assertIn("仓库脚本现在是 64371 字节", table)
         self.assertNotIn("换行归一后与仓库脚本逐字节相同", table)
 
 

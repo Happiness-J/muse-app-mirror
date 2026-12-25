@@ -161,7 +161,7 @@ function Get-TargetArchitecture {
 
     $native = Get-NativeArchitecture
     if ($native -eq 'x86') {
-        Stop-Install -Code 10 -Message "This PC is 32-bit (x86). This Muse package only has x64 and arm64, so it cannot be installed here. Nothing was downloaded and nothing was installed."
+        Stop-Install -Code 10 -Message "This PC is 32-bit (x86). This Muse package only has x64 and arm64, so it cannot be installed here. Nothing was downloaded and nothing was installed. Use a 64-bit PC. Do not add -Architecture x64 and run this command again on this PC."
     }
     if ($native -eq 'unknown') {
         Stop-Install -Code 18 -Message "This PC's processor architecture was not recognized. This Muse package only has x64 and arm64, so it cannot be installed until the architecture is known. Nothing was downloaded and nothing was installed."
@@ -287,10 +287,12 @@ function Test-MinimumWindowsBuild {
         Stop-Install -Code 17 -Message "release-manifest.json has no usable minimum Windows version, so this PC's Windows build was not compared with this package. Nothing was installed. Download that file again into the same folder, then run the command again. The copy already on this PC was left unchanged."
     }
     $build = Get-WindowsBuild
+    # A build of 0 means this lookup has no Windows build. That is not an old
+    # PC, so it is not compared. A numbered build below the manifest stops.
     if ($build -le 0 -or $build -ge $required.Build) {
         return
     }
-    Stop-Install -Code 16 -Message "This PC is Windows build $build. This Muse package needs Windows build $($required.Build) or newer. Nothing was installed. The copy already on this PC was left unchanged."
+    Stop-Install -Code 16 -Message "This PC is Windows build $build. This Muse package needs Windows build $($required.Build) or newer. Nothing was installed. The copy already on this PC was left unchanged. Use a PC on Windows build $($required.Build) or newer, then run the same command again. Do not change -Architecture."
 }
 
 function ConvertTo-DottedVersion {
