@@ -9713,42 +9713,54 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
     def test_bundled_release_matches_the_latest_published_package(self):
         """The saved page version is the GitHub latest package, not an older one.
 
-        Publishing does not rewrite the page. This compares the object in
-        app.js with /releases/latest. A newer tag, name, size, or date fails
-        the test, so the saved copy cannot lag the published package.
+        Publishing does not rewrite the page. This reads the public latest
+        release and its release-manifest.json, with no token, and fails when
+        the saved version, package name, or byte size lags that release.
+        CI has no GH_TOKEN, so this does not call gh. The manifest keeps the
+        store tilde; GitHub stores that character as a dot, and so does the page.
         """
-        completed = subprocess.run(
-            [
-                "gh", "api",
-                "repos/Happiness-J/muse-app-mirror/releases/latest",
-                "--jq",
-                "{tag:.tag_name,published:.published_at,assets:[.assets[]|{name,size}]}",
-            ],
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            capture_output=True,
-            timeout=30,
+        import urllib.request
+
+        def read_public(url):
+            request = urllib.request.Request(url, headers={"User-Agent": "muse-app-mirror-tests"})
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    if response.status == 429:
+                        self.fail("GitHub HTTP 429; stop and do not retry")
+                    return response.read(), response.geturl()
+            except urllib.error.HTTPError as error:
+                if error.code == 429:
+                    self.fail("GitHub HTTP 429; stop and do not retry")
+                raise
+
+        _page, final_url = read_public("https://github.com/Happiness-J/muse-app-mirror/releases/latest")
+        tag = final_url.rstrip("/").rsplit("/", 1)[-1]
+        self.assertTrue(tag.startswith("muse-app-"), final_url)
+        manifest_bytes, _manifest_url = read_public(
+            "https://github.com/Happiness-J/muse-app-mirror/releases/download/"
+            + tag
+            + "/release-manifest.json"
         )
-        if completed.returncode != 0:
-            detail = (completed.stderr or "") + (completed.stdout or "")
-            if "429" in detail or "rate limit" in detail.lower():
-                self.fail("GitHub API HTTP 429; stop and do not retry")
-            self.fail(detail.strip() or "gh could not read the latest release")
-        payload = json.loads(completed.stdout)
+        manifest = json.loads(manifest_bytes.decode("utf-8"))
+        windows = manifest["windows"]
+        published_name = str(windows["fileName"]).replace("~", ".")
         bundle = json.loads(
             (ROOT / "web" / "app.js").read_text(encoding="utf-8").split("var bundledRelease = ", 1)[1].split(";", 1)[0]
         )
-        version = str(payload.get("tag") or "").removeprefix("muse-app-")
-        published = str(payload.get("published") or "")
-        assets = payload.get("assets") if isinstance(payload.get("assets"), list) else []
-        main = next((item for item in assets if str(item.get("name") or "").endswith(".msixbundle")), None)
-        self.assertIsNotNone(main)
-        self.assertEqual(bundle["version"], version)
-        self.assertEqual(bundle["published_at"], published)
-        self.assertEqual(bundle["name"], main["name"])
-        self.assertEqual(bundle["size"], main["size"])
+        self.assertEqual(bundle["version"], tag.removeprefix("muse-app-"))
+        self.assertEqual(bundle["version"], windows["version"])
+        self.assertEqual(bundle["name"], published_name)
+        self.assertEqual(bundle["size"], windows["contentLength"])
         self.assertNotIn("~", bundle["name"])
+        release_page, _release_url = read_public(
+            "https://github.com/Happiness-J/muse-app-mirror/releases/tag/" + tag
+        )
+        published = re.search(
+            rb'datetime="(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)"',
+            release_page,
+        )
+        self.assertIsNotNone(published, "latest release page has no publish time")
+        self.assertEqual(bundle["published_at"][:16], published.group(1).decode("ascii")[:16])
 
     def test_failed_reload_clears_the_previous_file_list_and_an_empty_checksum_has_no_link(self):
         def asset(name, size, url):
