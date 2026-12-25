@@ -904,13 +904,16 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertNotIn("It is not new in the next release", notes)
         self.assertNotIn("ScriptVersion 2026-12-20", notes)
         self.assertNotIn("已发布的 Install-Muse.ps1（ScriptVersion", notes)
-        shipped = (ROOT / "tests" / "fixtures" / "published-install-muse-7.17.0.0.ps1").read_text(encoding="utf-8")
+        shipped = (ROOT / "tests" / "fixtures" / "published-install-muse-7.19.0.0.ps1").read_text(encoding="utf-8")
         repo = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("Another install is already using this folder", shipped)
-        self.assertNotIn("Could not create the install lock", shipped)
+        self.assertIn("Could not create the install lock", shipped)
+        self.assertIn("This is not another window using the folder.", shipped)
         self.assertIn("Could not create the install lock", repo)
-        self.assertIn("14 是另一个窗口占用这个文件夹", notes)
-        self.assertNotIn("不是另一个窗口占用这个文件夹", notes)
+        self.assertIn("14 是另一个窗口占用这个文件夹，或临时文件夹建不起锁文件", notes)
+        self.assertIn("14 is another window using this folder, or the lock file could not be created", notes)
+        self.assertNotIn("14 是另一个窗口占用这个文件夹；", notes)
+        self.assertNotIn("14 is another window using this folder;", notes)
 
 
     def test_release_notes_keep_backticks_inside_code_spans(self):
