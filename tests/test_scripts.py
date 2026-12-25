@@ -5900,6 +5900,120 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         self.assertIn("Muse was not installed", output)
         self.assertNotIn("needs Windows build", output)
 
+    def test_execution_policy_and_downloaded_script_mark_name_different_next_steps(self):
+        """A blocked .ps1 and a browser mark on that file are different stops.
+
+        Restricted and AllSigned refuse the file before the body runs, so the
+        window used to show only Windows' sentence. The next step is the
+        one-line command, or one powershell -File with Bypass. A ZoneId=3
+        mark is the [R] Run once prompt, not that block. Press R. Neither
+        path calls Set-ExecutionPolicy or turns security software off.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        script = ROOT / "scripts" / "install-windows.ps1"
+        loader = r"""
+$ErrorActionPreference = 'Stop'
+$text = Get-Content -Raw -LiteralPath $env:M382_SCRIPT
+$start = $text.IndexOf('function Get-ScriptBlockedNextStep')
+$end = $text.IndexOf('function Test-DownloadedScriptMark')
+Invoke-Expression $text.Substring($start, $end - $start)
+$policy = Get-ScriptBlockedNextStep -Reason 'File C:\Users\Public\Install-Muse.ps1 cannot be loaded because running scripts is disabled on this system. For more information, see about_Execution_Policies at https:/go.microsoft.com/fwlink/?LinkID=135170.'
+$unsigned = Get-ScriptBlockedNextStep -Reason 'File C:\Users\Public\Install-Muse.ps1 cannot be loaded. The file C:\Users\Public\Install-Muse.ps1 is not digitally signed. You cannot run this script on the current system.'
+$other = Get-ScriptBlockedNextStep -Reason 'AuthorizationManager check failed.'
+Write-Output ('POLICY ' + $policy)
+Write-Output ('UNSIGNED ' + $unsigned)
+Write-Output ('OTHER ' + $other)
+"""
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", loader],
+            env={**os.environ, "M382_SCRIPT": str(script), "PROCESSOR_ARCHITECTURE": "AMD64"},
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 0, output)
+        policy = output.split("POLICY ", 1)[1].split("UNSIGNED ", 1)[0]
+        unsigned = output.split("UNSIGNED ", 1)[1].split("OTHER ", 1)[0]
+        other = output.split("OTHER ", 1)[1]
+        self.assertIn("execution policy blocked it", policy)
+        self.assertIn("Paste the one-line command into this window", policy)
+        self.assertIn("powershell -ExecutionPolicy Bypass -File .\\Install-Muse.ps1", policy)
+        self.assertIn("Do not run Set-ExecutionPolicy", policy)
+        self.assertIn("do not turn security software off", policy)
+        self.assertIn("running scripts is disabled", policy)
+        self.assertIn("not digitally signed", unsigned)
+        self.assertIn("execution policy blocked it", unsigned)
+        self.assertNotIn("press R and Enter", unsigned)
+        self.assertNotIn("execution policy blocked it", other)
+        self.assertIn("Paste the one-line command into this window", other)
+        self.assertNotIn("Set-ExecutionPolicy -", output)
+
+        marked = self.root / "marked"
+        marked.mkdir()
+        (marked / "Install-Muse.ps1").write_bytes(script.read_bytes())
+        for name in ("SHA256SUMS-windows.txt", "release-manifest.json", *self.names):
+            (marked / name).write_bytes((self.root / name).read_bytes())
+        zone = marked / "Install-Muse.ps1:Zone.Identifier"
+        zone.write_text("[ZoneTransfer]\r\nZoneId=3\r\n", encoding="utf-8")
+        mark_runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-Content {
+    [CmdletBinding()]
+    param(
+        [Parameter(Position = 0)]
+        [string]$Path,
+        [string]$LiteralPath,
+        [string]$Stream,
+        [switch]$Raw
+    )
+    $target = if ($LiteralPath) { $LiteralPath } else { $Path }
+    if ($Stream -eq 'Zone.Identifier') {
+        return @('[ZoneTransfer]', 'ZoneId=3')
+    }
+    if ($Raw) {
+        return Microsoft.PowerShell.Management\Get-Content -LiteralPath $target -Raw
+    }
+    return Microsoft.PowerShell.Management\Get-Content -LiteralPath $target
+}
+& $env:M382_MARKED -VerifyOnly
+"""
+        mark_env = os.environ.copy()
+        mark_env["M382_MARKED"] = str(marked / "Install-Muse.ps1")
+        marked_run = subprocess.run(
+            [pwsh, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", mark_runner],
+            env=mark_env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+            cwd=marked,
+        )
+        marked_text = marked_run.stdout + marked_run.stderr
+        self.assertEqual(marked_run.returncode, 0, marked_text)
+        self.assertIn("Windows marked the downloaded Install-Muse.ps1.", marked_text)
+        self.assertIn("press R and Enter", marked_text)
+        self.assertIn("Do not change the execution policy", marked_text)
+        self.assertIn("Success: the files in this folder match this release.", marked_text)
+        self.assertNotIn("execution policy blocked it", marked_text)
+        self.assertNotIn("Set-ExecutionPolicy", marked_text)
+        self.assertTrue(zone.exists())
+
+        plain = subprocess.run(
+            [pwsh, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'; Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''; & $env:M382_SCRIPT -VerifyOnly -Destination $env:M382_ROOT"],
+            env={**os.environ, "M382_SCRIPT": str(script), "M382_ROOT": str(self.root), "PROCESSOR_ARCHITECTURE": "AMD64"},
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        plain_text = plain.stdout + plain.stderr
+        self.assertEqual(plain.returncode, 0, plain_text)
+        self.assertNotIn("Windows marked the downloaded Install-Muse.ps1.", plain_text)
+        self.assertIn("Success: the files in this folder match this release.", plain_text)
+
     def test_newer_muse_without_a_tag_stops_and_leaves_it(self):
         code, output = self.run_case([self.runtime("2.8.0.0"), self.muse(version="9.9.10.0", status="Ok")])
         self.assertEqual(code, 51)
@@ -8939,7 +9053,7 @@ class DocumentLinkTests(unittest.TestCase):
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertNotIn("M343_", script)
         table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
-        self.assertIn("仓库脚本现在是 64371 字节", table)
+        self.assertIn("仓库脚本现在是 66825 字节", table)
         self.assertNotIn("仓库脚本现在是 50566 字节", table)
 
     def test_operations_records_the_manifest_checksum_stop(self):
@@ -8988,7 +9102,7 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
         self.assertIn("仓库脚本现在是 45775 字节", section)
-        self.assertIn("仓库脚本现在是 64371 字节", table)
+        self.assertIn("仓库脚本现在是 66825 字节", table)
         self.assertNotIn("换行归一后与仓库脚本逐字节相同", table)
 
 
