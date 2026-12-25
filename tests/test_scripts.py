@@ -9635,11 +9635,132 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertFalse(loaded[1]["versionPresent"])
         self.assertIsNone(loaded[1]["softwareVersion"])
         self.assertIsNone(loaded[1]["fileSize"])
-        self.assertEqual(loaded[1]["href"], "https://github.com/fixture/mirror/releases/latest")
+        self.assertIn("/releases/download/muse-app-7.19.0.0/", loaded[1]["href"])
+        self.assertNotEqual(loaded[1]["href"], "https://github.com/fixture/mirror/releases/latest")
         self.assertIn("HTTP 403", loaded[1]["status"])
         self.assertNotIn("9.9.9.9", loaded[1]["meta"])
         self.assertNotIn("6.36.100.0", loaded[1]["meta"])
         self.assertNotIn("6.36.100.0", loaded[1]["label"])
+        self.assertIn("7.19.0.0", loaded[1]["meta"])
+        self.assertIn("页面记下的最近一版", loaded[1]["meta"])
+        self.assertIn("7.19.0.0", loaded[1]["label"])
+        self.assertIn("/releases/download/muse-app-7.19.0.0/Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", loaded[1]["href"])
+        self.assertFalse(loaded[1]["versionPresent"])
+        self.assertIsNone(loaded[1]["softwareVersion"])
+        self.assertIn("Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", loaded[1]["fileMeta"])
+
+
+
+    def test_a_rate_limit_shows_the_bundled_release_instead_of_an_unread_version(self):
+        """GitHub API 403 still shows the version saved in the page.
+
+        The live page used to print that the version was not read and point
+        the button at /releases/latest. A visitor then never sees a version.
+        The saved package is shown instead. JSON-LD stays without a version,
+        and a successful API response still replaces the saved one.
+        """
+        saved = self.run_page_fetch(
+            [
+                {"status": 403, "body": {"message": "API rate limit exceeded"}},
+            ]
+        )
+        shown = saved[0]
+        self.assertIn("HTTP 403", shown["status"])
+        self.assertIn("7.19.0.0", shown["meta"])
+        self.assertIn("版本 7.19.0.0", shown["meta"])
+        self.assertIn("2026-12-25", shown["meta"])
+        self.assertIn("页面记下的最近一版", shown["meta"])
+        self.assertNotIn("版本没读到", shown["meta"])
+        self.assertIn("下载 Muse 7.19.0.0", shown["label"])
+        self.assertEqual(
+            shown["href"],
+            "https://github.com/fixture/mirror/releases/download/muse-app-7.19.0.0/"
+            "Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle",
+        )
+        self.assertIn("Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", shown["fileMeta"])
+        self.assertIn("217.2 MB", shown["fileMeta"])
+        self.assertFalse(shown["versionPresent"])
+        self.assertIsNone(shown["softwareVersion"])
+        self.assertIsNone(shown["fileSize"])
+        self.assertEqual(
+            shown["releaseHref"],
+            "https://github.com/fixture/mirror/releases/tag/muse-app-7.19.0.0",
+        )
+        self.assertEqual(shown["links"], [{"text": "版本号没读到，这一版的依赖和校验链接已清掉。", "href": ""}])
+        newer = {
+            "tag_name": "muse-app-9.1.0.0",
+            "published_at": "2026-12-26T01:02:03Z",
+            "assets": [
+                {
+                    "name": "Facebook.Muse_9.1.0.0_neutral_~_x.msixbundle",
+                    "size": 1000,
+                    "browser_download_url": "https://example.test/muse-app-9.1.0.0.msixbundle",
+                }
+            ],
+        }
+        replaced = self.run_page_fetch(
+            [
+                {"status": 200, "body": newer},
+                {"status": 200, "body": {"workflow_runs": []}},
+            ]
+        )
+        live = replaced[0]
+        self.assertEqual(live["softwareVersion"], "9.1.0.0")
+        self.assertEqual(live["href"], "https://example.test/muse-app-9.1.0.0.msixbundle")
+        self.assertNotIn("7.19.0.0", live["meta"])
+        self.assertNotIn("页面记下的最近一版", live["meta"])
+
+    def test_bundled_release_matches_the_latest_published_package(self):
+        """The saved page version is the GitHub latest package, not an older one.
+
+        Publishing does not rewrite the page. This reads the public latest
+        release and its release-manifest.json, with no token, and fails when
+        the saved version, package name, or byte size lags that release.
+        CI has no GH_TOKEN, so this does not call gh. The manifest keeps the
+        store tilde; GitHub stores that character as a dot, and so does the page.
+        """
+        import urllib.request
+
+        def read_public(url):
+            request = urllib.request.Request(url, headers={"User-Agent": "muse-app-mirror-tests"})
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    if response.status == 429:
+                        self.fail("GitHub HTTP 429; stop and do not retry")
+                    return response.read(), response.geturl()
+            except urllib.error.HTTPError as error:
+                if error.code == 429:
+                    self.fail("GitHub HTTP 429; stop and do not retry")
+                raise
+
+        _page, final_url = read_public("https://github.com/Happiness-J/muse-app-mirror/releases/latest")
+        tag = final_url.rstrip("/").rsplit("/", 1)[-1]
+        self.assertTrue(tag.startswith("muse-app-"), final_url)
+        manifest_bytes, _manifest_url = read_public(
+            "https://github.com/Happiness-J/muse-app-mirror/releases/download/"
+            + tag
+            + "/release-manifest.json"
+        )
+        manifest = json.loads(manifest_bytes.decode("utf-8"))
+        windows = manifest["windows"]
+        published_name = str(windows["fileName"]).replace("~", ".")
+        bundle = json.loads(
+            (ROOT / "web" / "app.js").read_text(encoding="utf-8").split("var bundledRelease = ", 1)[1].split(";", 1)[0]
+        )
+        self.assertEqual(bundle["version"], tag.removeprefix("muse-app-"))
+        self.assertEqual(bundle["version"], windows["version"])
+        self.assertEqual(bundle["name"], published_name)
+        self.assertEqual(bundle["size"], windows["contentLength"])
+        self.assertNotIn("~", bundle["name"])
+        release_page, _release_url = read_public(
+            "https://github.com/Happiness-J/muse-app-mirror/releases/tag/" + tag
+        )
+        published = re.search(
+            rb'datetime="(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)"',
+            release_page,
+        )
+        self.assertIsNotNone(published, "latest release page has no publish time")
+        self.assertEqual(bundle["published_at"][:16], published.group(1).decode("ascii")[:16])
 
     def test_failed_reload_clears_the_previous_file_list_and_an_empty_checksum_has_no_link(self):
         def asset(name, size, url):
@@ -9766,21 +9887,22 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertEqual(loaded[2]["verify"].count("Get-AuthenticodeSignature -LiteralPath"), 1)
         self.assertEqual(loaded[2]["verify"].count(main), 2)
         self.assertLess(loaded[2]["verify"].index("Get-FileHash"), loaded[2]["verify"].index("Get-AuthenticodeSignature"))
-        self.assertEqual(loaded[3]["href"], "https://github.com/fixture/mirror/releases/latest")
+        self.assertIn("/releases/download/muse-app-7.19.0.0/", loaded[3]["href"])
+        self.assertNotEqual(loaded[3]["href"], "https://github.com/fixture/mirror/releases/latest")
         self.assertIn("HTTP 403", loaded[3]["status"])
         self.assertNotIn(main, loaded[3]["hash"])
         self.assertIn("<主包文件名>.msixbundle", loaded[3]["verify"])
         self.assertNotIn(main, loaded[3]["verify"])
         self.assertNotIn("6.36.100.0", loaded[3]["verify"])
-        self.assertEqual(loaded[3]["releaseHref"], "https://github.com/fixture/mirror/releases/latest")
+        self.assertEqual(loaded[3]["releaseHref"], "https://github.com/fixture/mirror/releases/tag/muse-app-7.19.0.0")
         self.assertNotIn("6.39.200.0", loaded[3]["meta"])
         self.assertIn("Unexpected token", loaded[4]["status"])
-        self.assertEqual(loaded[4]["hash"], loaded[0]["hash"])
-        self.assertEqual(loaded[4]["releaseHref"], "https://github.com/fixture/mirror/releases/latest")
+        self.assertIn("Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", loaded[4]["hash"])
+        self.assertEqual(loaded[4]["releaseHref"], "https://github.com/fixture/mirror/releases/tag/muse-app-7.19.0.0")
         self.assertIn("Unexpected token", loaded[5]["status"])
         self.assertNotIn("reading 'assets'", loaded[5]["status"])
         self.assertIsNone(loaded[5]["softwareVersion"])
-        self.assertEqual(loaded[5]["href"], "https://github.com/fixture/mirror/releases/latest")
+        self.assertIn("/releases/download/muse-app-7.19.0.0/", loaded[5]["href"])
         self.assertEqual(loaded[5]["links"][0]["href"], "")
 
     def run_page_fetch(self, responses, english=False, switch_language=""):
@@ -10049,16 +10171,18 @@ process.stdout.write(JSON.stringify(seen));
         self.assertEqual(ready_page["href"], "https://example.test/main-7.16.msixbundle")
         self.assertIn("7.16.0.0", ready_page["label"])
         self.assertIn("216.2 MB", ready_page["fileMeta"])
-        self.assertEqual(failed["href"], "https://github.com/fixture/mirror/releases/latest")
-        self.assertEqual(failed["label"], "下载 Muse 安装包")
-        self.assertIn("没有脚本时，这一钮打开最新 Release", failed["fileMeta"])
+        self.assertIn("/releases/download/muse-app-7.19.0.0/", failed["href"])
+        self.assertEqual(failed["label"], "下载 Muse 7.19.0.0")
+        self.assertIn("Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", failed["fileMeta"])
         self.assertNotIn("216.2 MB", failed["fileMeta"])
         self.assertNotIn(main, failed["fileMeta"])
+        self.assertIn("7.19.0.0", failed["meta"])
         self.assertNotIn("7.16.0.0", failed["meta"])
         self.assertIsNone(failed["softwareVersion"])
-        self.assertEqual(switched["href"], "https://github.com/fixture/mirror/releases/latest")
-        self.assertEqual(switched["label"], "Download the Muse package")
-        self.assertIn("Without a script, this button opens the latest Release", switched["fileMeta"])
+        self.assertIn("/releases/download/muse-app-7.19.0.0/", switched["href"])
+        self.assertEqual(switched["label"], "Download Muse 7.19.0.0")
+        self.assertIn("Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", switched["fileMeta"])
+        self.assertIn("last version saved in this page", switched["meta"])
         self.assertNotIn("216.2 MB", switched["fileMeta"])
         self.assertNotIn(main, switched["fileMeta"])
         self.assertNotIn("7.16.0.0", switched["label"])
@@ -10438,6 +10562,7 @@ const locationState = { hostname:"example.test", pathname:"/", search:"?utm=shar
 const document = {
   getElementById(id){ return elements[id] || null; },
   createElement(tag){ return element(tag || "div"); },
+  createDocumentFragment(){ return element("fragment"); },
   createTextNode(text){ return { textContent:String(text), children:[] }; },
   documentElement: { lang:"zh-CN", setAttribute(name,value){ if(name==="lang") this.lang=String(value); }, getAttribute(name){ return name==="lang"?this.lang:null; }, hasAttribute(){ return false; } },
   title: "",

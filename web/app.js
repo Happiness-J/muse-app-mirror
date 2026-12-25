@@ -7,6 +7,9 @@
   var latestRelease = null;
   var latestRepo = "";
   var loadError = null;
+  // Last published package, used only when /releases/latest cannot be read.
+  // A release updates this object; the page test fails if it lags GitHub latest.
+  var bundledRelease = {"version":"7.19.0.0","published_at":"2026-12-25T03:05:00Z","name":"Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle","size":227714195};
   var lastProbeAt = "";
   var placeHeaderOffset = function () {};
 
@@ -25,6 +28,7 @@
       lead: "官方 Windows 安装包原样镜像，非官方。",
       loading: "版本号要等这一页的脚本读到。没有脚本时，下面这一钮打开最新 Release。",
       loadingFailed: "版本没读到。下载钮仍打开最新 Release。",
+      bundledNote: "（页面记下的最近一版）",
       downloadPending: "正在读取这一版",
       pendingMeta: "读到版本后，这一钮换成这一版主包。",
       downloadWaiting: "下载 Muse 安装包",
@@ -112,6 +116,7 @@
       lead: "An unofficial mirror of the official Windows package.",
       loading: "The version waits for this page's script. Without that script, the button below opens the latest Release.",
       loadingFailed: "The version did not load. The download button still opens the latest Release.",
+      bundledNote: " (last version saved in this page)",
       downloadPending: "Reading this version",
       pendingMeta: "This button waits for the version, then becomes this version's package.",
       downloadWaiting: "Download the Muse package",
@@ -248,9 +253,9 @@
     if (!value) return "";
     var date = new Date(value);
     if (isNaN(date.getTime())) return String(value).slice(0, 10);
-    var month = String(date.getMonth() + 1).padStart(2, "0");
-    var day = String(date.getDate()).padStart(2, "0");
-    return date.getFullYear() + "-" + month + "-" + day;
+    var month = String(date.getUTCMonth() + 1).padStart(2, "0");
+    var day = String(date.getUTCDate()).padStart(2, "0");
+    return date.getUTCFullYear() + "-" + month + "-" + day;
   }
 
   function createAssetLink(asset, label) {
@@ -579,7 +584,7 @@
     }
     textOf("badge", strings.badge);
     textOf("hash-label", strings.hashLabel);
-    if (!latestRelease) {
+    if (!latestRelease && !loadError) {
       var waitingVerify = byId("verify-command");
       if (waitingVerify) placeholderVerifyCommand(waitingVerify);
     }
@@ -600,7 +605,7 @@
       textOf("main-download-label", strings.downloadPending);
       textOf("main-download-meta", strings.pendingMeta);
       var pendingButton = byId("main-download");
-      if (pendingButton && !loadError) {
+      if (pendingButton) {
         pendingButton.classList.add("is-pending");
         pendingButton.setAttribute("aria-busy", "true");
         pendingButton.removeAttribute("aria-disabled");
@@ -936,6 +941,47 @@
   }
 
 
+  function bundledDownloadUrl(repo, release) {
+    return "https://github.com/" + repo + "/releases/download/muse-app-" +
+      release.version + "/" + release.name;
+  }
+
+  function showBundledRelease(repo) {
+    var release = bundledRelease;
+    if (!release || !release.version || !release.name || !positiveSize(release.size)) return false;
+    var version = String(release.version);
+    var meta = byId("release-meta");
+    if (meta) {
+      var parts = ["Windows 10/11", t().version + version];
+      if (release.published_at) parts.push(formatDay(release.published_at));
+      parts.push(t().bundledNote);
+      meta.textContent = parts.join(" · ");
+    }
+    var mainButton = byId("main-download");
+    var mainLabel = byId("main-download-label");
+    var mainMeta = byId("main-download-meta");
+    var url = bundledDownloadUrl(repo, release);
+    if (mainButton && mainLabel && mainMeta && downloadUrl(url)) {
+      mainButton.href = url;
+      mainButton.classList.remove("disabled", "is-busy", "is-pending");
+      mainButton.removeAttribute("aria-disabled");
+      mainButton.removeAttribute("aria-busy");
+      mainButton.setAttribute("target", "_blank");
+      mainButton.setAttribute("rel", "noreferrer");
+      mainLabel.textContent = t().downloadLabel + version + t().downloadSuffix;
+      mainMeta.textContent = "";
+      mainMeta.appendChild(document.createTextNode(formatBytes(release.size) + " · "));
+      mainMeta.appendChild(breakableName(release.name));
+      fillBreakable(byId("hash-value"), release.name);
+    }
+    var releaseLink = byId("release-page-link");
+    if (releaseLink) {
+      releaseLink.href = "https://github.com/" + repo + "/releases/tag/muse-app-" + encodeURIComponent(version);
+    }
+    setStructuredVersion("");
+    return true;
+  }
+
   function showLoadError(failure) {
     latestRelease = null;
     latestRepo = "";
@@ -982,8 +1028,11 @@
       list.appendChild(note);
     });
     clearPackageIdentity();
-    var failedRelease = byId("release-page-link");
-    if (failedRelease) failedRelease.href = fallback;
+    var showedAgain = showBundledRelease(failure.repo);
+    if (!showedAgain) {
+      var failedRelease = byId("release-page-link");
+      if (failedRelease) failedRelease.href = fallback;
+    }
     setStructuredVersion("");
   }
 
