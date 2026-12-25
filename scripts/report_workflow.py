@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 FAILURE_TITLE = "Mirror workflow failed"
 ABSENCE_TITLE = "Mirror schedule was absent"
 RUNTIME_TITLE = "Mirror runtime version changed"
-ABSENCE_GAP = "90 minutes"
+ABSENCE_GAP = "12 hours"
 
 
 def run_gh(args: list[str], env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
