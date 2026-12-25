@@ -2501,3 +2501,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 同意、取消和拒绝的安装确认用仓库脚本、已发布 `Install-Muse.ps1` 和 `render_release_notes` 核对，没有下载官方包，也没有调用安装接口。脚本在装运行库前写 `Windows may ask you to confirm. This is the runtime Muse needs, not Muse itself.`。取消确认（`canceled by the user` 或 `0x800704C7`）时，运行库退出码是 50，主包退出码是 52，红字都是 `The confirmation was canceled, so nothing was installed`，下一步是同一扇窗口再跑并确认，并写不要另开「以管理员身份运行」。拒绝权限（`Access is denied` 或 `0x80070005`，且不是 `PackagesInUseClosed`）仍是 50 或 52，红字是 `This account does not have permission to install it`，下一步是管理员允许后仍在这一扇再跑。`PackagesInUseClosed` 仍说先关掉 Muse。已发布脚本这三句已经分开。
 
 缺口在下一版说明。已发布的 `muse-app-7.19.0.0` 说明和改前的 `render_release_notes` 把停在 `Installing dependency` 或 `Installing Facebook.Muse` 的失败写成同一句「管理员拦住时要管理员允许，否则再跑」。取消确认因此被说成管理员拦住。现在中英文各两条改成：红字写 `confirmation was canceled` 时在同一扇窗口再跑并确认，不要另开管理员窗口；红字写 `does not have permission` 时管理员允许后仍在这一扇再跑；其余失败才沿用原来的再跑或先装匹配运行库。`PackagesInUseClosed` 那一句没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。安装脚本没有改。
+
+## M411（2026-12-26，长路径的下一步写进 README）
+
+官方探测一次（`generatedAt` `2026-12-25T20:44:07Z`，仓库 `probe.json`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=false` 是这份本地探测记下的，`gh release view` 上 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，不是草稿，也不是预发布。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载，没有新发布。
+
+长路径、空格和中文文件夹用仓库脚本、已发布 `Install-Muse.ps1`、运维表、下一版说明和 README 核对，没有下载官方包，也没有调用安装接口。名字是 `下载 目录` 的文件夹，校验清单对得上时仍是退出码 0。路径太长时退出码仍是 35。已发布脚本（ScriptVersion 2026-12-24）红字已经是 `because this path is too long` 或 `because this folder's path is too long`，下一步是换一个更短的文件夹，或用 `-Destination` 指到短路径，例如 `C:\MuseAppMirror`，并写 `Chinese characters and spaces in the folder name are fine`。运维表和下一版说明已经是这一句。
+
+缺口在中英文 README 的红字清单。那里没有退出码 35，深目录或长文件名停住时，README 没有写出下一步。现在中英文都补上：35 是路径太长，已发布脚本会停、不安装，下一步是更短的文件夹或 `-Destination`，中文和空格本身可以用。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429，没有 502。本轮没有暂停轮换。

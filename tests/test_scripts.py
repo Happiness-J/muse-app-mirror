@@ -1327,6 +1327,8 @@ class InstallScriptStaticTests(unittest.TestCase):
         notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
         self.assertEqual(readme.count("42 是清单点名的文件缺失、那个文件是 0 字节，或这个名字在文件夹里是一个文件夹而不是文件"), 1)
         self.assertEqual(readme_en.count("42 is a file named by the checksum list that is missing, that file is 0 bytes, or that name is a folder here instead of a file"), 1)
+        self.assertEqual(readme.count("35 是路径太长。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不安装。下一步是换一个更短的文件夹，或用 `-Destination` 指到短路径，例如 `C:\\MuseAppMirror`。文件夹名里的中文和空格本身可以用。"), 1)
+        self.assertEqual(readme_en.count("35 is a path that is too long. The published Install-Muse.ps1 (ScriptVersion 2026-12-24) stops, and nothing is installed. The next step is a shorter folder, or `-Destination` naming a short folder such as `C:\\MuseAppMirror`. Chinese characters and spaces in the folder name are fine."), 1)
         self.assertEqual(page.count("42 是文件缺失、是 0 字节，或这个名字是文件夹"), 0)
         self.assertEqual(app.count("42 是文件缺失、是 0 字节，或这个名字是文件夹"), 0)
         self.assertEqual(app.count("42 is a missing file, that file is 0 bytes, or that name is a folder"), 0)
