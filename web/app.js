@@ -988,16 +988,7 @@
     link.href = fallback;
     link.target = "_blank";
     link.rel = "noreferrer";
-    var status = byId("status");
-    if (status) {
-      status.className = "status error";
-      status.removeAttribute("hidden");
-      status.textContent = "";
-      status.appendChild(document.createTextNode(t().fetchFail + failure.message + t().fetchFailMid));
-      link.textContent = t().openReleases;
-      status.appendChild(link);
-      status.appendChild(document.createTextNode(t().fetchFailEnd));
-    }
+    var saved = bundledRelease && bundledRelease.version && bundledRelease.name && positiveSize(bundledRelease.size);
     var mainLabel = byId("main-download-label");
     if (mainLabel) mainLabel.textContent = t().downloadWaiting;
     var failedButton = byId("main-download");
@@ -1031,6 +1022,20 @@
       if (failedRelease) failedRelease.href = fallback;
     }
     setStructuredVersion("");
+    var status = byId("status");
+    if (status) {
+      status.className = "status error";
+      status.removeAttribute("hidden");
+      status.textContent = "";
+      if (showedAgain) {
+        status.appendChild(document.createTextNode(t().loadingFailed));
+      } else {
+        status.appendChild(document.createTextNode(t().fetchFail + failure.message + t().fetchFailMid));
+        link.textContent = t().openReleases;
+        status.appendChild(link);
+        status.appendChild(document.createTextNode(t().fetchFailEnd));
+      }
+    }
   }
 
 

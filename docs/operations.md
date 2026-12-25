@@ -2414,3 +2414,21 @@ multica-ai/multica PR `#13910` 仍 open，不是草稿，`mergeable=MERGEABLE`�
 本地 `python3 -m unittest tests.test_scripts.LandingPageStaticTests tests.test_scripts.DownloadPageReleaseFixtureTests tests.test_scripts.DownloadPageThemeLinkTests tests.test_scripts.DownloadPageLanguageSwitchTests` 是 24 项通过。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M404（2026-12-26，读失败的红字不再说成最新 Release）
+
+官方探测一次（`generatedAt` `2026-12-25T20:34:32Z`，本机 .NET SDK `10.0.405`，`DOTNET_EXE` 指向已安装的 .NET，`--repo Happiness-J/muse-app-mirror`，未 force，未下载包体）。第一次探测连 GitHub 时 SSL 被掐断，没有写成版本，也没有重试商店。第二次商店主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，architecture `neutral`，`bundle=true`。`releaseExists=true`，`shouldRelease=false`，原因是 `release muse-app-7.19.0.0 already exists`。运行库 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`，`runtimeChanged=false`。没有更高版本。没有下载包体，没有新发布，虚拟机没有升级。latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，不是草稿，也不是预发布。7 份资产都是 `uploaded`。
+
+workflow `456781084` 仍 active。cron 是 `17 * * * *` 和 `47 * * * *`。查到 `2026-12-25T20:40:29Z` 时，最近一次成功 schedule 仍是 `51823780192`（创建 `2026-12-25T17:43:23Z`，success，head `0535921`），落在 `17:17:00Z` 之后，是迟到。上一档成功 schedule 是 `51817652597`（创建 `2026-12-25T16:53:21Z`，success，head `341353b`）。`18:17:00Z`、`18:47:00Z`、`19:17:00Z`、`19:47:00Z`、`20:17:00Z` 这五档没有 schedule run，记为丢掉。`20:47:00Z` 到这次记录时还没到点。其间的 mirror run 是合并后的 `event=push`（最近一次 `51843275111`，head `4bd1fd7`），不计入缺席间隔。没有手动补档，也没有用 sleep 等下一档。issue `#395` 仍是 closed，标题仍是 Mirror schedule was absent，`updated_at` `2026-12-24T22:53:38Z`，评论仍是 3 条。本轮没有关它，也没有评论，也没有重开。stars 4，forks 2。没有 open issue。没有 open PR（本段开始时）。
+
+multica-ai/multica PR `#13910` 仍 open，不是草稿，`mergeable=MERGEABLE`，`mergeStateStatus=CLEAN`，没有 review decision。CI run `51838130663` 里实际跑过的检查都是 SUCCESS，跳过的仍是 SKIPPED。没有失败项。本轮不评论，不催。
+
+曝光只查不登录，也不代为提交。GitHub 仓库搜索：「Muse 下载」32 条，本仓库第 3，第 1 仍是 `Xmader/musescore-downloader`（2773 stars）。「微软商店打不开」13 条，本仓库第 2，第 1 是 `xmosnewone/ICEPOS-Cashier-System`（116 stars）。「Muse Windows 安装」15 条，本仓库第 3；第 1 是 `YOIMIYA66/muse-windows-install`（22 stars），第 2 是 `geisusu/muse-phone-control`（17 stars）。「Muse 微软商店」1 条，就是本仓库。「不用微软商店装 Muse」0 条。精确名 `muse-app-mirror` 仍是 3 条，本仓库第 1。带引号的 `"muse-app-mirror"` 是 1 条，就是本仓库。英文 `Muse Windows download` 15 条，本仓库第 1。`Muse Windows msixbundle` 3 条，本仓库第 2，第 1 是 `YOIMIYA66/muse-windows-install`。`Muse Microsoft Store` 3 条，前 3 没有本仓库。搜索剩余配额降到 1，没有再翻页。代码搜索未登录，没有结果可记。
+
+Bing 国际版英文，未登录：`site:github.com/Happiness-J/muse-app-mirror` 是 There are no results。`site:happiness-j.github.io/muse-app-mirror` 也是 There are no results。带引号的 `"happiness-j.github.io/muse-app-mirror"` 同样没有结果。`site:github.io muse-app-mirror` 约 1,280,000 条，前 10 没有本仓库，也没有 github.io，`site:` 被忽略。国内版网页把这几条换成钉钉、知乎和小红书，和查询无关，不记成收录。Google 两次都没有验证码：仓库 `site:` 和落地页 `site:` 都是 did not match any documents。没有登录 Search Console 或 Bing Webmaster，也没有代为提交。
+
+读失败但页面记下的 `7.19.0.0` 可用时，下载钮已经打开这一版主包，红字原先仍写「打开最新 Release」。现在红字在按钮改完之后才写，中文是「版本没读到。下载钮改用页面记下的最近一版。」英文是 `The version did not load. The download button uses the last version saved in this page.` 没有记下的包时，红字仍给出 HTTP 原因和 latest 链接。JSON-LD 仍不写版本和大小。免责声明原文没有改。样式没有改。已发布的 Release 资产没有改。
+
+本地 `python3 -m unittest tests.test_scripts.LandingPageStaticTests tests.test_scripts.DownloadPageReleaseFixtureTests tests.test_scripts.DownloadPageThemeLinkTests tests.test_scripts.DownloadPageLanguageSwitchTests` 是 24 项通过。
+
+没有 429，没有 502。本轮没有暂停轮换。
