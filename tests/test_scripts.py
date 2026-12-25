@@ -10609,11 +10609,16 @@ const flipped = {
   storedTheme: storage["muse-mirror-theme"]
 };
 const backLink = { href: "./" };
+const brandLink = { href: "./" };
 const missingWindow = {};
 const missing = vm.createContext({
   window: missingWindow,
   document: {
-    getElementById(id) { return id === "back-to-download" ? backLink : null; }
+    getElementById(id) {
+      if (id === "back-to-download") return backLink;
+      if (id === "brand-home") return brandLink;
+      return null;
+    }
   }
 });
 missingWindow.location = { search: "?lang=en&theme=dark&extra=1", hash: "#verify" };
@@ -10649,13 +10654,30 @@ const queryWins = vm.createContext({
 queryWinsWindow.location = { search: "?lang=zh&theme=light", hash: "#manual&lang=en&theme=dark" };
 queryWinsWindow.window = queryWinsWindow;
 vm.runInContext(script, queryWins, { filename: "404.html" });
+const zhOnlyLink = { href: "./", textContent: "" };
+const zhOnlyWindow = {};
+const zhOnlyRoot = { lang: "zh-CN", setAttribute() {} };
+const zhOnly = vm.createContext({
+  window: zhOnlyWindow,
+  document: {
+    getElementById(id) { return id === "back-to-download" ? zhOnlyLink : null; },
+    documentElement: zhOnlyRoot,
+    title: ""
+  }
+});
+zhOnlyWindow.location = { search: "?lang=zh&theme=dark", hash: "#install" };
+zhOnlyWindow.window = zhOnlyWindow;
+vm.runInContext(script, zhOnly, { filename: "404.html" });
 process.stdout.write(JSON.stringify({
   painted,
   flipped,
   back: backLink.href,
+  brand: brandLink.href,
   dropped: droppedLink.href,
   legacy: legacyLink.href,
-  queryWins: queryWinsLink.href
+  queryWins: queryWinsLink.href,
+  zhOnly: zhOnlyLink.href,
+  zhTitle: zhOnlyRoot.lang
 }));
 """
         with tempfile.TemporaryDirectory() as directory:
@@ -10684,9 +10706,12 @@ process.stdout.write(JSON.stringify({
         self.assertEqual(seen["flipped"]["hash"], "#install")
         self.assertEqual(seen["flipped"]["storedTheme"], "light")
         self.assertEqual(seen["back"], "./?lang=en&theme=dark#verify")
+        self.assertEqual(seen["brand"], "./?lang=en&theme=dark#verify")
         self.assertEqual(seen["dropped"], "./")
         self.assertEqual(seen["legacy"], "./?lang=en&theme=dark#faq-uninstall")
-        self.assertEqual(seen["queryWins"], "./?lang=zh&theme=light#manual")
+        self.assertEqual(seen["queryWins"], "./?theme=light#manual")
+        self.assertEqual(seen["zhOnly"], "./?theme=dark#install")
+        self.assertEqual(seen["zhTitle"], "zh-CN")
         missing_page = (ROOT / "web" / "404.html").read_text(encoding="utf-8")
         self.assertLess(len(missing_page), 7000)
         self.assertIn('id="missing-copy-zh"', missing_page)
