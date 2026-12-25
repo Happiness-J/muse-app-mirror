@@ -2571,3 +2571,18 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 本地 `python3 -m unittest discover -s tests` 是 320 项通过、1 项跳过。`def test_` 有 320 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+
+## M417（2026-12-26，404 回首页不再多带中文语言参数）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。没有下载官方包，也没有调用安装接口。
+
+首页深链接只在英文时写 `lang=en`。中文是默认，查询串里不留 `lang=zh`。主题仍是 `theme=dark` 或 `theme=light`。锚点原样留在 `#` 后面。
+
+缺口在 404。找不到的地址如果带了 `?lang=zh`，或旧式 `#install&lang=zh`，回到下载页的链接会写成 `./?lang=zh`。首页自己切回中文时会把 `lang=zh` 拿掉。两条回首页的路不一致。页头品牌链也还停在 `./`，英文和主题都回不去。
+
+现在 404 的返回钮和品牌链走同一条。英文才带 `lang=en`。中文不带 `lang`。主题和合法锚点照旧带上。中文标题和说明仍显示中文。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 320 项通过、1 项跳过。`def test_` 有 320 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。
