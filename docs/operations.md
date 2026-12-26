@@ -2699,3 +2699,12 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
 
 没有 429，没有 502。本轮没有暂停轮换。
+## M428（2026-12-26，签名状态说明补上签发者和对不上就不要安装）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。发布清单里 `authenticodeStatus` 是 `Valid`，签发者是 `CN=Microsoft Marketplace CA G 026`，有时间戳。叶子 `[Not After]` 是 `2026-12-28T01:48:05Z`。没有调用安装接口，也没有改已发布资产。
+
+缺口在下载页校验说明。中英 README 和已发布说明都写了 `Status` 应为 Valid、`StatusMessage` 应为 `Signature verified.`，签发者是 `CN=Microsoft Marketplace CA`，并写不要关掉证书检查。发布说明还写对不上就不要安装。下载页只写 Status 应为 Valid，叶子过期且 Status 仍是 Valid 时签名仍然有效。跟着这一页核对的人看不到签发者，对不上时也不知道下一步是不要安装。现在无脚本的那一行和语言切换后的两句都补上签发者、不要关掉证书检查、对不上就不要安装。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
+
+没有 429，没有 502。本轮没有暂停轮换。
