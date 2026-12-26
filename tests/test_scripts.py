@@ -1972,7 +1972,8 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.index("return", verify_line),
         )
         same_version = self.script.index("is already installed (Status Ok). Nothing changed.")
-        self.assertLess(self.script.index("Where-Object { [string]$_.Status -eq 'Ok' }", self.script.index("$installedMuse = Get-AppxPackage -Name $packageIdentity")), same_version)
+        installed_muse = self.script.index("$installedMuse = Select-HighestVersion")
+        self.assertLess(self.script.index("Where-Object { [string]$_.Status -eq 'Ok' }", installed_muse), same_version)
         same_block = self.script[same_version:self.script.index("return", same_version)]
         self.assertIn("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", same_block)
         self.assertIn("Success: every account on this PC can now open Muse. Press the Windows key, type Muse, and press Enter.", same_block)
