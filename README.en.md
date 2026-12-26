@@ -59,7 +59,7 @@ On failure the script prints the reason and the next step. When the copy does no
 
 A normal window includes `Success: this account can now open Muse. Other accounts on this PC were not installed.` An administrator window instead includes `Success: every account on this PC can now open Muse.` The line `Nothing was installed. Run the same command again without -WhatIf.` belongs to preview only. A second window on the same folder prints `Another install is already using this folder.` Open Start and search for `Muse`. The first launch stops on a welcome page and asks you to sign in with your own Meta account (the same kind of account used for Facebook or Instagram).
 
-Remove it for this account only: `Get-AppxPackage Facebook.Muse | Remove-AppxPackage`. Do not remove Windows App Runtime.
+If Muse is already installed, paste the same command above and press Enter. It follows the latest release. When this version is already installed, the window says `Muse` and this version, then `is already installed`, and `Nothing changed`. Remove it for this account only: `Get-AppxPackage Facebook.Muse | Remove-AppxPackage`. Do not remove Windows App Runtime.
 
 If Muse is open while the runtime or the main package is being installed, the script stops. Close Muse, wait a moment, and run the same command again. If Windows says the deployment service is busy, restart this PC and run the same command again. Do not turn security software off, and do not turn certificate checking off. The copy already on this PC was left unchanged.
 
