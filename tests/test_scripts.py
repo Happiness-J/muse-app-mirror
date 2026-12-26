@@ -3526,6 +3526,7 @@ class ContributorEntryTests(unittest.TestCase):
         self.assertIn("手机约 390 宽至少一张", contributing)
         self.assertIn("浅色和深色各看一次", contributing)
         self.assertIn("不要粘贴令牌、密钥、cookie、密码、账户", bug)
+        self.assertIn("不要在这里要求破解、修改官方包、重打包，或绕过地区、账户、授权限制", bug)
         self.assertIn("本机路径", bug)
         self.assertIn("id: exit_code", bug)
         self.assertIn("id: architecture", bug)

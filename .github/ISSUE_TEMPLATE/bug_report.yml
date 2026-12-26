@@ -8,6 +8,7 @@ body:
     attributes:
       value: |
         只填写复现所需的公开信息。不要粘贴令牌、密钥、cookie、密码、账户，也不要粘贴本机路径、WinRM 地址，或 Muse 登录后的内容。
+        不要在这里要求破解、修改官方包、重打包，或绕过地区、账户、授权限制。
   - type: input
     id: version
     attributes:
