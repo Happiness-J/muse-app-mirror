@@ -137,7 +137,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 15 | 找不到 `SHA256SUMS-windows.txt` | 把校验文件放进同一文件夹，或加上 `-Online` |
 | 16 | 内部版本低于这一版清单里的最低 Windows | 文件已在，不会安装。换一台达到那一行的电脑再跑同一条命令。不要改 `-Architecture` |
 | 17 | 清单缺失、读不了，或没有可用的最低 Windows | 这一次没有拿来比较，不会安装。把 `release-manifest.json` 重新放进同一文件夹再跑 |
-| 18 | 仓库脚本认不出这台电脑是 x64 还是 arm64。已发布的 ScriptVersion 2026-12-20 没有这一码，空架构会当成 x64 继续 | 仓库脚本不会下载，也不会安装。不要改 `-Architecture` 再试。一行命令下的已发布脚本不会停在这句 |
+| 18 | 认不出这台电脑是 x64 还是 arm64。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装 | 换一台报出 x64 或 arm64 的电脑，再跑同一条命令。不要加 `-Architecture` |
 | 19 | 参数没用对。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装 | `-Help` 改用 `-?`。未知参数去掉。缺值就补上或去掉这个参数。`-Architecture` 只留 `auto`、`x64` 或 `arm64`。同一个参数只留一次。裸词去掉。缩写 `-On` 红字写出全名 `-Online`，下一步是改用 `-Online` |
 | 26 | 执行策略拦住了这个脚本文件，脚本还没开始。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装 | 把一行命令贴进已经打开的窗口，或只对这一次用 `powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1`。不要运行 `Set-ExecutionPolicy`，也不要关掉安全软件。下载脚本只是带了标记时按 `R`，那不是这一码 |
 | 20 | 查标签时连不上 GitHub | 不是没有这个标签。检查网络后再跑同一条命令 |
@@ -166,7 +166,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
 | 54 | 登记上的不是这一份 | 红字写 `did not replace the older copy` 时，关掉 Muse 后再跑同一条命令。红字写不是这一份登记上的时，去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
 
-这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-7.16.0.0` 的 `Install-Muse.ps1` 是 46609 字节、CRLF、`ScriptVersion: 2026-12-20`。换行归一后是 45775 字节。仓库脚本现在是 66825 字节、LF。换行归一后仍是 66825 字节，两者不再相同。2026-12-23 用 `pwsh -File` 对这份已发布脚本和仓库脚本各跑一次 `-VerifyOnly`：`PROCESSOR_ARCHITECTURE` 为空时，已发布脚本退出码是 15，红字是 `SHA256SUMS-windows.txt was not found`，没有 `processor architecture was not recognized`；仓库脚本退出码是 18，红字才是那一句。x86 且没有 WOW64 时两边都是退出码 10。AMD64、ARM64，以及 x86 进程带 `PROCESSOR_ARCHITEW6432=AMD64` 时，两边都继续到校验文件，空文件夹都是退出码 15。多出来的是退出码 12 的仓库名红字、不是盘符的路径不再去查剩余空间、没有 curl.exe 时下载失败改走退出码 30、认不出 x64 或 arm64 时改走退出码 18、不再当成 x64，以及校验清单和 `release-manifest.json` 给同一份文件写下不同的哈希时改走退出码 43、安装前停住。认架构只看本进程的 `PROCESSOR_ARCHITECTURE` 和 `PROCESSOR_ARCHITEW6432`，不再读可被调用者改掉的 `M343_` 变量。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里，也不重发。
+这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 是 68352 字节、CRLF、`ScriptVersion: 2026-12-24`。换行归一后是 67195 字节。仓库脚本现在是 68546 字节、LF。换行归一后仍是 68546 字节，两者不再相同。`PROCESSOR_ARCHITECTURE` 为空时，已发布脚本和仓库脚本都停在退出码 18，红字都是 `processor architecture was not recognized`。仓库脚本这一句接着写换一台报出 x64 或 arm64 的电脑，再跑同一条命令，并且不要加 `-Architecture`。已发布脚本停在「还没下载，也没安装」，没有这句下一步。x86 且没有 WOW64 时两边都是退出码 10。2026-12-23 对过的 `muse-app-7.16.0.0` 是 46609 字节，那一份还没有退出码 18。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里，也不重发。
 
 ## 故障时怎么判断、怎么重试
 
@@ -2936,6 +2936,18 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 `scripts/install-windows.ps1` 的下载命令原先是 `--retry 5 --retry-delay 2`。curl 7.55.1 的 `--retry` 会重试超时和 HTTP 5xx，连接被拒绝是退出码 7，不在其中。`--retry-connrefused` 从 curl 7.52.0 就有，所以 Win10 自带的 7.55.1 也能用。现在下载命令带上它。`--retry-all-errors` 仍不带，那是 7.71.0 才有的。`--continue-at` 仍不带，失败的下载不续传。`--retry-delay` 在 7.12.3 就有，单位是秒。`--proto-redir =https` 在 7.55.1 只允许 HTTPS 重定向。`http_proxy`、`https_proxy`、`all_proxy` 和 `no_proxy` 由 curl 自己读取，脚本不改这些变量。包文件先对清单里的字节数，再进入 SHA-256。对不上的那份不留在文件夹里。
 
 PR 485 已合并，`d6e0ff0`。测试用的是事先放好的假文件，不是 Muse 安装包，也没有安装。免责声明原文没有改。样式没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
+
+没有 429。本轮没有暂停轮换。
+
+## M463（2026-12-27，退出码 18 的下一步和已发布脚本对上）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-26T19:45:28Z`。没有调用安装接口，也没有改已发布资产。
+
+`scripts/install-windows.ps1` 的退出码和这一张表逐码对过。10 到 24、26、30 到 38、40 到 45、50 到 54 都在，没有重复，也没有脚本里有而表里没有的码。成功、已经是同一版且 Status 为 Ok、`-VerifyOnly` 和 `-WhatIf` 都是 0。缺口是退出码 18。红字只写认不出架构、还没下载也没安装，没有下一步。表上这一行还写已发布的 ScriptVersion 2026-12-20 没有这一码，空架构会当成 x64 继续，一行命令下的已发布脚本不会停在这句。latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 是 68352 字节、`ScriptVersion: 2026-12-24`，空的 `PROCESSOR_ARCHITECTURE` 已经停在退出码 18。中英 README 也已经写成已发布脚本会停。跟着表走的人会以为这一码只在仓库脚本里，而且红字没有告诉下一步。
+
+现在仓库脚本的红字补上：换一台报出 x64 或 arm64 的电脑，再跑同一条命令，不要加 `-Architecture`。表上这一行改成已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装，下一步和这句红字相同。表后的说明改成 latest 是 `muse-app-7.19.0.0`。已发布脚本仍停在没有下一步的那句。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
 
