@@ -473,7 +473,17 @@ function Save-ReleaseFile {
     # A predictable sibling such as "<name>.download" can be planted as a directory,
     # junction, or symlink before this script runs. Download into a new random file
     # in the user temp directory, then replace the destination.
-    $partPath = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
+    $partPath = Join-Path ([System.IO.Path]::GetTempPath()) ('muse-app-mirror-part-' + [System.IO.Path]::GetRandomFileName())
+    # Ctrl+C stops this process before finally, and before the red line that
+    # says the unfinished download was removed. A random temp name is not the
+    # package. Drop anything this download already wrote as soon as it exists.
+    if (Get-Command -Name Register-EngineEvent -ErrorAction SilentlyContinue) {
+        $null = Register-EngineEvent -SourceIdentifier PowerShell.Exiting -Action {
+            if ($partPath -and (Test-Path -LiteralPath $partPath)) {
+                Remove-Item -LiteralPath $partPath -Force -ErrorAction SilentlyContinue
+            }
+        }.GetNewClosure()
+    }
     $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
     try {
         if ($curl) {

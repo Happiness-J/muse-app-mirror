@@ -2730,3 +2730,16 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+
+## M432（2026-12-26，下载中途取消会删掉这一次的临时文件）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。仓库脚本核过这一版：产品 ID `9PPFK9B2FP5M`，包标识 `Facebook.Muse`，运行库 `Microsoft.WindowsAppRuntime.2` x64 与 arm64 都是 `2.7.2.0`。没有调用安装接口，也没有改已发布资产。
+
+安装确认取消（`canceled by the user` 或 `0x800704C7`）和仓库脚本、下一版说明仍一致：运行库退出码 50，主包退出码 52，红字是 `The confirmation was canceled, so nothing was installed`，下一步是同一扇窗口再跑并确认，并写不要另开「以管理员身份运行」。电脑上原来的应用不改。
+
+缺口在下载还在走时按 Ctrl+C。curl 自己失败时红字说未完成的那一份已经删掉，`finally` 也会删。按 Ctrl+C 时窗口没有这句红字，PowerShell 停在 `finally` 之前，临时文件夹里留下随机的半截文件。现在这一次的临时文件名叫 `muse-app-mirror-part-` 加随机名，进程退出时只删这一份。另一份同前缀的临时文件留着。已经对得上的文件不动，也没有安装。下一版中英文说明补上：窗口停在红字时未完成文件已删；下载还在走时按 Ctrl+C 没有红字，这一次的临时文件也会删掉。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，还没合并。本轮不评论，不催。
+
+没有 429。本轮没有暂停轮换。
