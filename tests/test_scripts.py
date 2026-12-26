@@ -10969,6 +10969,21 @@ setImmediate(() => {
         self.assertIn("| Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate", verify)
 
 
+
+class DownloadPageReturnVisitTests(unittest.TestCase):
+    """A return visit keeps the remembered theme in the address, the same way English is kept."""
+
+    def test_remembered_theme_is_written_back_without_a_theme_query(self):
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        bind = script.split("  function bindTheme()", 1)[1].split("  function bindHashCopy()", 1)[0]
+        stored = bind.split('getItem("muse-mirror-theme")', 1)[1].split("function syncLabel()", 1)[0]
+        self.assertIn('root.setAttribute("data-theme", stored)', stored)
+        self.assertIn("writeThemeLocation(stored)", stored)
+        self.assertLess(stored.index('root.setAttribute("data-theme", stored)'), stored.index("writeThemeLocation(stored)"))
+        link = bind.split("if (fromLink === \"dark\" || fromLink === \"light\")", 1)[1].split("else if", 1)[0]
+        self.assertNotIn("writeThemeLocation(fromLink)", link)
+
+
 if __name__ == "__main__":
     unittest.main()
 
