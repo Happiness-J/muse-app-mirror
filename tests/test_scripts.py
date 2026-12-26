@@ -7723,7 +7723,8 @@ function global:Get-PSDrive {
         """curl exit 23 is a full disk while writing. A failed download removes the partial file."""
         install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         save = install.split("function Save-ReleaseFile", 1)[1].split("function Save-ReleaseFileUnlessCurrent", 1)[0]
-        self.assertIn("--retry 5 --retry-all-errors", save)
+        self.assertIn("--retry 5 --retry-delay 2", save)
+        self.assertNotIn("--retry-all-errors", save)
         self.assertNotIn("--continue-at", save)
         self.assertIn("if ($LASTEXITCODE -ne 0)", save)
         self.assertIn("if ($curlExit -eq 23)", save)
@@ -7737,6 +7738,160 @@ function global:Get-PSDrive {
         self.assertLess(save.index("muse-app-mirror-part-"), save.index("& $curl.Source"))
         self.assertIn("PowerShell.Exiting", save)
         self.assertLess(save.index("PowerShell.Exiting"), save.index("& $curl.Source"))
+
+    def test_windows_10_curl_rejects_retry_all_errors_before_any_byte(self):
+        """Windows 10 curl 7.55.1 exits 2 on --retry-all-errors and writes nothing.
+
+        The option was added in curl 7.71.0. A stand-in with that older refusal
+        must not be the downloader the script calls. The bodies are prior
+        fixtures, not a Muse package, and nothing is installed.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        bodies = self.root.parent / ("curl-755-bodies-" + self.root.name)
+        bodies.mkdir()
+        (bodies / "SHA256SUMS-windows.txt").write_text(
+            "ca3704aa0b06f5954c79ee837faa152d84d6b2d42838f0637a15eda8337dbdce  not-a-package.appx\n",
+            encoding="utf-8",
+        )
+        (bodies / "release-manifest.json").write_text(
+            '{"product":{"packageIdentity":"Facebook.Muse"},"windows":{"packageMoniker":"Facebook.Muse_9.9.9.9_neutral_~_fixture","fileName":"not-a-package.appx","contentLength":4}}\n',
+            encoding="utf-8",
+        )
+        (bodies / "not-a-package.appx").write_text("nope", encoding="utf-8")
+        (bodies / "other.bin").write_text("fixture-not-a-package\n", encoding="utf-8")
+        stand_in = self.root.parent / ("curl-755-" + self.root.name + (".cmd" if os.name == "nt" else ""))
+        if os.name == "nt":
+            stand_in.write_text(
+                "@echo off\r\n"
+                "echo %* | findstr /C:\"--retry-all-errors\" >nul\r\n"
+                "if not errorlevel 1 (\r\n"
+                "  echo curl: option --retry-all-errors: is unknown 1>&2\r\n"
+                "  exit /b 2\r\n"
+                ")\r\n"
+                "set M461_OUT=\r\n"
+                "set M461_NEXT=0\r\n"
+                "for %%A in (%*) do (\r\n"
+                "  if !M461_NEXT! == 1 (\r\n"
+                "    set M461_OUT=%%~A\r\n"
+                "    set M461_NEXT=0\r\n"
+                "  ) else (\r\n"
+                "    if %%A == --output set M461_NEXT=1\r\n"
+                "  )\r\n"
+                ")\r\n"
+                "exit /b 2\r\n",
+                encoding="utf-8",
+            )
+        else:
+            stand_in.write_text(
+                "#!/bin/sh\n"
+                "output=\"\"\n"
+                "next_output=0\n"
+                "for arg in \"$@\"; do\n"
+                "  if [ \"$next_output\" -eq 1 ]; then\n"
+                "    output=\"$arg\"\n"
+                "    next_output=0\n"
+                "    continue\n"
+                "  fi\n"
+                "  if [ \"$arg\" = \"--retry-all-errors\" ]; then\n"
+                "    echo 'curl: option --retry-all-errors: is unknown' >&2\n"
+                "    exit 2\n"
+                "  fi\n"
+                "  if [ \"$arg\" = \"--output\" ]; then\n"
+                "    next_output=1\n"
+                "  fi\n"
+                "done\n"
+                "if [ -z \"$output\" ]; then\n"
+                "  echo 'curl: missing --output' >&2\n"
+                "  exit 2\n"
+                "fi\n"
+                "url=\"\"\n"
+                "for arg in \"$@\"; do\n"
+                "  case \"$arg\" in\n"
+                "    https://*) url=\"$arg\" ;;\n"
+                "  esac\n"
+                "done\n"
+                "name=$(basename \"$url\")\n"
+                "source=\"$M461_BODIES/other.bin\"\n"
+                "if [ -f \"$M461_BODIES/$name\" ]; then\n"
+                "  source=\"$M461_BODIES/$name\"\n"
+                "fi\n"
+                "cp \"$source\" \"$output\"\n"
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            stand_in.chmod(0o755)
+        folder = self.root / "curl-755"
+        folder.mkdir()
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
+function global:Get-Command {
+    param(
+        [Parameter(Position = 0)]
+        [string]$Name
+    )
+    if ($Name -eq 'curl.exe') {
+        return [pscustomobject]@{ Source = $env:M461_CURL }
+    }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Get-PSDrive {
+    param([string]$Name)
+    return $null
+}
+& $env:M461_SCRIPT -Online -VerifyOnly -Destination $env:M461_ROOT
+"""
+        env = self.windows_env()
+        env["M461_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M461_ROOT"] = str(folder)
+        env["M461_CURL"] = str(stand_in)
+        env["M461_BODIES"] = str(bodies)
+        env["M344_PROCESSOR"] = "AMD64"
+        env["M344_WOW"] = ""
+        try:
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+            refused = folder / "refused.bin"
+            rejected = subprocess.run(
+                [str(stand_in), "--retry-all-errors", "--output", str(refused), "https://github.com/example/not-a-package.appx"],
+                text=True,
+                capture_output=True,
+                timeout=20,
+            )
+        finally:
+            stand_in.unlink(missing_ok=True)
+            for child in bodies.iterdir():
+                child.unlink()
+            bodies.rmdir()
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 44, output)
+        self.assertIn("Downloading release files", output)
+        self.assertIn("  OK  not-a-package.appx", output)
+        self.assertNotIn("option --retry-all-errors: is unknown", output)
+        self.assertNotIn("curl.exe exit 2", output)
+        saved = folder / "SHA256SUMS-windows.txt"
+        self.assertEqual(
+            saved.read_text(encoding="utf-8"),
+            "ca3704aa0b06f5954c79ee837faa152d84d6b2d42838f0637a15eda8337dbdce  not-a-package.appx\n",
+        )
+        manifest = folder / "release-manifest.json"
+        self.assertIn("Facebook.Muse_9.9.9.9_neutral_~_fixture", manifest.read_text(encoding="utf-8"))
+        package = folder / "not-a-package.appx"
+        self.assertEqual(package.read_bytes(), b"nope")
+        self.assertIn("does not name a Facebook.Muse msixbundle", output)
+        self.assertNotIn("Add-AppxPackage", output)
+        self.assertFalse(any(path.name.startswith("muse-app-mirror-part-") for path in folder.iterdir()))
+        self.assertEqual(rejected.returncode, 2, rejected.stdout + rejected.stderr)
+        self.assertIn("option --retry-all-errors: is unknown", rejected.stderr)
+        self.assertFalse(refused.exists())
 
     def test_ctrl_c_during_download_removes_only_that_partial(self):
         """Ctrl+C during a download leaves no red line and removes that temp file.

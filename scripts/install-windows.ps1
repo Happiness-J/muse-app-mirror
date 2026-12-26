@@ -494,7 +494,10 @@ function Save-ReleaseFile {
             Write-Host "  Still working on $FileName. A slow connection can sit here for several minutes. This is not stuck, and nothing is installed yet."
             # --progress-bar is the only output while a large file is moving.
             # --silent would leave a slow download of a few hundred MB looking frozen.
-            & $curl.Source --fail --location --proto-redir =https --progress-bar --show-error --retry 5 --retry-all-errors --retry-delay 2 --output $partPath $Url
+            # Windows 10 ships curl 7.55.1. --retry-all-errors arrived in curl
+            # 7.71.0, so that curl exits 2 before any byte is written. --retry
+            # already covers the transient failures that curl knows about.
+            & $curl.Source --fail --location --proto-redir =https --progress-bar --show-error --retry 5 --retry-delay 2 --output $partPath $Url
             if ($LASTEXITCODE -ne 0) {
                 $curlExit = $LASTEXITCODE
                 if ($curlExit -eq 22) {
