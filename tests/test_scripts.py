@@ -671,6 +671,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("不要用通配符", notes)
         self.assertIn("Do not use a wildcard", notes)
         self.assertIn("TimeStamperCertificate", notes)
+        self.assertIn("`CAB` 不算", notes)
+        self.assertIn("`CAB` does not count", notes)
         self.assertIn("不要关掉证书检查", notes)
         self.assertIn("Do not turn certificate checks off", notes)
         self.assertIn(r"-LiteralPath '.\Facebook.Muse_6.27.0.0_neutral_._8xx8rvfyw5nnt.msixbundle'", notes)
@@ -1341,7 +1343,12 @@ class ManifestAndSignatureTests(unittest.TestCase):
         self.assertTrue(
             mirror_windows.issuer_is_microsoft_marketplace("CN=Microsoft Marketplace CA, O=Microsoft Corporation")
         )
+        self.assertTrue(
+            mirror_windows.issuer_is_microsoft_marketplace("CN=Microsoft Marketplace CA G 026")
+        )
         self.assertFalse(mirror_windows.issuer_is_microsoft_marketplace("CN=Someone Else"))
+        self.assertFalse(mirror_windows.issuer_is_microsoft_marketplace("CN=Microsoft Marketplace CAB"))
+        self.assertFalse(mirror_windows.issuer_is_microsoft_marketplace("CN=Microsoft Marketplace CAExtra"))
 
     def test_parse_certificate_text(self):
         parsed = mirror_windows.parse_certificate_text(
@@ -5560,13 +5567,13 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertNotIn("pre-line", verify_css)
         self.assertEqual(verify.count("Get-AuthenticodeSignature"), 1)
         self.assertIn("| Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate", verify)
-        self.assertIn("第二行用 Format-List，Status 应为 Valid，StatusMessage 应为 Signature verified.，签发者是 CN=Microsoft Marketplace CA。", self.page)
+        self.assertIn("第二行用 Format-List，Status 应为 Valid，StatusMessage 应为 Signature verified.，签发者 CN 是 Microsoft Marketplace CA（后面是结尾、逗号或空格，CAB 不算）。", self.page)
         self.assertIn("不要关掉证书检查。对不上就不要安装。", self.page)
         self.assertIn("叶子的 Not After 早于今天，有时间戳且 Status 仍是 Valid 时，签名仍然有效", self.page)
         self.assertNotIn("签名状态应为 Valid", self.page)
         script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         self.assertIn("| Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate", script)
-        self.assertIn("The second line uses Format-List. Status should be Valid, StatusMessage should be Signature verified., and the issuer is CN=Microsoft Marketplace CA.", script)
+        self.assertIn("The second line uses Format-List. Status should be Valid, StatusMessage should be Signature verified., and the issuer CN is Microsoft Marketplace CA (then the end, a comma, or a space; CAB does not count).", script)
         self.assertIn("Do not turn certificate checking off. If it does not match, do not install.", script)
         self.assertIn("A leaf Not After before today, with a timestamp and Status still Valid, means the signature is still good.", script)
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -12121,9 +12128,9 @@ class SignatureStatusNextStepTests(unittest.TestCase):
         page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         line = page.split('id="verify-line"', 1)[1].split("</p>", 1)[0]
-        self.assertIn("签发者是 CN=Microsoft Marketplace CA", line)
+        self.assertIn("签发者 CN 是 Microsoft Marketplace CA（后面是结尾、逗号或空格，CAB 不算）", line)
         self.assertIn("不要关掉证书检查。对不上就不要安装。", line)
-        self.assertIn("the issuer is CN=Microsoft Marketplace CA", script)
+        self.assertIn("the issuer CN is Microsoft Marketplace CA (then the end, a comma, or a space; CAB does not count)", script)
         self.assertIn("Do not turn certificate checking off. If it does not match, do not install.", script)
         self.assertNotIn("签名状态应为 Valid", page)
 

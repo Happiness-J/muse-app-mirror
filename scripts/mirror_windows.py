@@ -297,7 +297,17 @@ def normalize_distinguished_name(value: str | None) -> str:
 
 
 def issuer_is_microsoft_marketplace(issuer: str | None) -> bool:
-    return normalize_distinguished_name(issuer).lower().startswith("cn=microsoft marketplace ca")
+    """True only when the CN is Microsoft Marketplace CA, not a longer name.
+
+    Store leaf issuers look like ``CN=Microsoft Marketplace CA G 026``.
+    A name such as ``CN=Microsoft Marketplace CAB`` shares that prefix and
+    must not pass. A comma, or the end of the name, ends the CN.
+    """
+    normalized = normalize_distinguished_name(issuer).lower()
+    prefix = "cn=microsoft marketplace ca"
+    if not normalized.startswith(prefix):
+        return False
+    return len(normalized) == len(prefix) or normalized[len(prefix)] in {",", " "}
 
 
 def signature_record(
@@ -1083,7 +1093,7 @@ def render_release_notes(manifest: dict) -> str:
         "",
         f"主包 `{note_code(filename)}`，{size_label}。",
         "",
-        "装好之后用下面两行核对。第一行打出来的是小写，应和这里的 SHA-256 逐字相同。`Get-FileHash` 默认打出的是大写，不转成小写会对不上。第二行用 `Format-List`，要看 `Status : Valid`、`StatusMessage : Signature verified.`，以及 `SignerCertificate` 里 `[Issuer]` 以 `CN=Microsoft Marketplace CA` 开头。`TimeStamperCertificate` 应存在。`[Not After]` 早于今天只说明叶子证书过期；有时间戳且 `Status` 仍是 `Valid` 时，签名仍然有效，不要为此关掉证书检查。对不上就不要安装，删掉这一份再下。",
+        "装好之后用下面两行核对。第一行打出来的是小写，应和这里的 SHA-256 逐字相同。`Get-FileHash` 默认打出的是大写，不转成小写会对不上。第二行用 `Format-List`，要看 `Status : Valid`、`StatusMessage : Signature verified.`，以及 `SignerCertificate` 里 `[Issuer]` 的 CN 是 `Microsoft Marketplace CA`（后面是结尾、逗号或空格，`CAB` 不算）。`TimeStamperCertificate` 应存在。`[Not After]` 早于今天只说明叶子证书过期；有时间戳且 `Status` 仍是 `Valid` 时，签名仍然有效，不要为此关掉证书检查。对不上就不要安装，删掉这一份再下。",
         "",
         "```powershell",
         f"(Get-FileHash -Algorithm SHA256 -LiteralPath '.\\{note_code(filename)}').Hash.ToLowerInvariant()",
@@ -1216,7 +1226,7 @@ def render_release_notes(manifest: dict) -> str:
         f"Get-AuthenticodeSignature -LiteralPath '.\\{note_code(filename)}' | Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate",
         "```",
         "",
-        f"第一行打出来的是小写，应等于 `{note_code(sha256)}`。`Get-FileHash` 默认打出的是大写，不转成小写会对不上。`Format-List` 里 `Status` 应为 `Valid`，`StatusMessage` 应为 `Signature verified.`，`SignerCertificate` 的 `[Issuer]` 应以 `CN=Microsoft Marketplace CA` 开头，并且要有 `TimeStamperCertificate`。叶子证书的 `[Not After]` 可以早于今天；有时间戳且 `Status` 仍是 `Valid` 时，签名仍然有效。不要关掉证书检查。哈希对不上就不要安装。安装包由 Microsoft Store 签名，本仓库不修改原始二进制文件。",
+        f"第一行打出来的是小写，应等于 `{note_code(sha256)}`。`Get-FileHash` 默认打出的是大写，不转成小写会对不上。`Format-List` 里 `Status` 应为 `Valid`，`StatusMessage` 应为 `Signature verified.`，`SignerCertificate` 的 `[Issuer]` 其 CN 应为 `Microsoft Marketplace CA`（后面是结尾、逗号或空格，`CAB` 不算），并且要有 `TimeStamperCertificate`。叶子证书的 `[Not After]` 可以早于今天；有时间戳且 `Status` 仍是 `Valid` 时，签名仍然有效。不要关掉证书检查。哈希对不上就不要安装。安装包由 Microsoft Store 签名，本仓库不修改原始二进制文件。",
         "",
         "## 声明",
         "",
@@ -1230,7 +1240,7 @@ def render_release_notes(manifest: dict) -> str:
         "The runtimes are the `.appx` files whose names start with `Microsoft.WindowsAppRuntime.2_`. A normal 64-bit PC installs only the name that contains `_x64_`. An ARM PC installs only the name that contains `_arm64_`. Leave the other one uninstalled.",
         "Checking and installing also need `SHA256SUMS-windows.txt`, `release-manifest.json`, and `Install-Muse.ps1`. You do not need `release-notes.md`.",
         "",
-        "After it is on disk, paste these two lines. Do not use a wildcard. Another package in the same folder would be included. The first line prints lowercase. That `Hash` must match the SHA-256 below character by character. `Get-FileHash` prints uppercase by default, so leaving it that way does not match. `Format-List` should show `Status : Valid`, `StatusMessage : Signature verified.`, a `SignerCertificate` `[Issuer]` that starts with `CN=Microsoft Marketplace CA`, and a `TimeStamperCertificate`. A `[Not After]` date before today only means the leaf certificate expired. With a timestamp and `Status` still `Valid`, the signature is still good. Do not turn certificate checks off. If it does not match, do not install. Delete that file and download it again.",
+        "After it is on disk, paste these two lines. Do not use a wildcard. Another package in the same folder would be included. The first line prints lowercase. That `Hash` must match the SHA-256 below character by character. `Get-FileHash` prints uppercase by default, so leaving it that way does not match. `Format-List` should show `Status : Valid`, `StatusMessage : Signature verified.`, a `SignerCertificate` `[Issuer]` whose CN is `Microsoft Marketplace CA` (then the end, a comma, or a space; `CAB` does not count), and a `TimeStamperCertificate`. A `[Not After]` date before today only means the leaf certificate expired. With a timestamp and `Status` still `Valid`, the signature is still good. Do not turn certificate checks off. If it does not match, do not install. Delete that file and download it again.",
         "",
         "```powershell",
         f"(Get-FileHash -Algorithm SHA256 -LiteralPath '.\\{note_code(filename)}').Hash.ToLowerInvariant()",
@@ -1365,7 +1375,7 @@ def render_release_notes(manifest: dict) -> str:
         f"Get-AuthenticodeSignature -LiteralPath '.\\{note_code(filename)}' | Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate",
         "```",
         "",
-        f"The first line prints lowercase. That `Hash` must equal `{note_code(sha256)}`. `Get-FileHash` prints uppercase by default, so leaving it that way does not match. With `Format-List`, `Status` must be `Valid`, `StatusMessage` must be `Signature verified.`, the `SignerCertificate` `[Issuer]` must start with `CN=Microsoft Marketplace CA`, and `TimeStamperCertificate` must be present. A leaf `[Not After]` date may be before today. With a timestamp and `Status` still `Valid`, the signature is still good. Do not turn certificate checks off. If it does not match, do not install. The package is signed by the Microsoft Store. This repository does not modify the original binary.",
+        f"The first line prints lowercase. That `Hash` must equal `{note_code(sha256)}`. `Get-FileHash` prints uppercase by default, so leaving it that way does not match. With `Format-List`, `Status` must be `Valid`, `StatusMessage` must be `Signature verified.`, the `SignerCertificate` `[Issuer]` CN must be `Microsoft Marketplace CA` (then the end, a comma, or a space; `CAB` does not count), and `TimeStamperCertificate` must be present. A leaf `[Not After]` date may be before today. With a timestamp and `Status` still `Valid`, the signature is still good. Do not turn certificate checks off. If it does not match, do not install. The package is signed by the Microsoft Store. This repository does not modify the original binary.",
         "",
         "## Notice",
         "",

@@ -25,7 +25,7 @@ DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `
 
 `scripts/mirror_windows.py` 只在 `shouldRelease=true` 时运行。它再次解析主包和依赖，下载到 `dist/windows`，计算 SHA-256。Microsoft Store 包地址只接受 `dl.delivery.mp.microsoft.com` 及其子域的 `http` 或 `https`（FE3 给出的是 `http`，该主机名的证书对不上，不能改成 `https`）。其他下载地址必须是 `https`。过期的商店链接会回 302。跟随重定向时，下一跳和最终落地的地址仍要过同一条主机检查；跳到别的主机就停，不把那一页正文存成安装包。同一商店主机上的新地址可以继续下。每个尝试写入带进程号和时间的 `.part`，失败就删掉，不复用上一次的半截文件。
 
-发布流固定 `windows-latest`。签名用 `Get-AuthenticodeSignature`，状态必须是 `Valid`，签发者 DN 必须以 `CN=Microsoft Marketplace CA` 开头。Linux 上如果有 `osslsigncode` 和 `openssl`，只抽出 PKCS#7 看结构，并核对签发者名字；`authenticodeStatus` 记为 `Pkcs7Verified`，不是完整信任链。发布流没有走这条 Linux 路径。
+发布流固定 `windows-latest`。签名用 `Get-AuthenticodeSignature`，状态必须是 `Valid`。签发者 CN 必须是 `Microsoft Marketplace CA`，后面只能是结尾、逗号或空格，所以 `CN=Microsoft Marketplace CA G 026` 通过，`CN=Microsoft Marketplace CAB` 不通过。Linux 上如果有 `osslsigncode` 和 `openssl`，只抽出 PKCS#7 看结构，并核对签发者名字；`authenticodeStatus` 记为 `Pkcs7Verified`，不是完整信任链。发布流没有走这条 Linux 路径。
 
 通过签名后解析 `AppxBundleManifest.xml` 和内部 `AppxManifest.xml`，核对版本、发布者、架构，以及声明的 `Microsoft.WindowsAppRuntime.2` 最低版本是否被下载到的依赖满足。probe 版本、`muse-app-<version>` 标签和包内版本必须一致，否则停止，不写发布文件之后的发布步骤。
 
