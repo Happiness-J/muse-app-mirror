@@ -3034,3 +3034,13 @@ Windows 验签要求 `Get-AuthenticodeSignature` 的状态是 `Valid`，再看�
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
 
 没有 429。本轮没有暂停轮换。
+
+## M482（2026-12-27，相对路径的安装锁不再指到别的文件夹）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-26T23:42:29Z`。没有调用安装接口，也没有改已发布资产。
+
+相对 `-Destination` 会让安装锁指到别的文件夹。`Set-Location` 只改 PowerShell 的当前位置，不改进程工作目录。`.NET` 的 `GetFullPath` 按进程工作目录展开相对路径。校验和下载仍按 PowerShell 的当前位置读这个文件夹，锁却按进程工作目录算。另一个窗口只要占着进程目录下同名的 `pkgs`，这个窗口就会报「另一个窗口占用这个文件夹」，自己的文件还没开始核对。现在相对路径先接到 PowerShell 的当前位置，再算锁。绝对路径仍按原来的完整路径算。
+
+中文、空格路径的离线校验仍走 `-LiteralPath`。在线创建目录仍用 `New-Item -Path`。PowerShell 7.7.1 上带方括号的名字会建到这个名字本身，不会落到通配符匹配的另一个目录。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
