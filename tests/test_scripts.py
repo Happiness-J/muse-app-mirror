@@ -708,7 +708,16 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertNotIn("212 MB", chinese_upgrade)
         self.assertNotIn("260 MB", chinese_upgrade)
         self.assertIn("这条命令不删用户文件夹里的 `MuseAppMirror` 安装包", chinese_upgrade)
-        self.assertIn("卸完要清掉下载，再删掉整个 `MuseAppMirror` 文件夹", chinese_upgrade)
+        self.assertIn("卸完要再装，把上面那一整行再贴一次。", chinese_upgrade)
+        self.assertIn(
+            "装完后普通窗口绿色的一行是 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`",
+            chinese_upgrade,
+        )
+        self.assertIn(
+            "第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。",
+            chinese_upgrade.split("卸完要再装", 1)[1],
+        )
+        self.assertIn("要清掉下载，再删掉整个 `MuseAppMirror` 文件夹", chinese_upgrade)
         self.assertIn("只是装好、还留着 Muse 时，也可以删这个文件夹", chinese_upgrade)
         self.assertNotIn("装好后可以删掉整个 `MuseAppMirror` 文件夹", chinese_upgrade)
         self.assertIn("半截文件在 Windows 临时文件夹", chinese_upgrade)
@@ -743,6 +752,15 @@ class MirrorHelperTests(unittest.TestCase):
         )
         self.assertIn("This paragraph is not that step.", english_upgrade)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", english_upgrade)
+        self.assertIn("To install it again after that, paste the same whole line again.", english_upgrade)
+        self.assertIn(
+            "After that, a normal window's green line is `Muse <version> is installed for this account (Status Ok). Launch it from the Start menu.`",
+            english_upgrade,
+        )
+        self.assertIn(
+            "The first launch stops on a welcome page and asks you to sign in with your own Meta account (the same kind of account used for Facebook or Instagram).",
+            english_upgrade.split("To install it again after that", 1)[1],
+        )
         self.assertIn("This command does not delete the `MuseAppMirror` packages in your user folder.", english_upgrade)
         self.assertIn("Recent Muse packages are about 220 MB, and one runtime is about 50 MB", english_upgrade)
         self.assertNotIn("212 MB", english_upgrade)
@@ -11415,8 +11433,8 @@ class FirstOpenJourneyTests(unittest.TestCase):
         script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         welcome = "第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。"
         english = "The first launch stops on a welcome page and asks you to sign in with your own Meta account (the same kind of account used for Facebook or Instagram)."
-        self.assertEqual(notes.count(welcome), 5)
-        self.assertEqual(notes.count(english), 5)
+        self.assertEqual(notes.count(welcome), 6)
+        self.assertEqual(notes.count(english), 6)
         confirm = notes.split("### 怎么确认装好了", 1)[1].split("### 已经装过", 1)[0]
         self.assertIn(welcome, confirm)
         confirm_en = notes.split("### How to tell it installed", 1)[1].split("### Already installed", 1)[0]
@@ -11509,6 +11527,24 @@ class FirstOpenJourneyTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", m441)
         self.assertIn("样式没有改", m441)
         self.assertNotIn("closes #", m441)
+
+        removed = chinese_upgrade.split("只卸当前这个 Windows 账户里的 Muse", 1)[1]
+        self.assertIn("卸完要再装，把上面那一整行再贴一次。", removed)
+        self.assertIn(welcome, removed)
+        removed_en = english_upgrade.split("To remove Muse for the current Windows account only", 1)[1]
+        self.assertIn("To install it again after that, paste the same whole line again.", removed_en)
+        self.assertIn(english, removed_en)
+        m442 = operations.split("## M442（2026-12-26，卸掉后再装也写成功行和欢迎页）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", m442)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", m442)
+        self.assertIn("Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt", m442)
+        self.assertIn("卸掉后再装", m442)
+        self.assertIn("安装脚本没有改", m442)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", m442)
+        self.assertIn("已发布的 `release-notes.md` 没有改", m442)
+        self.assertIn("免责声明原文没有改", m442)
+        self.assertIn("样式没有改", m442)
+        self.assertNotIn("closes #", m442)
 
 
 class CancelDuringDownloadRecordTests(unittest.TestCase):
