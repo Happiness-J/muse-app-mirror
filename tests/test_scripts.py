@@ -11399,8 +11399,8 @@ class FirstOpenJourneyTests(unittest.TestCase):
         script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         welcome = "第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。"
         english = "The first launch stops on a welcome page and asks you to sign in with your own Meta account (the same kind of account used for Facebook or Instagram)."
-        self.assertEqual(notes.count(welcome), 3)
-        self.assertEqual(notes.count(english), 3)
+        self.assertEqual(notes.count(welcome), 4)
+        self.assertEqual(notes.count(english), 4)
         confirm = notes.split("### 怎么确认装好了", 1)[1].split("### 已经装过", 1)[0]
         self.assertIn(welcome, confirm)
         confirm_en = notes.split("### How to tell it installed", 1)[1].split("### Already installed", 1)[0]
@@ -11409,6 +11409,13 @@ class FirstOpenJourneyTests(unittest.TestCase):
         self.assertTrue(command.startswith(welcome))
         offline = notes.split("打开开始菜单，搜索 `Muse`。", 2)[2]
         self.assertTrue(offline.startswith(welcome))
+        manual = notes.split("通过后只装和这台电脑匹配的那个运行库，再装 Muse。", 1)[1]
+        self.assertTrue(manual.startswith(
+            "普通窗口成功时绿色的一行同样是 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`"
+        ))
+        self.assertIn(welcome, manual.split("4. 不想用脚本", 1)[0])
+        manual_en = notes.split("It then installs only the runtime that matches this PC, then Muse.", 1)[1]
+        self.assertIn(english, manual_en.split("4. Without the script", 1)[0])
         self.assertIn("从开始菜单打开 Muse。第一次打开会停在欢迎页，要点登录。", page)
         self.assertIn("从开始菜单打开 Muse。第一次打开会停在欢迎页，要点登录。", script)
         self.assertIn(
@@ -11434,6 +11441,15 @@ class FirstOpenJourneyTests(unittest.TestCase):
         self.assertIn("代码索引没有这一仓", m437)
         self.assertIn("已发布的 `release-notes.md` 没有改", m437)
         self.assertNotIn("closes #", m437)
+        m438 = operations.split("## M438（2026-12-26，手动脚本装完也写第一次打开要登录）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", m438)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", m438)
+        self.assertIn("手动下载第 3 步", m438)
+        self.assertIn("已发布的 `release-notes.md` 没有改", m438)
+        self.assertIn("安装脚本没有改", m438)
+        self.assertIn("免责声明原文没有改", m438)
+        self.assertIn("样式没有改", m438)
+        self.assertNotIn("closes #", m438)
 
 
 class CancelDuringDownloadRecordTests(unittest.TestCase):
