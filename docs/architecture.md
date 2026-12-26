@@ -17,7 +17,7 @@
 
 探测结果写到仓库根的 `probe.json`。这是这一次运行的本地输出，不是随发布更新的快照，也不进 Git。版本只属于写出它的那一次；文件留着时可以比 GitHub latest 更旧，不能拿它当当前版。Actions 每次探测另写一份，用完即弃。
 
-同一次解析里的依赖按名称和架构记下版本，写进 `probe.json` 的 `runtimeVersions`。已发布清单里同一名称、同一架构的版本不同时，`runtimeChanged` 为 true，`runtimeChanges` 写成 `Name/architecture 已发布版本 -> 商店版本`。这份差异不把 `shouldRelease` 改成 true，也不下载包体、不重发同一版 Muse。已发布清单没有这份依赖、或这一侧商店没有这份依赖时，不叫变化。成功的运行把 `runtime_changes` 交给 `report_workflow.py`。有变化时打开或评论 **Mirror runtime version changed**。已经开着时，下一次仍有差异只评论，不另开。没有变化时关掉每一条同标题的 open issue，没有则打印 `runtime:none`。关掉它的两种情况是商店运行库回到已发布清单的版本，或下一版 Muse 发布并带上新运行库之后再探测。这条 issue 不关缺席 issue，成功步骤关失败 issue 时也不关它。
+同一次解析里的依赖按名称和架构记下版本，写进 `probe.json` 的 `runtimeVersions`。已发布清单里同一名称、同一架构的版本不同时，`runtimeChanged` 为 true，`runtimeChanges` 写成 `Name/architecture 已发布版本 -> 商店版本`。这份差异不把 `shouldRelease` 改成 true，也不下载包体、不重发同一版 Muse。已发布清单没有这份依赖、或这一侧商店没有这份依赖时，不叫变化。依赖不是一份列表时探测停，不把这次商店返回记成运行库没变。成功的运行把 `runtime_changes` 交给 `report_workflow.py`。有变化时打开或评论 **Mirror runtime version changed**。已经开着时，下一次仍有差异只评论，不另开。没有变化时关掉每一条同标题的 open issue，没有则打印 `runtime:none`。关掉它的两种情况是商店运行库回到已发布清单的版本，或下一版 Muse 发布并带上新运行库之后再探测。这条 issue 不关缺席 issue，成功步骤关失败 issue 时也不关它。
 
 DisplayCatalog 的包版本可以落后于 FE3。2026-12-16 实测目录仍是 `6.22.0.0`，FE3 已是 `6.25.0.0`。目录里的 SHA-256 只在 `PackageFullName` 与解析出的 moniker 相同时才拿来比对，版本不同时不拿旧哈希否决新包。
 

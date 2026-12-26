@@ -150,6 +150,62 @@ class ProbeReleaseTests(unittest.TestCase):
         self.assertEqual(probe["runtimeChanges"], ["Microsoft.WindowsAppRuntime.2/x64 2.7.2.0 -> 2.8.0.0"])
         self.assertEqual(probe["runtimeVersions"]["Microsoft.WindowsAppRuntime.2/arm64"], "2.7.2.0")
 
+    def test_dependency_response_that_is_not_a_list_stops(self):
+        """A dependency value that is not a list is not an empty dependency list.
+
+        An empty list still means the store named no runtime, so a published
+        runtime is not called a change. A string, object, or other value stops
+        before the tag check. It must not be recorded as unchanged.
+        """
+        main = {
+            "version": "6.36.100.0",
+            "packageMoniker": "Facebook.Muse_6.36.100.0_neutral_~_8xx8rvfyw5nnt",
+            "architecture": "neutral",
+            "bundle": True,
+        }
+        published_manifest = {
+            "windows": {
+                "dependencies": [
+                    {"name": "Microsoft.WindowsAppRuntime.2", "version": "2.7.2.0", "architecture": "x64"},
+                ],
+            }
+        }
+
+        def release_lookup(*_args):
+            raise AssertionError("a dependency value that is not a list must not check the release")
+
+        for dependencies in ("", "not-a-list", {"name": "Microsoft.WindowsAppRuntime.2"}, 1):
+            def resolve(*_args, dependencies=dependencies, **_kwargs):
+                return {"main": dict(main), "dependencies": dependencies}
+
+            with self.assertRaisesRegex(RuntimeError, "dependencies are not a list"):
+                probe_release.probe_release(
+                    product_id="9PPFK9B2FP5M",
+                    package_identity="Facebook.Muse",
+                    repo="example/mirror",
+                    resolve=resolve,
+                    release_lookup=release_lookup,
+                    manifest_lookup=lambda *_args: published_manifest,
+                )
+
+        def resolve_empty(*_args, **_kwargs):
+            return {"main": dict(main), "dependencies": []}
+
+        empty = probe_release.probe_release(
+            product_id="9PPFK9B2FP5M",
+            package_identity="Facebook.Muse",
+            repo="example/mirror",
+            resolve=resolve_empty,
+            release_lookup=lambda *_args: True,
+            manifest_lookup=lambda *_args: published_manifest,
+            catalog=lambda _product: {},
+        )
+        self.assertFalse(empty["shouldRelease"])
+        self.assertEqual(empty["runtimeVersions"], {})
+        self.assertFalse(empty["runtimeChanged"])
+        self.assertEqual(empty["runtimeChanges"], [])
+        self.assertEqual(probe_release.runtime_versions(None), {})
+
     def test_older_store_version_does_not_publish(self):
         """A store version below GitHub latest is not a missing release.
 

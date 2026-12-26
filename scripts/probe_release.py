@@ -328,10 +328,16 @@ def runtime_versions(packages) -> dict[str, str]:
     """Highest version for each runtime name and architecture.
 
     The key is ``Name/architecture``. A package this probe cannot compare is
-    left out, so a missing field is not recorded as a version.
+    left out, so a missing field is not recorded as a version. No dependency
+    list means there were none. A dependency value that is not a list is not
+    an empty list, so the caller stops instead of calling every runtime unchanged.
     """
+    if packages is None:
+        packages = []
+    elif not isinstance(packages, list):
+        raise RuntimeError("StoreLink response dependencies are not a list.")
     versions: dict[str, tuple[tuple[int, ...], str]] = {}
-    for package in packages or []:
+    for package in packages:
         if not isinstance(package, dict):
             continue
         identity = runtime_identity(package)
@@ -589,6 +595,11 @@ def probe_release(
         raise RuntimeError(
             f"package {main_package.get('packageMoniker', '')} is not a bundle; refusing to publish a non-bundle package"
         )
+    try:
+        found_runtimes = runtime_versions(resolved.get("dependencies"))
+    except RuntimeError as error:
+        print(f"[probe] stopped: format-changed: {error}", file=sys.stderr, flush=True)
+        raise
     derived_tag = release_tag.strip() or release_tag_for(version)
     exists = False
     published = None
@@ -605,7 +616,6 @@ def probe_release(
         main_package = dict(main_package)
         main_package["sha256"] = catalog_package_sha256(product_id, main_package, catalog=catalog)
     changed = same_version_package_changed(main_package, published)
-    found_runtimes = runtime_versions(resolved.get("dependencies"))
     published_runtimes = published_runtime_versions(published)
     changes = runtime_version_changes(found_runtimes, published_runtimes) if published_runtimes else []
     if changes:
