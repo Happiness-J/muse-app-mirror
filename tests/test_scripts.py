@@ -774,7 +774,10 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("- Package size: about 212.0 MB (222307897 bytes)", english)
         self.assertIn("- `SHA256SUMS-windows.txt` (checksums for every package)", english)
         self.assertIn("- `release-manifest.json` (machine-readable metadata, signature, and version)", english)
-        self.assertIn("- `Install-Muse.ps1` (optional verify and install script)", english)
+        self.assertIn("- `Install-Muse.ps1` (needed for the offline check and install; a double-click install can leave it out)", english)
+        self.assertNotIn("optional verify and install script", english)
+        self.assertNotIn("可选的校验与安装脚本", notes)
+        self.assertIn("离线核对与安装要用；只双击安装可以不下", notes)
         self.assertEqual(english.count("## This release"), 1)
         self.assertEqual(english.count("## Files"), 1)
         self.assertEqual(english.count("## Verify"), 1)
@@ -11010,6 +11013,28 @@ class DownloadPageStoreFocusTests(unittest.TestCase):
         store_render = script.split('var faqStore = byId("faq-3-a");', 1)[1].split('textOf("faq-4-q"', 1)[0]
         self.assertIn("document.activeElement === storeLink", store_render)
         self.assertIn("store.focus()", store_render)
+
+
+class OfflineInstallFileListTests(unittest.TestCase):
+    """The next release file list does not call the offline script optional."""
+
+    def test_operations_records_the_offline_script_is_not_optional(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M423（2026-12-26，离线安装脚本在文件清单里不再写成可选）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("可选的校验与安装脚本", section)
+        self.assertIn("离线核对与安装要用", section)
+        self.assertIn("已发布的 `release-notes.md` 没有改", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        self.assertIn("离线核对与安装要用；只双击安装可以不下", notes)
+        self.assertIn("needed for the offline check and install; a double-click install can leave it out", notes)
+        self.assertNotIn("可选的校验与安装脚本", notes)
+        self.assertNotIn("optional verify and install script", notes)
 
 
 if __name__ == "__main__":
