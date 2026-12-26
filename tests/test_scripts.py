@@ -7723,8 +7723,9 @@ function global:Get-PSDrive {
         """curl exit 23 is a full disk while writing. A failed download removes the partial file."""
         install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         save = install.split("function Save-ReleaseFile", 1)[1].split("function Save-ReleaseFileUnlessCurrent", 1)[0]
-        self.assertIn("--retry 5 --retry-delay 2", save)
-        self.assertNotIn("--retry-all-errors", save)
+        command = next(line.strip() for line in save.splitlines() if line.strip().startswith("& $curl.Source"))
+        self.assertIn("--retry 5 --retry-delay 2", command)
+        self.assertNotIn("--retry-all-errors", command)
         self.assertNotIn("--continue-at", save)
         self.assertIn("if ($LASTEXITCODE -ne 0)", save)
         self.assertIn("if ($curlExit -eq 23)", save)
@@ -7762,63 +7763,53 @@ function global:Get-PSDrive {
         (bodies / "not-a-package.appx").write_text("nope", encoding="utf-8")
         (bodies / "other.bin").write_text("fixture-not-a-package\n", encoding="utf-8")
         stand_in = self.root.parent / ("curl-755-" + self.root.name + (".cmd" if os.name == "nt" else ""))
+        helper = self.root.parent / ("curl-755-" + self.root.name + ".ps1")
+        helper.write_text(
+            "param([Parameter(ValueFromRemainingArguments = $true)][string[]]$CurlArgs)\n"
+            "$output = ''\n"
+            "$nextOutput = $false\n"
+            "$url = ''\n"
+            "foreach ($arg in @($CurlArgs)) {\n"
+            "    if ($arg -eq '--retry-all-errors') {\n"
+            "        [Console]::Error.WriteLine('curl: option --retry-all-errors: is unknown')\n"
+            "        exit 2\n"
+            "    }\n"
+            "    if ($nextOutput) {\n"
+            "        $output = $arg\n"
+            "        $nextOutput = $false\n"
+            "        continue\n"
+            "    }\n"
+            "    if ($arg -eq '--output') {\n"
+            "        $nextOutput = $true\n"
+            "        continue\n"
+            "    }\n"
+            "    if ($arg -like 'https://*') {\n"
+            "        $url = $arg\n"
+            "    }\n"
+            "}\n"
+            "if (-not $output) {\n"
+            "    [Console]::Error.WriteLine('curl: missing --output')\n"
+            "    exit 2\n"
+            "}\n"
+            "$name = Split-Path -Leaf $url\n"
+            "$source = Join-Path $env:M461_BODIES 'other.bin'\n"
+            "$named = Join-Path $env:M461_BODIES $name\n"
+            "if (Test-Path -LiteralPath $named) {\n"
+            "    $source = $named\n"
+            "}\n"
+            "Copy-Item -LiteralPath $source -Destination $output -Force\n"
+            "exit 0\n",
+            encoding="utf-8",
+        )
         if os.name == "nt":
             stand_in.write_text(
-                "@echo off\r\n"
-                "echo %* | findstr /C:\"--retry-all-errors\" >nul\r\n"
-                "if not errorlevel 1 (\r\n"
-                "  echo curl: option --retry-all-errors: is unknown 1>&2\r\n"
-                "  exit /b 2\r\n"
-                ")\r\n"
-                "set M461_OUT=\r\n"
-                "set M461_NEXT=0\r\n"
-                "for %%A in (%*) do (\r\n"
-                "  if !M461_NEXT! == 1 (\r\n"
-                "    set M461_OUT=%%~A\r\n"
-                "    set M461_NEXT=0\r\n"
-                "  ) else (\r\n"
-                "    if %%A == --output set M461_NEXT=1\r\n"
-                "  )\r\n"
-                ")\r\n"
-                "exit /b 2\r\n",
+                f'@"{pwsh}" -NoProfile -File "{helper}" %*\r\n',
                 encoding="utf-8",
             )
         else:
             stand_in.write_text(
                 "#!/bin/sh\n"
-                "output=\"\"\n"
-                "next_output=0\n"
-                "for arg in \"$@\"; do\n"
-                "  if [ \"$next_output\" -eq 1 ]; then\n"
-                "    output=\"$arg\"\n"
-                "    next_output=0\n"
-                "    continue\n"
-                "  fi\n"
-                "  if [ \"$arg\" = \"--retry-all-errors\" ]; then\n"
-                "    echo 'curl: option --retry-all-errors: is unknown' >&2\n"
-                "    exit 2\n"
-                "  fi\n"
-                "  if [ \"$arg\" = \"--output\" ]; then\n"
-                "    next_output=1\n"
-                "  fi\n"
-                "done\n"
-                "if [ -z \"$output\" ]; then\n"
-                "  echo 'curl: missing --output' >&2\n"
-                "  exit 2\n"
-                "fi\n"
-                "url=\"\"\n"
-                "for arg in \"$@\"; do\n"
-                "  case \"$arg\" in\n"
-                "    https://*) url=\"$arg\" ;;\n"
-                "  esac\n"
-                "done\n"
-                "name=$(basename \"$url\")\n"
-                "source=\"$M461_BODIES/other.bin\"\n"
-                "if [ -f \"$M461_BODIES/$name\" ]; then\n"
-                "  source=\"$M461_BODIES/$name\"\n"
-                "fi\n"
-                "cp \"$source\" \"$output\"\n"
-                "exit 0\n",
+                f'exec "{pwsh}" -NoProfile -File "{helper}" "$@"\n',
                 encoding="utf-8",
             )
             stand_in.chmod(0o755)
@@ -7868,6 +7859,7 @@ function global:Get-PSDrive {
             )
         finally:
             stand_in.unlink(missing_ok=True)
+            helper.unlink(missing_ok=True)
             for child in bodies.iterdir():
                 child.unlink()
             bodies.rmdir()
