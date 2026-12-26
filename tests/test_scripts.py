@@ -12408,3 +12408,31 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
+
+class MissingRuntimeWarningTests(unittest.TestCase):
+    """The yellow missing-runtime line names two underscores, matching the selector."""
+
+    def test_release_notes_name_two_underscores_after_the_architecture(self):
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        chinese = "但这个文件夹里没有和这台电脑匹配的运行库（名字里要有 `_x64__` 或 `_arm64__`，架构后面是两个下划线）。"
+        english = "but this folder has no runtime whose name matches this PC (`_x64__` or `_arm64__`, two underscores after the architecture)."
+        self.assertEqual(notes.count(chinese), 1)
+        self.assertEqual(notes.count(english), 1)
+        self.assertNotIn("匹配的运行库（名字里要有 `_x64_` 或 `_arm64_`）", notes)
+        self.assertNotIn("matches this PC (`_x64_` or `_arm64_`)", notes)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        warning = script.split("No dependency packages for architecture", 1)[1].split("Write-Warning", 1)[0]
+        self.assertIn("_${architectureName}__", warning)
+        self.assertNotIn("contains _${architectureName}_ into", warning)
+        section = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8").split(
+            "## M472（2026-12-27，缺运行库的黄字要写成两个下划线）", 1
+        )[1]
+        self.assertIn("2026-12-26T21:48:00Z", section)
+        self.assertIn("`shouldRelease` 是 false", section)
+        self.assertIn("_x64__", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("已发布的 `release-notes.md` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
