@@ -7719,7 +7719,13 @@ function global:Get-PSDrive {
             "        c.send(b'z' * 1000)\n"
             "        time.sleep(0.01)\n"
             "except Exception:\n"
-            "    pass\n",
+            "    pass\n"
+            "finally:\n"
+            "    try:\n"
+            "        c.shutdown(socket.SHUT_RDWR)\n"
+            "    except Exception:\n"
+            "        pass\n"
+            "    c.close()\n",
             encoding="utf-8",
         )
         script = root / "dl.ps1"
@@ -7767,7 +7773,34 @@ function global:Get-PSDrive {
             text=True,
             start_new_session=True,
         )
-        time.sleep(0.7)
+        # A fixed pause races a slow PowerShell start: SIGINT can land before
+        # the other temp name is written, or after curl has already finished
+        # and printed AFTER_CURL. Wait until this download has a growing
+        # partial, then signal that process group.
+        deadline = time.monotonic() + 8
+        partial_path = None
+        seen = -1
+        writing = False
+        while time.monotonic() < deadline:
+            if proc.poll() is not None:
+                break
+            if mark.is_file() and other_mark.is_file():
+                named = mark.read_text(encoding="ascii").strip()
+                if named:
+                    candidate = Path(named)
+                    if candidate.is_file():
+                        size = candidate.stat().st_size
+                        if partial_path == candidate and size > seen and size > 0:
+                            writing = True
+                            break
+                        partial_path = candidate
+                        seen = size
+            time.sleep(0.02)
+        if not writing:
+            if proc.poll() is None:
+                proc.kill()
+            out, err = proc.communicate()
+            self.fail("download never started writing: " + out + err)
         os.killpg(proc.pid, signal.SIGINT)
         try:
             out, err = proc.communicate(timeout=8)
