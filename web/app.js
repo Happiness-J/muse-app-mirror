@@ -16,7 +16,7 @@
   var copy = {
     zh: {
       pageTitle: "Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）",
-      description: "Muse Windows 下载与安装页。微软商店打不开时，用这一页安装官方包，字节不改，带 SHA-256。手机和平板不能装。这是非官方镜像，与 Meta、Microsoft 无关。",
+      description: "Muse Windows 下载与安装页。微软商店打不开、或商店里搜不到时用这一页，也不改系统地区。官方包字节不改，带 SHA-256。手机和平板不能装。这是非官方镜像，与 Meta、Microsoft 无关。",
       ogTitle: "Muse for Windows 电脑，直链下载（手机不能装）",
       ogDescription: "非官方镜像，只在 Windows 电脑上安装。手机和平板不能装，把链接转到电脑再打开。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。",
       theme: "深色",
@@ -25,7 +25,7 @@
       themeLabelOn: "切换为浅色",
       eyebrow: "只在 Windows 电脑上安装",
       title: "不用微软商店，装 Muse",
-      lead: "官方 Windows 安装包原样镜像，非官方。",
+      lead: "官方 Windows 安装包原样镜像，非官方。商店里搜不到时也能用，也不改系统地区。",
       loading: "版本号要等这一页的脚本读到。没有脚本时，下面这一钮打开最新 Release。",
       loadingFailed: "版本没读到。下载钮改用页面记下的最近一版。",
       bundledNote: "（页面记下的最近一版）",
@@ -105,7 +105,7 @@
     },
     en: {
       pageTitle: "Muse download: Windows install (unofficial mirror, not the Microsoft Store entry)",
-      description: "Muse for Windows download and install. Use this page when the Microsoft Store will not open. The official package is unchanged and SHA-256 is published. A phone or tablet cannot install it. Unofficial mirror. Not affiliated with Meta or Microsoft.",
+      description: "Muse for Windows download and install. Use this page when the Microsoft Store will not open, or when search in the Store finds nothing. It does not change the Windows region. The official package is unchanged and SHA-256 is published. A phone or tablet cannot install it. Unofficial mirror. Not affiliated with Meta or Microsoft.",
       ogTitle: "Muse for Windows PCs, direct download (a phone cannot install it)",
       ogDescription: "Unofficial mirror. Installs only on a Windows PC. A phone or tablet cannot install it. Send the link to the PC, then open it there. The Microsoft Store package is mirrored as published. Check SHA-256. The signature is unchanged.",
       theme: "Dark",
@@ -114,7 +114,7 @@
       themeLabelOn: "Switch to light",
       eyebrow: "Installs on a Windows PC only",
       title: "Install Muse without the Microsoft Store",
-      lead: "An unofficial mirror of the official Windows package.",
+      lead: "An unofficial mirror of the official Windows package. Store search can miss it, and this page does not change the Windows region.",
       loading: "The version waits for this page's script. Without that script, the button below opens the latest Release.",
       loadingFailed: "The version did not load. The download button uses the last version saved in this page.",
       bundledNote: " (last version saved in this page)",

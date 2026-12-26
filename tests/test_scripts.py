@@ -11355,6 +11355,43 @@ class ReadmeAboutPhraseTests(unittest.TestCase):
 
 
 
+class DownloadPageAboutPhraseTests(unittest.TestCase):
+    def test_download_page_matches_the_readme_about_phrases(self):
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        english = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn("商店里搜不到", readme)
+        self.assertIn("也不改系统地区", readme)
+        self.assertIn("when search in the Store finds nothing", english)
+        self.assertIn("does not change the Windows region", english)
+        self.assertIn("商店里搜不到时也能用，也不改系统地区。", page)
+        self.assertIn("商店里搜不到时用这一页，也不改系统地区。", page)
+        self.assertIn("商店里搜不到时也能用，也不改系统地区。", script)
+        self.assertIn("商店里搜不到时用这一页，也不改系统地区。", script)
+        self.assertIn(
+            "Store search can miss it, and this page does not change the Windows region.",
+            script,
+        )
+        self.assertIn(
+            "when search in the Store finds nothing. It does not change the Windows region.",
+            script,
+        )
+        self.assertNotIn("微软商店打不开时，用这一页安装官方包", page)
+        self.assertNotIn("微软商店打不开时，用这一页安装官方包", script)
+        operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = operations.split("## M435（2026-12-26，下载页补上商店搜不到和不改系统地区）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("stars 仍是 4，forks 仍是 2", section)
+        self.assertIn("代码索引没有这一仓", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+
+
 class CancelDuringDownloadRecordTests(unittest.TestCase):
     def test_operations_records_ctrl_c_removes_that_partial(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
