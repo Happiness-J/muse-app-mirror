@@ -2992,3 +2992,13 @@ Windows 验签要求 `Get-AuthenticodeSignature` 的状态是 `Valid`，再看�
 中英 README、下载页和下一版说明里的核对句子改成同一条：签发者 CN 是 `Microsoft Marketplace CA`，后面是结尾、逗号或空格，`CAB` 不算。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M474（2026-12-27，同版本运行库不能跟着列表顺序走）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-26T22:09:03Z`。没有调用安装接口，也没有改已发布资产。
+
+`SelectDependencies` 按运行库名字和架构分组，组里只按版本从高到低取一份。同一名字、同一架构、同一版本有两份时，留下的是商店先列出的那一份。`8wekyb3d8bbwe` 排在后面就会丢掉，另一家同版本包会进探测的 `runtimeVersions`。现在同版本再比已知运行库发布者，微软这份优先，名字再按字母序兜底。更高版本仍优先，所以另一家的 `2.11.0.0` 仍会盖过微软的 `2.10.0.0`。中性主包的并列版本选择没有改。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。

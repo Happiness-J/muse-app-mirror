@@ -218,6 +218,25 @@ Expect("dependency 2.10 stays ahead of 2.9", versionedMonikers.Contains("Microso
 Expect("dependency 2.9 is not also selected", !versionedMonikers.Contains("Microsoft.WindowsAppRuntime.2_2.9.0.0_x64__8wekyb3d8bbwe"));
 Expect("x86 dependency is not selected for neutral", versionedMonikers.All(item => item?.Contains("_x86_") != true));
 
+var tiedRuntime = List(
+    Candidate("Microsoft.WindowsAppRuntime.2_2.10.0.0_x64__zzzzzzzzzzzzz", updateId: "other"),
+    Candidate("Microsoft.WindowsAppRuntime.2_2.10.0.0_x64__8wekyb3d8bbwe", updateId: "microsoft"));
+var tiedRuntimeSelected = (System.Collections.IEnumerable)selectDependencies.Invoke(null, new object[] { tiedRuntime, "Facebook.Muse", "neutral" })!;
+var tiedRuntimeMonikers = tiedRuntimeSelected.Cast<object>().Select(Moniker).ToList();
+Expect(
+    "the known runtime publisher wins when the other package is listed first",
+    tiedRuntimeMonikers.Contains("Microsoft.WindowsAppRuntime.2_2.10.0.0_x64__8wekyb3d8bbwe")
+        && !tiedRuntimeMonikers.Contains("Microsoft.WindowsAppRuntime.2_2.10.0.0_x64__zzzzzzzzzzzzz"));
+var newerOtherRuntime = List(
+    Candidate("Microsoft.WindowsAppRuntime.2_2.11.0.0_x64__zzzzzzzzzzzzz", updateId: "newer-other"),
+    Candidate("Microsoft.WindowsAppRuntime.2_2.10.0.0_x64__8wekyb3d8bbwe", updateId: "microsoft"));
+var newerOtherSelected = (System.Collections.IEnumerable)selectDependencies.Invoke(null, new object[] { newerOtherRuntime, "Facebook.Muse", "neutral" })!;
+var newerOtherMonikers = newerOtherSelected.Cast<object>().Select(Moniker).ToList();
+Expect(
+    "a newer runtime still wins over the known publisher",
+    newerOtherMonikers.Contains("Microsoft.WindowsAppRuntime.2_2.11.0.0_x64__zzzzzzzzzzzzz")
+        && !newerOtherMonikers.Contains("Microsoft.WindowsAppRuntime.2_2.10.0.0_x64__8wekyb3d8bbwe"));
+
 if (failed)
 {
     throw new InvalidOperationException("store selection fixtures failed");
