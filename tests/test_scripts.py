@@ -11399,8 +11399,12 @@ class FirstOpenJourneyTests(unittest.TestCase):
         script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         welcome = "第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。"
         english = "The first launch stops on a welcome page and asks you to sign in with your own Meta account (the same kind of account used for Facebook or Instagram)."
-        self.assertEqual(notes.count(welcome), 2)
-        self.assertEqual(notes.count(english), 2)
+        self.assertEqual(notes.count(welcome), 3)
+        self.assertEqual(notes.count(english), 3)
+        confirm = notes.split("### 怎么确认装好了", 1)[1].split("### 已经装过", 1)[0]
+        self.assertIn(welcome, confirm)
+        confirm_en = notes.split("### How to tell it installed", 1)[1].split("### Already installed", 1)[0]
+        self.assertIn(english, confirm_en)
         command = notes.split("打开开始菜单，搜索 `Muse`。", 1)[1]
         self.assertTrue(command.startswith(welcome))
         offline = notes.split("打开开始菜单，搜索 `Muse`。", 2)[2]
@@ -11421,6 +11425,15 @@ class FirstOpenJourneyTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
+        operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        m437 = operations.split("## M437（2026-12-26，确认装好了也写第一次打开停在欢迎页）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", m437)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", m437)
+        self.assertIn("怎么确认装好了", m437)
+        self.assertIn("stars 仍是 4，forks 仍是 2", m437)
+        self.assertIn("代码索引没有这一仓", m437)
+        self.assertIn("已发布的 `release-notes.md` 没有改", m437)
+        self.assertNotIn("closes #", m437)
 
 
 class CancelDuringDownloadRecordTests(unittest.TestCase):
