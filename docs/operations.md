@@ -2836,3 +2836,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
 
 没有 429。本轮没有暂停轮换。
+
+## M442（2026-12-26，卸掉后再装也写成功行和欢迎页）
+
+只读探测（仓库 `scripts/probe_release.py` 加 `scripts/store-link` 解析官方包，`DOTNET_EXE` 指向已安装的 .NET，`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。包标识 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。运行库 `Microsoft.WindowsAppRuntime.2` x64 与 arm64 都是 `2.7.2.0`，`runtimeChanged` 为 false。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。探测时间 `2026-12-26T06:04:26Z`。没有调用安装接口，也没有改已发布资产。
+
+卸掉后再装走「已经装过：换新版、再跑一次、卸掉」里卸掉那一段。脚本在这个账户没有 Muse 时会写出 `Installing Facebook.Muse_...`，装完后普通窗口绿色的一行是 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Other accounts on this PC were not installed. Press the Windows key, type Muse, and press Enter.` 管理员窗口改成 `for every account on this PC` 和 `Success: every account on this PC can now open Muse.` 第一次打开会停在欢迎页，要点登录。这一段原先只写卸掉的是这个账户，以及卸完要删掉整个 `MuseAppMirror` 文件夹。跟着这一段卸掉再装的人会对不上。现在中英这一段在删文件夹前面补上再贴同一行、成功行和欢迎页。换新版仍不用先卸，同一版再跑仍是 `Nothing changed`，电脑上已有更新版本仍是退出码 51。免责声明原文没有改。样式没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
+
+没有 429。本轮没有暂停轮换。
