@@ -2928,3 +2928,15 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。CI run `51983304224` 里该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
 
 没有 429。本轮没有暂停轮换。
+
+## M462（2026-12-27，Win10 curl 对连接被拒绝也会重试）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-26T19:27:27Z`。没有调用安装接口，也没有改已发布资产。
+
+`scripts/install-windows.ps1` 的下载命令原先是 `--retry 5 --retry-delay 2`。curl 7.55.1 的 `--retry` 会重试超时和 HTTP 5xx，连接被拒绝是退出码 7，不在其中。`--retry-connrefused` 从 curl 7.52.0 就有，所以 Win10 自带的 7.55.1 也能用。现在下载命令带上它。`--retry-all-errors` 仍不带，那是 7.71.0 才有的。`--continue-at` 仍不带，失败的下载不续传。`--retry-delay` 在 7.12.3 就有，单位是秒。`--proto-redir =https` 在 7.55.1 只允许 HTTPS 重定向。`http_proxy`、`https_proxy`、`all_proxy` 和 `no_proxy` 由 curl 自己读取，脚本不改这些变量。包文件先对清单里的字节数，再进入 SHA-256。对不上的那份不留在文件夹里。
+
+PR 485 已合并，`d6e0ff0`。测试用的是事先放好的假文件，不是 Muse 安装包，也没有安装。免责声明原文没有改。样式没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
+
+没有 429。本轮没有暂停轮换。
