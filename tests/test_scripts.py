@@ -688,6 +688,10 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("这一版就是 Assets 里以 `Facebook.Muse_` 开头的文件名中的数字（这一版是 `6.27.0.0`）。", chinese_upgrade)
         self.assertNotIn("6.33.100.0", chinese_upgrade)
         self.assertIn("正在读取，或写着没读到，都还不是版本号。", chinese_upgrade)
+        self.assertIn("已装的版本更旧、并且 Status 为 Ok 时", chinese_upgrade)
+        self.assertIn("不要先卸掉", chinese_upgrade)
+        self.assertIn("比这一版低就继续", chinese_upgrade)
+        self.assertIn("这一段不是叫人先卸掉", chinese_upgrade)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", chinese_upgrade)
         self.assertIn("用户文件夹里的 `MuseAppMirror` 安装包还在", chinese_upgrade)
         self.assertIn("在线安装会留下主包和这一台电脑的运行库，近年主包大约 220 MB", chinese_upgrade)
@@ -713,6 +717,10 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("This version is the number in the Asset file name that starts with `Facebook.Muse_` (this Release is `6.27.0.0`).", english_upgrade)
         self.assertNotIn("6.33.100.0", english_upgrade)
         self.assertIn("A line that is still reading, or that says it did not load, is not a version yet.", english_upgrade)
+        self.assertIn("When the installed version is older and Status is Ok", english_upgrade)
+        self.assertIn("Do not remove Muse first.", english_upgrade)
+        self.assertIn("An older one continues", english_upgrade)
+        self.assertIn("This paragraph is not that step.", english_upgrade)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", english_upgrade)
         self.assertIn("The `MuseAppMirror` packages in your user folder stay.", english_upgrade)
         self.assertIn("Recent Muse packages are about 220 MB, and one runtime is about 50 MB", english_upgrade)
@@ -6117,6 +6125,24 @@ function global:Get-Content {
         self.assertIn("| 26 | 执行策略拦住了这个脚本文件，脚本还没开始。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装 |", table)
         self.assertNotIn("不会走到这一码", table)
         self.assertIn("下载脚本只是带了标记时按 `R`，那不是这一码", table)
+
+    def test_older_installed_muse_continues_into_install(self):
+        """An older Status Ok copy is upgraded in place, not removed first.
+
+        The folder holds a newer bundle. The script reads the registered
+        version, prints Installing, and does not ask to close Muse or remove
+        the app before that. Closing Muse is only the next step when Windows
+        still shows the older copy after install.
+        """
+        code, output = self.run_case(
+            [self.runtime("2.8.0.0"), self.muse(version="6.33.100.0", status="Ok")],
+            accept_names=["Facebook.Muse_*.msixbundle"],
+        )
+        self.assertEqual(code, 54, output)
+        self.assertIn("Installing Facebook.Muse_9.9.9.9", output)
+        self.assertLess(output.index("Installing Facebook.Muse_9.9.9.9"), output.index("Windows did not replace the older copy."))
+        self.assertNotIn("remove Muse for this account first", output)
+        self.assertNotIn("Nothing changed.", output)
 
     def test_newer_muse_without_a_tag_stops_and_leaves_it(self):
         code, output = self.run_case([self.runtime("2.8.0.0"), self.muse(version="9.9.10.0", status="Ok")])
