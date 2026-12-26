@@ -2658,3 +2658,14 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+
+## M424（2026-12-26，已装旧版的下一步是覆盖安装）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。已发布 `Install-Muse.ps1` 只下了脚本，68352 字节，`ScriptVersion` 是 `2026-12-24`。仓库脚本和这一份一样：已装 Status 为 Ok 的版本比文件夹里的低时，不卸、不停，直接写出 `Installing Facebook.Muse_...` 再覆盖安装。同一版是绿字 `Nothing changed`。更高版本才是退出码 51，并说不会用旧版本替换。退出码 54 里 `did not replace the older copy` 是装完之后仍停在旧版，那一步才关掉 Muse 再跑。没有调用安装接口，也没有改已发布资产。
+
+缺口在下一版说明的升级段。中英文都把「要换成最新一版」写成覆盖安装，但没有写已装的是旧版。同一段后面写要装旧版才先卸掉。已装旧版的人会把先卸当成下一步。现在改成：已装更旧且 Status 为 Ok 时，再贴同一行、不要加 `-ReleaseTag`，也不要先卸掉；比这一版低就继续并写出 `Installing Facebook.Muse_...`。红字写 `did not replace the older copy` 才是装完仍停在旧版。安装脚本没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
+
+没有 429，没有 502。本轮没有暂停轮换。
