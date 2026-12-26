@@ -1,6 +1,6 @@
 # muse-app-mirror
 
-Muse Windows 下载与安装：不用微软商店，装 Muse。官方 Windows 安装包原样镜像，非官方。微软商店打不开，或不用微软商店装 Muse 时，一条 PowerShell 命令安装官方 `.msixbundle`，字节不改。这不是微软商店入口。最新版在 [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)。手机、Mac 和 Linux 装不了这一份。
+Muse Windows 下载与安装：不用微软商店装 Muse。官方 Windows 安装包原样镜像，非官方。微软商店打不开、或商店里搜不到时用这一页，也不改系统地区。一条 PowerShell 命令安装官方 `.msixbundle`，字节不改。这不是微软商店入口。最新版在 [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)。手机、Mac 和 Linux 装不了这一份。
 
 一条命令（Windows PowerShell，安装最新版）：
 
