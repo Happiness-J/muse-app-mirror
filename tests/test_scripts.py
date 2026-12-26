@@ -3540,6 +3540,19 @@ class ContributorEntryTests(unittest.TestCase):
         self.assertIn("浅色和深色都看过", pull)
         self.assertIn("没有账户、密码、地址、令牌、cookie", pull)
 
+    def test_english_readme_does_not_say_an_open_muse_skipped_the_download(self):
+        readme = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        install = readme.split("## Download and install", 1)[1].split("## Verifying the packages", 1)[0]
+        self.assertIn(
+            "If Muse is open while the runtime or the main package is being installed, the script stops.",
+            install,
+        )
+        self.assertIn("The copy already on this PC was left unchanged.", install)
+        self.assertNotIn(
+            "Nothing was downloaded and nothing was installed until the checks pass.",
+            install,
+        )
+
     def test_english_readme_reaches_the_rules_in_english(self):
         readme = (ROOT / "README.en.md").read_text(encoding="utf-8")
         english = (ROOT / "CONTRIBUTING.en.md").read_text(encoding="utf-8")
