@@ -2962,3 +2962,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 现在落地页在卸载上面加「怎么更新」，英文是 `How to update`。中英都写再贴同一条命令、跟最新版、已经是这一版时窗口那两句，并写不要卸 Windows App Runtime。中英 README 的卸载句前面补上同一句。免责声明原文没有改。样式没有改。`web/app.js` 的查询串改成 `2e80b6d10581`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M471（2026-12-27，CI 已覆盖 scripts 语法和单测）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-26T21:38:16Z`。没有调用安装接口，也没有改已发布资产。
+
+CI 三个 job 都编译 `scripts` 与 `tests` 下的 Python，并把 `SyntaxWarning` 当错误；语法错误时 `compileall -q -f` 退出码是 1。三个 job 都跑 `python -m unittest discover -s tests`，现有测试在 `tests/test_scripts.py` 这一个文件里。Windows 与 ARM64 另外解析 `scripts/install-windows.ps1` 和 `scripts/prove-arm64-checksums.ps1`，`scripts/` 里没有第三份 PowerShell。Linux 不装 .NET、不解析 PowerShell，签名测试走 openssl。pip 缓存只缓存下载目录，三个 job 仍执行 `pip install -r requirements.txt`；缓存恢复或保存失败在 `setup-python` v7.1.0 里是警告，不代替安装，也不把失败的测试标成成功。`requirements.txt` 钉死 `jsonschema==4.26.0`。没有 `continue-on-error`。这不是缺陷，本轮没有开 PR。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
+
+没有 429。本轮没有暂停轮换。免责声明原文没有改。样式没有改。
