@@ -2918,3 +2918,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
 
 没有 429。本轮没有暂停轮换。
+
+## M457（2026-12-27，Dependabot 已覆盖现用生态）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-26T18:31:24Z`。没有调用安装接口，也没有改已发布资产。
+
+`.github/dependabot.yml` 已在。github-actions 和 pip 都是根目录、每周一、一组、最多 5 个 PR、提交前缀 `Bump`。四个 workflow 的 action 都钉在完整 SHA，并写了版本号，没有 `@v` 主版本标签，也没有 `@latest`。Python 依赖只有 `requirements.txt` 里的 `jsonschema==4.26.0`。两个 `.csproj` 都是 `Microsoft.NET.Sdk`、`net10.0`，没有 `PackageReference`，也没有 `nuget.config`、`packages.lock.json` 或 `global.json`。仓库没有 npm、Docker、Go、Rust、Ruby 或 Maven 清单。NuGet 仍不该加进 Dependabot，和先前记下的结论一样。配置已经齐，本轮没有开 PR。免责声明原文没有改。样式没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。CI run `51983304224` 里该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
+
+没有 429。本轮没有暂停轮换。
