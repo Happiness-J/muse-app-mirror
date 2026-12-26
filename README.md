@@ -61,6 +61,7 @@ macOS 复核：iOS 记录已从 `20.1` 变为 `21.0`，仍是 iOS 包 `21.0`，�
 
 只卸当前账户：`Get-AppxPackage Facebook.Muse | Remove-AppxPackage`。不要卸 Windows App Runtime。
 
+装运行库或主包时 Muse 还开着，脚本会停。先关掉 Muse，等一会儿，再跑同一条命令。Windows 说部署服务正忙时，重启这台电脑再跑同一条命令。不要关掉安全软件，也不要关掉证书检查。这台电脑上已经装好的那一份不会改。
 
 普通窗口只登记当前 Windows 账户，不是整台电脑。管理员窗口会登记到这台电脑上的每个账户。不要去删系统文件或改注册表。已在用的运行库若更新失败，Windows 可能报 `0x80073D02`。不要再开一个「以管理员身份运行」的窗口去跑 `Add-AppxPackage`。运行库版本变化会记下来，不重发同一版。`Mirror runtime version changed` 重复探测只评论。运行库回到已发布版本时，已经开着就只评论，不另开。
 

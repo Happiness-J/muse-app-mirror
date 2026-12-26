@@ -2908,3 +2908,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
 
 没有 429。本轮没有暂停轮换。
+
+## M456（2026-12-27，中文安装步骤补上 Muse 开着时会停）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-26T18:21:52Z`。没有调用安装接口，也没有改已发布资产。
+
+中英 README 的安装命令、手动安装、卸载命令、校验命令和退出码 30、31、42、35、10、16、18、26、19 逐条对照过，版本表都停在 `7.19.0.0`。缺口是中文安装段没有英文那句：装运行库或主包时 Muse 还开着，脚本会停，已装的那一份不改。`scripts/install-windows.ps1` 的退出码 50 和 52 就是这句。中文 README 补上同一句。英文更新段原先没有中文已经写明的 `0x80073D02`，同一处补上，避免两边对运行库更新失败的说法不同。免责声明原文没有改。样式没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
+
+没有 429。本轮没有暂停轮换。
