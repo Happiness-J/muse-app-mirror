@@ -2720,3 +2720,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M430（2026-12-26，复制失败的下一步会留着）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。仓库脚本核过这一版：产品 ID `9PPFK9B2FP5M`，包标识 `Facebook.Muse`，运行库 `Microsoft.WindowsAppRuntime.2` x64 与 arm64 都是 `2.7.2.0`。没有调用安装接口，也没有改已发布资产。
+
+缺口在复制安装命令。失败时按钮写成「没复制上，请手动选中复制」，1.6 秒后又回到「复制」，读屏那一行也清空。中英 README 把按钮原文当成下一步，人已经看不到那一句。现在失败时按钮仍是「复制」，读屏那一行留下「没复制上。用鼠标选中上面这一整行，再复制，删掉中间的换行，拼成一行再贴。」切语言也留着这句。成功时读屏写「已复制。贴进这一扇 PowerShell，回车。」1.6 秒后按钮回到「复制」，成功那一句收起。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
+
+没有 429，没有 502。本轮没有暂停轮换。

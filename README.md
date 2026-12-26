@@ -55,7 +55,7 @@ macOS 复核：iOS 记录已从 `20.1` 变为 `21.0`，仍是 iOS 包 `21.0`，�
 
 手动下载时，把主包、两个运行库、`SHA256SUMS-windows.txt`、`release-manifest.json` 和 `Install-Muse.ps1` 放进同一个文件夹，不要加 `-Online`。
 
-失败时脚本会打印原因和下一步。复制按钮写着没复制上，或这一行被拆成两行时，删掉中间那个换行，拼回一行再贴。按钮原文是「没复制上，请手动选中复制」。
+失败时脚本会打印原因和下一步。复制没成功时，按钮旁边写着「没复制上。用鼠标选中上面这一整行，再复制，删掉中间的换行，拼成一行再贴。」这一句会留着。复制成功时，旁边写着「已复制。贴进这一扇 PowerShell，回车。」按钮过一会儿回到「复制」，这一句也会收起。
 
 普通窗口成功时有 `Success: this account can now open Muse. Other accounts on this PC were not installed.`。管理员窗口成功时改成 `Success: every account on this PC can now open Muse.`。`Nothing was installed. Run the same command again without -WhatIf.` 只属于预览。同一个文件夹第二扇会写 `Another install is already using this folder.`。
 

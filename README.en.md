@@ -55,7 +55,7 @@ The same line, with no line break:
 
 For a manual download, put the main package, both runtimes, `SHA256SUMS-windows.txt`, `release-manifest.json`, and `Install-Muse.ps1` in one folder. Do not add `-Online`.
 
-On failure the script prints the reason and the next step. The copy button says it was not copied, or the line was split in two: delete that line break and paste it as one line. The button text is `Not copied. Select the text and copy it yourself.`
+On failure the script prints the reason and the next step. When the copy does not succeed, the line beside the button stays: `Not copied. Select the whole line above, copy it, delete the line break, and paste it as one line.` When the copy succeeds, the line beside the button says `Copied. Paste it into this PowerShell window and press Enter.` The button returns to `Copy` after a moment, and that success line goes away.
 
 A normal window includes `Success: this account can now open Muse. Other accounts on this PC were not installed.` An administrator window instead includes `Success: every account on this PC can now open Muse.` The line `Nothing was installed. Run the same command again without -WhatIf.` belongs to preview only. A second window on the same folder prints `Another install is already using this folder.`
 
