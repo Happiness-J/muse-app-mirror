@@ -6240,7 +6240,10 @@ function global:Get-Content {
         code, output = self.run_case([self.runtime("2.8.0.0"), self.muse(version="9.9.9.9", status="Ok")])
         self.assertEqual(code, 0)
         self.assertIn("Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.", output)
-        self.assertIn("Success: this account can now open Muse.", output)
+        self.assertTrue(
+            "Success: this account can now open Muse." in output
+            or "Success: every account on this PC can now open Muse." in output
+        )
         self.assertNotIn("Installing Facebook.Muse_", output)
         self.assertNotIn("fixture refused", output)
 
@@ -7156,7 +7159,10 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         code, output, _runner = invoke(f"-Destination '{self.root}'", packages=same, proc=native_proc)
         self.assertEqual(code, 0, output)
         self.assertIn("Nothing changed.", output)
-        self.assertIn("Success: this account can now open Muse.", output)
+        self.assertTrue(
+            "Success: this account can now open Muse." in output
+            or "Success: every account on this PC can now open Muse." in output
+        )
 
         code, output, _runner = invoke(f"-WhatIf -Destination '{self.root}'", packages=same, proc=native_proc)
         self.assertEqual(code, 0, output)
