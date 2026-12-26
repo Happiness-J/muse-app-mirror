@@ -693,6 +693,14 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("已装的版本更旧、并且 Status 为 Ok 时", chinese_upgrade)
         self.assertIn("不要先卸掉", chinese_upgrade)
         self.assertIn("比这一版低就继续", chinese_upgrade)
+        self.assertIn(
+            "装完后普通窗口绿色的一行是 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`",
+            chinese_upgrade,
+        )
+        self.assertIn(
+            "管理员窗口改成 `for every account on this PC` 和 `Success: every account on this PC can now open Muse.`",
+            chinese_upgrade,
+        )
         self.assertIn("这一段不是叫人先卸掉", chinese_upgrade)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", chinese_upgrade)
         self.assertIn("这条命令不删用户文件夹里的 `MuseAppMirror` 安装包", chinese_upgrade)
@@ -725,6 +733,14 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("When the installed version is older and Status is Ok", english_upgrade)
         self.assertIn("Do not remove Muse first.", english_upgrade)
         self.assertIn("An older one continues", english_upgrade)
+        self.assertIn(
+            "After that, a normal window's green line is `Muse <version> is installed for this account (Status Ok). Launch it from the Start menu.`",
+            english_upgrade,
+        )
+        self.assertIn(
+            "An administrator window instead says `for every account on this PC` and `Success: every account on this PC can now open Muse.`",
+            english_upgrade,
+        )
         self.assertIn("This paragraph is not that step.", english_upgrade)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", english_upgrade)
         self.assertIn("This command does not delete the `MuseAppMirror` packages in your user folder.", english_upgrade)
@@ -11467,6 +11483,15 @@ class FirstOpenJourneyTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", m439)
         self.assertIn("样式没有改", m439)
         self.assertNotIn("closes #", m439)
+        m440 = operations.split("## M440（2026-12-26，换新版之后也写出成功行）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", m440)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", m440)
+        self.assertIn("已经装过：换新版", m440)
+        self.assertIn("安装脚本没有改", m440)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", m440)
+        self.assertIn("免责声明原文没有改", m440)
+        self.assertIn("样式没有改", m440)
+        self.assertNotIn("closes #", m440)
 
 
 class CancelDuringDownloadRecordTests(unittest.TestCase):
