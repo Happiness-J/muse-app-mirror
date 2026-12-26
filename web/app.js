@@ -670,6 +670,7 @@
     if (faqStore) {
       var storeLink = byId("nav-store");
       var storeHref = storeLink ? storeLink.getAttribute("href") : "";
+      var storeFocused = storeLink && document.activeElement === storeLink;
       faqStore.textContent = "";
       faqStore.appendChild(document.createTextNode(strings.faq3aBefore));
       var store = document.createElement("a");
@@ -678,6 +679,7 @@
       store.textContent = "Microsoft Store";
       faqStore.appendChild(store);
       faqStore.appendChild(document.createTextNode(strings.faq3aAfter));
+      if (storeFocused) store.focus();
     }
     textOf("faq-4-q", strings.faq4q);
     textOf("faq-4-a", strings.faq4a);
