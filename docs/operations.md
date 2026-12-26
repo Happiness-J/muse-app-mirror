@@ -2689,3 +2689,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M427（2026-12-26，下载被代理拒绝时 README 不再只写再跑）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。已发布 `Install-Muse.ps1` 只下了脚本，68352 字节，`ScriptVersion` 是 `2026-12-24`。仓库脚本和这一份换行归一后相同。查标签得到 HTTP 407 时退出码是 22，红字写先登录这台网络的代理，或请管理这台网络的人放行 github.com，再在这一扇窗口跑。下载时 `curl.exe` 退出码 22 仍是安装脚本退出码 30，红字写 `proxy refused`，下一步也是登录或放行后再在这一扇窗口跑，并写不要关掉证书检查，也不要另开「以管理员身份运行」。没有调用安装接口，也没有改已发布资产。
+
+缺口在中英 README 的退出码 30。两处都只写未完成的那一份已经删掉、对得上的文件会留下，没有 curl.exe 时红字是 Could not download。跟着这一行走的人会在代理拒绝时也只再跑同一条命令。现在改成：红字写 `proxy refused` 时，下一步是先登录这台网络的代理，或请管理这台网络的人放行 github.com，再在这一扇窗口跑同一条命令。不要关掉证书检查，也不要另开「以管理员身份运行」。已发布脚本会停在这句。查标签时的 HTTP 407 仍是退出码 22，不是 30。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
+
+没有 429，没有 502。本轮没有暂停轮换。
