@@ -3031,4 +3031,6 @@ Windows 验签要求 `Get-AuthenticodeSignature` 的状态是 `Valid`，再看�
 
 缺口在复制安装命令。页面把命令按斜杠折行，复制时读出的文本本身没有换行。剪贴板拒绝后，读屏仍写「删掉中间的换行，拼成一行再贴」。按这句去删，命令对不上。现在复制前把换行收成空格，失败提示只说选中上面这一整行再复制。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
+
 没有 429。本轮没有暂停轮换。
