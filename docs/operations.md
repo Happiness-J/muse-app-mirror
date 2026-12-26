@@ -2646,3 +2646,15 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M423（2026-12-26，离线安装脚本在文件清单里不再写成可选）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。已发布 `Install-Muse.ps1` 68352 字节，`ScriptVersion` 是 `2026-12-24`，与仓库脚本相同。仓库脚本离线核对要 `SHA256SUMS-windows.txt` 和 `release-manifest.json`，退出码 15 和 45 会在缺文件时停下。没有下载官方包，也没有改已发布资产。
+
+已发布 `release-notes.md` 开头写核对和安装还要 `Install-Muse.ps1`，手动下载那一节也把这份脚本放进同一个文件夹，并且不要加 `-Online`。同一份说明的文件清单仍写「可选的校验与安装脚本」。按清单不下载这份脚本，就跑不了那一节的离线安装。不想用脚本、改成双击运行库再双击主包的那一步，才可以不下它。
+
+缺口在下一版说明的文件清单。中文改成离线核对与安装要用，只双击安装可以不下。英文改成 needed for the offline check and install，a double-click install can leave it out。已发布的 `release-notes.md` 没有改。安装脚本没有改。免责声明原文没有改。样式没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
+
+没有 429，没有 502。本轮没有暂停轮换。

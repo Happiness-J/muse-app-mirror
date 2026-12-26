@@ -1007,14 +1007,14 @@ def render_release_notes(manifest: dict) -> str:
         [
             "- `SHA256SUMS-windows.txt`（全部安装包校验和）",
             "- `release-manifest.json`（机器可读元数据、签名与版本信息）",
-            f"- `{INSTALL_SCRIPT_NAME}`（可选的校验与安装脚本）",
+            f"- `{INSTALL_SCRIPT_NAME}`（离线核对与安装要用；只双击安装可以不下）",
         ]
     )
     english_file_lines.extend(
         [
             "- `SHA256SUMS-windows.txt` (checksums for every package)",
             "- `release-manifest.json` (machine-readable metadata, signature, and version)",
-            f"- `{INSTALL_SCRIPT_NAME}` (optional verify and install script)",
+            f"- `{INSTALL_SCRIPT_NAME}` (needed for the offline check and install; a double-click install can leave it out)",
         ]
     )
     architecture_list = ", ".join(note_code(item) for item in windows["architectures"])
