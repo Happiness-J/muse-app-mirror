@@ -100,10 +100,33 @@ def plan_release_assets(assets_path: Path, directory: Path, temporary_name=None)
     return actions
 
 
+def plan_install_script_refresh(assets_path: Path, script_path: Path, temporary_name=None) -> list[dict]:
+    """Plan a replacement when the published script is not this checkout.
+
+    ``script_path`` is the asset already on the release, not a package. The
+    actions only name ``Install-Muse.ps1``. No package, checksum, manifest, or
+    notes file is uploaded or deleted.
+    """
+    existing_rows = json.loads(assets_path.read_text(encoding="utf-8"))
+    if not isinstance(existing_rows, list) or any(not isinstance(row, dict) for row in existing_rows):
+        raise RuntimeError("release asset list is not a list of objects")
+    existing = {str(row.get("name") or "") for row in existing_rows}
+    published = script_path.read_text(encoding="utf-8")
+    return mirror_windows.install_script_refresh_plan(
+        published,
+        existing,
+        temporary_name or (lambda filename: f"uploading-{uuid.uuid4().hex}-{filename}"),
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", required=True, help="JSON list of {name, state} already on the release")
-    parser.add_argument("--directory", required=True, help="Directory containing the files to publish")
+    parser.add_argument("--directory", help="Directory containing the files to publish")
+    parser.add_argument(
+        "--published-script",
+        help="Install-Muse.ps1 already stored on the release, compared with scripts/install-windows.ps1",
+    )
     parser.add_argument(
         "--require-complete",
         action="store_true",
@@ -111,10 +134,18 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     assets_path = Path(args.assets)
-    directory = Path(args.directory)
     if args.require_complete:
-        return release_is_ready(assets_path, directory)
-    actions = plan_release_assets(assets_path, directory)
+        if not args.directory:
+            raise RuntimeError("--require-complete needs --directory")
+        return release_is_ready(assets_path, Path(args.directory))
+    if args.published_script:
+        if args.directory:
+            raise RuntimeError("--published-script does not publish a package directory")
+        actions = plan_install_script_refresh(assets_path, Path(args.published_script))
+    else:
+        if not args.directory:
+            raise RuntimeError("publish planning needs --directory")
+        actions = plan_release_assets(assets_path, Path(args.directory))
     json.dump(actions, sys.stdout)
     sys.stdout.write("\n")
     return 0

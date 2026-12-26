@@ -9459,6 +9459,79 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             self.assertEqual(published.stat().st_size, 0)
             self.assertFalse(bundle.exists())
 
+    def test_script_refresh_replaces_only_the_install_script(self):
+        published = (ROOT / "tests" / "fixtures" / "published-install-muse-7.19.0.0.ps1").read_text(encoding="utf-8")
+        repository = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertFalse(mirror_windows.published_install_script_matches_repository(published, repository))
+        self.assertNotIn("--retry-connrefused", published)
+        self.assertIn("--retry-all-errors", published)
+        self.assertIn("--retry-connrefused", repository)
+        names = {
+            "Install-Muse.ps1",
+            "Facebook.Muse_7.19.0.0_neutral_._example.msixbundle",
+            "SHA256SUMS-windows.txt",
+            "release-manifest.json",
+            "release-notes.md",
+        }
+        plan = mirror_windows.install_script_refresh_plan(
+            published,
+            names,
+            lambda filename: f"uploading-00000001-{filename}",
+            repository,
+        )
+        self.assertEqual(
+            [(item["action"], item["name"]) for item in plan],
+            [("upload", "Install-Muse.ps1"), ("delete", "Install-Muse.ps1"), ("rename", "Install-Muse.ps1")],
+        )
+        self.assertEqual(plan[0]["upload_name"], "uploading-00000001-Install-Muse.ps1")
+        self.assertEqual(plan[2]["from"], "uploading-00000001-Install-Muse.ps1")
+        crlf = repository.replace("\n", "\r\n")
+        self.assertEqual(
+            mirror_windows.install_script_refresh_plan(crlf, names, lambda filename: filename, repository),
+            [],
+        )
+        self.assertEqual(
+            mirror_windows.install_script_refresh_plan(published, {"release-notes.md"}, lambda filename: filename, repository),
+            [],
+        )
+
+    def test_script_refresh_command_does_not_plan_package_files(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            assets = root / "assets.json"
+            assets.write_text(
+                json.dumps([
+                    {"name": "Install-Muse.ps1", "state": "uploaded"},
+                    {"name": "Facebook.Muse_7.19.0.0_neutral_._example.msixbundle", "state": "uploaded"},
+                ]),
+                encoding="utf-8",
+            )
+            published = root / "published-Install-Muse.ps1"
+            published.write_bytes((ROOT / "tests" / "fixtures" / "published-install-muse-7.19.0.0.ps1").read_bytes())
+            stdout = io.StringIO()
+            with mock.patch("sys.stdout", stdout):
+                code = publish_release_assets.main(
+                    ["--assets", str(assets), "--published-script", str(published)]
+                )
+            self.assertEqual(code, 0)
+            actions = json.loads(stdout.getvalue())
+            self.assertEqual({item["name"] for item in actions}, {"Install-Muse.ps1"})
+            self.assertNotIn("Facebook.Muse_7.19.0.0_neutral_._example.msixbundle", stdout.getvalue())
+
+    def test_mirror_workflow_refreshes_script_without_republishing_packages(self):
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        step = workflow.split("      - name: Refresh published install script\n", 1)[1].split("      - name: Download and verify installers\n", 1)[0]
+        self.assertIn("steps.probe.outputs.should_release != 'true'", step)
+        self.assertIn("--published-script", step)
+        self.assertIn("https://uploads.github.com/", step)
+        self.assertNotIn("mirror_windows.py", step)
+        self.assertNotIn("msixbundle", step)
+        operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        self.assertIn("只替换这一份脚本", operations)
+        self.assertIn("--retry-connrefused", operations)
+        architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        self.assertIn("只替换 `Install-Muse.ps1`", architecture)
+
     def test_plan_stops_when_install_script_stamp_is_not_the_repository_script(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

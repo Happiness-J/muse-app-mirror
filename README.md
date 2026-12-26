@@ -132,7 +132,7 @@ python3 -m pip install -r requirements.txt
 
 ## 项目结构
 
-- `scripts/install-windows.ps1`：发布成 `Install-Muse.ps1`
+- `scripts/install-windows.ps1`：发布成 `Install-Muse.ps1`。同版本不重发安装包；latest 上的脚本和这一份正文不同时，只刷新这一份资产
 - `scripts/probe_release.py`
 - `scripts/mirror_windows.py`
 - `scripts/publish_release_assets.py`
