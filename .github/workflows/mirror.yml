@@ -47,7 +47,7 @@ jobs:
     # Bound a stuck download or signature check. The job shares
     # muse-app-mirror with cancel-in-progress false, so a hang would queue
     # every later probe. Six hours is the job cap, not the absence threshold.
-    # Absence compares scheduled runs 90 minutes apart.
+    # Absence compares scheduled runs 12 hours apart.
     # A timeout fails the job and opens Mirror workflow failed.
     timeout-minutes: 360
     steps:

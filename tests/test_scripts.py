@@ -1316,6 +1316,8 @@ class ManifestAndSignatureTests(unittest.TestCase):
         operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         self.assertIn("`timeout-minutes` 是 360", architecture)
         self.assertIn("`timeout-minutes` 是 360", operations)
+        self.assertIn("Absence compares scheduled runs 12 hours apart.", workflow)
+        self.assertNotIn("90 minutes apart", workflow)
 
     def test_ci_jobs_stop_if_they_hang(self):
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
