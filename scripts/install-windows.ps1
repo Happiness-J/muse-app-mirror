@@ -355,7 +355,15 @@ function Get-ReleaseDownloadBase {
 function Get-InstallLockPath {
     param([string]$Folder)
 
-    $full = [System.IO.Path]::GetFullPath($Folder)
+    # .NET GetFullPath follows the process working directory. Set-Location
+    # changes only the PowerShell location, so a relative -Destination would
+    # lock a different folder from the one this script reads. Root the
+    # relative path at the PowerShell location first.
+    $rooted = $Folder
+    if (-not [System.IO.Path]::IsPathRooted($Folder)) {
+        $rooted = Join-Path (Get-Location).Path $Folder
+    }
+    $full = [System.IO.Path]::GetFullPath($rooted)
     $digest = [System.Security.Cryptography.SHA256]::Create().ComputeHash(
         [System.Text.Encoding]::UTF8.GetBytes($full.TrimEnd('\', '/').ToLowerInvariant())
     )

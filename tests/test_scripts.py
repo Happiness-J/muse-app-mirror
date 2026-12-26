@@ -9297,6 +9297,91 @@ function global:Get-PSDrive { param([string]$Name) return $null }
         self.assertNotIn("Verifying package checksums", output)
         self.assertFalse(folder.exists())
 
+    def test_relative_destination_locks_the_powershell_folder(self):
+        """A relative -Destination locks the folder PowerShell is in.
+
+        Set-Location does not move the process working directory. The old
+        lock hashed that process directory, so a window in another folder
+        named pkgs could hold this window's lock. The files being checked
+        are the ones next to the PowerShell location.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        process_dir = self.root / "process"
+        powershell_dir = process_dir / "window"
+        process_dir.mkdir()
+        powershell_dir.mkdir()
+        decoy = process_dir / "pkgs"
+        real = powershell_dir / "pkgs"
+        decoy.mkdir()
+        real.mkdir()
+        payload = b"relative-folder"
+        digest = hashlib.sha256(payload).hexdigest()
+        bundle = "Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle"
+        (real / bundle).write_bytes(payload)
+        (real / "SHA256SUMS-windows.txt").write_text(
+            digest + "  " + bundle + "\n",
+            encoding="utf-8",
+        )
+        manifest = {
+            "windows": {
+                "packageMoniker": "Facebook.Muse_9.9.9.9_neutral_~_fixture",
+                "fileName": bundle,
+                "sha256": digest,
+                "minWindowsVersion": "10.0.17763.0",
+            }
+        }
+        (real / "release-manifest.json").write_text(
+            json.dumps(manifest),
+            encoding="utf-8",
+        )
+        (decoy / "SHA256SUMS-windows.txt").write_text("not-a-checksum\n", encoding="utf-8")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+# Hold the lock the old code built from the process directory. That folder
+# is not the one this window is checking.
+$decoyFull = [System.IO.Path]::GetFullPath((Join-Path ([Environment]::CurrentDirectory) 'pkgs'))
+$digest = [System.Security.Cryptography.SHA256]::Create().ComputeHash(
+    [System.Text.Encoding]::UTF8.GetBytes($decoyFull.TrimEnd('\', '/').ToLowerInvariant())
+)
+$name = ([System.BitConverter]::ToString($digest)).Replace('-', '').ToLowerInvariant().Substring(0, 32)
+$lockPath = Join-Path ([System.IO.Path]::GetTempPath()) ("muse-app-mirror-" + $name + ".lock")
+$held = [System.IO.File]::Open(
+    $lockPath,
+    [System.IO.FileMode]::OpenOrCreate,
+    [System.IO.FileAccess]::ReadWrite,
+    [System.IO.FileShare]::None
+)
+try {
+    Set-Location -LiteralPath $env:M482_PS
+    & $env:M482_SCRIPT -VerifyOnly -Destination 'pkgs'
+} finally {
+    $held.Dispose()
+}
+"""
+        env = os.environ.copy()
+        env["M482_PS"] = str(powershell_dir)
+        env["M482_SCRIPT"] = str(self.script)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            cwd=process_dir,
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 0, output)
+        self.assertIn("OK  " + bundle, output)
+        self.assertIn("Nothing was installed.", output)
+        self.assertNotIn("Another install is already using this folder.", output)
+        self.assertNotIn("Invalid checksum line", output)
+        self.assertTrue((real / "SHA256SUMS-windows.txt").is_file())
+        self.assertTrue((decoy / "SHA256SUMS-windows.txt").is_file())
+
 
 class ReleaseReplacementSimulationTests(unittest.TestCase):
     def files_for(self, root):
