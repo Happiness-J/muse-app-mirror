@@ -455,12 +455,57 @@ def report_runtime_change(repo: str, run_url: str, changes: str, gh=run_gh, prob
     return "created:" + (completed.stdout or "").strip()
 
 
+def close_comment(repo: str, number: str, body: str, gh) -> str:
+    """Close one issue. The same close note already on it is not written again.
+
+    A recovered absence or runtime stays closed by the next on-time run. GitHub
+    still returns that issue from an open search until the close lands, and a
+    later run of the same recovery used to append the same note. The failure
+    close is not handled here: its note names the successful run, and that run
+    changes.
+    """
+    if not body.endswith("\n"):
+        body += "\n"
+    if latest_issue_comment(repo, number, gh) == body:
+        closed = gh(
+            [
+                "issue",
+                "close",
+                number,
+                "--repo",
+                repo,
+                "--reason",
+                "completed",
+            ]
+        )
+        if closed.returncode != 0:
+            raise RuntimeError((closed.stderr or closed.stdout).strip())
+        return "unchanged"
+    closed = gh(
+        [
+            "issue",
+            "close",
+            number,
+            "--repo",
+            repo,
+            "--reason",
+            "completed",
+            "--comment",
+            body,
+        ]
+    )
+    if closed.returncode != 0:
+        raise RuntimeError((closed.stderr or closed.stdout).strip())
+    return "commented"
+
+
 def close_runtime_change(repo: str, run_url: str, gh=run_gh) -> str:
     """Close the runtime issue once the store matches the published release.
 
     That match is the next Muse release carrying the new runtime, or the store
     runtime returning to the version already published. No open issue prints
-    none. This does not close the failure issue or the absence issue.
+    none. This does not close the failure issue or the absence issue. A close
+    note that is already the newest comment is not written again.
     """
     existing = open_titled_issues(repo, RUNTIME_TITLE, gh)
     if not existing:
@@ -468,49 +513,36 @@ def close_runtime_change(repo: str, run_url: str, gh=run_gh) -> str:
     numbers: list[str] = []
     for issue in existing:
         number = str(issue["number"])
-        closed = gh(
-            [
-                "issue",
-                "close",
-                number,
-                "--repo",
-                repo,
-                "--reason",
-                "completed",
-                "--comment",
-                "Closed because the store runtime matches the published release again: "
-                f"{run_url}",
-            ]
+        close_comment(
+            repo,
+            number,
+            "Closed because the store runtime matches the published release again: "
+            f"{run_url}\n",
+            gh,
         )
-        if closed.returncode != 0:
-            raise RuntimeError((closed.stderr or closed.stdout).strip())
         numbers.append(number)
     return "closed:" + ",".join(numbers)
 
 
 def close_schedule_absence(repo: str, run_url: str, gh=run_gh) -> str:
+    """Close every open absence copy once the schedule gap is back in range.
+
+    The close note does not name the run, so a repeat of the same recovery
+    would otherwise comment again. The issue is still closed.
+    """
     existing = open_titled_issues(repo, ABSENCE_TITLE, gh)
     if not existing:
         return "none"
     numbers: list[str] = []
     for issue in existing:
         number = str(issue["number"])
-        closed = gh(
-            [
-                "issue",
-                "close",
-                number,
-                "--repo",
-                repo,
-                "--reason",
-                "completed",
-                "--comment",
-                "Closed because the latest scheduled runs are within "
-                f"{ABSENCE_GAP} again: {run_url}",
-            ]
+        close_comment(
+            repo,
+            number,
+            "Closed because the latest scheduled runs are within "
+            f"{ABSENCE_GAP} again: {run_url}\n",
+            gh,
         )
-        if closed.returncode != 0:
-            raise RuntimeError((closed.stderr or closed.stdout).strip())
         numbers.append(number)
     return "closed:" + ",".join(numbers)
 
