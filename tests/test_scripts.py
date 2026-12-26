@@ -7549,11 +7549,20 @@ function global:Get-PSDrive {
     def test_ctrl_c_during_download_removes_only_that_partial(self):
         """Ctrl+C during a download leaves no red line and removes that temp file.
 
-        curl is still writing when the window is canceled. PowerShell stops
-        before finally, so the red line that says the unfinished download was
-        removed never appears. The exit handler still deletes this attempt.
-        Another temp file with the same prefix stays.
+        The script registers an exit handler before curl runs, and that handler
+        deletes only this attempt. On POSIX, a local trickle is canceled while
+        curl is still writing. PowerShell stops before finally, so the red line
+        never appears. Another temp file with the same prefix stays. Windows
+        CI has no process group to signal, so it only checks the script shape.
         """
+        install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        save = install.split("function Save-ReleaseFile", 1)[1].split("function Save-ReleaseFileUnlessCurrent", 1)[0]
+        self.assertIn("PowerShell.Exiting", save)
+        self.assertIn("Remove-Item -LiteralPath $partPath -Force", save)
+        self.assertLess(save.index("PowerShell.Exiting"), save.index("& $curl.Source"))
+        self.assertIn(".GetNewClosure()", save)
+        if os.name != "posix":
+            return
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
