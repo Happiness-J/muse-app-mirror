@@ -750,6 +750,18 @@ def validate_release_manifest(manifest: dict, schema_path: Path = SCHEMA_PATH) -
     if error is not None:
         location = "/".join(str(part) for part in error.absolute_path) or "<root>"
         raise RuntimeError(f"release manifest failed schema validation at {location}: {error.message}")
+    windows = manifest.get("windows")
+    if isinstance(windows, dict):
+        names = [windows.get("fileName")]
+        names.extend(item.get("fileName") for item in windows.get("dependencies") or [] if isinstance(item, dict))
+        seen: set[str] = set()
+        for name in names:
+            if not isinstance(name, str):
+                continue
+            key = name.lower()
+            if key in seen:
+                raise RuntimeError(f"release manifest repeats a file name: {name}")
+            seen.add(key)
 
 
 def build_manifest(
@@ -912,8 +924,51 @@ def verify_declared_dependencies(bundle_info: dict, dependency_records: list[dic
                     )
 
 
+def checksum_filename(filename: str) -> str:
+    """One plain package name: no directory, no blank, no trailing dot or space."""
+    name = str(filename)
+    if (
+        not name
+        or name.strip() != name
+        or "/" in name
+        or "\\" in name
+        or name in {".", ".."}
+        or name.endswith(".")
+        or name.endswith(" ")
+    ):
+        raise RuntimeError(f"checksum entry is not a plain file name: {filename!r}")
+    return name
+
+
+def checksum_digest(digest: str) -> str:
+    """64 lowercase hex characters, the same form the installer accepts."""
+    text = str(digest)
+    if len(text) != 64 or any(character not in "0123456789abcdef" for character in text):
+        raise RuntimeError("checksum entry is not a lowercase SHA-256 digest")
+    return text
+
+
 def write_checksums(out_dir: Path, entries: list[tuple[str, str]]) -> None:
-    lines = [f"{sha256}  {filename}" for filename, sha256 in sorted(entries, key=lambda item: item[0].lower())]
+    """Write SHA256SUMS-windows.txt, or stop before replacing a previous list.
+
+    A missing name, a path, a blank digest, a zero-length digest, or two names
+    that differ only by case would install as the wrong file or as no file.
+    Names sort by lowercase spelling, then by the original spelling. The file
+    is written only after every entry is accepted.
+    """
+    normalized: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for filename, digest in entries:
+        if filename is None or digest is None:
+            raise RuntimeError("checksum entry is missing a file name or digest")
+        name = checksum_filename(filename)
+        key = name.lower()
+        if key in seen:
+            raise RuntimeError(f"checksum entry repeats a file name: {name}")
+        seen.add(key)
+        normalized.append((name, checksum_digest(digest)))
+    ordered = sorted(normalized, key=lambda item: (item[0].lower(), item[0]))
+    lines = [f"{digest}  {name}" for name, digest in ordered]
     (out_dir / "SHA256SUMS-windows.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
