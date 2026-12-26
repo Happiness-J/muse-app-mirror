@@ -2952,3 +2952,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
 
 没有 429。本轮没有暂停轮换。
+
+## M468（2026-12-27，落地页和 README 补上已经装过时怎么更新）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-26T20:51:17Z`。没有调用安装接口，也没有改已发布资产。
+
+普通用户前 5 问对过中英 README 和落地页。是什么、安全吗、怎么装、装不上怎么办、怎么卸载，两边都有。落地页常见问题只有卸载、手机、是不是商店、没有 JavaScript，没有「怎么更新」。已经装过的人在这一页看不到下一步。仓库脚本对已装同版写 `is already installed` 和 `Nothing changed`，不重装。跟最新版是再贴同一条命令。
+
+现在落地页在卸载上面加「怎么更新」，英文是 `How to update`。中英都写再贴同一条命令、跟最新版、已经是这一版时窗口那两句，并写不要卸 Windows App Runtime。中英 README 的卸载句前面补上同一句。免责声明原文没有改。样式没有改。`web/app.js` 的查询串改成 `2e80b6d10581`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
+
+没有 429。本轮没有暂停轮换。

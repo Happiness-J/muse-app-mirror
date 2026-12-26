@@ -5370,7 +5370,7 @@ class LandingPageStaticTests(unittest.TestCase):
 
     def test_faq_is_readable_without_javascript(self):
         self.assertLess(self.page.index('id="faq"'), self.page.index("app.js?"))
-        self.assertEqual(self.page.count("<details"), 5)
+        self.assertEqual(self.page.count("<details"), 6)
         self.assertIn('id="faq-uninstall"', self.page)
         self.assertIn("怎么卸载", self.page)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", self.page)
@@ -5457,9 +5457,17 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertNotIn("常见报错", self.page)
 
     def test_scripted_faq_names_disk_permission_and_architecture(self):
-        for question in ("怎么卸载", "手机能装吗", "这是微软商店吗", "没有 JavaScript 呢"):
+        for question in ("怎么更新", "怎么卸载", "手机能装吗", "这是微软商店吗", "没有 JavaScript 呢"):
             self.assertEqual(self.page.count(question), 1)
-        self.assertLessEqual(self.page.count("<details"), 5)
+        self.assertLessEqual(self.page.count("<details"), 6)
+        self.assertIn('id="faq-update"', self.page)
+        self.assertIn("已经装过时，再贴上面同一条命令", self.page)
+        self.assertIn("How to update", self.script)
+        self.assertIn("It follows the latest release.", self.script)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn("已经装过时，再贴上面同一条命令，回车。它跟最新版。", readme)
+        self.assertIn("If Muse is already installed, paste the same command above and press Enter. It follows the latest release.", readme_en)
         self.assertIn("失败时脚本会打印原因和下一步。", self.page)
         self.assertIn("On failure the script prints the reason and the next step.", self.script)
         self.assertNotIn("Not enough free disk space", self.page + self.script)

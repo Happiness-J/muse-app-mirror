@@ -47,6 +47,8 @@
       manualSummary: "手动下载",
       manualRelease: "Release 资产",
       faqTitle: "常见问题",
+      faq5q: "怎么更新",
+      faq5a: "已经装过时，再贴上面同一条命令，回车。它跟最新版。已经是这一版时，窗口写 Muse 这一版 is already installed，Nothing changed。不要去卸 Windows App Runtime。",
       faq1q: "怎么卸载",
       faq1a: "当前账户执行 Get-AppxPackage Facebook.Muse | Remove-AppxPackage。不要卸 Windows App Runtime。",
       faq2q: "手机能装吗",
@@ -136,6 +138,8 @@
       manualSummary: "Manual download",
       manualRelease: "Release assets",
       faqTitle: "FAQ",
+      faq5q: "How to update",
+      faq5a: "If Muse is already installed, paste the same command above and press Enter. It follows the latest release. When this version is already installed, the window says Muse and this version, then is already installed, and Nothing changed. Do not remove Windows App Runtime.",
       faq1q: "How to uninstall",
       faq1a: "For this account, run Get-AppxPackage Facebook.Muse | Remove-AppxPackage. Do not remove Windows App Runtime.",
       faq2q: "Can a phone install it?",
@@ -663,6 +667,8 @@
       });
     }
     textOf("faq-title", strings.faqTitle);
+    textOf("faq-5-q", strings.faq5q);
+    textOf("faq-5-a", strings.faq5a);
     textOf("faq-1-q", strings.faq1q);
     textOf("faq-1-a", strings.faq1a);
     textOf("faq-2-q", strings.faq2q);
