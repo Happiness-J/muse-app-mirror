@@ -2972,3 +2972,13 @@ CI 三个 job 都编译 `scripts` 与 `tests` 下的 Python，并把 `SyntaxWarn
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
 
 没有 429。本轮没有暂停轮换。免责声明原文没有改。样式没有改。
+
+## M472（2026-12-27，缺运行库的黄字要写成两个下划线）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-26T21:48:00Z`。`gh release view` 确认该标签不是草稿，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节。运行库文件名是 `Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx` 和 `Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe.appx`。没有调用安装接口，也没有改已发布资产。
+
+离线文件夹里已有主包和校验清单时，脚本先按 SHA-256 核对，对不上就停在退出码 43，不安装。清单点名的文件不在、是 0 字节，或这个名字是文件夹时，停在退出码 42。本机架构的运行库不在时，仓库脚本只打黄字 `No dependency packages for architecture`，然后继续装主包。黄字要求名字里有 `_x64__` 或 `_arm64__`。一个下划线的 `..._x64_8wekyb3d8bbwe.appx` 对得上校验，也不是这份运行库。
+
+缺口在下一版说明。中英都把这份黄字写成名字里要有 `_x64_` 或 `_arm64_`。按一个下划线去对的人，会把不是运行库的文件当成已经放下。现在改成 `_x64__` 或 `_arm64__`，并写明架构后面是两个下划线。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
