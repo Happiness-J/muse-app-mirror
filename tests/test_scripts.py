@@ -3208,6 +3208,7 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertTrue(readme_zh.startswith("# muse-app-mirror\n"))
         self.assertTrue(readme_en.startswith("# muse-app-mirror\n"))
         self.assertIn("Muse Windows 下载", opening_zh)
+        self.assertIn("Muse Windows 安装", opening_zh)
         self.assertIn("安装", opening_zh)
         self.assertIn(".msixbundle", opening_zh)
         self.assertIn("非官方", opening_zh)
