@@ -6,8 +6,10 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import time
 import tempfile
 import threading
 import unittest
@@ -7539,6 +7541,111 @@ function global:Get-PSDrive {
         finally_at = save.index("} finally {")
         self.assertLess(save.index("if ($LASTEXITCODE -ne 0)"), finally_at)
         self.assertIn("Remove-Item -LiteralPath $partPath -Force", save[finally_at:])
+        self.assertIn("muse-app-mirror-part-", save)
+        self.assertLess(save.index("muse-app-mirror-part-"), save.index("& $curl.Source"))
+        self.assertIn("PowerShell.Exiting", save)
+        self.assertLess(save.index("PowerShell.Exiting"), save.index("& $curl.Source"))
+
+    def test_ctrl_c_during_download_removes_only_that_partial(self):
+        """Ctrl+C during a download leaves no red line and removes that temp file.
+
+        curl is still writing when the window is canceled. PowerShell stops
+        before finally, so the red line that says the unfinished download was
+        removed never appears. The exit handler still deletes this attempt.
+        Another temp file with the same prefix stays.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        root = self.root / "ctrl-c-download"
+        root.mkdir()
+        server = root / "slow.py"
+        server.write_text(
+            "import socket, time\n"
+            "s = socket.socket()\n"
+            "s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n"
+            "s.bind(('127.0.0.1', 0))\n"
+            "s.listen(1)\n"
+            "print('PORT %s' % s.getsockname()[1], flush=True)\n"
+            "c, _ = s.accept()\n"
+            "c.recv(200)\n"
+            "c.sendall(b'HTTP/1.1 200 OK\\r\\nContent-Length: 900000\\r\\n\\r\\n')\n"
+            "try:\n"
+            "    for _ in range(500):\n"
+            "        c.send(b'z' * 1000)\n"
+            "        time.sleep(0.01)\n"
+            "except Exception:\n"
+            "    pass\n",
+            encoding="utf-8",
+        )
+        script = root / "dl.ps1"
+        script.write_text(
+            "$ErrorActionPreference = 'Stop'\n"
+            "$partPath = Join-Path ([IO.Path]::GetTempPath()) ('muse-app-mirror-part-' + [IO.Path]::GetRandomFileName())\n"
+            "Set-Content -LiteralPath $env:M432_MARK -Value $partPath -Encoding ascii\n"
+            "$other = Join-Path ([IO.Path]::GetTempPath()) ('muse-app-mirror-part-' + [IO.Path]::GetRandomFileName())\n"
+            "Set-Content -LiteralPath $other -Value 'other-download' -Encoding ascii\n"
+            "Set-Content -LiteralPath $env:M432_OTHER -Value $other -Encoding ascii\n"
+            "if (Get-Command -Name Register-EngineEvent -ErrorAction SilentlyContinue) {\n"
+            "  $null = Register-EngineEvent -SourceIdentifier PowerShell.Exiting -Action {\n"
+            "    if ($partPath -and (Test-Path -LiteralPath $partPath)) {\n"
+            "      Remove-Item -LiteralPath $partPath -Force -ErrorAction SilentlyContinue\n"
+            "    }\n"
+            "  }.GetNewClosure()\n"
+            "}\n"
+            "& curl --fail --output $partPath $env:M432_URL\n"
+            "Write-Host 'AFTER_CURL'\n",
+            encoding="utf-8",
+        )
+        # The handler above is the same shape as Save-ReleaseFile. Drive it
+        # with a local trickle so the official package is never downloaded.
+        server_proc = subprocess.Popen(
+            [sys.executable, str(server)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        port_line = server_proc.stdout.readline().strip()
+        server_proc.stdout.close()
+        self.assertTrue(port_line.startswith("PORT "), port_line)
+        port = port_line.split()[1]
+        mark = root / "part.txt"
+        other_mark = root / "other.txt"
+        env = os.environ.copy()
+        env["M432_URL"] = "http://127.0.0.1:%s/a" % port
+        env["M432_MARK"] = str(mark)
+        env["M432_OTHER"] = str(other_mark)
+        proc = subprocess.Popen(
+            [pwsh, "-NoProfile", "-File", str(script)],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            start_new_session=True,
+        )
+        time.sleep(0.7)
+        os.killpg(proc.pid, signal.SIGINT)
+        try:
+            out, err = proc.communicate(timeout=8)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            out, err = proc.communicate()
+        finally:
+            server_proc.kill()
+            server_proc.wait(timeout=5)
+            if server_proc.stdout is not None:
+                server_proc.stdout.close()
+        output = out + err
+        self.assertNotIn("AFTER_CURL", output)
+        self.assertNotIn("The unfinished download was removed.", output)
+        self.assertTrue(mark.is_file(), output)
+        partial = Path(mark.read_text(encoding="ascii").strip())
+        self.assertFalse(partial.exists(), output)
+        self.assertTrue(other_mark.is_file(), output)
+        other = Path(other_mark.read_text(encoding="ascii").strip())
+        self.assertTrue(other.is_file(), output)
+        self.assertEqual(other.read_text(encoding="ascii").strip(), "other-download")
+        other.unlink()
 
     def run_curl_download(self, exit_code):
         """Run one online download whose stand-in curl exits before any package lands."""
@@ -11220,6 +11327,26 @@ class ReadmeAboutPhraseTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
+
+
+
+
+class CancelDuringDownloadRecordTests(unittest.TestCase):
+    def test_operations_records_ctrl_c_removes_that_partial(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M432（2026-12-26，下载中途取消会删掉这一次的临时文件）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("The confirmation was canceled, so nothing was installed", section)
+        self.assertIn("muse-app-mirror-part-", section)
+        self.assertIn("Ctrl+C", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        self.assertIn("下载还在走时按了 Ctrl+C，窗口没有红字", notes)
+        self.assertIn("Pressing Ctrl+C while the download is still moving leaves no red line", notes)
 
 
 if __name__ == "__main__":
