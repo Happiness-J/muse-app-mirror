@@ -2632,3 +2632,17 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 本地 `python3 -m unittest discover -s tests` 是 322 项通过、1 项跳过。`def test_` 有 322 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M422（2026-12-26，旧标签离线安装不是一律缺清单就停）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。九个标签都还在，都不是草稿或预发布，主包字节与 README 表一致：`7.17.0.0` 227432582、`7.16.0.0` 226692270、`6.39.200.0` 222738263、`6.36.100.0` 222633742、`6.33.100.0` 222408499、`6.31.0.0` 222340482、`6.27.0.0` 222307897、`6.25.0.0` 222129201。没有下载官方包，也没有改已发布资产。
+
+旧说明的手动步骤并不都一样。`6.31.0.0`、`6.33.100.0`、`6.36.100.0` 写只下四个文件，不含 `release-manifest.json`。`6.36.100.0` 还写清单不用下。`6.25.0.0` 和 `6.27.0.0` 没有这句。`7.16.0.0` 及以后的说明改成旧标签也要下清单。
+
+已发布脚本也分两截。`Install-Muse.ps1` 只下了这一份脚本，没有下安装包。`muse-app-7.16.0.0`（ScriptVersion 2026-12-20）、`muse-app-7.17.0.0` 和 `muse-app-7.19.0.0`（都是 ScriptVersion 2026-12-24）离线找不到 `release-manifest.json` 会停，退出码 45，红字是 `was not found next to the packages`。`muse-app-6.36.100.0`（ScriptVersion 2026-12-19）及更早没有这个退出码。它们离线认 `SHA256SUMS-windows.txt`，校验清单只点名主包和两个运行库。按那三份旧说明只下四个文件，不会因为缺清单而停。在线读不到清单时，红字仍是 `Could not read release-manifest.json`。
+
+缺口在下一版说明。升级段把所有旧标签都写成按旧说明下就会停，并写成每个旧标签都要下清单。`6.36.100.0` 及更早的已发布脚本不是这样。现在改成：`7.16.0.0` 及以后那一份离线会停；`6.36.100.0` 及更早那一份可以不下清单；校验清单点名的文件不在时，这些旧标签都会停；用这一版附带的脚本装旧标签时才都要下清单。已发布的 `release-notes.md` 没有改。安装脚本没有改。免责声明原文没有改。样式没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
+
+没有 429，没有 502。本轮没有暂停轮换。
