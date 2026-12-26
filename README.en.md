@@ -61,7 +61,7 @@ A normal window includes `Success: this account can now open Muse. Other account
 
 Remove it for this account only: `Get-AppxPackage Facebook.Muse | Remove-AppxPackage`. Do not remove Windows App Runtime.
 
-If Muse is open, Close Muse, wait a moment, and run the same command again. If Windows says the deployment service is busy, restart this PC and run the same command again. Do not turn security software off, and do not turn certificate checking off. Nothing was downloaded and nothing was installed until the checks pass.
+If Muse is open while the runtime or the main package is being installed, the script stops. Close Muse, wait a moment, and run the same command again. If Windows says the deployment service is busy, restart this PC and run the same command again. Do not turn security software off, and do not turn certificate checking off. The copy already on this PC was left unchanged.
 
 
 A normal window installs for this Windows account only. An administrator window registers Muse for every account on this PC. Muse in the Start menu is what that registration can see. Do not delete system files or change the registry. Do not open another window with Run as administrator and run `Add-AppxPackage`. A runtime version change is recorded and alerted. It does not republish the same version. A repeat `Mirror runtime version changed` comments on that issue and does not open another. When the runtime matches the published release again, it comments if one is already open.
