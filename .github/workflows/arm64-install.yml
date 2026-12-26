@@ -105,21 +105,7 @@ jobs:
           if ($runtime.Count -lt 1) {
             throw "Microsoft.WindowsAppRuntime.2 arm64 is not Status Ok."
           }
-          Push-Location $env:DESTINATION
-          try {
-            $checks = Get-FileHash -Algorithm SHA256 -LiteralPath (Get-ChildItem -File | Where-Object { $_.Extension -in '.msixbundle', '.appx' }).FullName
-            $sums = Get-Content -LiteralPath 'SHA256SUMS-windows.txt'
-            $ok = 0
-            foreach ($check in $checks) {
-              $name = Split-Path -Leaf $check.Path
-              $line = @($sums | Where-Object { $_ -match ("^[0-9a-fA-F]{64}  " + [regex]::Escape($name) + '$') })
-              if ($line.Count -ne 1 -or -not $line[0].StartsWith($check.Hash, [System.StringComparison]::OrdinalIgnoreCase)) {
-                throw "SHA-256 does not match for $name"
-              }
-              Write-Host "OK  $name"
-              $ok += 1
-            }
-            if ($ok -ne 3) { throw "Expected 3 checksum lines, got $ok." }
-          } finally {
-            Pop-Location
+          & "$env:GITHUB_WORKSPACE/scripts/prove-arm64-checksums.ps1" -Destination $env:DESTINATION
+          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) {
+            throw "prove-arm64-checksums.ps1 exited $LASTEXITCODE"
           }

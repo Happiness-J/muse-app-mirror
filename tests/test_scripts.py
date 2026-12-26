@@ -1419,6 +1419,7 @@ class ManifestAndSignatureTests(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         self.assertEqual(workflow.count("timeout-minutes:"), 3)
         self.assertEqual(workflow.count("python -W error::SyntaxWarning -m compileall -q -f scripts tests"), 3)
+        self.assertEqual(workflow.count("scripts/prove-arm64-checksums.ps1"), 2)
         self.assertEqual(workflow.count("python -m pip install --disable-pip-version-check -r requirements.txt"), 3)
         self.assertNotIn("jsonschema==", workflow)
         self.assertNotIn("python -m py_compile scripts/probe_release.py scripts/mirror_windows.py", workflow)
@@ -1452,9 +1453,129 @@ class ManifestAndSignatureTests(unittest.TestCase):
         self.assertIn("Microsoft.WindowsAppRuntime.2", workflow)
         self.assertIn("Arm64", workflow)
         self.assertIn("SHA256SUMS-windows.txt", workflow)
-        self.assertIn("Expected 3 checksum lines", workflow)
+        self.assertIn("scripts/prove-arm64-checksums.ps1", workflow)
+        self.assertNotIn("Expected 3 checksum lines", workflow)
+        self.assertNotIn("$ok -ne 3", workflow)
         self.assertIn("$null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0", workflow)
         self.assertNotIn("if ($LASTEXITCODE -ne 0)", workflow)
+        script = (ROOT / "scripts" / "prove-arm64-checksums.ps1").read_text(encoding="utf-8")
+        self.assertNotIn("-ne 3", script)
+        self.assertIn("does not match the list", script)
+
+    def test_arm64_checksum_proof_accepts_an_extra_listed_runtime(self):
+        """A second listed arm64 runtime is still a successful proof.
+
+        The workflow used to require exactly three package files. One bundle
+        plus the x64 runtime plus one arm64 runtime is three. A release that
+        also lists another *_arm64__ runtime already installed those files,
+        then the proof threw. The count now follows SHA256SUMS-windows.txt.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        names = (
+            "Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle",
+            "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx",
+            "Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe.appx",
+            "Microsoft.WindowsAppRuntime.2_2.8.0.0_arm64__8wekyb3d8bbwe.appx",
+        )
+        script = ROOT / "scripts" / "prove-arm64-checksums.ps1"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            lines = []
+            for name in names:
+                path = root / name
+                path.write_text(f"fixture-not-a-package {name}\n", encoding="utf-8")
+                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                lines.append(f"{digest}  {name}")
+            (root / "SHA256SUMS-windows.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            (root / "Install-Muse.ps1").write_text("not hashed\n", encoding="utf-8")
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-File", str(script), "-Destination", str(root)],
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 0, output)
+        self.assertEqual(output.count("OK  "), 4)
+        self.assertIn(names[-1], output)
+        self.assertNotIn("Expected 3 checksum lines", output)
+
+    def test_arm64_checksum_proof_rejects_a_listed_package_that_changed(self):
+        """A listed package whose bytes no longer match stops the proof.
+
+        The extra runtime is still named by the list. Only its bytes differ
+        from the hash written before the script runs.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        names = (
+            "Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle",
+            "Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe.appx",
+            "Microsoft.WindowsAppRuntime.2_2.8.0.0_arm64__8wekyb3d8bbwe.appx",
+        )
+        script = ROOT / "scripts" / "prove-arm64-checksums.ps1"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            lines = []
+            for name in names:
+                path = root / name
+                path.write_text("fixture-not-a-package " + name + "\n", encoding="utf-8")
+                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                lines.append(digest + "  " + name)
+            changed = root / names[-1]
+            changed.write_text("fixture-bytes-changed\n", encoding="utf-8")
+            (root / "SHA256SUMS-windows.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-File", str(script), "-Destination", str(root)],
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+        output = completed.stdout + completed.stderr
+        self.assertNotEqual(completed.returncode, 0, output)
+        self.assertIn("SHA-256 does not match for", output)
+        self.assertIn(names[-1], output)
+
+    def test_arm64_checksum_proof_rejects_a_listed_package_left_out(self):
+        """A name in the checksum list still has to be in the folder.
+
+        Hashing only the packages that happen to be present would ignore a
+        listed arm64 runtime that the download step dropped.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        present = (
+            "Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle",
+            "Microsoft.WindowsAppRuntime.2_2.7.2.0_arm64__8wekyb3d8bbwe.appx",
+        )
+        missing = "Microsoft.WindowsAppRuntime.2_2.8.0.0_arm64__8wekyb3d8bbwe.appx"
+        script = ROOT / "scripts" / "prove-arm64-checksums.ps1"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            lines = []
+            for name in present:
+                path = root / name
+                path.write_text("fixture-not-a-package " + name + "\n", encoding="utf-8")
+                lines.append(hashlib.sha256(path.read_bytes()).hexdigest() + "  " + name)
+            lines.append("ab" * 32 + "  " + missing)
+            (root / "SHA256SUMS-windows.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-File", str(script), "-Destination", str(root)],
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+        output = completed.stdout + completed.stderr
+        self.assertNotEqual(completed.returncode, 0, output)
+        self.assertIn("SHA256SUMS-windows.txt names", output)
+        self.assertIn(missing, output)
 
     def test_verify_extracted_pkcs7_rejects_garbage(self):
         with tempfile.TemporaryDirectory() as temp_dir:
