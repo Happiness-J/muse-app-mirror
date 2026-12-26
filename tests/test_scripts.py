@@ -2565,6 +2565,7 @@ class WorkflowReportTests(unittest.TestCase):
                 ),
                 ('[{"number":9,"title":"Mirror schedule was absent"}]\n', 0),
                 comment_page(""),
+                comment_page(""),
             ]
         )
         result = report_workflow.report_schedule_absence(
@@ -2883,6 +2884,7 @@ class WorkflowReportTests(unittest.TestCase):
                 ("[]\n", 0),
                 ('[{"number":14,"title":"Mirror runtime version changed"}]\n', 0),
                 comment_page(""),
+                comment_page(""),
             ]
         )
         code = report_workflow.main(
@@ -2901,8 +2903,9 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertEqual(calls[0][0:4], ["issue", "list", "--repo", "example/repo"])
         self.assertIn('in:title "Mirror workflow failed"', calls[0])
         self.assertIn('in:title "Mirror runtime version changed"', calls[1])
-        self.assertEqual(calls[2][0:3], ["issue", "close", "14"])
-        self.assertIn("matches the published release again", calls[2][-1])
+        closed = [call for call in calls if call[:2] == ["issue", "close"]]
+        self.assertEqual(closed[0][0:3], ["issue", "close", "14"])
+        self.assertIn("matches the published release again", closed[0][-1])
         self.assertNotIn("Mirror schedule was absent", " ".join(" ".join(call) for call in calls))
 
     def test_success_closes_every_open_copy_and_ignores_other_titles(self):
@@ -2924,6 +2927,8 @@ class WorkflowReportTests(unittest.TestCase):
                     '{"number":15,"title":"Mirror runtime version changed"}]\n',
                     0,
                 ),
+                comment_page(""),
+                comment_page(""),
                 comment_page(""),
                 comment_page(""),
             ]
@@ -3146,6 +3151,8 @@ class WorkflowReportTests(unittest.TestCase):
                 ),
                 comment_page(""),
                 comment_page(""),
+                comment_page(""),
+                comment_page(""),
             ]
         )
         code = report_workflow.main(
@@ -3189,6 +3196,7 @@ class WorkflowReportTests(unittest.TestCase):
                     0,
                 ),
                 ('[{"number":331,"title":"Mirror schedule was absent"}]\n', 0),
+                comment_page(""),
                 comment_page(""),
             ]
         )
@@ -3309,12 +3317,85 @@ class WorkflowReportTests(unittest.TestCase):
                 ),
                 comment_page(""),
                 comment_page(""),
+                comment_page(""),
+                comment_page(""),
             ]
         )
         result = report_workflow.close_runtime_change("example/repo", "https://example/runs/33", fake)
         self.assertEqual(result, "closed:14,16")
         closed = [call[2] for call in calls if call[:2] == ["issue", "close"]]
         self.assertEqual(closed, ["14", "16"])
+
+    def test_repeat_close_note_does_not_comment_again(self):
+        """A recovered absence or runtime whose note is already newest only closes.
+
+        The close text does not name a run, so the next on-time success used
+        to append the same sentence. A different close sentence still comments.
+        The failure close names the successful run and is not part of this check.
+        """
+        absence = (
+            "Closed because the latest scheduled runs are within "
+            "12 hours again: https://example/runs/1\n"
+        )
+        calls, fake = self.gh(
+            [
+                ('[{"number":331,"title":"Mirror schedule was absent"}]\n', 0),
+                comment_page(absence),
+                comment_page(""),
+            ]
+        )
+        result = report_workflow.close_schedule_absence(
+            "example/repo", "https://example/runs/1", fake
+        )
+        self.assertEqual(result, "closed:331")
+        closed = [call for call in calls if call[:2] == ["issue", "close"]]
+        self.assertEqual(len(closed), 1)
+        self.assertNotIn("--comment", closed[0])
+        self.assertNotIn("comment", [call[1] for call in calls])
+
+        calls, fake = self.gh(
+            [
+                ('[{"number":331,"title":"Mirror schedule was absent"}]\n', 0),
+                comment_page("some other note\n"),
+                comment_page(""),
+            ]
+        )
+        result = report_workflow.close_schedule_absence(
+            "example/repo", "https://example/runs/1", fake
+        )
+        self.assertEqual(result, "closed:331")
+        closed = [call for call in calls if call[:2] == ["issue", "close"]]
+        self.assertEqual(closed[0][-1], absence)
+
+        runtime = (
+            "Closed because the store runtime matches the published release again: "
+            "https://example/runs/1\n"
+        )
+        calls, fake = self.gh(
+            [
+                ('[{"number":14,"title":"Mirror runtime version changed"}]\n', 0),
+                comment_page(runtime),
+                comment_page(""),
+            ]
+        )
+        result = report_workflow.close_runtime_change(
+            "example/repo", "https://example/runs/1", fake
+        )
+        self.assertEqual(result, "closed:14")
+        closed = [call for call in calls if call[:2] == ["issue", "close"]]
+        self.assertNotIn("--comment", closed[0])
+
+        operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = operations.split("## M476（2026-12-27，恢复后的关闭说明不再重复）", 1)[1]
+        self.assertIn("2026-12-26T22:28:13Z", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("只关闭", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertNotIn("closes #", section)
+        architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        self.assertIn("缺席和运行库的关闭说明不带运行链接", architecture)
 
     def test_failure_lookup_does_not_use_the_runtime_title(self):
         calls, fake = self.gh([("[]\n", 0)])

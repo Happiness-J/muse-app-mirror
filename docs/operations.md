@@ -36,6 +36,7 @@ GitHub 上打开 **Actions → Mirror Muse Windows Installer → Run workflow**�
 - 比较上一次 schedule 时不能只看最近 20 条。`gh run list --limit 20` 是一页。丢掉的档多于 20 个时，上一档成功 schedule 会落到下一页；若只读第一页，脚本会当成没有上一档，缺席 issue 就开不出来。`previous_scheduled_run` 会按创建时间再向后翻页，下一页只要早于这一页最旧那一秒的运行，直到看见另一条 schedule，或这一页已经不满。同一秒排满一页时，含这一秒的条件会反复取回同一页。
 - **Deploy Download Page** 失败不会开 **Mirror workflow failed**。入口是 Actions 里的 **Deploy Download Page** 和 mirror 旁边的 CI 徽章不管它。页面失败按同一节的 Pages 段落重跑。
 - 商店运行库版本变了、Muse 主包没变时，同一次成功运行打开或评论 **Mirror runtime version changed**。已经开着就只评论，不另开，也不重发这一版。商店运行库回到已发布清单的版本，或下一版 Muse 发布并带上新运行库之后再探测，成功步骤才关掉每一条同标题的 open issue。没有时打印 `runtime:none`。这一步不关 **Mirror workflow failed**，也不关 **Mirror schedule was absent**。查找用带引号的完整标题：不带引号时，`Mirror workflow failed` 的词会命中 `Mirror runtime version changed`。
+- 缺席和运行库恢复后的关闭说明不带某一次 run 的链接。issue 还开着、最新一条评论已经是这句时，只关闭，不再贴同一句。失败 issue 的关闭说明带这次成功运行的链接，每次不同，仍会再写。
 
 ## 虚拟机真测
 
@@ -3010,5 +3011,16 @@ Windows 验签要求 `Get-AuthenticodeSignature` 的状态是 `Valid`，再看�
 `SHA256SUMS-windows.txt` 按文件名的小写字母序、再按原拼写排序。下一版说明里的依赖却按商店返回的顺序写。两份依赖对调时，说明里下一行的 SHA-256 对不上校验清单同一行的文件。名字、版本或架构是空字符串时，标签里还会留下双空格或单独的斜杠。现在说明里的依赖跟校验清单用同一种排序。空的名字、版本或架构不写进去，有体积时仍写体积。
 
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
+
+
+## M476（2026-12-27，恢复后的关闭说明不再重复）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-26T22:28:13Z`。没有调用安装接口，也没有改已发布资产。
+
+失败、缺席、运行库三条仍是：没有同标题 open issue 就新开；已开着就只评论第一条。标题查找仍用带引号的完整标题。关闭仍关掉这一页里每一条精确标题，不关另一条。间隔回到 12 小时以内仍关闭每一条缺席 issue；`push` 仍不比较、也不关。
+
+缺口在缺席和运行库恢复后的关闭说明。这两句不带某一次 run 的链接，正文可以和上一档完全相同。关闭原先不读最新评论，下一档成功看见同一条还开着的 issue，就会再贴同一句。失败关闭说明带这次成功运行的链接，正文每次不同，仍会再写。现在缺席和运行库的关闭先比最新一条评论：已经是这句就只关闭，不再写一条。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
