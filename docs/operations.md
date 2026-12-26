@@ -125,7 +125,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 
 ## 安装脚本退出码
 
-安装脚本 `scripts/install-windows.ps1` 自己的退出码和下载页、README、发布说明里的表是同一套。成功（装好、已经是同一版且 Status 为 Ok、`-VerifyOnly` 核对通过）和 `-WhatIf` 都是 0。参数写错由 PowerShell 拦下，退出码是 1，还没进入下面这些数字。红字仍以 README「看退出码」那一节为准。
+安装脚本 `scripts/install-windows.ps1` 自己的退出码和下载页、README、发布说明里的表是同一套。成功（装好、已经是同一版且 Status 为 Ok、`-VerifyOnly` 核对通过）和 `-WhatIf` 都是 0。参数写错由脚本拦下，退出码是 19，还没下载也没安装。红字仍以 README「看退出码」那一节为准。
 
 | 退出码 | 含义 | 下一步 |
 | --- | --- | --- |
@@ -138,6 +138,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 16 | 内部版本低于这一版清单里的最低 Windows | 文件已在，不会安装。换一台达到那一行的电脑再跑同一条命令。不要改 `-Architecture` |
 | 17 | 清单缺失、读不了，或没有可用的最低 Windows | 这一次没有拿来比较，不会安装。把 `release-manifest.json` 重新放进同一文件夹再跑 |
 | 18 | 仓库脚本认不出这台电脑是 x64 还是 arm64。已发布的 ScriptVersion 2026-12-20 没有这一码，空架构会当成 x64 继续 | 仓库脚本不会下载，也不会安装。不要改 `-Architecture` 再试。一行命令下的已发布脚本不会停在这句 |
+| 19 | 参数没用对。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装 | `-Help` 改用 `-?`。未知参数去掉。缺值就补上或去掉这个参数。`-Architecture` 只留 `auto`、`x64` 或 `arm64`。同一个参数只留一次。裸词去掉。缩写 `-On` 红字写出全名 `-Online`，下一步是改用 `-Online` |
 | 26 | 执行策略拦住了这个脚本文件，脚本还没开始。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装 | 把一行命令贴进已经打开的窗口，或只对这一次用 `powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1`。不要运行 `Set-ExecutionPolicy`，也不要关掉安全软件。下载脚本只是带了标记时按 `R`，那不是这一码 |
 | 20 | 查标签时连不上 GitHub | 不是没有这个标签。检查网络后再跑同一条命令 |
 | 21 | 没有这个标签 | 用 Release 页上的标签，或去掉 `-ReleaseTag` |
@@ -2592,6 +2593,18 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 键盘顺序是跳到主内容、品牌、中文、English、深浅色、下载钮、Release 页、复制安装命令、校验链接、手动下载、四条常见问题。商店链接在第三条常见问题里，只有展开后才进入顺序，地址是 `https://apps.microsoft.com/detail/9PPFK9B2FP5M`。中文和英文是同一条。
 
 缺口在换语言。换语言会重画这条答案，商店链接被换成新节点，地址还在，但焦点不在上面。展开后按 Tab 停在商店链接，再切到英文或切回中文，焦点会离开这条链接。现在换语言时，如果焦点就在商店链接上，新链接画好后把焦点放回去。链接地址不变。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 321 项通过、1 项跳过。`def test_` 有 321 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。
+
+## M419（2026-12-26，参数写错的下一步和退出码 19 一致）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。已发布 `Install-Muse.ps1` 68352 字节。仓库脚本与这份换行归一后相同，`ScriptVersion` 都是 `2026-12-24`。没有下载官方包，也没有调用安装接口。
+
+参数写错在下载和安装之前停下。`-Help` 改用 `-?`。`-Nope` 这类未知参数去掉。`-Destination`、`-ReleaseTag` 或 `-Architecture` 没写值时，补上值或去掉这个参数。`-Architecture ppc` 只接受 `auto`、`x64` 或 `arm64`。同一个参数写两次只留一次。多出来的裸词去掉。缩写 `-On` 不会下载，红字写出全名 `-Online`，下一步是改用 `-Online`。`-Ver` 同样写出 `-VerifyOnly`。这些红字的退出码都是 19。一行命令和 `powershell -File` 都是这一码。
+
+缺口在中英 README、运维表和下一版说明。README 写已发布的 Install-Muse.ps1 没有退出码 19。运维表写参数写错由 PowerShell 拦下、退出码是 1，表里没有 19。下一版说明也写 PowerShell 退出码是 1，没有写出 `-On` 的下一步。一行命令下载的就是这份已发布脚本，这三处和红字不一致。现在改成已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装，退出码是 19，缩写 `-On` 的下一步是改用 `-Online`。`7.17.0.0` 夹具仍没有这一码，那不是一行命令下载的脚本。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 本地 `python3 -m unittest discover -s tests` 是 321 项通过、1 项跳过。`def test_` 有 321 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
