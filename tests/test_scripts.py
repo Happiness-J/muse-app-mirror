@@ -3540,6 +3540,18 @@ class ContributorEntryTests(unittest.TestCase):
         self.assertIn("浅色和深色都看过", pull)
         self.assertIn("没有账户、密码、地址、令牌、cookie", pull)
 
+    def test_chinese_readme_separates_the_second_window_from_opening_start(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        install = readme.split("## 下载与安装", 1)[1].split("## 校验安装包", 1)[0]
+        self.assertIn(
+            "同一个文件夹第二扇会写 `Another install is already using this folder.` 打开开始菜单，搜索 `Muse`。",
+            install,
+        )
+        self.assertNotIn(
+            "`Another install is already using this folder.`打开开始菜单",
+            install,
+        )
+
     def test_english_readme_does_not_say_an_open_muse_skipped_the_download(self):
         readme = (ROOT / "README.en.md").read_text(encoding="utf-8")
         install = readme.split("## Download and install", 1)[1].split("## Verifying the packages", 1)[0]

@@ -2858,3 +2858,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
 
 没有 429。本轮没有暂停轮换。
+
+## M445（2026-12-26，中文 README 把第二扇窗口和打开开始菜单分成两句）
+
+只读探测（仓库 `scripts/probe_release.py` 加 `scripts/store-link` 解析官方包，`DOTNET_EXE` 指向已安装的 .NET，`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节。包标识 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。运行库 `Microsoft.WindowsAppRuntime.2` x64 与 arm64 都是 `2.7.2.0`，`runtimeChanged` 为 false。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。探测时间 `2026-12-26T16:09:27Z`。没有调用安装接口，也没有改已发布资产。
+
+曝光只查不登录，也不代为提交。stars 是 5，forks 仍是 2。GitHub 仓库搜索：「muse-app-mirror」3 条，本仓库第 1。「Muse Windows 下载」7 条，本仓库第 1。「Muse 下载」33 条，本仓库第 3，第 1 仍是 `Xmader/musescore-downloader`（2773 stars）。「Muse Windows 安装」15 条，本仓库第 3；第 1 是 `YOIMIYA66/muse-windows-install`（22 stars），第 2 是 `geisusu/muse-phone-control`（18 stars）。「Muse 微软商店」1 条，就是本仓库。「不用微软商店装 Muse」0 条。「微软商店打不开」13 条，本仓库第 2，第 1 是 `xmosnewone/ICEPOS-Cashier-System`（116 stars）。英文 `Muse Windows download` 16 条，本仓库第 1。`Muse Windows msixbundle` 3 条，本仓库第 2，第 1 是 `YOIMIYA66/muse-windows-install`。`Muse Microsoft Store` 3 条，前 3 没有本仓库，第 1 是 `yifei-flysky/muse-switch`。产品 ID `9PPFK9B2FP5M` 的仓库搜索是 0 条。代码搜索里这个产品 ID 是 17 条，前 10 没有本仓库，第 1 是 `YOIMIYA66/muse-windows-install`。限定本仓库后再搜仓库名、产品 ID 和 `Facebook.Muse` 都是 0 条，代码索引没有这一仓，不是文案里没有这些词。仓库简介前 138 个字符仍同时有「不是官方下载」「Muse Windows 下载」「商店里搜不到」和「也不改系统地区」。中英 README 首段和下载页说明仍是这两句。
+
+缺口在中文 README 的安装段。同一文件夹第二扇窗口会写 `Another install is already using this folder.`，下一句才是打开开始菜单、搜索 `Muse`。原先反引号后面没有句号和空格，两句粘成一句。现在在反引号后补上句号和空格，和英文 README 一样分成两句。欢迎页那一句还在。免责声明原文没有改。样式没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
+
+没有 429。本轮没有暂停轮换。
