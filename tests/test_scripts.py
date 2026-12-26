@@ -9198,6 +9198,14 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("不用微软商店装 Muse", opening)
         self.assertIn("这不是微软商店入口", opening)
         self.assertIn("微软商店打不开", opening)
+        self.assertIn("商店里搜不到", opening)
+        self.assertIn("也不改系统地区", opening)
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        opening_en = readme_en.split("[中文](README.md)", 1)[0]
+        self.assertIn("search in the Store finds nothing", opening_en)
+        self.assertIn("does not change the Windows region", opening_en)
+        self.assertIn("2026-12-26 起这两句也在中英 README 首段", text)
+        self.assertNotIn("这两句 README 里已经有，仓库简介之前没有。", text)
 
 
     def test_operations_does_not_call_every_unreadable_manifest_a_skip(self):
@@ -11191,6 +11199,22 @@ class SignatureStatusNextStepTests(unittest.TestCase):
         self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
         self.assertIn("CN=Microsoft Marketplace CA", section)
         self.assertIn("对不上就不要安装", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+
+
+class ReadmeAboutPhraseTests(unittest.TestCase):
+    def test_operations_records_the_readme_about_phrases(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M429（2026-12-26，README 补上商店搜不到和不改系统地区）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("stars 仍是 4，forks 仍是 2", section)
+        self.assertIn("商店里搜不到", section)
+        self.assertIn("也不改系统地区", section)
         self.assertIn("安装脚本没有改", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)

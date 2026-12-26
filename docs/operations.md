@@ -2708,3 +2708,15 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M429（2026-12-26，README 补上商店搜不到和不改系统地区）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。仓库脚本核过这一版：产品 ID `9PPFK9B2FP5M`，包标识 `Facebook.Muse`，运行库 `Microsoft.WindowsAppRuntime.2` x64 与 arm64 都是 `2.7.2.0`。没有调用安装接口，也没有改已发布资产。
+
+曝光只查不登录，也不代为提交。stars 仍是 4，forks 仍是 2。GitHub 仓库搜索：「muse-app-mirror」3 条，本仓库第 1。「Muse Windows 下载」1 条，就是本仓库。「Muse Windows msixbundle」0 条。「9PPFK9B2FP5M」0 条。代码搜索里产品 ID 排在前面的是 `YOIMIYA66/muse-windows-install`，不是本仓库。仓库简介前 138 个字符仍同时有「不是官方下载」和「Muse Windows 下载」。
+
+缺口在中英 README。仓库简介写「微软商店打不开、或商店里搜不到」和「也不改系统地区」，英文写 `Not an official download` 与 `does not change the Windows region`。`docs/distribution-channels.md` 写这两句 README 里已经有。中文 README 只有「微软商店打不开」和「不绕过地区」，没有「搜不到」，也没有「不改系统地区」。英文 README 同样没有 store search 和 Windows region 这两句。跟着 README 看的人会对不上仓库简介。现在首段补上这两句，和简介用同一口径，不改免责声明原文。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
+
+没有 429，没有 502。本轮没有暂停轮换。
