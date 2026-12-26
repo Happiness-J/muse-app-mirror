@@ -11092,6 +11092,50 @@ class UninstallCleanupNextStepTests(unittest.TestCase):
         self.assertNotIn("After Muse is installed, you can delete the whole `MuseAppMirror` folder", notes)
 
 
+class ArchitectureHintNextStepTests(unittest.TestCase):
+    """Exit codes 10 and 16 name the architecture hint the published script prints."""
+
+    def test_readme_and_notes_match_the_published_architecture_hint(self):
+        published = (ROOT / "tests" / "fixtures" / "published-install-muse-7.19.0.0.ps1").read_text(encoding="utf-8")
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertIn("Do not change -Architecture.", published)
+        self.assertIn("Do not add -Architecture x64", published)
+        self.assertIn("Do not change -Architecture.", script)
+        self.assertIn("Do not add -Architecture x64", script)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        line16 = [line for line in readme.splitlines() if line.startswith("- 16 是内部版本")]
+        line16_en = [line for line in readme_en.splitlines() if line.startswith("- 16 is a Windows build")]
+        self.assertEqual(len(line16), 1)
+        self.assertEqual(len(line16_en), 1)
+        self.assertIn("红字写出 `Do not change -Architecture`", line16[0])
+        self.assertNotIn("没有写出不要改", line16[0])
+        self.assertIn("The red text says `Do not change -Architecture`", line16_en[0])
+        self.assertNotIn("does not say to leave", line16_en[0])
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        self.assertIn("红字写出 `Do not change -Architecture`", notes)
+        self.assertIn("红字写出 `Do not add -Architecture x64`", notes)
+        self.assertIn("the red text says `Do not change -Architecture`", notes)
+        self.assertIn("the red text says `Do not add -Architecture x64`", notes)
+        self.assertNotIn("没有写出不要改 `-Architecture`", notes)
+        self.assertNotIn("没有写出不要加 `-Architecture x64`", notes)
+        self.assertNotIn("does not say to leave `-Architecture` unchanged", notes)
+        self.assertNotIn("does not say to leave off `-Architecture x64`", notes)
+
+    def test_operations_records_the_architecture_hint_next_step(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M426（2026-12-26，架构提示和下一步与已发布脚本一致）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("Do not change -Architecture", section)
+        self.assertIn("Do not add -Architecture x64", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+
+
 if __name__ == "__main__":
     unittest.main()
 
