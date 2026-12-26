@@ -2896,3 +2896,15 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 缺口在切到英文之后。`applyLanguage` 会改 `document.title`、description、`og:title` 和 `twitter:title`，但 `og:locale` 停在 HTML 里的 `zh_CN`。现在英文是 `en_US`，切回中文是 `zh_CN`。语言切换测试先放好 `zh_CN`，再断言英文和切回后的值。`web/app.js` 的查询串改成 `206f76e8ba46`。免责声明原文没有改。样式没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M455（2026-12-27，流水线权限已经按最小需要分开）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-26T18:12:22Z`。没有调用安装接口，也没有改已发布资产。
+
+四个工作流都核对过。`ci.yml` 三个 job 共用 `contents: read`。`arm64-install.yml` 也是 `contents: read`，只用来下载已发布的安装包。`pages.yml` 的 build 是 `contents: read`，deploy 只有 `pages: write` 和 `id-token: write`。`mirror.yml` 只有一个 job，`contents: write` 用来创建和改 Release，`issues: write` 用来开关失败、缺席和运行库变更的 issue。探测只读 Release，但和发布在同一个 job 里，拆开就会让发布步骤失去写权限。没有 `pull-requests`、`actions`、`packages`、`checks` 或 `security-events`。第三方 action 都钉在完整 SHA，并写了版本号。token 只通过步骤环境传给 `github.token`，日志里没有打印。没有仓库 secrets。
+
+没有可以收紧又不打断发布的一处。本轮没有改工作流，没有开 PR。免责声明原文没有改。样式没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
+
+没有 429。本轮没有暂停轮换。
