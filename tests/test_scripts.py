@@ -9958,7 +9958,7 @@ class DocumentLinkTests(unittest.TestCase):
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertNotIn("M343_", script)
         table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
-        self.assertIn("仓库脚本现在是 66825 字节", table)
+        self.assertIn("仓库脚本现在是 68546 字节", table)
         self.assertNotIn("仓库脚本现在是 50566 字节", table)
 
     def test_operations_records_the_manifest_checksum_stop(self):
@@ -10007,7 +10007,7 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
         self.assertIn("仓库脚本现在是 45775 字节", section)
-        self.assertIn("仓库脚本现在是 66825 字节", table)
+        self.assertIn("仓库脚本现在是 68546 字节", table)
         self.assertNotIn("换行归一后与仓库脚本逐字节相同", table)
 
 
@@ -12123,6 +12123,37 @@ class SameVersionScopeRecordTests(unittest.TestCase):
         self.assertIn("every account on this PC", section)
         self.assertIn("退出码 43", section)
         self.assertIn("退出码 51", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+
+
+
+class ExitCode18NextStepTests(unittest.TestCase):
+    def test_exit_code_18_names_the_next_step_and_the_published_script(self):
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        message = (
+            "This PC's processor architecture was not recognized. This Muse package "
+            "only has x64 and arm64, so it cannot be installed until the architecture "
+            "is known. Nothing was downloaded and nothing was installed. Use a PC that "
+            "reports x64 or arm64, then run the same command again. Do not add -Architecture."
+        )
+        self.assertEqual(script.count(message), 1)
+        published = (ROOT / "tests" / "fixtures" / "published-install-muse-7.19.0.0.ps1").read_text(encoding="utf-8")
+        self.assertIn("# ScriptVersion: 2026-12-24", published)
+        self.assertIn("Stop-Install -Code 18", published)
+        self.assertNotIn("Use a PC that reports x64 or arm64", published)
+        table = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8").split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
+        self.assertIn("| 18 | 认不出这台电脑是 x64 还是 arm64。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装 |", table)
+        self.assertIn("换一台报出 x64 或 arm64 的电脑，再跑同一条命令。不要加 `-Architecture`", table)
+        self.assertNotIn("2026-12-20 没有这一码", table)
+        self.assertNotIn("不会停在这句", table)
+        self.assertIn("latest `muse-app-7.19.0.0`", table)
+        self.assertNotIn("latest `muse-app-7.16.0.0`", table)
+        section = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8").split("## M463（2026-12-27，退出码 18 的下一步和已发布脚本对上）", 1)[1]
+        self.assertIn("2026-12-26T19:45:28Z", section)
+        self.assertIn("`shouldRelease` 是 false", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)

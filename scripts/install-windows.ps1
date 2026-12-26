@@ -164,7 +164,7 @@ function Get-TargetArchitecture {
         Stop-Install -Code 10 -Message "This PC is 32-bit (x86). This Muse package only has x64 and arm64, so it cannot be installed here. Nothing was downloaded and nothing was installed. Use a 64-bit PC. Do not add -Architecture x64 and run this command again on this PC."
     }
     if ($native -eq 'unknown') {
-        Stop-Install -Code 18 -Message "This PC's processor architecture was not recognized. This Muse package only has x64 and arm64, so it cannot be installed until the architecture is known. Nothing was downloaded and nothing was installed."
+        Stop-Install -Code 18 -Message "This PC's processor architecture was not recognized. This Muse package only has x64 and arm64, so it cannot be installed until the architecture is known. Nothing was downloaded and nothing was installed. Use a PC that reports x64 or arm64, then run the same command again. Do not add -Architecture."
     }
 
     if ($Requested -eq 'auto') {
