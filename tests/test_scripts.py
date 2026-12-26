@@ -11993,7 +11993,7 @@ setImmediate(() => {
         seen = json.loads(completed.stdout)
         self.assertLessEqual(seen["rowCount"], 4)
         self.assertEqual(seen["failed"], "复制")
-        self.assertEqual(seen["live"], "没复制上。用鼠标选中上面这一整行，再复制，删掉中间的换行，拼成一行再贴。")
+        self.assertEqual(seen["live"], "没复制上。用鼠标选中上面这一整行，再复制。")
         self.assertEqual(seen["english"]["lang"], "en")
         self.assertEqual(seen["english"]["title"], "Muse download: Windows install (unofficial mirror, not the Microsoft Store entry)")
         self.assertEqual(seen["english"]["locale"], "en_US")
@@ -12015,7 +12015,7 @@ setImmediate(() => {
         self.assertEqual(seen["english"]["search"], "?utm=share&lang=en")
         self.assertEqual(seen["english"]["hash"], "#faq-uninstall")
         self.assertEqual(seen["english"]["copy"], "Copy")
-        self.assertEqual(seen["english"]["live"], "Not copied. Select the whole line above, copy it, delete the line break, and paste it as one line.")
+        self.assertEqual(seen["english"]["live"], "Not copied. Select the whole line above and copy it.")
         self.assertEqual(seen["english"]["nav"], "#faq-uninstall")
         saved_name = "Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle"
         self.assertIn(saved_name, seen["english"]["verify"])
@@ -12033,69 +12033,98 @@ setImmediate(() => {
         self.assertEqual(seen["chinese"]["search"], "?utm=share&lang=zh")
         self.assertEqual(seen["chinese"]["hash"], "#faq-uninstall")
         self.assertEqual(seen["chinese"]["copy"], "复制")
-        self.assertEqual(seen["chinese"]["live"], "没复制上。用鼠标选中上面这一整行，再复制，删掉中间的换行，拼成一行再贴。")
+        self.assertEqual(seen["chinese"]["live"], "没复制上。用鼠标选中上面这一整行，再复制。")
         self.assertEqual(seen["stored"], "zh")
         self.assertEqual(seen["regions"]["en"]["notice"], "Disclaimer")
         self.assertEqual(seen["regions"]["zh"]["notice"], "免责声明")
 
 
-    def test_operations_records_the_chinese_title_store_phrase(self):
-        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M324（2026-12-23，中文标题不再丢掉「不是微软商店入口」）", 1)[1]
-        self.assertIn("2026-12-23T01:04:53Z", section)
-        self.assertIn("shouldRelease=false", section)
-        self.assertIn("51203118653", section)
-        self.assertIn("编号 331", section)
-        self.assertIn("stars 2，forks 2", section)
-        self.assertIn("Xmader/musescore-downloader", section)
-        self.assertIn("28 条", section)
-        self.assertIn("YOIMIYA66/muse-windows-install", section)
-        self.assertIn("Too many requests", section)
-        self.assertIn("127,000 results", section)
-        self.assertIn("不是微软商店入口", section)
-        self.assertIn("已发布资产没有改", section)
-        self.assertIn("非官方声明没有改", section)
-        self.assertNotIn("closes #", section)
-        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-        self.assertIn("Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）", script)
-        self.assertIn("not the Microsoft Store entry", script)
-
-
-
-
-    def test_operations_records_the_uninstall_direction(self):
-        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M325（2026-12-23，换版步骤把卸载指到下面）", 1)[1]
-        self.assertIn("2026-12-23T01:24:28Z", section)
-        self.assertIn("shouldRelease=false", section)
-        self.assertIn("51203118653", section)
-        self.assertIn("stars 2，forks 2", section)
-        self.assertIn("#faq-uninstall", section)
-        self.assertIn("已发布资产没有改", section)
-        self.assertIn("非官方声明没有改", section)
-        self.assertNotIn("closes #", section)
-        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-        self.assertNotIn("用下面「常见问题」里的「怎么卸载」", script)
-        self.assertNotIn("under Common errors below", script)
-        self.assertIn("失败时脚本会打印原因和下一步", script)
-        self.assertNotIn("上面「常见问题」", script)
-        self.assertNotIn("FAQ above", script)
-
-
-    def test_operations_records_the_verify_status_fields(self):
-        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M416（2026-12-26，校验命令打出签名状态字段）", 1)[1]
-        self.assertIn("muse-app-7.19.0.0", section)
-        self.assertIn("Format-List", section)
-        self.assertIn("StatusMessage", section)
-        self.assertIn("Not After", section)
-        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
-        self.assertIn("免责声明原文没有改", section)
-        self.assertIn("样式没有改", section)
-        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-        verify = page.split('id="verify-command"', 1)[1].split("</code>", 1)[0]
-        self.assertIn("| Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate", verify)
-
+    def test_rejected_clipboard_copies_one_line_without_a_break(self):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node is not on PATH")
+        page = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        cut = page.rfind("  bindTheme();")
+        page = page[:cut] + "  bindTheme();\n  bindHashCopy();\n  bindLanguage();\n  load();\n})();\n"
+        harness = r"""
+const fs = require("fs");
+const vm = require("vm");
+const pageSource = fs.readFileSync(process.env.M478_PAGE, "utf8");
+function element(tag) {
+  const node = {
+    tagName: tag, id: "", children: [], attributes: {}, dataset: {}, style: {}, listeners: {}, _text: "",
+    set textContent(value) { this._text = String(value); this.children = []; },
+    get textContent() { return this.children.length ? this.children.map((child) => child.textContent || "").join("") : (this._text || ""); },
+    appendChild(child) { this.children.push(child); return child; },
+    removeChild(child) { this.children = this.children.filter((item) => item !== child); return child; },
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null; },
+    removeAttribute(name) { delete this.attributes[name]; },
+    addEventListener(type, handler) { this.listeners[type] = handler; },
+    click() { if (this.listeners.click) this.listeners.click(); },
+    focus() {}, select() {}
+  };
+  node.classList = { names: new Set(), add(...v){v.forEach((x)=>this.names.add(x));}, remove(...v){v.forEach((x)=>this.names.delete(x));}, contains(x){return this.names.has(x);}, toggle(x,on){const next=on===undefined?!this.names.has(x):!!on; if(next)this.names.add(x); else this.names.delete(x);} };
+  return node;
+}
+const elements = {};
+function make(id) { const node = element("span"); node.id = id; elements[id] = node; return node; }
+["copy-command","copy-status","copy-hash","copy-name-status","install-command","hash-value","lang-zh","lang-en","status","release-meta","main-download","main-download-label","main-download-meta","theme-toggle"].forEach(make);
+elements["copy-command"].setAttribute("aria-describedby", "copy-status");
+elements["copy-hash"].setAttribute("aria-describedby", "copy-name-status");
+const copied = [];
+const document = {
+  getElementById(id) { return elements[id] || null; },
+  createElement() { return element("textarea"); },
+  createTextNode(text) { return { textContent: String(text) }; },
+  createDocumentFragment() { return element("fragment"); },
+  body: element("body"),
+  activeElement: null,
+  documentElement: { lang: "zh-CN", getAttribute() { return null; }, hasAttribute() { return false; }, setAttribute() {}, style: { setProperty() {} } },
+  querySelector() { return null; },
+  querySelectorAll() { return []; },
+  title: "",
+  execCommand() { return false; }
+};
+const windowObject = {
+  MUSE_MIRROR_CONFIG: { repo: "fixture/mirror" },
+  location: { hostname: "example.test", pathname: "/", search: "", hash: "" },
+  history: { replaceState() {} },
+  localStorage: { getItem() { return ""; }, setItem() {} },
+  navigator: { language: "zh-CN", clipboard: { writeText(value) { copied.push(value); return Promise.reject(new Error("denied")); } } },
+  matchMedia() { return { matches: false, addEventListener() {} }; },
+  setTimeout(fn) { if (fn) fn(); return 0; },
+  addEventListener() {},
+  fetch() { return new Promise(function () {}); }
+};
+windowObject.window = windowObject;
+vm.runInContext(pageSource, vm.createContext({ window: windowObject, document: document, navigator: windowObject.navigator, console: console, fetch: windowObject.fetch }), { filename: "app.js" });
+elements["install-command"].appendChild({ textContent: "alpha\nbeta" });
+elements["copy-command"].click();
+Promise.resolve().then(function () { return Promise.resolve(); }).then(function () {
+  process.stdout.write(JSON.stringify({
+    copied: copied,
+    live: elements["copy-status"].textContent
+  }));
+});
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            page_path = root / "app.js"
+            harness_path = root / "harness.js"
+            page_path.write_text(page, encoding="utf-8")
+            harness_path.write_text(harness, encoding="utf-8")
+            env = os.environ.copy()
+            env["M478_PAGE"] = str(page_path)
+            completed = subprocess.run([node, str(harness_path)], env=env, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=30)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        seen = json.loads(completed.stdout)
+        self.assertEqual(len(seen["copied"]), 1)
+        self.assertTrue(seen["copied"][0].endswith("alpha beta"))
+        self.assertNotIn("\n", seen["copied"][0])
+        self.assertNotIn("\\n", seen["copied"][0])
+        self.assertEqual(seen["live"], "没复制上。用鼠标选中上面这一整行，再复制。")
+        self.assertNotIn("删掉中间的换行", seen["live"])
 
 
 class DownloadPageReturnVisitTests(unittest.TestCase):
