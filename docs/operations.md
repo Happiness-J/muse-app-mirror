@@ -2559,3 +2559,14 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 本地 `python3 -m unittest discover -s tests` 是 319 项通过、1 项跳过。`def test_` 有 319 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+## M418（2026-12-26，语言切换后商店链接仍留住键盘焦点）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。没有下载官方包，也没有调用安装接口。
+
+键盘顺序是跳到主内容、品牌、中文、English、深浅色、下载钮、Release 页、复制安装命令、校验链接、手动下载、四条常见问题。商店链接在第三条常见问题里，只有展开后才进入顺序，地址是 `https://apps.microsoft.com/detail/9PPFK9B2FP5M`。中文和英文是同一条。
+
+缺口在换语言。换语言会重画这条答案，商店链接被换成新节点，地址还在，但焦点不在上面。展开后按 Tab 停在商店链接，再切到英文或切回中文，焦点会离开这条链接。现在换语言时，如果焦点就在商店链接上，新链接画好后把焦点放回去。链接地址不变。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 321 项通过、1 项跳过。`def test_` 有 321 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。

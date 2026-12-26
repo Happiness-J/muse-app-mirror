@@ -5262,6 +5262,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("faq3aBefore", self.script)
         self.assertIn('store.id = "nav-store"', self.script)
         self.assertNotIn('textOf("faq-3-a", strings.faq3a)', self.script)
+        store_render = self.script.split('var faqStore = byId("faq-3-a");', 1)[1].split('textOf("faq-4-q"', 1)[0]
+        self.assertIn("document.activeElement === storeLink", store_render)
+        self.assertLess(store_render.index("faqStore.appendChild(store)"), store_render.index("store.focus()"))
 
     def test_print_keeps_the_install_command_and_hides_screen_controls(self):
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
@@ -10733,6 +10736,7 @@ elements["copy-command"].setAttribute("aria-describedby","copy-status");
 elements["copy-hash"].setAttribute("aria-describedby","copy-name-status");
 elements["nav-faq"].setAttribute("href","#faq-uninstall");
 elements["nav-store"].setAttribute("href","https://apps.microsoft.com/detail/9PPFK9B2FP5M");
+elements["nav-store"].focus = function(){ document.activeElement = elements["nav-store"]; };
 elements["guide-errors"].querySelectorAll = function(selector){
   if (selector !== "details") return [];
   return this.children.filter((child)=>child.tagName==="details");
@@ -10783,6 +10787,7 @@ elements["copy-command"].click();
 setImmediate(() => {
   const failed = elements["copy-command"].textContent;
   const live = elements["copy-status"].textContent;
+  document.activeElement = elements["nav-store"];
   elements["lang-en"].click();
   const englishRegions = {
     features: elements["feature-row"].getAttribute("aria-label"),
@@ -10790,9 +10795,10 @@ setImmediate(() => {
     info: elements["install-info"].getAttribute("aria-label"),
     notice: elements["notice"].getAttribute("aria-label")
   };
-  const english = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), verify: elements["verify-command"].textContent, note: elements["verify-note"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})) };
+  const english = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), verify: elements["verify-command"].textContent, note: elements["verify-note"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id, open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})) };
   const fresh = guide.children.filter((child)=>child.tagName==="details");
   english.open = fresh.filter((row)=>row.open).map((row)=>row.children[0] ? row.children[0].textContent : "");
+  document.activeElement = elements["nav-store"];
   elements["lang-zh"].click();
   const chineseRegions = {
     features: elements["feature-row"].getAttribute("aria-label"),
@@ -10800,7 +10806,7 @@ setImmediate(() => {
     info: elements["install-info"].getAttribute("aria-label"),
     notice: elements["notice"].getAttribute("aria-label")
   };
-  const chinese = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, verify: elements["verify-command"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href") };
+  const chinese = { lang: document.documentElement.lang, title: document.title, search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, verify: elements["verify-command"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id };
   process.stdout.write(JSON.stringify({ failed, live, english, chinese, regions: { en: englishRegions, zh: chineseRegions }, stored: storage["muse-mirror-lang"] || "", rowCount: rows.length }));
 });
 """
@@ -10824,6 +10830,8 @@ setImmediate(() => {
         self.assertEqual(seen["english"]["storeHref"], "https://apps.microsoft.com/detail/9PPFK9B2FP5M")
         self.assertEqual(seen["chinese"]["faqStore"], "不是。这是非官方镜像，不是微软商店入口。商店能用时请用 Microsoft Store。")
         self.assertEqual(seen["chinese"]["storeHref"], "https://apps.microsoft.com/detail/9PPFK9B2FP5M")
+        self.assertEqual(seen["english"]["storeFocused"], "nav-store")
+        self.assertEqual(seen["chinese"]["storeFocused"], "nav-store")
         self.assertEqual(seen["chinese"]["title"], "Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）")
         self.assertEqual(seen["english"]["search"], "?utm=share&lang=en")
         self.assertEqual(seen["english"]["hash"], "#faq-uninstall")
@@ -10894,3 +10902,26 @@ setImmediate(() => {
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class DownloadPageStoreFocusTests(unittest.TestCase):
+    """The operations log names the store link that keeps keyboard focus."""
+
+    def test_operations_records_the_store_link_focus_after_language_switch(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M418（2026-12-26，语言切换后商店链接仍留住键盘焦点）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("https://apps.microsoft.com/detail/9PPFK9B2FP5M", section)
+        self.assertIn("商店链接", section)
+        self.assertIn("焦点", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        store_render = script.split('var faqStore = byId("faq-3-a");', 1)[1].split('textOf("faq-4-q"', 1)[0]
+        self.assertIn("document.activeElement === storeLink", store_render)
+        self.assertIn("store.focus()", store_render)
