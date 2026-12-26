@@ -277,6 +277,8 @@ internal static class Program
             .Select(group => group
                 .Where(p => TryParsePackageVersion(p.PackageMoniker, out _))
                 .OrderByDescending(p => ExtractVersion(p.PackageMoniker))
+                .ThenByDescending(p => HasKnownRuntimePublisher(p.PackageMoniker))
+                .ThenBy(p => p.PackageMoniker, StringComparer.Ordinal)
                 .FirstOrDefault())
             .Where(candidate => candidate is not null)
             .Select(candidate => candidate!)
@@ -784,6 +786,14 @@ internal static class Program
         // the same version is not this package, even when the store lists it
         // first. Version still wins, so a newer known bundle stays first.
         return packageMoniker.EndsWith("_8xx8rvfyw5nnt", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool HasKnownRuntimePublisher(string packageMoniker)
+    {
+        // Windows App Runtime from Microsoft ends in this publisher id. A second
+        // package of the same name, architecture, and version is not that runtime
+        // when the store lists it first. A higher version still wins.
+        return packageMoniker.EndsWith("_8wekyb3d8bbwe", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string WindowsDesktopDeviceAttributesFor(string architecture)
