@@ -2609,3 +2609,12 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 本地 `python3 -m unittest discover -s tests` 是 321 项通过、1 项跳过。`def test_` 有 321 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M420（2026-12-26，回访时主题回到地址栏）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。没有下载官方包，也没有调用安装接口。
+
+首页深链接只在英文时写 `lang=en`。中文是默认，查询串里不留 `lang=zh`。主题仍是 `theme=dark` 或 `theme=light`。锚点原样留在 `#` 后面。语言和主题都记在这台浏览器里。地址里已经写了的语言或主题，盖过记住的那一份。
+
+缺口在再次打开。上次选过的英文，回到没有查询串的首页时，地址会补上 `lang=en`。上次选过的深色或浅色，按钮和页面已经是那一色，地址却不写 `theme`。把这个地址发给别人，或从 404 回来，主题跟这台浏览器上看到的不一致。现在再次打开、地址里没有 `theme` 时，把记住的 `dark` 或 `light` 写回地址，锚点留着。地址里已经有的主题不改写。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+

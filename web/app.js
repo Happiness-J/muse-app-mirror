@@ -845,6 +845,7 @@
       try { window.localStorage.setItem("muse-mirror-theme", fromLink); } catch (error) {}
     } else if (stored === "dark" || stored === "light") {
       root.setAttribute("data-theme", stored);
+      writeThemeLocation(stored);
     }
     function syncLabel() {
       if (!button) return;
