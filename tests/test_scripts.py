@@ -7724,7 +7724,7 @@ function global:Get-PSDrive {
         install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         save = install.split("function Save-ReleaseFile", 1)[1].split("function Save-ReleaseFileUnlessCurrent", 1)[0]
         command = next(line.strip() for line in save.splitlines() if line.strip().startswith("& $curl.Source"))
-        self.assertIn("--retry 5 --retry-delay 2", command)
+        self.assertIn("--retry 5 --retry-connrefused --retry-delay 2", command)
         self.assertNotIn("--retry-all-errors", command)
         self.assertNotIn("--continue-at", save)
         self.assertIn("if ($LASTEXITCODE -ne 0)", save)
@@ -7739,6 +7739,172 @@ function global:Get-PSDrive {
         self.assertLess(save.index("muse-app-mirror-part-"), save.index("& $curl.Source"))
         self.assertIn("PowerShell.Exiting", save)
         self.assertLess(save.index("PowerShell.Exiting"), save.index("& $curl.Source"))
+
+    def test_windows_10_curl_retries_a_refused_connection(self):
+        """Windows 10 curl 7.55.1 does not retry a refused connection with --retry alone.
+
+        That curl has --retry-connrefused since 7.52.0. A stand-in counts each
+        connection refusal and only retries when that flag is present. The
+        bodies are prior fixtures, not a Muse package, and nothing is installed.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        bodies = self.root.parent / ("curl-refused-bodies-" + self.root.name)
+        bodies.mkdir()
+        (bodies / "SHA256SUMS-windows.txt").write_text(
+            "ca3704aa0b06f5954c79ee837faa152d84d6b2d42838f0637a15eda8337dbdce  not-a-package.appx\n",
+            encoding="utf-8",
+        )
+        (bodies / "release-manifest.json").write_text(
+            '{"product":{"packageIdentity":"Facebook.Muse"},"windows":{"packageMoniker":"Facebook.Muse_9.9.9.9_neutral_~_fixture","fileName":"not-a-package.appx","contentLength":4}}\n',
+            encoding="utf-8",
+        )
+        (bodies / "not-a-package.appx").write_text("nope", encoding="utf-8")
+        (bodies / "other.bin").write_text("fixture-not-a-package\n", encoding="utf-8")
+        stand_in = self.root.parent / ("curl-refused-" + self.root.name + (".cmd" if os.name == "nt" else ""))
+        helper = self.root.parent / ("curl-refused-" + self.root.name + ".ps1")
+        count_file = self.root.parent / ("curl-refused-count-" + self.root.name + ".txt")
+        helper.write_text(
+            "param([Parameter(ValueFromRemainingArguments = $true)][string[]]$CurlArgs)\n"
+            "$output = ''\n"
+            "$nextOutput = $false\n"
+            "$url = ''\n"
+            "$retriesRefused = $false\n"
+            "foreach ($arg in @($CurlArgs)) {\n"
+            "    if ($nextOutput) {\n"
+            "        $output = $arg\n"
+            "        $nextOutput = $false\n"
+            "        continue\n"
+            "    }\n"
+            "    if ($arg -eq '--output' -or $arg -eq '-o') {\n"
+            "        $nextOutput = $true\n"
+            "        continue\n"
+            "    }\n"
+            "    if ($arg -eq '--retry-connrefused') {\n"
+            "        $retriesRefused = $true\n"
+            "        continue\n"
+            "    }\n"
+            "    if ($arg -like 'http://*' -or $arg -like 'https://*') {\n"
+            "        $url = $arg\n"
+            "    }\n"
+            "}\n"
+            "if (-not $output -or -not $url) { exit 2 }\n"
+            "$countPath = $env:M462_COUNT\n"
+            "$seen = 0\n"
+            "if (Test-Path -LiteralPath $countPath) {\n"
+            "    $seen = [int](Get-Content -LiteralPath $countPath -Raw).Trim()\n"
+            "}\n"
+            "$seen += 1\n"
+            "Set-Content -LiteralPath $countPath -Value $seen -Encoding ascii\n"
+            "if (-not $retriesRefused) {\n"
+            "    [Console]::Error.WriteLine('curl: (7) Failed to connect')\n"
+            "    exit 7\n"
+            "}\n"
+            "if ($seen -eq 1) {\n"
+            "    [Console]::Error.WriteLine('curl: (7) Failed to connect')\n"
+            "    [Console]::Error.WriteLine('Transient problem: connection refused. Will retry in 2 seconds. 5 retries left.')\n"
+            "}\n"
+            "$name = [IO.Path]::GetFileName(([Uri]$url).AbsolutePath)\n"
+            "$source = Join-Path $env:M462_BODIES $name\n"
+            "if (-not (Test-Path -LiteralPath $source)) { exit 6 }\n"
+            "Copy-Item -LiteralPath $source -Destination $output -Force\n"
+            "exit 0\n",
+            encoding="utf-8",
+        )
+        if os.name == "nt":
+            stand_in.write_text(
+                f'@echo off\r\n"{pwsh}" -NoProfile -File "{helper}" %*\r\n',
+                encoding="utf-8",
+            )
+        else:
+            stand_in.write_text(
+                "#!/bin/sh\n"
+                f'exec "{pwsh}" -NoProfile -File "{helper}" "$@"\n',
+                encoding="utf-8",
+            )
+            stand_in.chmod(0o755)
+        folder = self.root / "curl-refused"
+        folder.mkdir()
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
+function global:Get-Command {
+    param(
+        [Parameter(Position = 0)]
+        [string]$Name
+    )
+    if ($Name -eq 'curl.exe') {
+        return [pscustomobject]@{ Source = $env:M462_CURL }
+    }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Get-PSDrive {
+    param([string]$Name)
+    return $null
+}
+& $env:M462_SCRIPT -Online -VerifyOnly -Destination $env:M462_ROOT
+"""
+        env = self.windows_env()
+        env["M462_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M462_ROOT"] = str(folder)
+        env["M462_CURL"] = str(stand_in)
+        env["M462_BODIES"] = str(bodies)
+        env["M462_COUNT"] = str(count_file)
+        env["M344_PROCESSOR"] = "AMD64"
+        env["M344_WOW"] = ""
+        bare = self.root.parent / ("curl-refused-bare-" + self.root.name + ".txt")
+        try:
+            if count_file.exists():
+                count_file.unlink()
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+            if count_file.exists():
+                count_file.unlink()
+            bare_env = os.environ.copy()
+            bare_env["M462_BODIES"] = str(bodies)
+            bare_env["M462_COUNT"] = str(bare)
+            rejected = subprocess.run(
+                [str(stand_in), "--retry", "5", "--output", str(folder / "refused.bin"), "https://github.com/example/not-a-package.appx"],
+                env=bare_env,
+                text=True,
+                capture_output=True,
+                timeout=20,
+            )
+            bare_count = bare.read_text(encoding="ascii").strip() if bare.exists() else ""
+        finally:
+            stand_in.unlink(missing_ok=True)
+            helper.unlink(missing_ok=True)
+            count_file.unlink(missing_ok=True)
+            bare.unlink(missing_ok=True)
+            for child in bodies.iterdir():
+                child.unlink()
+            bodies.rmdir()
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 44, output)
+        self.assertIn("Downloading release files", output)
+        self.assertIn("  OK  not-a-package.appx", output)
+        self.assertNotIn("curl.exe exit 7", output)
+        self.assertNotIn("Verifying package checksums", output[:output.index("Downloaded packages")])
+        saved = folder / "SHA256SUMS-windows.txt"
+        self.assertEqual(
+            saved.read_text(encoding="utf-8"),
+            "ca3704aa0b06f5954c79ee837faa152d84d6b2d42838f0637a15eda8337dbdce  not-a-package.appx\n",
+        )
+        self.assertEqual((folder / "not-a-package.appx").read_bytes(), b"nope")
+        self.assertIn("does not name a Facebook.Muse msixbundle", output)
+        self.assertNotIn("Add-AppxPackage", output)
+        self.assertFalse(any(path.name.startswith("muse-app-mirror-part-") for path in folder.iterdir()))
+        self.assertEqual(rejected.returncode, 7, rejected.stdout + rejected.stderr)
+        self.assertIn("Failed to connect", rejected.stderr)
+        self.assertEqual(bare_count, "1")
+        self.assertFalse((folder / "refused.bin").exists())
 
     def test_windows_10_curl_rejects_retry_all_errors_before_any_byte(self):
         """Windows 10 curl 7.55.1 exits 2 on --retry-all-errors and writes nothing.
