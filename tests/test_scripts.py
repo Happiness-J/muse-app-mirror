@@ -1749,8 +1749,10 @@ class InstallScriptStaticTests(unittest.TestCase):
         )
         same_version = self.script.index("is already installed (Status Ok). Nothing changed.")
         self.assertLess(self.script.index("Where-Object { [string]$_.Status -eq 'Ok' }", self.script.index("$installedMuse = Get-AppxPackage -Name $packageIdentity")), same_version)
-        self.assertLess(same_version, self.script.index("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", same_version))
-        self.assertNotIn("every account", self.script[same_version:self.script.index("return", same_version)])
+        same_block = self.script[same_version:self.script.index("return", same_version)]
+        self.assertIn("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", same_block)
+        self.assertIn("Success: every account on this PC can now open Muse. Press the Windows key, type Muse, and press Enter.", same_block)
+        self.assertLess(same_block.index("Test-InstallRunsAsAdministrator"), same_block.index("every account"))
         self.assertLess(same_version, self.script.index("return", same_version))
         self.assertIn("Delete that file, download it again, and run this script again. No package was installed.", self.script)
         self.assertEqual(self.script.count("Invalid checksum line in SHA256SUMS-windows.txt"), 2)
@@ -6238,7 +6240,10 @@ function global:Get-Content {
         code, output = self.run_case([self.runtime("2.8.0.0"), self.muse(version="9.9.9.9", status="Ok")])
         self.assertEqual(code, 0)
         self.assertIn("Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.", output)
-        self.assertIn("Success: this account can now open Muse.", output)
+        self.assertTrue(
+            "Success: this account can now open Muse." in output
+            or "Success: every account on this PC can now open Muse." in output
+        )
         self.assertNotIn("Installing Facebook.Muse_", output)
         self.assertNotIn("fixture refused", output)
 
@@ -6490,7 +6495,7 @@ exit $LASTEXITCODE
         Add-AppxPackage from a normal window registers the current account only.
         The same call from an administrator window registers every account on
         the PC. The success lines have to say which one happened. A copy that
-        was already Status Ok did not install again, so it stays this account.
+        was already Status Ok did not install again, and the success line still names every account.
         The role check runs in a child process because a finished install exits.
         """
         pwsh = shutil.which("pwsh")
@@ -6581,9 +6586,74 @@ try {
         code, again = run("all-users", "1")
         self.assertEqual(code, 0, again)
         self.assertIn("Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.", again)
-        self.assertIn("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", again)
-        self.assertNotIn("every account", again)
+        self.assertIn("Success: every account on this PC can now open Muse. Press the Windows key, type Muse, and press Enter.", again)
+        self.assertNotIn("for this account", again)
         self.assertNotIn("fixture accepted", again)
+
+    def test_same_version_in_an_administrator_window_names_every_account(self):
+        """A Status Ok copy of this version is not installed again.
+
+        The prior stand-in starts with nothing registered, so the first
+        elevated call installs. This stand-in already has Status Ok before
+        the script starts. An administrator window must not say the success
+        is only this account, and it must not call Add-AppxPackage.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Name)
+    if ($Name -eq 'Microsoft.WindowsAppRuntime.2' -or $Name -eq 'Facebook.Muse') {
+        [pscustomobject]@{
+            Name = $Name
+            Version = $(if ($Name -eq 'Facebook.Muse') { [version]'9.9.9.9' } else { [version]'2.8.0.0' })
+            Architecture = 'X64'
+            Status = 'Ok'
+        }
+    }
+}
+function global:Add-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Path)
+    Write-Output ('fixture accepted ' + (Split-Path -Leaf $Path))
+}
+$source = $env:M448_SCRIPT
+$needle = 'return $elevated'
+$replacement = 'return $true'
+$body = (Get-Content -LiteralPath $source -Raw).Replace($needle, $replacement)
+if ($body -eq (Get-Content -LiteralPath $source -Raw)) { throw 'scope check was not replaced' }
+$copy = Join-Path ([System.IO.Path]::GetTempPath()) ('Install-Muse-m448-' + [guid]::NewGuid().ToString() + '.ps1')
+Set-Content -LiteralPath $copy -Value $body -Encoding utf8
+try {
+    & $copy -Destination $env:M448_ROOT -Architecture x64
+} finally {
+    Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue
+}
+"""
+        env = self.windows_env()
+        env["M448_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M448_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 0, output)
+        self.assertIn("Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.", output)
+        self.assertIn(
+            "Success: every account on this PC can now open Muse. Press the Windows key, type Muse, and press Enter.",
+            output,
+        )
+        self.assertNotIn("for this account", output)
+        self.assertNotIn("fixture accepted", output)
 
     def test_install_that_leaves_no_registration_stops(self):
         code, output = self.run_case(
@@ -7089,7 +7159,10 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         code, output, _runner = invoke(f"-Destination '{self.root}'", packages=same, proc=native_proc)
         self.assertEqual(code, 0, output)
         self.assertIn("Nothing changed.", output)
-        self.assertIn("Success: this account can now open Muse.", output)
+        self.assertTrue(
+            "Success: this account can now open Muse." in output
+            or "Success: every account on this PC can now open Muse." in output
+        )
 
         code, output, _runner = invoke(f"-WhatIf -Destination '{self.root}'", packages=same, proc=native_proc)
         self.assertEqual(code, 0, output)
@@ -11596,3 +11669,19 @@ if __name__ == "__main__":
     unittest.main()
 
 
+
+
+
+class SameVersionScopeRecordTests(unittest.TestCase):
+    def test_operations_records_the_same_version_administrator_scope(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M448（2026-12-27，已装同版时管理员窗口不再说只登记当前账户）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("every account on this PC", section)
+        self.assertIn("退出码 43", section)
+        self.assertIn("退出码 51", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
