@@ -2886,3 +2886,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 `test_ctrl_c_during_download_removes_only_that_partial` 在 PR `#475` 的 Linux CI（run `51979033225`）里失败过一次，断言是 `other_mark.is_file()` 为假，输出是空的。重跑后通过。根因是测试在启动 PowerShell 后固定等 0.7 秒就向进程组发 SIGINT。慢启动时另一个临时文件的路径还没写到 `other.txt`。快启动时 curl 可能已经写完并打印 `AFTER_CURL`，信号就不再落在下载中途。现在等到本次 partial 已经出现并且字节数还在增加，再发 SIGINT。断言没有删。没有加无条件 sleep。本地同一测试连跑 16 次都通过。免责声明原文没有改。样式没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M454（2026-12-27，英文页的 Open Graph 语言仍写着中文）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-26T17:59:52Z`。没有调用安装接口，也没有改已发布资产。
+
+落地页静态元数据是齐的。`title` 含 Muse、Windows、下载、安装，并写明非官方镜像、不是微软商店入口。`description` 含「Muse Windows 下载与安装」，并写与 Meta、Microsoft 无关。canonical、`og:url`、sitemap 的 `loc` 都是 `https://happiness-j.github.io/muse-app-mirror/`。`og:type`、`og:title`、`og:description`、`og:image`（1200×630）和 Twitter `summary_large_image` 都在。首页没有 `noindex`。`robots.txt` 允许抓取并指向 sitemap。sitemap 只有这一个地址，`lastmod` 仍是 `2026-12-25`。404 仍是 `noindex`。
+
+缺口在切到英文之后。`applyLanguage` 会改 `document.title`、description、`og:title` 和 `twitter:title`，但 `og:locale` 停在 HTML 里的 `zh_CN`。现在英文是 `en_US`，切回中文是 `zh_CN`。语言切换测试先放好 `zh_CN`，再断言英文和切回后的值。`web/app.js` 的查询串改成 `4c91e0b7a2d8`。免责声明原文没有改。样式没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
+
+没有 429。本轮没有暂停轮换。
