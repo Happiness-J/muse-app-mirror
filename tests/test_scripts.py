@@ -11729,7 +11729,7 @@ class EnglishOpenGraphLocaleRecordTests(unittest.TestCase):
         self.assertIn("og:locale", section)
         self.assertIn("en_US", section)
         self.assertIn("zh_CN", section)
-        self.assertIn("4c91e0b7a2d8", section)
+        self.assertIn("206f76e8ba46", section)
         self.assertIn("lastmod", section)
         self.assertIn("2026-12-25", section)
         self.assertIn("免责声明原文没有改", section)
