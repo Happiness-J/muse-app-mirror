@@ -2010,7 +2010,8 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertNotIn("[version]$installed.Version -ge $dependencyVersion", compare)
         self.assertNotIn("[version]$parts[1]", self.script)
         self.assertIn("[string]$_.Status -eq 'Ok'", compare)
-        self.assertLess(compare.index("[string]$_.Status -eq 'Ok'"), compare.index("Sort-Object Version -Descending"))
+        self.assertLess(compare.index("Select-HighestVersion"), compare.index("[string]$_.Status -eq 'Ok'"))
+        self.assertNotIn("Sort-Object Version", self.script)
 
     def test_downloads_use_https_and_a_random_partial(self):
         self.assertIn("function Test-HttpsUrl", self.script)
@@ -5787,7 +5788,7 @@ class RuntimeRegistrationFixtureTests(unittest.TestCase):
         copied["M344_WOW"] = copied.get("PROCESSOR_ARCHITEW6432") or ""
         return copied
 
-    def run_case(self, packages, accept_names=None, release_tag=""):
+    def run_case(self, packages, accept_names=None, release_tag="", string_versions=False):
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
@@ -5808,7 +5809,7 @@ function global:Get-AppxPackage {
         if ($package.name -eq $Name) {
             [pscustomobject]@{
                 Name = $package.name
-                Version = [version]$package.version
+                Version = $(if ($env:M480_STRING_VERSION -eq '1') { [string]$package.version } else { [version]$package.version })
                 Architecture = $package.architecture
                 Status = $package.status
             }
@@ -5840,6 +5841,8 @@ if ($env:M160_TAG) {
         env["M129_ROOT"] = str(self.root)
         if release_tag:
             env["M160_TAG"] = release_tag
+        if string_versions:
+            env["M480_STRING_VERSION"] = "1"
         completed = subprocess.run(
             [pwsh, "-NoProfile", "-Command", runner],
             env=env,
@@ -6539,6 +6542,23 @@ function global:Get-Content {
         self.assertLess(output.index("Installing Facebook.Muse_9.9.9.9"), output.index("Windows did not replace the older copy."))
         self.assertNotIn("remove Muse for this account first", output)
         self.assertNotIn("Nothing changed.", output)
+
+    def test_string_versions_pick_the_numeric_highest_and_block_downgrade(self):
+        """A dotted string is not sorted as text.
+
+        "9.9.9.9" is greater than "10.0.0.0" as text. The registered packages
+        are strings here, and the higher numeric copy is 10.0.0.0. Downgrade
+        protection has to see that copy and leave it, not the lower one.
+        """
+        code, output = self.run_case(
+            [self.runtime("2.8.0.0"), self.muse(version="10.0.0.0"), self.muse(version="9.9.9.9")],
+            string_versions=True,
+        )
+        self.assertEqual(code, 51, output)
+        self.assertIn("Muse 10.0.0.0 is already installed.", output)
+        self.assertIn("Windows will not replace it with older version 9.9.9.9.", output)
+        self.assertNotIn("Nothing changed.", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
 
     def test_newer_muse_without_a_tag_stops_and_leaves_it(self):
         code, output = self.run_case([self.runtime("2.8.0.0"), self.muse(version="9.9.10.0", status="Ok")])

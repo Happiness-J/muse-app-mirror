@@ -315,6 +315,28 @@ function ConvertTo-DottedVersion {
     return [version]($parts -join '.')
 }
 
+function Select-HighestVersion {
+    # Appx Version can be a dotted string. Sorting that property as text puts
+    # 9.9.9.9 ahead of 10.0.0.0, so the downgrade check would see the lower copy.
+    # Compare the padded numbers directly. Piping the package into Sort-Object
+    # enumerates its properties, and the caller no longer has the package.
+    param($Packages)
+
+    $best = $null
+    $bestVersion = $null
+    foreach ($package in @($Packages)) {
+        if ($null -eq $package) {
+            continue
+        }
+        $compared = ConvertTo-DottedVersion -Text ([string]$package.Version)
+        if ($null -eq $best -or ($null -ne $compared -and ($null -eq $bestVersion -or $compared -gt $bestVersion))) {
+            $best = $package
+            $bestVersion = $compared
+        }
+    }
+    return $best
+}
+
 function Get-ReleaseDownloadBase {
     param(
         [string]$Repo,
@@ -909,12 +931,9 @@ try {
                 $dependencyVersion = ConvertTo-DottedVersion -Text $parts[1]
             }
 
-            $installed = Get-AppxPackage -Name $dependencyName -ErrorAction SilentlyContinue |
+            $installed = Select-HighestVersion (Get-AppxPackage -Name $dependencyName -ErrorAction SilentlyContinue |
                 Where-Object { $_.Architecture.ToString().ToLowerInvariant() -eq $architectureName } |
-                Where-Object { [string]$_.Status -eq 'Ok' } |
-                Sort-Object Version -Descending |
-                Select-Object -First 1
-
+                Where-Object { [string]$_.Status -eq 'Ok' })
             $needsInstall = $true
             $installedVersion = $null
             if ($null -ne $installed) {
@@ -945,11 +964,9 @@ try {
                         }
                         Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise run the same command again. Windows reported: $reason"
                     }
-                    $registeredRuntime = Get-AppxPackage -Name $dependencyName -ErrorAction SilentlyContinue |
+                    $registeredRuntime = Select-HighestVersion (Get-AppxPackage -Name $dependencyName -ErrorAction SilentlyContinue |
                         Where-Object { $_.Architecture.ToString().ToLowerInvariant() -eq $architectureName } |
-                        Where-Object { [string]$_.Status -eq 'Ok' } |
-                        Sort-Object Version -Descending |
-                        Select-Object -First 1
+                        Where-Object { [string]$_.Status -eq 'Ok' })
                     $registeredRuntimeVersion = $null
                     if ($null -ne $registeredRuntime) {
                         $registeredRuntimeVersion = ConvertTo-DottedVersion -Text ([string]$registeredRuntime.Version)
@@ -957,7 +974,7 @@ try {
                     if ($null -eq $registeredRuntimeVersion -or ($null -ne $dependencyVersion -and $registeredRuntimeVersion -lt $dependencyVersion)) {
                         $runtimePackages = @(Get-AppxPackage -Name $dependencyName -ErrorAction SilentlyContinue |
                             Where-Object { $_.Architecture.ToString().ToLowerInvariant() -eq $architectureName })
-                        $otherRuntime = $runtimePackages | Sort-Object Version -Descending | Select-Object -First 1
+                        $otherRuntime = Select-HighestVersion $runtimePackages
                         $reportedRuntimeStatus = if ($null -eq $otherRuntime) { 'not registered' } else { [string]$otherRuntime.Status }
                         Stop-Install -Code 50 -Message "The runtime was not registered for this account (Status $reportedRuntimeStatus), so Muse was not installed either. The copy already on this PC was left unchanged. Sign in with the same Windows account you used for this install, then run the same command again. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store."
                     }
@@ -972,10 +989,8 @@ try {
         Write-Host "WhatIf: would install $($bundle.Name)." -ForegroundColor DarkYellow
         Write-Host 'Nothing was installed. Run the same command again without -WhatIf.'
     } else {
-        $installedMuse = Get-AppxPackage -Name $packageIdentity -ErrorAction SilentlyContinue |
-            Where-Object { [string]$_.Status -eq 'Ok' } |
-            Sort-Object Version -Descending |
-            Select-Object -First 1
+        $installedMuse = Select-HighestVersion (Get-AppxPackage -Name $packageIdentity -ErrorAction SilentlyContinue |
+            Where-Object { [string]$_.Status -eq 'Ok' })
         $bundleVersionPattern = '^' + [regex]::Escape($packageIdentity) + '_(\d+(?:\.\d+){1,3})_'
         if ($bundle.Name -match $bundleVersionPattern) {
             $bundleVersion = ConvertTo-DottedVersion -Text $Matches[1]
@@ -1017,12 +1032,9 @@ try {
             Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store. Otherwise install the matching runtime .appx first, then run this script again. Windows reported: $reason"
         }
         $registeredPackages = @(Get-AppxPackage -Name $packageIdentity -ErrorAction SilentlyContinue)
-        $registeredMuse = $registeredPackages |
-            Where-Object { [string]$_.Status -eq 'Ok' } |
-            Sort-Object Version -Descending |
-            Select-Object -First 1
+        $registeredMuse = Select-HighestVersion ($registeredPackages | Where-Object { [string]$_.Status -eq 'Ok' })
         if ($null -eq $registeredMuse) {
-            $otherMuse = $registeredPackages | Sort-Object Version -Descending | Select-Object -First 1
+            $otherMuse = Select-HighestVersion $registeredPackages
             $reportedStatus = if ($null -eq $otherMuse) { 'not registered' } else { [string]$otherMuse.Status }
             Stop-Install -Code 53 -Message "Muse was not registered for this account. Windows reported Status $reportedStatus. Sign in with the same Windows account you used for this install, then run the command again. If Windows says an administrator blocked it, an administrator has to allow an app from outside the Store."
         }
