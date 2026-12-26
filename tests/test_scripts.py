@@ -1296,6 +1296,46 @@ class ManifestAndSignatureTests(unittest.TestCase):
             text = (out_dir / "SHA256SUMS-windows.txt").read_text(encoding="utf-8")
         self.assertEqual(text, f"{'cd' * 32}  a.msixbundle\n{'ab' * 32}  b.appx\n")
 
+    def test_checksum_file_rejects_missing_duplicate_and_empty_entries(self):
+        digest = "ab" * 32
+        other = "cd" * 32
+        cases = (
+            ([(None, digest)], "missing"),
+            ([("a.appx", None)], "missing"),
+            ([("a.appx", digest), ("A.appx", other)], "repeats"),
+            ([("a.appx", digest), ("a.appx", other)], "repeats"),
+            ([("a.appx", "")], "not a lowercase SHA-256"),
+            ([("a.appx", "AB" * 32)], "not a lowercase SHA-256"),
+            ([("../a.appx", digest)], "not a plain file name"),
+            ([("dir/a.appx", digest)], "not a plain file name"),
+            ([(" ", digest)], "not a plain file name"),
+        )
+        for entries, message in cases:
+            with self.subTest(message=message, entries=entries):
+                with tempfile.TemporaryDirectory() as temp_dir:
+                    out_dir = Path(temp_dir)
+                    previous = out_dir / "SHA256SUMS-windows.txt"
+                    previous.write_text("kept\n", encoding="utf-8")
+                    with self.assertRaisesRegex(RuntimeError, message):
+                        mirror_windows.write_checksums(out_dir, entries)
+                    self.assertEqual(previous.read_text(encoding="utf-8"), "kept\n")
+
+    def test_checksum_file_order_is_stable_for_distinct_names(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            out_dir = Path(temp_dir)
+            first = "11" * 32
+            second = "22" * 32
+            third = "33" * 32
+            mirror_windows.write_checksums(
+                out_dir,
+                [("Zed.appx", third), ("beta.appx", second), ("Alpha.appx", first)],
+            )
+            text = (out_dir / "SHA256SUMS-windows.txt").read_text(encoding="utf-8")
+        self.assertEqual(
+            text,
+            f"{first}  Alpha.appx\n{second}  beta.appx\n{third}  Zed.appx\n",
+        )
+
     def test_marketplace_issuer_matcher(self):
         self.assertTrue(mirror_windows.issuer_is_microsoft_marketplace("CN=Microsoft Marketplace CA G2"))
         self.assertTrue(
@@ -1970,6 +2010,14 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             mirror_windows.store_url_for("bad/id")
+
+    def test_validate_release_manifest_rejects_duplicate_file_names(self):
+        sample = self.valid_manifest_sample()
+        dependency = dict(sample["windows"]["dependencies"][0])
+        dependency["fileName"] = sample["windows"]["fileName"].upper()
+        sample["windows"]["dependencies"].append(dependency)
+        with self.assertRaisesRegex(RuntimeError, "repeats a file name"):
+            mirror_windows.validate_release_manifest(sample)
 
     def test_validate_release_manifest_rejects_bad_sha256(self):
         sample = self.valid_manifest_sample()
