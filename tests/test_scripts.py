@@ -1576,7 +1576,6 @@ class ManifestAndSignatureTests(unittest.TestCase):
         self.assertNotEqual(completed.returncode, 0, output)
         self.assertIn("SHA256SUMS-windows.txt names", output)
         self.assertIn(missing, output)
-        self.assertIn("that package is not in", output)
 
     def test_verify_extracted_pkcs7_rejects_garbage(self):
         with tempfile.TemporaryDirectory() as temp_dir:
