@@ -2878,3 +2878,11 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 缺口在最后这一条。普通窗口的成功句是当前账户，管理员窗口新装时会写 `every account on this PC`。同版已装时成功句写死成当前账户，管理员窗口也会这么说。现在同版已装仍不安装，管理员窗口改说 `Success: every account on this PC can now open Muse.` 先验夹具在脚本开始前就已经是 Status Ok，不调用本机安装。免责声明原文没有改。样式没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。落地页没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M453（2026-12-27，下载中 Ctrl+C 的测试不再用固定等待）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-26T17:51:26Z`。没有调用安装接口，也没有改已发布资产。
+
+`test_ctrl_c_during_download_removes_only_that_partial` 在 PR `#475` 的 Linux CI（run `51979033225`）里失败过一次，断言是 `other_mark.is_file()` 为假，输出是空的。重跑后通过。根因是测试在启动 PowerShell 后固定等 0.7 秒就向进程组发 SIGINT。慢启动时另一个临时文件的路径还没写到 `other.txt`。快启动时 curl 可能已经写完并打印 `AFTER_CURL`，信号就不再落在下载中途。现在等到本次 partial 已经出现并且字节数还在增加，再发 SIGINT。断言没有删。没有加无条件 sleep。本地同一测试连跑 16 次都通过。免责声明原文没有改。样式没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
+
+没有 429。本轮没有暂停轮换。
