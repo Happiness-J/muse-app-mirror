@@ -11450,6 +11450,23 @@ class FirstOpenJourneyTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", m438)
         self.assertIn("样式没有改", m438)
         self.assertNotIn("closes #", m438)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        success = readme.split("普通窗口成功时有", 1)[1].split("只卸当前账户", 1)[0]
+        self.assertIn(welcome, success)
+        success_en = readme_en.split("A normal window includes `Success:", 1)[1].split("Remove it for this account only", 1)[0]
+        self.assertIn(english, success_en)
+        operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        m439 = operations.split("## M439（2026-12-26，README 成功句也写第一次打开停在欢迎页）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", m439)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", m439)
+        self.assertIn("stars 仍是 4，forks 仍是 2", m439)
+        self.assertIn("代码索引没有这一仓", m439)
+        self.assertIn("安装脚本没有改", m439)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", m439)
+        self.assertIn("免责声明原文没有改", m439)
+        self.assertIn("样式没有改", m439)
+        self.assertNotIn("closes #", m439)
 
 
 class CancelDuringDownloadRecordTests(unittest.TestCase):

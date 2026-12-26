@@ -57,7 +57,7 @@ For a manual download, put the main package, both runtimes, `SHA256SUMS-windows.
 
 On failure the script prints the reason and the next step. When the copy does not succeed, the line beside the button stays: `Not copied. Select the whole line above, copy it, delete the line break, and paste it as one line.` When the copy succeeds, the line beside the button says `Copied. Paste it into this PowerShell window and press Enter.` The button returns to `Copy` after a moment, and that success line goes away.
 
-A normal window includes `Success: this account can now open Muse. Other accounts on this PC were not installed.` An administrator window instead includes `Success: every account on this PC can now open Muse.` The line `Nothing was installed. Run the same command again without -WhatIf.` belongs to preview only. A second window on the same folder prints `Another install is already using this folder.`
+A normal window includes `Success: this account can now open Muse. Other accounts on this PC were not installed.` An administrator window instead includes `Success: every account on this PC can now open Muse.` The line `Nothing was installed. Run the same command again without -WhatIf.` belongs to preview only. A second window on the same folder prints `Another install is already using this folder.` Open Start and search for `Muse`. The first launch stops on a welcome page and asks you to sign in with your own Meta account (the same kind of account used for Facebook or Instagram).
 
 Remove it for this account only: `Get-AppxPackage Facebook.Muse | Remove-AppxPackage`. Do not remove Windows App Runtime.
 
