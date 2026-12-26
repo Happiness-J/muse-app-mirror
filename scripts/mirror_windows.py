@@ -1035,6 +1035,14 @@ def render_release_notes(manifest: dict) -> str:
     size_label = format_byte_size(windows["contentLength"])
     english_size_label = format_byte_size_english(windows["contentLength"])
     dependencies = windows.get("dependencies") or []
+    # SHA256SUMS-windows.txt sorts by lowercase name, then the original spelling.
+    # The file list in these notes follows that order so a reader can match a
+    # digest to the same row. A missing name, version, or architecture is left
+    # out instead of printing a blank or the word None between the slashes.
+    dependencies = sorted(
+        dependencies,
+        key=lambda item: (str(item.get("fileName") or "").lower(), str(item.get("fileName") or "")),
+    )
     file_lines = [
         f"- `{note_code(filename)}`（Muse 主安装包，{size_label}）",
         f"  SHA-256：`{note_code(sha256)}`",
@@ -1046,25 +1054,30 @@ def render_release_notes(manifest: dict) -> str:
     for dependency in dependencies:
         dependency_size = listed_byte_size(dependency.get("contentLength"))
         english_dependency_size = listed_byte_size(dependency.get("contentLength"), english=True)
-        chinese_size = f"，{dependency_size}" if dependency_size else ""
-        english_size = f", {english_dependency_size}" if english_dependency_size else ""
+        name = dependency.get("name")
+        version = dependency.get("version")
+        architecture = dependency.get("architecture")
+        name_label = note_code(name) if name is not None and str(name) != "" else ""
+        version_label = note_code(version) if version is not None and str(version) != "" else ""
+        architecture_label = note_code(architecture) if architecture is not None and str(architecture) != "" else ""
+        lead = " ".join(part for part in (name_label, version_label) if part)
+        if lead and architecture_label:
+            identity_label = f"{lead} / {architecture_label}"
+        else:
+            identity_label = lead or architecture_label
+        chinese_detail = "，".join(part for part in (identity_label, dependency_size) if part)
+        english_detail = ", ".join(part for part in (identity_label, english_dependency_size) if part)
         file_lines.append(
-            "- `{file_name}`（{name} {version} / {architecture}{size}）".format(
+            "- `{file_name}`（{identity}）".format(
                 file_name=note_code(dependency["fileName"]),
-                name=note_code(dependency["name"]),
-                version=note_code(dependency["version"]),
-                architecture=note_code(dependency["architecture"]),
-                size=chinese_size,
+                identity=chinese_detail,
             )
         )
         file_lines.append(f"  SHA-256：`{note_code(dependency['sha256'])}`")
         english_file_lines.append(
-            "- `{file_name}` ({name} {version} / {architecture}{size})".format(
+            "- `{file_name}` ({identity})".format(
                 file_name=note_code(dependency["fileName"]),
-                name=note_code(dependency["name"]),
-                version=note_code(dependency["version"]),
-                architecture=note_code(dependency["architecture"]),
-                size=english_size,
+                identity=english_detail,
             )
         )
         english_file_lines.append(f"  SHA-256: `{note_code(dependency['sha256'])}`")

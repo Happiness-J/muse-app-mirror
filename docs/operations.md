@@ -3002,3 +3002,13 @@ Windows 验签要求 `Get-AuthenticodeSignature` 的状态是 `Valid`，再看�
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M475（2026-12-27，说明里的依赖和校验清单同一顺序）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-26T22:18:36Z`。没有调用安装接口，也没有改已发布资产。
+
+`SHA256SUMS-windows.txt` 按文件名的小写字母序、再按原拼写排序。下一版说明里的依赖却按商店返回的顺序写。两份依赖对调时，说明里下一行的 SHA-256 对不上校验清单同一行的文件。名字、版本或架构是空字符串时，标签里还会留下双空格或单独的斜杠。现在说明里的依赖跟校验清单用同一种排序。空的名字、版本或架构不写进去，有体积时仍写体积。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。

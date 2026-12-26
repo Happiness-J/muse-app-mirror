@@ -7625,6 +7625,60 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         self.assertIn("version 10.0.22000.0 or newer", notes)
         self.assertNotIn("19041", notes)
 
+    def test_release_notes_list_dependencies_in_checksum_order_and_skip_empty_fields(self):
+        """Notes follow the checksum file, and a blank field is not a double space.
+
+        SHA256SUMS-windows.txt sorts by lowercase name, then the original
+        spelling. The Files section used to keep the store's list order, so
+        the digest on the next row belonged to a different package. A missing
+        name or version also left two spaces, or the word None, inside the
+        label. This fixture is the target: z before a in the input, empty
+        name on the first, empty version on the second.
+        """
+        later = {
+            "fileName": "z-runtime.appx",
+            "name": "",
+            "version": "2.7.2.0",
+            "architecture": "x64",
+            "sha256": "d" * 64,
+            "contentLength": 10,
+        }
+        earlier = {
+            "fileName": "a-runtime.appx",
+            "name": "Runtime",
+            "version": "",
+            "architecture": "arm64",
+            "sha256": "e" * 64,
+            "contentLength": None,
+        }
+        manifest = {
+            "product": {"storeProductId": "9PPFK9B2FP5M"},
+            "windows": {
+                "version": "7.19.0.0",
+                "packageMoniker": "Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt",
+                "architectures": ["x64", "arm64"],
+                "minWindowsVersion": "10.0.19041.0",
+                "contentLength": 1024,
+                "sha256": "b" * 64,
+                "fileName": "Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt.msixbundle",
+                "dependencies": [later, earlier],
+            },
+        }
+        notes = mirror_windows.render_release_notes(manifest)
+        chinese, english = notes.split("## English", 1)
+        for section in (chinese, english):
+            self.assertLess(section.index("`a-runtime.appx`"), section.index("`z-runtime.appx`"))
+        self.assertIn("`a-runtime.appx`（Runtime / arm64）", notes)
+        self.assertIn("`a-runtime.appx` (Runtime / arm64)", notes)
+        self.assertIn("`z-runtime.appx`（2.7.2.0 / x64，10 bytes）", notes)
+        self.assertIn("`z-runtime.appx` (2.7.2.0 / x64, 10 bytes)", notes)
+        self.assertNotIn("None", notes)
+        self.assertNotIn("（ ", notes)
+        self.assertNotIn("  /", notes)
+        self.assertNotIn("/ ）", notes)
+        self.assertNotIn("( ", notes)
+        self.assertNotIn(" )", notes)
+
     def test_notes_include_each_dependency_sha256(self):
         dependency_digest = "c" * 64
         manifest = {
