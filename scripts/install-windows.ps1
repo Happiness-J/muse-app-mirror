@@ -496,8 +496,10 @@ function Save-ReleaseFile {
             # --silent would leave a slow download of a few hundred MB looking frozen.
             # Windows 10 ships curl 7.55.1. --retry-all-errors arrived in curl
             # 7.71.0, so that curl exits 2 before any byte is written. --retry
-            # already covers the transient failures that curl knows about.
-            & $curl.Source --fail --location --proto-redir =https --progress-bar --show-error --retry 5 --retry-delay 2 --output $partPath $Url
+            # covers timeouts and HTTP 5xx. A refused connection is exit 7 and
+            # is not one of those. --retry-connrefused has been in curl since
+            # 7.52.0, so 7.55.1 retries that refusal instead of stopping.
+            & $curl.Source --fail --location --proto-redir =https --progress-bar --show-error --retry 5 --retry-connrefused --retry-delay 2 --output $partPath $Url
             if ($LASTEXITCODE -ne 0) {
                 $curlExit = $LASTEXITCODE
                 if ($curlExit -eq 22) {
