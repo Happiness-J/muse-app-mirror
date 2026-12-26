@@ -693,11 +693,14 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("比这一版低就继续", chinese_upgrade)
         self.assertIn("这一段不是叫人先卸掉", chinese_upgrade)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", chinese_upgrade)
-        self.assertIn("用户文件夹里的 `MuseAppMirror` 安装包还在", chinese_upgrade)
+        self.assertIn("这条命令不删用户文件夹里的 `MuseAppMirror` 安装包", chinese_upgrade)
         self.assertIn("在线安装会留下主包和这一台电脑的运行库，近年主包大约 220 MB", chinese_upgrade)
         self.assertNotIn("212 MB", chinese_upgrade)
         self.assertNotIn("260 MB", chinese_upgrade)
-        self.assertIn("装好后可以删掉整个 `MuseAppMirror` 文件夹", chinese_upgrade)
+        self.assertIn("这条命令不删用户文件夹里的 `MuseAppMirror` 安装包", chinese_upgrade)
+        self.assertIn("卸完要清掉下载，再删掉整个 `MuseAppMirror` 文件夹", chinese_upgrade)
+        self.assertIn("只是装好、还留着 Muse 时，也可以删这个文件夹", chinese_upgrade)
+        self.assertNotIn("装好后可以删掉整个 `MuseAppMirror` 文件夹", chinese_upgrade)
         self.assertIn("半截文件在 Windows 临时文件夹", chinese_upgrade)
         self.assertIn("同一个文件夹同时只跑一个窗口", chinese_upgrade)
         self.assertIn("Another install is already using this folder", chinese_upgrade)
@@ -722,11 +725,14 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("An older one continues", english_upgrade)
         self.assertIn("This paragraph is not that step.", english_upgrade)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", english_upgrade)
-        self.assertIn("The `MuseAppMirror` packages in your user folder stay.", english_upgrade)
+        self.assertIn("This command does not delete the `MuseAppMirror` packages in your user folder.", english_upgrade)
         self.assertIn("Recent Muse packages are about 220 MB, and one runtime is about 50 MB", english_upgrade)
         self.assertNotIn("212 MB", english_upgrade)
         self.assertNotIn("260 MB", english_upgrade)
-        self.assertIn("you can delete the whole `MuseAppMirror` folder", english_upgrade)
+        self.assertIn("This command does not delete the `MuseAppMirror` packages", english_upgrade)
+        self.assertIn("After it is removed, delete the whole `MuseAppMirror` folder", english_upgrade)
+        self.assertIn("If Muse is still installed, that same folder can be deleted", english_upgrade)
+        self.assertNotIn("After Muse is installed, you can delete the whole `MuseAppMirror` folder", english_upgrade)
         self.assertIn("partial file in the Windows temp folder", english_upgrade)
         self.assertIn("Run only one window for the same folder at a time.", english_upgrade)
         self.assertIn("Another install is already using this folder", english_upgrade)
@@ -11061,6 +11067,29 @@ class OfflineInstallFileListTests(unittest.TestCase):
         self.assertIn("needed for the offline check and install; a double-click install can leave it out", notes)
         self.assertNotIn("可选的校验与安装脚本", notes)
         self.assertNotIn("optional verify and install script", notes)
+
+
+class UninstallCleanupNextStepTests(unittest.TestCase):
+    """Removing Muse leaves the download folder until that next step says to delete it."""
+
+    def test_operations_records_the_uninstall_folder_cleanup(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M425（2026-12-26，卸掉之后再删下载文件夹）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", section)
+        self.assertIn("装好后可以删掉", section)
+        self.assertIn("卸完要清掉下载", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `release-notes.md` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        self.assertIn("卸完要清掉下载，再删掉整个 `MuseAppMirror` 文件夹", notes)
+        self.assertIn("After it is removed, delete the whole `MuseAppMirror` folder", notes)
+        self.assertNotIn("装好后可以删掉整个 `MuseAppMirror` 文件夹", notes)
+        self.assertNotIn("After Muse is installed, you can delete the whole `MuseAppMirror` folder", notes)
 
 
 if __name__ == "__main__":

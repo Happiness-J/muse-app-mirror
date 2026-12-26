@@ -2669,3 +2669,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M425（2026-12-26，卸掉之后再删下载文件夹）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。已发布 `Install-Muse.ps1` 只下了脚本，68352 字节，`ScriptVersion` 是 `2026-12-24`。仓库脚本和这一份都不执行卸载。卸载命令仍是 `Get-AppxPackage Facebook.Muse | Remove-AppxPackage`，只卸当前账户，不要卸 Windows App Runtime。没有调用安装接口，也没有改已发布资产。
+
+缺口在下一版说明的卸载段。中英文都先写卸掉的是这个账户里的应用，`MuseAppMirror` 安装包还在，再把「装好后可以删掉整个文件夹」放在还装着 Muse 的时候。跟着卸载命令读的人会把清下载理解成还装着 Muse 时才做。现在改成：这条命令不删下载文件夹；卸完要清掉下载，再删掉整个 `MuseAppMirror` 文件夹，下次在线安装会重新下载。只是装好、还留着 Muse 时，也可以删这个文件夹，开始菜单里的 Muse 还在。安装脚本没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
+
+没有 429，没有 502。本轮没有暂停轮换。
