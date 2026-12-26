@@ -11122,6 +11122,25 @@ class ArchitectureHintNextStepTests(unittest.TestCase):
         self.assertNotIn("does not say to leave `-Architecture` unchanged", notes)
         self.assertNotIn("does not say to leave off `-Architecture x64`", notes)
 
+    def test_readme_names_the_proxy_next_step_for_exit_30(self):
+        published = (ROOT / "tests" / "fixtures" / "published-install-muse-7.19.0.0.ps1").read_text(encoding="utf-8")
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertIn("407 means this PC's proxy refused the download.", published)
+        self.assertIn("407 means this PC's proxy refused the download.", script)
+        self.assertIn("Sign in to this network's proxy, or ask whoever runs it to allow github.com", published)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        line30 = [line for line in readme.splitlines() if line.startswith("- 30 是安装包下载中断")]
+        line30_en = [line for line in readme_en.splitlines() if line.startswith("- 30 is a package download")]
+        self.assertEqual(len(line30), 1)
+        self.assertEqual(len(line30_en), 1)
+        self.assertIn("红字写 `proxy refused`", line30[0])
+        self.assertIn("退出码 22，不是这一码", line30[0])
+        self.assertIn("When the red text says `proxy refused`", line30_en[0])
+        self.assertIn("exit code 22, not this code", line30_en[0])
+        self.assertNotIn("下一步是再跑同一条命令。", line30[0])
+        self.assertNotIn("the next step is to run the same command again.", line30_en[0])
+
     def test_operations_records_the_architecture_hint_next_step(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         section = text.split("## M426（2026-12-26，架构提示和下一步与已发布脚本一致）", 1)[1]
@@ -11129,6 +11148,20 @@ class ArchitectureHintNextStepTests(unittest.TestCase):
         self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
         self.assertIn("Do not change -Architecture", section)
         self.assertIn("Do not add -Architecture x64", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+
+
+    def test_operations_records_the_proxy_download_next_step(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M427（2026-12-26，下载被代理拒绝时 README 不再只写再跑）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("proxy refused", section)
+        self.assertIn("退出码 22", section)
         self.assertIn("安装脚本没有改", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)

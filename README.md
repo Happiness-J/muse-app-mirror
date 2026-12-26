@@ -82,7 +82,7 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' |
 - `Checksum entry is not a plain file name`：清单里的名字带了路径。
 - `SHA256SUMS-windows.txt does not name a` Facebook.Muse `.msixbundle`：清单没有点名主包。
 - `Could not read release-manifest.json`：清单读不到，不安装。
-- 30 是安装包下载中断。未完成的那一份已经删掉。已经对得上的文件会留下。没有 curl.exe 时也是这一码，红字写 Could not download。
+- 30 是安装包下载中断。未完成的那一份已经删掉。已经对得上的文件会留下。没有 curl.exe 时也是这一码，红字写 Could not download。红字写 `proxy refused` 时，下一步是先登录这台网络的代理，或请管理这台网络的人放行 github.com，再在这一扇窗口跑同一条命令。不要关掉证书检查，也不要另开「以管理员身份运行」。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停在这句。查标签时的 HTTP 407 是退出码 22，不是这一码。
 - 31 是下到的字节数和清单不一致。未完成的那一份已经删掉。清单没写这一份的大小时还没有下载，没有未完成的那一份。
 - 42 是清单点名的文件缺失、那个文件是 0 字节，或这个名字在文件夹里是一个文件夹而不是文件。
 - 35 是路径太长。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不安装。下一步是换一个更短的文件夹，或用 `-Destination` 指到短路径，例如 `C:\MuseAppMirror`。文件夹名里的中文和空格本身可以用。
