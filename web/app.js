@@ -541,6 +541,8 @@
         : 'meta[name="' + key + '"]');
       if (node) node.setAttribute("content", strings.ogDescription);
     });
+    var locale = document.querySelector('meta[property="og:locale"]');
+    if (locale) locale.setAttribute("content", lang === "en" ? "en_US" : "zh_CN");
     textOf("repo-link", strings.repo);
     textOf("repo-link-footer", strings.repoFooter);
     textOf("nav-faq", "FAQ");
