@@ -10006,6 +10006,16 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
             shown["releaseHref"],
             "https://github.com/fixture/mirror/releases/tag/muse-app-7.19.0.0",
         )
+        self.assertEqual(
+            shown["checksumHref"],
+            "https://github.com/fixture/mirror/releases/download/muse-app-7.19.0.0/SHA256SUMS-windows.txt",
+        )
+        self.assertEqual(
+            shown["manualHref"],
+            "https://github.com/fixture/mirror/releases/tag/muse-app-7.19.0.0",
+        )
+        self.assertNotIn("/releases/latest", shown["checksumHref"])
+        self.assertNotIn("/releases/latest", shown["manualHref"])
         self.assertEqual(shown["links"], [{"text": "版本号没读到，这一版的依赖和校验链接已清掉。", "href": ""}])
         newer = {
             "tag_name": "muse-app-9.1.0.0",
@@ -10258,6 +10268,11 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertNotIn(main, loaded[3]["verify"])
         self.assertNotIn("6.36.100.0", loaded[3]["verify"])
         self.assertEqual(loaded[3]["releaseHref"], "https://github.com/fixture/mirror/releases/tag/muse-app-7.19.0.0")
+        self.assertEqual(
+            loaded[3]["checksumHref"],
+            "https://github.com/fixture/mirror/releases/download/muse-app-7.19.0.0/SHA256SUMS-windows.txt",
+        )
+        self.assertNotIn("/releases/latest", loaded[3]["checksumHref"])
         self.assertNotIn("6.39.200.0", loaded[3]["meta"])
         self.assertIn("下载钮改用页面记下的最近一版", loaded[4]["status"])
         self.assertNotIn("最新 Release", loaded[4]["status"])
