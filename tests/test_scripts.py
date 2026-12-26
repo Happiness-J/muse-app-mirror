@@ -11392,6 +11392,37 @@ class DownloadPageAboutPhraseTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
 
 
+class FirstOpenJourneyTests(unittest.TestCase):
+    def test_first_open_says_the_welcome_page_on_every_install_path(self):
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        welcome = "第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。"
+        english = "The first launch stops on a welcome page and asks you to sign in with your own Meta account (the same kind of account used for Facebook or Instagram)."
+        self.assertEqual(notes.count(welcome), 2)
+        self.assertEqual(notes.count(english), 2)
+        command = notes.split("打开开始菜单，搜索 `Muse`。", 1)[1]
+        self.assertTrue(command.startswith(welcome))
+        offline = notes.split("打开开始菜单，搜索 `Muse`。", 2)[2]
+        self.assertTrue(offline.startswith(welcome))
+        self.assertIn("从开始菜单打开 Muse。第一次打开会停在欢迎页，要点登录。", page)
+        self.assertIn("从开始菜单打开 Muse。第一次打开会停在欢迎页，要点登录。", script)
+        self.assertIn(
+            "Open Muse from the Start menu. The first launch stops on a welcome page and asks you to sign in.",
+            script,
+        )
+        self.assertNotIn(">从开始菜单打开 Muse。</span>", page)
+        operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = operations.split("## M436（2026-12-26，首次打开说明在每条安装路径上都写欢迎页）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+
+
 class CancelDuringDownloadRecordTests(unittest.TestCase):
     def test_operations_records_ctrl_c_removes_that_partial(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")

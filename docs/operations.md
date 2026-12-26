@@ -2767,3 +2767,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
 
 没有 429。本轮没有暂停轮换。
+
+## M436（2026-12-26，首次打开说明在每条安装路径上都写欢迎页）
+
+只读探测（仓库 `scripts/store-link` 解析官方包，`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。解析到的主包是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。展示目录第一项仍列出 `7.17.0.0`，仓库脚本选中的主包仍是 `7.19.0.0`，和已发布标签一致。没有调用安装接口，也没有改已发布资产。
+
+安装后首次打开的说明原先只写在双击安装那一步：第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。一条命令装好后只写打开开始菜单、能打开就说明装好了。下载页第三步只写从开始菜单打开 Muse。跟着推荐路径看的人会对不上。现在一条命令的中英说明和双击那一步用同一句。下载页第三步补上第一次打开会停在欢迎页、要点登录；英文写 `The first launch stops on a welcome page and asks you to sign in`。免责声明原文没有改。样式没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
+
+没有 429。本轮没有暂停轮换。
