@@ -64,7 +64,7 @@
   <a class="skip-link" href="#content">跳到主内容</a>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="./">
+      <a id="brand-home" class="brand" href="./">
         <span class="brand-mark" aria-hidden="true"></span>
         <span>Muse App Mirror</span>
       </a>
@@ -83,6 +83,7 @@
       <script>
         (function () {
           var link = document.getElementById("back-to-download");
+          var brand = document.getElementById("brand-home");
           var title = document.getElementById("missing-title");
           if (!link) return;
           var search = "";
@@ -102,10 +103,12 @@
           if (!lang) lang = /(?:^|[&?])lang=(en|zh)(?:&|$)/.exec(tail);
           if (!theme) theme = /(?:^|[&?])theme=(dark|light)(?:&|$)/.exec(tail);
           var kept = [];
-          if (lang) kept.push("lang=" + lang[1]);
+          if (lang && lang[1] === "en") kept.push("lang=en");
           if (theme) kept.push("theme=" + theme[1]);
           var anchor = /^[A-Za-z][\w-]*$/.test(anchorName) ? "#" + anchorName : "";
-          link.href = "./" + (kept.length ? "?" + kept.join("&") : "") + anchor;
+          var home = "./" + (kept.length ? "?" + kept.join("&") : "") + anchor;
+          link.href = home;
+          if (brand) brand.href = home;
           var english = lang && lang[1] === "en";
           if (title) title.textContent = english ? "Page not found" : "找不到这一页";
           var root = document.documentElement;

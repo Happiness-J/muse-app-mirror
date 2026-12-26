@@ -43,7 +43,7 @@
       failLine: "失败时脚本会打印原因和下一步。",
       verifyTitle: "校验",
       verifyLineBefore: "打出来的是小写，要和 ",
-      verifyLineAfter: " 里该文件那一行相同。签名状态应为 Valid。",
+      verifyLineAfter: " 里该文件那一行相同。第二行用 Format-List，Status 应为 Valid，StatusMessage 应为 Signature verified.。叶子的 Not After 早于今天，有时间戳且 Status 仍是 Valid 时，签名仍然有效。",
       manualSummary: "手动下载",
       manualRelease: "Release 资产",
       faqTitle: "常见问题",
@@ -131,7 +131,7 @@
       failLine: "On failure the script prints the reason and the next step.",
       verifyTitle: "Check",
       verifyLineBefore: "The printed hash is lowercase. It must match the line for that file in ",
-      verifyLineAfter: ". Signature status should be Valid.",
+      verifyLineAfter: ". The second line uses Format-List. Status should be Valid, and StatusMessage should be Signature verified. A leaf Not After before today, with a timestamp and Status still Valid, means the signature is still good.",
       manualSummary: "Manual download",
       manualRelease: "Release assets",
       faqTitle: "FAQ",
@@ -299,7 +299,7 @@
     node.appendChild(document.createElement("wbr"));
     node.appendChild(document.createTextNode(hashTail.slice(8)));
     appendVerifyLine(node, "Get-AuthenticodeSignature -LiteralPath", name);
-    node.appendChild(document.createTextNode("'"));
+    node.appendChild(document.createTextNode("' | Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate"));
   }
 
   function placeholderVerifyCommand(node) {
@@ -636,7 +636,7 @@
     textOf("step-3-body", strings.step3);
     textOf("fail-line", strings.failLine);
     textOf("verify-title", strings.verifyTitle);
-    var verifyLine = byId("verify-line");
+    var verifyLine = byId("verify-line") || byId("verify-note");
     if (verifyLine) {
       var checksum = byId("checksum-link");
       var href = checksum ? checksum.getAttribute("href") : "";
