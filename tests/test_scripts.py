@@ -5268,12 +5268,14 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertNotIn("pre-line", verify_css)
         self.assertEqual(verify.count("Get-AuthenticodeSignature"), 1)
         self.assertIn("| Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate", verify)
-        self.assertIn("第二行用 Format-List，Status 应为 Valid，StatusMessage 应为 Signature verified.", self.page)
+        self.assertIn("第二行用 Format-List，Status 应为 Valid，StatusMessage 应为 Signature verified.，签发者是 CN=Microsoft Marketplace CA。", self.page)
+        self.assertIn("不要关掉证书检查。对不上就不要安装。", self.page)
         self.assertIn("叶子的 Not After 早于今天，有时间戳且 Status 仍是 Valid 时，签名仍然有效", self.page)
         self.assertNotIn("签名状态应为 Valid", self.page)
         script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         self.assertIn("| Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate", script)
-        self.assertIn("The second line uses Format-List. Status should be Valid, and StatusMessage should be Signature verified.", script)
+        self.assertIn("The second line uses Format-List. Status should be Valid, StatusMessage should be Signature verified., and the issuer is CN=Microsoft Marketplace CA.", script)
+        self.assertIn("Do not turn certificate checking off. If it does not match, do not install.", script)
         self.assertIn("A leaf Not After before today, with a timestamp and Status still Valid, means the signature is still good.", script)
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
@@ -11162,6 +11164,33 @@ class ArchitectureHintNextStepTests(unittest.TestCase):
         self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
         self.assertIn("proxy refused", section)
         self.assertIn("退出码 22", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+
+
+class SignatureStatusNextStepTests(unittest.TestCase):
+    """The download page names the issuer and the next step when the signature does not match."""
+
+    def test_verify_line_names_the_issuer_and_stops_on_a_mismatch(self):
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        line = page.split('id="verify-line"', 1)[1].split("</p>", 1)[0]
+        self.assertIn("签发者是 CN=Microsoft Marketplace CA", line)
+        self.assertIn("不要关掉证书检查。对不上就不要安装。", line)
+        self.assertIn("the issuer is CN=Microsoft Marketplace CA", script)
+        self.assertIn("Do not turn certificate checking off. If it does not match, do not install.", script)
+        self.assertNotIn("签名状态应为 Valid", page)
+
+    def test_operations_records_the_signature_status_next_step(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M428（2026-12-26，签名状态说明补上签发者和对不上就不要安装）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("CN=Microsoft Marketplace CA", section)
+        self.assertIn("对不上就不要安装", section)
         self.assertIn("安装脚本没有改", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)

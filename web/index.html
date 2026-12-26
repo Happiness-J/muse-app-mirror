@@ -113,7 +113,7 @@
 
     <section class="verify" id="verify" aria-labelledby="verify-title">
       <h2 id="verify-title">校验</h2>
-      <p id="verify-line">打出来的是小写，要和 <a id="checksum-link" href="https://github.com/Happiness-J/muse-app-mirror/releases/latest">SHA256SUMS-windows.txt</a> 里该文件那一行相同。第二行用 Format-List，Status 应为 Valid，StatusMessage 应为 Signature verified.。叶子的 Not After 早于今天，有时间戳且 Status 仍是 Valid 时，签名仍然有效。</p>
+      <p id="verify-line">打出来的是小写，要和 <a id="checksum-link" href="https://github.com/Happiness-J/muse-app-mirror/releases/latest">SHA256SUMS-windows.txt</a> 里该文件那一行相同。第二行用 Format-List，Status 应为 Valid，StatusMessage 应为 Signature verified.，签发者是 CN=Microsoft Marketplace CA。叶子的 Not After 早于今天，有时间戳且 Status 仍是 Valid 时，签名仍然有效。不要关掉证书检查。对不上就不要安装。</p>
       <pre><code id="verify-command">(Get-FileHash -Algorithm SHA256 -LiteralPath '.\<主包文件名>.msixbundle').Hash.ToLowerInvariant()
 Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' | Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate</code></pre>
     </section>
@@ -174,6 +174,6 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' | Format
   <a id="nav-faq" class="visually-hidden" href="#faq-uninstall">常见问题</a>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=d06428fefbf8" defer></script>
+  <script src="./app.js?v=ab08ffdf0358" defer></script>
 </body>
 </html>
