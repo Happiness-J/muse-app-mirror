@@ -73,7 +73,7 @@
       copyNameLabel: "复制主包文件名",
       copied: "已复制",
       copiedNext: "已复制。贴进这一扇 PowerShell，回车。",
-      copyFailed: "没复制上。用鼠标选中上面这一整行，再复制，删掉中间的换行，拼成一行再贴。",
+      copyFailed: "没复制上。用鼠标选中上面这一整行，再复制。",
       skip: "跳到主内容",
       version: "版本 ",
       published: "",
@@ -164,7 +164,7 @@
       copyNameLabel: "Copy the main package file name",
       copied: "Copied",
       copiedNext: "Copied. Paste it into this PowerShell window and press Enter.",
-      copyFailed: "Not copied. Select the whole line above, copy it, delete the line break, and paste it as one line.",
+      copyFailed: "Not copied. Select the whole line above and copy it.",
       skip: "Skip to content",
       version: "Version ",
       published: "",
@@ -768,7 +768,7 @@
     };
     var fallback = function () {
       var area = document.createElement("textarea");
-      area.value = text;
+      area.value = line;
       area.setAttribute("readonly", "");
       area.setAttribute("aria-hidden", "true");
       area.tabIndex = -1;
@@ -784,8 +784,13 @@
       if (document.activeElement !== button) button.focus();
       flash(ok ? t().copied : t().copyFailed, ok);
     };
+    var line = String(text || "").replace(/[\r\n\t\f\v]+/g, " ").replace(/ {2,}/g, " ").trim();
+    if (!line) {
+      flash(t().copyFailed, false);
+      return;
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { flash(t().copied, true); }).catch(fallback);
+      navigator.clipboard.writeText(line).then(function () { flash(t().copied, true); }).catch(fallback);
     } else {
       fallback();
     }
