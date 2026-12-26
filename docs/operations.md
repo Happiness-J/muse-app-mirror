@@ -2618,3 +2618,17 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 
 缺口在再次打开。上次选过的英文，回到没有查询串的首页时，地址会补上 `lang=en`。上次选过的深色或浅色，按钮和页面已经是那一色，地址却不写 `theme`。把这个地址发给别人，或从 404 回来，主题跟这台浏览器上看到的不一致。现在再次打开、地址里没有 `theme` 时，把记住的 `dark` 或 `light` 写回地址，锚点留着。地址里已经有的主题不改写。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
+
+## M421（2026-12-26，商店链接焦点测试写在入口后面）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。已发布 `Install-Muse.ps1` 68352 字节，换行归一后与仓库脚本相同，`ScriptVersion` 都是 `2026-12-24`。没有下载官方包，也没有调用安装接口。
+
+曝光只查不登录，也不代为提交。GitHub 仓库搜索：「Muse 下载」33 条，本仓库第 3，第 1 仍是 `Xmader/musescore-downloader`（2773 stars）。「微软商店打不开」13 条，本仓库第 2，第 1 是 `xmosnewone/ICEPOS-Cashier-System`（116 stars）。「Muse Windows 安装」15 条，本仓库第 3；第 1 是 `YOIMIYA66/muse-windows-install`（22 stars），第 2 是 `geisusu/muse-phone-control`（17 stars）。「Muse 微软商店」1 条，就是本仓库。「不用微软商店装 Muse」0 条。精确名 `muse-app-mirror` 仍是 3 条，本仓库第 1。带引号的 `"muse-app-mirror"` 是 1 条，就是本仓库。英文 `Muse Windows download` 15 条，本仓库第 1。`Muse Windows msixbundle` 3 条，本仓库第 2，第 1 是 `YOIMIYA66/muse-windows-install`（22 stars）。`Muse Microsoft Store` 3 条，前 3 没有本仓库，第 1 是 `yifei-flysky/muse-switch`。中英 README、下载页标题和说明仍写非官方、微软商店打不开、官方 `.msixbundle`、字节不改，版本仍是 `7.19.0.0`。搜索剩余配额仍是 30，没有再翻页。代码搜索未登录，没有结果可记。stars 4，forks 2，和上一轮相同。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。CI 里该跑的检查是 SUCCESS，其余是 SKIPPED。本轮不评论，不催。
+
+缺口在测试入口。`DownloadPageStoreFocusTests` 写在 `if __name__ == "__main__"` 后面。`python3 -m unittest discover -s tests` 只导入模块，跑不到这个类，所以语言切换后商店链接仍留住焦点这一条没有被整包测试覆盖。现在把这个类挪到入口前面。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 322 项通过、1 项跳过。`def test_` 有 322 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+没有 429，没有 502。本轮没有暂停轮换。

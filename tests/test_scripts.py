@@ -10984,11 +10984,6 @@ class DownloadPageReturnVisitTests(unittest.TestCase):
         self.assertNotIn("writeThemeLocation(fromLink)", link)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
-
 class DownloadPageStoreFocusTests(unittest.TestCase):
     """The operations log names the store link that keeps keyboard focus."""
 
@@ -11009,3 +11004,9 @@ class DownloadPageStoreFocusTests(unittest.TestCase):
         store_render = script.split('var faqStore = byId("faq-3-a");', 1)[1].split('textOf("faq-4-q"', 1)[0]
         self.assertIn("document.activeElement === storeLink", store_render)
         self.assertIn("store.focus()", store_render)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
