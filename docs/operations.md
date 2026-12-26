@@ -2743,3 +2743,15 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，还没合并。本轮不评论，不催。
 
 没有 429。本轮没有暂停轮换。
+
+## M433（2026-12-26，API 读不到时校验链接跟记下的那一版）
+
+官方探测一次（`generatedAt` `2026-12-25T20:44:07Z`，仓库 `probe.json`，`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`。latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，不是草稿，也不是预发布。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle` 是 227714195 字节。`web/app.js` 记下的最近一版是同一版本、同一文件名、同一字节数、同一发布时间。没有更高版本。没有下载，没有新发布。
+
+备用版本旅程用仓库页面脚本和夹具核对，没有调用安装接口。GitHub API 读不到 latest 时，版本行、下载钮、主包文件名和校验命令已经改用记下的 `7.19.0.0`。校验段的 `SHA256SUMS-windows.txt` 和「手动下载」里的 Release 资产仍指向 `releases/latest`。API 不可用时，latest 同样读不到，这两处和主包不是同一句。现在这两处改到记下的那一版：校验文件是 `releases/download/muse-app-7.19.0.0/SHA256SUMS-windows.txt`，手动下载打开 `releases/tag/muse-app-7.19.0.0`。没有记下的包时，这两处仍退回 `releases/latest`。API 成功时仍只用 API 的版本，不写「页面记下的最近一版」。JSON-LD 仍不写版本和大小。免责声明原文没有改。样式没有改。已发布的 Release 资产没有改。
+
+本地 `python3 -m unittest discover -s tests` 是 334 项里 333 项通过、1 项跳过，另有 1 项因连 GitHub 时 TLS 中断（`UNEXPECTED_EOF_WHILE_READING`）报错，不是断言失败。单独再跑 `test_bundled_release_matches_the_latest_published_package` 和 `test_documented_latest_matches_the_bundled_release` 是 2 项通过。`def test_` 有 334 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，还没合并。本轮不评论，不催。
+
+没有 429。本轮没有暂停轮换。

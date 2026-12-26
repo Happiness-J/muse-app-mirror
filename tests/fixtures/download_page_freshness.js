@@ -55,7 +55,7 @@ function make(id) {
   elements[id] = node;
   return node;
 }
-["status", "release-meta", "main-download", "main-download-label", "main-download-meta", "dependencies", "verification-links", "release-page-link", "hash-value", "verify-command", "copy-hash", "lang-zh", "lang-en", "copy-command", "install-command"].forEach(make);
+["status", "release-meta", "main-download", "main-download-label", "main-download-meta", "dependencies", "verification-links", "release-page-link", "hash-value", "verify-command", "copy-hash", "lang-zh", "lang-en", "copy-command", "install-command", "checksum-link", "manual-release"].forEach(make);
 elements["release-meta"].style = {};
 elements["main-download-meta"].style = {};
 const button = elements["main-download"];
@@ -139,7 +139,9 @@ function snapshot() {
     fileMeta: elements["main-download-meta"] ? elements["main-download-meta"].textContent : "",
     versionMinHeight: versionMinHeight,
     fileMetaMinHeight: fileMetaMinHeight,
-    releaseHref: elements["release-page-link"] ? (elements["release-page-link"].href || elements["release-page-link"].getAttribute("href") || "") : ""
+    releaseHref: elements["release-page-link"] ? (elements["release-page-link"].href || elements["release-page-link"].getAttribute("href") || "") : "",
+    checksumHref: elements["checksum-link"] ? (elements["checksum-link"].href || elements["checksum-link"].getAttribute("href") || "") : "",
+    manualHref: elements["manual-release"] ? (elements["manual-release"].href || elements["manual-release"].getAttribute("href") || "") : ""
   };
 }
 

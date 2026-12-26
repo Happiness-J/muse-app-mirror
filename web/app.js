@@ -962,6 +962,7 @@
     var release = bundledRelease;
     if (!release || !release.version || !release.name || !positiveSize(release.size)) return false;
     var version = String(release.version);
+    var releaseBase = "https://github.com/" + repo + "/releases/download/muse-app-" + encodeURIComponent(version) + "/";
     var meta = byId("release-meta");
     if (meta) {
       var parts = ["Windows 10/11", t().version + version];
@@ -992,6 +993,10 @@
     if (releaseLink) {
       releaseLink.href = "https://github.com/" + repo + "/releases/tag/muse-app-" + encodeURIComponent(version);
     }
+    var checksum = byId("checksum-link");
+    if (checksum) checksum.href = releaseBase + "SHA256SUMS-windows.txt";
+    var manual = byId("manual-release");
+    if (manual) manual.href = "https://github.com/" + repo + "/releases/tag/muse-app-" + encodeURIComponent(version);
     setStructuredVersion("");
     return true;
   }
