@@ -855,8 +855,12 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertNotIn("The published copy does not read it", notes)
         self.assertIn("退出码是 51", notes)
         self.assertIn("exit code 51", notes)
-        self.assertIn("参数写错时 PowerShell 退出码是 1", notes)
-        self.assertIn("A bad parameter exits 1 from PowerShell", notes)
+        self.assertIn("参数写错时退出码是 19，还没下载也没安装", notes)
+        self.assertIn("缩写 `-On` 红字写出全名 `-Online`，下一步是改用 `-Online`", notes)
+        self.assertIn("A bad parameter exits 19, and nothing is downloaded or installed", notes)
+        self.assertIn("the short `-On` names the full `-Online`, and the next step is `-Online`", notes)
+        self.assertNotIn("参数写错时 PowerShell 退出码是 1", notes)
+        self.assertNotIn("A bad parameter exits 1 from PowerShell", notes)
         self.assertIn("30 是下载中断", notes)
         self.assertIn("30 is a download that stopped", notes)
         self.assertNotIn("不读它", notes)
@@ -6069,8 +6073,7 @@ function global:Get-Content {
         README and the operations table used to say the published script does
         not have exit code 26. The one-line command downloads that published
         script, so the next step has to name this code. A browser mark is still
-        press R, not code 26. Code 19 stays written as absent because that
-        sentence is about the 7.17 fixture.
+        press R, not code 26. Code 19 is a different line.
         """
         published = ROOT / "tests" / "fixtures" / "published-install-muse-7.19.0.0.ps1"
         published_text = published.read_text(encoding="utf-8")
@@ -6098,8 +6101,8 @@ function global:Get-Content {
         self.assertEqual(len(policy_line_en), 1)
         self.assertNotIn("没有这一码", policy_line[0])
         self.assertNotIn("does not have this code", policy_line_en[0])
-        self.assertEqual(readme.count("已发布的 Install-Muse.ps1 没有这一码。"), 1)
-        self.assertEqual(readme_en.count("The published Install-Muse.ps1 does not have this code."), 1)
+        self.assertEqual(readme.count("已发布的 Install-Muse.ps1 没有这一码。"), 0)
+        self.assertEqual(readme_en.count("The published Install-Muse.ps1 does not have this code."), 0)
 
         table = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8").split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
         self.assertIn("| 26 | 执行策略拦住了这个脚本文件，脚本还没开始。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装 |", table)
@@ -7018,17 +7021,21 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         powershell -File binds parameters before the script body, so those
         mistakes used to name the parameter and then stop. The red text now
         says what to run next. A short -On is not -Online and does not download.
-        The published 7.17 script does not have exit code 19.
+        The one-line command downloads the published script, which already
+        stops with exit code 19. A short -On names the full -Online.
         """
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
         script = ROOT / "scripts" / "install-windows.ps1"
-        published = ROOT / "tests" / "fixtures" / "published-install-muse-7.17.0.0.ps1"
+        published = ROOT / "tests" / "fixtures" / "published-install-muse-7.19.0.0.ps1"
         script_text = script.read_text(encoding="utf-8")
+        published_text = published.read_text(encoding="utf-8")
         self.assertIn("function Install-MuseMirror", script_text)
         self.assertIn("PositionalBinding = $false", script_text)
-        self.assertNotIn("SetShouldExit(19)", published.read_text(encoding="utf-8"))
+        self.assertIn("# ScriptVersion: 2026-12-24", published_text)
+        self.assertIn("SetShouldExit(19)", published_text)
+        self.assertIn("The full name is -$($prefix[0])", published_text)
         self.assertIn("SetShouldExit(19)", script_text)
 
         def invoke(argument_line):
@@ -7090,10 +7097,18 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
 
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
-        self.assertIn("19 是参数没用对。", readme)
-        self.assertIn("已发布的 Install-Muse.ps1 没有这一码。", readme)
-        self.assertIn("19 is a parameter that was not used as written.", readme_en)
-        self.assertIn("The published Install-Muse.ps1 does not have this code.", readme_en)
+        current = "19 是参数没用对。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。"
+        current_en = "19 is a parameter that was not used as written. The published Install-Muse.ps1 (ScriptVersion 2026-12-24) stops, and nothing is downloaded or installed."
+        self.assertEqual(readme.count(current), 1)
+        self.assertEqual(readme_en.count(current_en), 1)
+        self.assertIn("缩写 `-On` 不会下载，红字写出全名 `-Online`，下一步是改用 `-Online`。", readme)
+        self.assertIn("the red text names the full `-Online`, and the next step is `-Online`.", readme_en)
+        self.assertNotIn("已发布的 Install-Muse.ps1 没有这一码。", readme)
+        self.assertNotIn("The published Install-Muse.ps1 does not have this code.", readme_en)
+        table = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8").split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
+        self.assertIn("| 19 | 参数没用对。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装 |", table)
+        self.assertIn("下一步是改用 `-Online`", table)
+        self.assertNotIn("退出码是 1", table.split("参数写错", 1)[0][-80:])
 
     def test_published_717_stops_on_exit_code_18_for_an_empty_architecture(self):
         """The one-line install downloads the published 7.17 script, which already stops.
