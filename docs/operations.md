@@ -2868,3 +2868,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 缺口在中文 README 的安装段。同一文件夹第二扇窗口会写 `Another install is already using this folder.`，下一句才是打开开始菜单、搜索 `Muse`。原先反引号后面没有句号和空格，两句粘成一句。现在在反引号后补上句号和空格，和英文 README 一样分成两句。欢迎页那一句还在。免责声明原文没有改。样式没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M448（2026-12-27，已装同版时管理员窗口不再说只登记当前账户）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店链接解析在第 1 次就因 TLS `UNEXPECTED_EOF_WHILE_READING` 失败，没有打到 `shouldRelease`。`gh release view` 仍显示 latest 是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。远程只有 `main`，open PR 是 0。没有调用安装接口，也没有改已发布资产。
+
+安装旅程核对的是仓库里的 `scripts/install-windows.ps1`，不是已发布的那一份。SHA-256 对不上停在退出码 43，不安装。下载中断停在退出码 30，临时文件在 `finally` 里删掉，已经对得上的文件留下。已装更高版本停在退出码 51，不调用安装。已装同版且 Status Ok 不调用安装，退出码 0。
+
+缺口在最后这一条。普通窗口的成功句是当前账户，管理员窗口新装时会写 `every account on this PC`。同版已装时成功句写死成当前账户，管理员窗口也会这么说。现在同版已装仍不安装，管理员窗口改说 `Success: every account on this PC can now open Muse.` 先验夹具在脚本开始前就已经是 Status Ok，不调用本机安装。免责声明原文没有改。样式没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。落地页没有改。
+
+没有 429。本轮没有暂停轮换。

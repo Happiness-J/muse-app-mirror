@@ -986,7 +986,11 @@ try {
             }
             if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -eq $bundleVersion) {
                 Write-Host "Muse $($installedMuse.Version) is already installed (Status Ok). Nothing changed." -ForegroundColor Green
-                Write-Host 'Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.'
+                if (Test-InstallRunsAsAdministrator) {
+                    Write-Host 'Success: every account on this PC can now open Muse. Press the Windows key, type Muse, and press Enter.'
+                } else {
+                    Write-Host 'Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.'
+                }
                 return
             }
         }
