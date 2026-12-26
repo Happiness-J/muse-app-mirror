@@ -2811,3 +2811,16 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
 
 没有 429。本轮没有暂停轮换。
+
+
+## M440（2026-12-26，换新版之后也写出成功行）
+
+只读探测（仓库 `scripts/store-link` 解析官方包，`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。包标识 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，`bundle=true`。运行库 `Microsoft.WindowsAppRuntime.2` x64 与 arm64 都是 `2.7.2.0`，`runtimeChanged` 为 false。`releaseExists` 是 true，`shouldRelease` 是 false。没有调用安装接口，也没有改已发布资产。
+
+曝光只查不登录，也不代为提交。stars 仍是 4，forks 仍是 2。GitHub 仓库搜索：「muse-app-mirror」3 条，本仓库第 1。「Muse Windows 下载」7 条，本仓库第 1。「Muse 下载」33 条，本仓库第 3，第 1 仍是 `Xmader/musescore-downloader`（2773 stars）。「Muse Windows 安装」15 条，本仓库第 3；第 1 是 `YOIMIYA66/muse-windows-install`（22 stars），第 2 是 `geisusu/muse-phone-control`（18 stars）。「Muse 微软商店」1 条，就是本仓库。「不用微软商店装 Muse」0 条。「微软商店打不开」13 条，本仓库第 2，第 1 是 `xmosnewone/ICEPOS-Cashier-System`（116 stars）。英文 `Muse Windows download` 15 条，本仓库第 1。`Muse Windows msixbundle` 3 条，本仓库第 2，第 1 是 `YOIMIYA66/muse-windows-install`。`Muse Microsoft Store` 3 条，前 3 没有本仓库，第 1 是 `yifei-flysky/muse-switch`。产品 ID `9PPFK9B2FP5M` 的仓库搜索是 0 条。代码搜索里这个产品 ID 是 18 条，前 10 没有本仓库，第 1 是 `YOIMIYA66/muse-windows-install`。限定本仓库后再搜仓库名、产品 ID 和 `Facebook.Muse` 都是 0 条，代码索引没有这一仓，不是文案里没有这些词。仓库简介前 138 个字符仍同时有「不是官方下载」「Muse Windows 下载」「商店里搜不到」和「也不改系统地区」。中英 README 首段和下载页说明仍是这两句。
+
+更新检查走「已经装过：换新版」这一段。已装版本更旧、并且 Status 为 Ok 时，说明只写脚本会写出 `Installing Facebook.Muse_...`，然后覆盖安装，开始菜单里的版本号会变成新的。脚本装完后还会打成功行。普通窗口绿色的一行是 `Muse <版本号> is installed for this account (Status Ok). Launch it from the Start menu.`，下一行是 `Success: this account can now open Muse. Other accounts on this PC were not installed. Press the Windows key, type Muse, and press Enter.` 管理员窗口改成 `for every account on this PC` 和 `Success: every account on this PC can now open Muse.` 一条命令的第 6 步和手动下载第 3 步已经写了这两句，换新版这一段没有。跟着这一段换新版的人会对不上。现在中英这一段在覆盖安装后面补上同一句。同一版再跑仍是 `Nothing changed`，电脑上已有更新版本仍是退出码 51，这两句没有改。免责声明原文没有改。样式没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
+
+没有 429。本轮没有暂停轮换。
