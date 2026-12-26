@@ -87,7 +87,7 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' |
 - 42 是清单点名的文件缺失、那个文件是 0 字节，或这个名字在文件夹里是一个文件夹而不是文件。
 - 35 是路径太长。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不安装。下一步是换一个更短的文件夹，或用 `-Destination` 指到短路径，例如 `C:\MuseAppMirror`。文件夹名里的中文和空格本身可以用。
 - 10 是 32 位。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。下一步是换一台 64 位电脑，不要加 `-Architecture x64` 在这台再跑。
-- 16 是内部版本低于清单。换一台达到那一行的电脑，再跑同一条命令。不要改 `-Architecture`。已发布的 Install-Muse.ps1 会停，但没有写出不要改 `-Architecture`。
+- 16 是内部版本低于清单。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，文件已经在文件夹里，但不会安装。下一步是换一台达到那一行的电脑，再跑同一条命令。红字写出 `Do not change -Architecture`，不要改 `-Architecture`。
 - 18 是认不出这台电脑的架构。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。空的 `PROCESSOR_ARCHITECTURE` 会走到这一码，红字是 `processor architecture was not recognized`。
 - 26 是执行策略拦住了下载的 `Install-Muse.ps1`，脚本还没开始。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。下一步是把一行命令贴进已经打开的窗口，或只对这一次用 `powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1`。不要运行 `Set-ExecutionPolicy`，也不要关掉安全软件。浏览器标记了脚本时按 `R`，那不是这一码。
 - 19 是参数没用对。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。`-Help` 不是参数，下一步是改用 `-?`。`-Nope` 这类未知参数要去掉。`-Destination`、`-ReleaseTag` 或 `-Architecture` 后面没写值，要补上值或去掉这个参数。`-Architecture ppc` 只接受 `auto`、`x64` 或 `arm64`。同一个参数写了两次，只留一次。多出来的裸词去掉。缩写 `-On` 不会下载，红字写出全名 `-Online`，下一步是改用 `-Online`。

@@ -2679,3 +2679,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+## M426（2026-12-26，架构提示和下一步与已发布脚本一致）
+
+只读探测（`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。已发布 `Install-Muse.ps1` 只下了脚本，68352 字节，`ScriptVersion` 是 `2026-12-24`。仓库脚本和这一份换行归一后相同。32 位停在退出码 10，红字写出 `Do not add -Architecture x64`。内部版本低于清单停在退出码 16，红字写出 `Do not change -Architecture`。没有调用安装接口，也没有改已发布资产。
+
+缺口在中英 README 和下一版说明。退出码 16 的下一步写不要改 `-Architecture`，同一句又说已发布脚本没有写出这句。中文退出码 10 的下一版说明同样写没有写出不要加 `-Architecture x64`。跟着红字走的人会以为这句不在脚本里。现在改成：已发布脚本会停，红字写出这两句，下一步仍是换电脑或换到达到那一行的电脑，不要改架构参数。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，`mergeable` 是 MERGEABLE，`mergeStateStatus` 是 CLEAN，还没合并。本轮不评论，不催。
+
+没有 429，没有 502。本轮没有暂停轮换。
