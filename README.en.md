@@ -134,7 +134,7 @@ python3 -m pip install -r requirements.txt
 
 ## Layout
 
-- `scripts/install-windows.ps1`, published as `Install-Muse.ps1`
+- `scripts/install-windows.ps1`, published as `Install-Muse.ps1`. A same-version run does not republish packages; when the script on latest differs, only that asset is refreshed
 - `scripts/probe_release.py`
 - `scripts/mirror_windows.py`
 - `scripts/publish_release_assets.py`

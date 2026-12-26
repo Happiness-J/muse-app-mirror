@@ -166,7 +166,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
 | 54 | 登记上的不是这一份 | 红字写 `did not replace the older copy` 时，关掉 Muse 后再跑同一条命令。红字写不是这一份登记上的时，去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
 
-这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 是 68352 字节、CRLF、`ScriptVersion: 2026-12-24`。换行归一后是 67195 字节。仓库脚本现在是 68546 字节、LF。换行归一后仍是 68546 字节，两者不再相同。`PROCESSOR_ARCHITECTURE` 为空时，已发布脚本和仓库脚本都停在退出码 18，红字都是 `processor architecture was not recognized`。仓库脚本这一句接着写换一台报出 x64 或 arm64 的电脑，再跑同一条命令，并且不要加 `-Architecture`。已发布脚本停在「还没下载，也没安装」，没有这句下一步。x86 且没有 WOW64 时两边都是退出码 10。2026-12-23 对过的 `muse-app-7.16.0.0` 是 46609 字节，那一份还没有退出码 18。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的资产不在这次核对里，也不重发。
+这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 是 68352 字节、CRLF、`ScriptVersion: 2026-12-24`。换行归一后是 67195 字节。仓库脚本现在是 68546 字节、LF。换行归一后仍是 68546 字节，两者不再相同。`PROCESSOR_ARCHITECTURE` 为空时，已发布脚本和仓库脚本都停在退出码 18，红字都是 `processor architecture was not recognized`。仓库脚本这一句接着写换一台报出 x64 或 arm64 的电脑，再跑同一条命令，并且不要加 `-Architecture`。已发布脚本停在「还没下载，也没安装」，没有这句下一步。x86 且没有 WOW64 时两边都是退出码 10。2026-12-23 对过的 `muse-app-7.16.0.0` 是 46609 字节，那一份还没有退出码 18。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的旧标签不整包重发。latest 上的 `Install-Muse.ps1` 若在换行归一后仍和仓库 `scripts/install-windows.ps1` 不同，同版本探测会只替换这一份脚本，不下载、不替换主包、运行库、校验清单、清单和说明。只差 CRLF 与 LF 时不替换。Windows 10 自带的 curl 7.55.1 不认识 `--retry-all-errors`，会以退出码 2 停在下载前；仓库脚本改用 `--retry-connrefused`。2026-12-26 的 latest `muse-app-7.19.0.0` 仍是旧参数，一行命令拿到的是那一份。
 
 ## 故障时怎么判断、怎么重试
 
@@ -216,7 +216,7 @@ Pages 失败：
 
 定时运行在 probe 之后分成两条路：
 
-- 标签 `muse-app-<版本>` 已有 Release，且没有 `force_release`：`shouldRelease=false`。下载、schema 校验和发布都跳过。成功步骤仍会关闭 **Mirror workflow failed**；没有这条 open issue 时什么也不做。
+- 标签 `muse-app-<版本>` 已有 Release，且没有 `force_release`：`shouldRelease=false`。包下载、schema 校验和整包发布都跳过。安装脚本这一步仍会下载该标签的 `Install-Muse.ps1`，和仓库脚本比对。正文不同才只替换这一份；相同或只差换行就什么也不传。成功步骤仍会关闭 **Mirror workflow failed**；没有这条 open issue 时什么也不做。
 - 标签不存在，或手动勾了 `force_release`：下载并校验包，校验 `release-manifest.json`，再发布。任一步失败都走失败 Issue；同名 issue 已开着就追加评论，不新开。
 
 重跑时的幂等：

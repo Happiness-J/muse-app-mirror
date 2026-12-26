@@ -1508,6 +1508,31 @@ def install_script_version_stamp(script: str) -> str:
     return stamp
 
 
+def install_script_text(script: str) -> str:
+    """Compare install scripts without treating CRLF as a different script.
+
+    GitHub Release assets copied from Windows are CRLF. The repository file is
+    LF. A user running the one-line command gets the Release bytes, so content
+    that still differs after newline normalization is a real script lag.
+    """
+    return script.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def published_install_script_matches_repository(published_text: str, source_text: str | None = None) -> bool:
+    """Return whether a Release asset is this checkout's install script.
+
+    ``ScriptVersion`` alone is not enough. The published ``muse-app-7.19.0.0``
+    asset and ``scripts/install-windows.ps1`` share ``2026-12-24`` while the
+    body differs. Newline differences do not count.
+    """
+    if source_text is None:
+        source = ROOT / "scripts" / "install-windows.ps1"
+        if not source.is_file():
+            raise RuntimeError("repository install script is missing")
+        source_text = source.read_text(encoding="utf-8")
+    return install_script_text(published_text) == install_script_text(source_text)
+
+
 def release_install_script_matches_repository(directory: Path) -> None:
     """Stop when Install-Muse.ps1 is not this checkout's install script.
 
@@ -1526,7 +1551,7 @@ def release_install_script_matches_repository(directory: Path) -> None:
     source_text = source.read_text(encoding="utf-8")
     published_stamp = install_script_version_stamp(published_text)
     source_stamp = install_script_version_stamp(source_text)
-    if published_stamp != source_stamp or published_text != source_text:
+    if published_stamp != source_stamp or not published_install_script_matches_repository(published_text, source_text):
         raise RuntimeError(
             f"Install-Muse.ps1 is ScriptVersion {published_stamp}, not the repository script {source_stamp}"
         )
@@ -1781,6 +1806,23 @@ def apply_release_replacement(plan: list[dict], current: dict[str, bytes], incom
         desired = {action["name"] for action in plan if action["action"] == "upload"}
         state = {name: content for name, content in state.items() if name in desired}
     return state
+
+
+def install_script_refresh_plan(published_text: str, existing_names: set[str], temporary_name, source_text: str | None = None) -> list[dict]:
+    """Plan a replacement of Install-Muse.ps1 only.
+
+    A same-version probe does not republish packages. The one-line command
+    still downloads this asset from latest, so a script-only change has to
+    replace that one file. Package names, checksums, and notes are not in
+    this plan. Equal bytes, or the same text with CRLF, plan nothing. A
+    release that does not already have the script plans nothing too: this
+    path never creates the first copy of a package release.
+    """
+    if INSTALL_SCRIPT_NAME not in existing_names:
+        return []
+    if published_install_script_matches_repository(published_text, source_text):
+        return []
+    return release_asset_actions([INSTALL_SCRIPT_NAME], set(existing_names), temporary_name)
 
 
 def release_asset_actions(desired_names: list[str], existing_names: set[str], temporary_name) -> list[dict]:
