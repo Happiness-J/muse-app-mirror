@@ -70,7 +70,8 @@
       copyCommandLabel: "复制安装命令",
       copyNameLabel: "复制主包文件名",
       copied: "已复制",
-      copyFailed: "没复制上，请手动选中复制",
+      copiedNext: "已复制。贴进这一扇 PowerShell，回车。",
+      copyFailed: "没复制上。用鼠标选中上面这一整行，再复制，删掉中间的换行，拼成一行再贴。",
       skip: "跳到主内容",
       version: "版本 ",
       published: "",
@@ -158,7 +159,8 @@
       copyCommandLabel: "Copy the install command",
       copyNameLabel: "Copy the main package file name",
       copied: "Copied",
-      copyFailed: "Not copied. Select the text and copy it yourself.",
+      copiedNext: "Copied. Paste it into this PowerShell window and press Enter.",
+      copyFailed: "Not copied. Select the whole line above, copy it, delete the line break, and paste it as one line.",
       skip: "Skip to content",
       version: "Version ",
       published: "",
@@ -610,14 +612,12 @@
     var copyButton = byId("copy-command");
     if (copyButton) {
       if (copyButton.classList.contains("is-copied")) copyButton.textContent = strings.copied;
-      else if (copyButton.dataset.copyState === "failed") copyButton.textContent = strings.copyFailed;
       else copyButton.textContent = strings.copy;
       copyButton.setAttribute("aria-label", strings.copyCommandLabel);
     }
     var copyName = byId("copy-hash");
     if (copyName) {
       if (copyName.classList.contains("is-copied")) copyName.textContent = strings.copied;
-      else if (copyName.dataset.copyState === "failed") copyName.textContent = strings.copyFailed;
       else copyName.textContent = strings.copy;
       copyName.setAttribute("aria-label", strings.copyNameLabel);
     }
@@ -627,7 +627,7 @@
       var owner = document.querySelector('[aria-describedby="' + id + '"]');
       if (!owner && id === "copy-status") owner = byId("copy-command");
       if (!owner && id === "copy-name-status") owner = byId("copy-hash");
-      if (owner && owner.classList.contains("is-copied")) live.textContent = strings.copied;
+      if (owner && owner.classList.contains("is-copied")) live.textContent = id === "copy-status" ? strings.copiedNext : strings.copied;
       else if (owner && owner.dataset.copyState === "failed") live.textContent = strings.copyFailed;
     });
     textOf("command-note", strings.commandNote);
@@ -740,17 +740,22 @@
   function copyText(text, button) {
     var liveId = button && button.getAttribute("aria-describedby");
     var flash = function (message, ok) {
-      button.textContent = message;
+      var strings = t();
+      var spoken = message;
+      if (ok && liveId === "copy-status") spoken = strings.copiedNext;
+      else if (!ok) spoken = strings.copyFailed;
+      button.textContent = ok ? strings.copied : strings.copy;
       button.classList.toggle("is-copied", !!ok);
       if (ok) delete button.dataset.copyState;
       else button.dataset.copyState = "failed";
       var live = liveId ? byId(liveId) : null;
-      if (live) live.textContent = message;
+      if (live) live.textContent = spoken;
+      if (!ok) return;
       window.setTimeout(function () {
+        if (button.dataset.copyState === "failed") return;
         button.textContent = t().copy;
         button.classList.remove("is-copied");
-        delete button.dataset.copyState;
-        if (live && live.textContent === message) live.textContent = "";
+        if (live && live.textContent === spoken) live.textContent = "";
       }, 1600);
     };
     var fallback = function () {
