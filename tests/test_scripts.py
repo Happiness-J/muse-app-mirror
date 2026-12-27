@@ -11671,8 +11671,15 @@ class DocumentLinkTests(unittest.TestCase):
     def test_architecture_names_the_current_download(self):
         text = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         download = text.split("## 下载页", 1)[1]
-        self.assertIn("latest `6.39.200.0`", download)
-        self.assertIn("2026-12-22 的 latest 是 `muse-app-6.39.200.0`", text)
+        self.assertIn("latest 是 `7.19.0.0`", download)
+        self.assertIn(
+            "API 成功时主按钮指向 `releases/download/muse-app-7.19.0.0/Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`",
+            download,
+        )
+        self.assertIn("227,714,195 字节", download)
+        self.assertNotIn("latest `6.39.200.0`", download)
+        self.assertIn("2026-12-28 的 latest 是 `muse-app-7.19.0.0`", text)
+        self.assertNotIn("2026-12-22 的 latest 是 `muse-app-6.39.200.0`", text)
         self.assertNotIn("2026-12-21 的 latest 仍是 `muse-app-6.36.100.0`", text)
         self.assertIn("页头 JSON-LD 不写 `softwareVersion` 和 `fileSize`", download)
         self.assertNotIn("页头 JSON-LD 的 `softwareVersion` 是跟 latest 的仓库提交写上的当前版", download)
@@ -11690,6 +11697,10 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("选中文也会把地址写成 `lang=zh`", download)
         self.assertNotIn("版本号不是构建时写进 HTML 的", download)
         self.assertIn(
+            "releases/download/muse-app-7.19.0.0/Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle",
+            download,
+        )
+        self.assertNotIn(
             "releases/download/muse-app-6.39.200.0/Facebook.Muse_6.39.200.0_neutral_._8xx8rvfyw5nnt.msixbundle",
             download,
         )
@@ -11728,9 +11739,10 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("没有找到 `.dmg` 或 `.pkg`", recheck)
         self.assertNotIn("站点地图仍是 11 个地址", recheck)
         difference = doc.split("## 和 Windows 镜像的差别", 1)[1].split("## ", 1)[0]
-        self.assertIn("Windows latest 是 `6.39.200.0`", difference)
+        self.assertIn("Windows latest 是 `7.19.0.0`", difference)
+        self.assertNotIn("Windows latest 是 `6.39.200.0`", difference)
         self.assertNotIn("Windows latest 仍是 `6.36.100.0`", difference)
-        self.assertIn("iOS 记录是 `21.0`", difference)
+        self.assertIn("2026-12-22 记下的 iOS 记录仍是 `21.0`", difference)
         self.assertNotIn("iOS 记录是 `20.1`", difference)
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
