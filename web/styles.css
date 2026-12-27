@@ -171,6 +171,11 @@ a:hover { text-decoration-thickness: 2px; }
   background: var(--ink);
   color: var(--bg);
 }
+.button.primary:focus-visible,
+.command-head button.is-copied:focus-visible,
+.lang-switch button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--bg);
+}
 #theme-toggle {
   border: 1px solid var(--line);
   background: var(--card);
