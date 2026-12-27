@@ -3993,6 +3993,46 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn('in:title "Mirror workflow failed"', calls[0])
         self.assertNotIn("Mirror runtime version changed", " ".join(calls[0]))
 
+    def test_quoted_title_search_does_not_select_a_similar_issue(self):
+        """A quote or backslash in the title must stay inside one search phrase.
+
+        GitHub ends a phrase at the next unescaped quote. The search then
+        continues as separate words and can return another issue whose title
+        only shares those words. Closing walks every exact row, so that other
+        issue would be closed and commented.
+        """
+        title = 'Mirror "workflow" failed\\again'
+        payload = (
+            '[{"number":8,"title":"Mirror \\"workflow\\" failed\\\\again"},'
+            '{"number":91,"title":"Mirror workflow failed again"}]\n'
+        )
+        calls, fake = self.gh(
+            [
+                (payload, 0),
+                comment_page(""),
+                comment_page(""),
+            ]
+        )
+        original = report_workflow.FAILURE_TITLE
+        report_workflow.FAILURE_TITLE = title
+        try:
+            result = report_workflow.close_failure(
+                "example/repo", "https://example/runs/55", fake
+            )
+        finally:
+            report_workflow.FAILURE_TITLE = original
+        query = calls[0][calls[0].index("--search") + 1]
+        self.assertEqual(query, 'in:title "Mirror \\"workflow\\" failed\\\\again"')
+        self.assertEqual(result, "closed:8")
+        touched = [
+            call[2]
+            for call in calls
+            if len(call) > 2 and call[1] in {"close", "comment"}
+        ]
+        self.assertEqual(touched, ["8", "8"])
+        self.assertNotIn("91", touched)
+        self.assertNotIn("Mirror workflow failed again", query)
+
     def test_mirror_workflow_records_runtime_changes_without_releasing(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         self.assertIn("MIRROR_RUNTIME_CHANGES: ${{ steps.probe.outputs.runtime_changes }}", workflow)

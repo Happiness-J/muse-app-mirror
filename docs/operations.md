@@ -3187,3 +3187,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 现在这张表补上 25 和 46。25 的下一步是去掉 `-Online` 做预览，或去掉 `-WhatIf` 再下载并安装。46 的下一步是重新下载这一份和 `release-manifest.json`，不要关掉证书检查。README 中英文的退出码段补上 25，并写它不是 30。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M550（2026-12-28，标题里的引号不再截断查找）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T19:44:57Z`。没有调用安装接口，也没有改已发布资产。
+
+失败、缺席、运行库三条查找都把标题放进一对引号。标题自己再有引号时，GitHub 搜索在下一对引号处结束短语，剩下的词还能命中另一条相似标题。关闭会走过返回的每一条精确标题；查找先返回了另一条，就会评论并关掉它。
+
+现在标题里的反斜杠和引号先转义，再放进这一对引号。相似标题不再进入这条查找。关闭仍只关精确标题。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
