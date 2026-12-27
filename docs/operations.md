@@ -3281,6 +3281,14 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 
 现在这两次读取最多保留 1 MiB。再多一个字节就停止，不解析，也不发布。空正文、坏 XML 和 SOAP fault 仍按原来的失败停下。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
+## M549（2026-12-28，失败的镜像任务仍写摘要）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T19:37:35Z`。没有调用安装接口，也没有改已发布资产。
+
+镜像任务前面的步骤失败后，GitHub 会跳过后面没有条件的步骤。`Write job summary` 没有 `if:`，所以失败的那一次不写那七行探测结果。成功的那一次才有摘要，看起来像整次任务都正常结束。
+
+现在这一步是 `if: always()`。前面失败、取消或成功，都会把商店探测结果按文本写进摘要，不把失败盖成成功。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
 没有 429。本轮没有暂停轮换。
 
 ## M566（2026-12-29，缺席查询超过 1 MiB 不再当成没有上一档）
