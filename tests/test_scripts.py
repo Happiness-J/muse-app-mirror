@@ -1368,6 +1368,35 @@ class ManifestAndSignatureTests(unittest.TestCase):
         self.assertEqual(info["declaredDependencies"][0]["name"], "Microsoft.WindowsAppRuntime.2")
         self.assertEqual(info["declaredDependencies"][0]["minVersion"], "2.5.1.0")
 
+    def test_inspect_bundle_rejects_a_listed_package_with_no_bytes(self):
+        """A listed application package of size 0 is not a package the manifest can publish.
+
+        The release schema requires each inner package size to be at least 1.
+        Inspection used to copy Size="0" through, and writing the manifest then failed.
+        """
+        publisher = "CN=00000000-0000-0000-0000-000000000000"
+        raw = self.bundle_bytes(publisher)
+        source = io.BytesIO(raw)
+        with zipfile.ZipFile(source) as archive:
+            entries = {name: archive.read(name) for name in archive.namelist()}
+        entries["AppxMetadata/AppxBundleManifest.xml"] = entries["AppxMetadata/AppxBundleManifest.xml"].replace(
+            b'Size="42"', b'Size="0"', 1
+        )
+        rebuilt = io.BytesIO()
+        with zipfile.ZipFile(rebuilt, "w") as archive:
+            for name, payload in entries.items():
+                archive.writestr(name, payload)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            bundle_path = Path(temp_dir) / "Facebook.Muse_6.22.0.0_neutral.msixbundle"
+            bundle_path.write_bytes(rebuilt.getvalue())
+            with self.assertRaisesRegex(RuntimeError, "no bytes"):
+                mirror_windows.inspect_bundle(
+                    bundle_path,
+                    "Facebook.Muse",
+                    "6.22.0.0",
+                    {"signerSubject": publisher},
+                )
+
     def test_inspect_bundle_keeps_desktop_windows_version_after_later_family(self):
         publisher = "CN=00000000-0000-0000-0000-000000000000"
         version = "6.22.0.0"
@@ -2488,6 +2517,21 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
         sample["windows"]["dependencies"].append(dependency)
         with self.assertRaisesRegex(RuntimeError, "repeats a file name"):
             mirror_windows.validate_release_manifest(sample)
+
+    def test_schema_rejects_a_dependency_name_that_is_not_a_string(self):
+        """A dependency name is required text. A number used to pass the schema.
+
+        The manifest lists that name beside the file. A checker that only loaded
+        the schema accepted ``1`` where the written manifest always uses text.
+        """
+        import jsonschema
+
+        sample = self.valid_manifest_sample()
+        sample["windows"]["dependencies"][0]["name"] = 1
+        schema = json.loads((ROOT / "schemas" / "release-manifest.schema.json").read_text(encoding="utf-8"))
+        with self.assertRaises(jsonschema.ValidationError) as caught:
+            jsonschema.Draft202012Validator(schema).validate(sample)
+        self.assertIn("dependencies", str(caught.exception.absolute_path))
 
     def test_validate_release_manifest_rejects_bad_sha256(self):
         sample = self.valid_manifest_sample()
