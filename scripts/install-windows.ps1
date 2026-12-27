@@ -572,6 +572,14 @@ function Get-CurlHttpStatus {
         Remove-Item -LiteralPath $statusFile, $errorFile -Force -ErrorAction SilentlyContinue
     }
     if ($exitCode -ne 0) {
+        # curl names the temp file it used. That path includes the account
+        # folder. The red text is pasted into issues, so a local path is
+        # replaced before the length cap. The host error itself stays.
+        $windowsPath = '[A-Za-z]:\\' + '[^\s]+'
+        $uncPath = '\\\\' + '[^\s]+'
+        $unixHome = '(?:/Users/|/home/)[^\s]+'
+        $localPath = '(?i)' + $windowsPath + '|' + $uncPath + '|' + $unixHome
+        $detail = [regex]::Replace($detail, $localPath, '[local path]')
         if ($detail.Length -gt 300) {
             $detail = $detail.Substring(0, 300)
         }
