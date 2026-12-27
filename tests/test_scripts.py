@@ -5993,6 +5993,81 @@ class OfflinePipelineTests(unittest.TestCase):
         )
         self.assertFalse(any("Happiness-J" in url or "muse-app-mirror" in url for url in seen))
 
+    def test_published_manifest_stops_when_content_length_is_short(self):
+        """Content-Length is the body size. Extra bytes are not the manifest.
+
+        The stand-in declares 2 bytes and then returns a longer JSON object
+        from one read. Those extra bytes used to be kept and parsed.
+        """
+        published = {
+            "assets": [
+                {
+                    "name": "release-manifest.json",
+                    "browser_download_url": "https://example.test/release-manifest.json",
+                }
+            ]
+        }
+        extra = json.dumps({"windows": {"sha256": "ab" * 32}}).encode("utf-8")
+        self.assertGreater(len(extra), 2)
+
+        class ShortLength:
+            status = 200
+            headers = {"Content-Length": "2"}
+
+            def __init__(self):
+                self.sent = False
+
+            def read(self, size=-1):
+                if self.sent:
+                    return b""
+                self.sent = True
+                return extra
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        def canned(request, timeout=30):
+            self.assertEqual(timeout, 30)
+            if request.full_url.startswith("https://example.test/"):
+                return ShortLength()
+
+            class Release:
+                status = 200
+                headers = {"Content-Length": None}
+
+                def read(self, size=-1):
+                    raw = json.dumps(published).encode("utf-8")
+                    return raw if size is None or size < 0 or size >= len(raw) else raw[:size]
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *_args):
+                    return False
+
+            return Release()
+
+        with mock.patch.object(probe_release.urllib.request, "urlopen", canned):
+            self.assertIsNone(probe_release.release_manifest_asset("example/mirror", "muse-app-1", None))
+
+        class Zero:
+            headers = {"Content-Length": "0"}
+
+            def read(self, size=-1):
+                return b"x"
+
+        self.assertEqual(probe_release.response_content_length(Zero()), 0)
+        with self.assertRaisesRegex(RuntimeError, "expected 0 bytes"):
+            probe_release.read_bounded(Zero(), 16)
+
+        class NoLength:
+            headers = {}
+
+        self.assertIsNone(probe_release.response_content_length(NoLength()))
+
     def test_published_manifest_stops_after_one_oversized_chunk(self):
         """A published manifest larger than the cap is not a JSON object.
 

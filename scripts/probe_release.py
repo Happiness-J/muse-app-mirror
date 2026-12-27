@@ -339,26 +339,81 @@ def release_manifest_asset(repo: str, tag: str, token: str | None) -> dict | Non
 MANIFEST_JSON_MAX_BYTES = 1024 * 1024
 
 
+def response_content_length(response) -> int | None:
+    """Return a decimal Content-Length, or None when the header is absent.
+
+    A blank or non-decimal length is not a size. The body is not used in its
+    place.
+    """
+    headers = getattr(response, "headers", None)
+    if headers is None or not hasattr(headers, "get"):
+        return None
+    raw = headers.get("Content-Length")
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    if not text.isdigit():
+        raise RuntimeError(f"Content-Length is not a decimal byte count: {text}")
+    return int(text)
+
+
+def _read_chunk(response, size: int, chunks: list[bytes]) -> bytes:
+    try:
+        return response.read(size)
+    except TypeError:
+        return response.read() if not chunks else b""
+
+
 def read_bounded(response, limit: int) -> bytes:
     """Read at most ``limit`` bytes. One extra byte means the body is too large.
 
     A chunked body stops before the next read once the cap is crossed. A body
-    that only accepts ``read()`` is still capped after that one read.
+    that only accepts ``read()`` is still capped after that one read. When
+    Content-Length is present, the kept bytes must be that count. A longer
+    read is not a published manifest, even if those extra bytes are JSON.
     """
-    chunks = []
-    remaining = limit + 1
+    expected = response_content_length(response)
+    if expected is not None and expected > limit:
+        raise RuntimeError(f"response is larger than {limit} bytes")
+    chunks: list[bytes] = []
+    if expected is None:
+        remaining = limit + 1
+        while remaining > 0:
+            chunk = _read_chunk(response, min(65536, remaining), chunks)
+            if not chunk:
+                break
+            if len(chunk) > remaining:
+                chunk = chunk[:remaining]
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        body = b"".join(chunks)
+        if len(body) > limit:
+            raise RuntimeError(f"response is larger than {limit} bytes")
+        return body
+
+    # A read that returns more than requested is already past Content-Length.
+    # A short body ends when the next read is empty. Zero still checks that
+    # the first read is empty, so a body is not accepted as no bytes.
+    if expected == 0:
+        chunk = _read_chunk(response, 1, chunks)
+        if chunk:
+            raise RuntimeError("size mismatch: expected 0 bytes, got at least 1")
+        return b""
+    remaining = expected
     while remaining > 0:
-        try:
-            chunk = response.read(min(65536, remaining))
-        except TypeError:
-            chunk = response.read() if not chunks else b""
+        ask = min(65536, remaining)
+        chunk = _read_chunk(response, ask, chunks)
         if not chunk:
             break
+        if len(chunk) > ask:
+            raise RuntimeError(
+                f"size mismatch: expected {expected} bytes, got at least {len(b''.join(chunks)) + len(chunk)}"
+            )
         chunks.append(chunk)
         remaining -= len(chunk)
     body = b"".join(chunks)
-    if len(body) > limit:
-        raise RuntimeError(f"response is larger than {limit} bytes")
+    if len(body) != expected:
+        raise RuntimeError(f"size mismatch: expected {expected} bytes, got {len(body)}")
     return body
 
 
