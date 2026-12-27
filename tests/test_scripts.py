@@ -1652,6 +1652,23 @@ class ManifestAndSignatureTests(unittest.TestCase):
             "6.25.0.0",
         )
 
+    def test_release_stops_when_package_version_is_not_four_numbers(self):
+        """A short or padded version is not a publishable Muse tag.
+
+        String equality used to accept 7.19 and 07.19.0.0 together with a
+        matching tag. Those are not the four-number version already published,
+        so the mirror must stop before it writes a release manifest.
+        """
+        for version in ("7.19", "07.19.0.0", "7.19.0.0-preview"):
+            with self.subTest(version=version):
+                with self.assertRaisesRegex(RuntimeError, "not four dotted numbers"):
+                    mirror_windows.assert_release_versions_consistent(
+                        version,
+                        f"muse-app-{version}",
+                        version,
+                    )
+
+
     def test_checksum_file_uses_two_spaces(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             out_dir = Path(temp_dir)
