@@ -1528,6 +1528,47 @@ class ManifestAndSignatureTests(unittest.TestCase):
                     {"signerSubject": publisher},
                 )
 
+    def test_inspect_bundle_rejects_an_unlisted_path_and_too_many_entries(self):
+        """A bundle member that is not the listed package can still leave the archive.
+
+        zip_entries used to keep every central-directory name, including ../,
+        and it had no cap on how many members it would record.
+        """
+        publisher = "CN=00000000-0000-0000-0000-000000000000"
+        version = "6.22.0.0"
+        payload = self.bundle_bytes(publisher, version)
+        rewritten = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(payload)) as source, zipfile.ZipFile(rewritten, "w") as target:
+            for item in source.infolist():
+                target.writestr(item, source.read(item))
+            target.writestr("../escaped.txt", b"outside")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "Facebook.Muse_6.22.0.0_neutral.msixbundle"
+            path.write_bytes(rewritten.getvalue())
+            with self.assertRaisesRegex(RuntimeError, "not a single file name|path|outside"):
+                mirror_windows.inspect_bundle(
+                    path,
+                    "Facebook.Muse",
+                    version,
+                    {"signerSubject": publisher},
+                )
+        crowded = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(payload)) as source, zipfile.ZipFile(crowded, "w") as target:
+            for item in source.infolist():
+                target.writestr(item, source.read(item))
+            for index in range(mirror_windows.MAX_PACKAGE_ENTRIES):
+                target.writestr(f"pad{index}.txt", b"x")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "Facebook.Muse_6.22.0.0_neutral.msixbundle"
+            path.write_bytes(crowded.getvalue())
+            with self.assertRaisesRegex(RuntimeError, "too many|entry limit|entries"):
+                mirror_windows.inspect_bundle(
+                    path,
+                    "Facebook.Muse",
+                    version,
+                    {"signerSubject": publisher},
+                )
+
     def test_inspect_bundle_rejects_a_repeated_zip_entry(self):
         publisher = "CN=00000000-0000-0000-0000-000000000000"
         version = "6.22.0.0"

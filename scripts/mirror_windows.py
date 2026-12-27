@@ -612,6 +612,7 @@ def children_named(element: ET.Element, name: str) -> list[ET.Element]:
 PACKAGE_ENTRY_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,179}$")
 MAX_PACKAGE_ENTRY_BYTES = 64 * 1024 * 1024
 MAX_MANIFEST_XML_BYTES = 1024 * 1024
+MAX_PACKAGE_ENTRIES = 64
 
 
 def package_entry_filename(name: str) -> str:
@@ -624,17 +625,33 @@ def package_entry_filename(name: str) -> str:
     return name
 
 
+def zip_member_name(name: str) -> str:
+    """Reject a zip member that is not one relative file name inside the archive."""
+    if not isinstance(name, str) or not name or name.endswith("/"):
+        shown = name if isinstance(name, str) else type(name).__name__
+        raise RuntimeError(f"package entry name is not a single file name: {shown}")
+    if "\\" in name or name.startswith("/") or name.startswith("./"):
+        raise RuntimeError(f"package entry name is not a single file name: {name}")
+    parts = name.split("/")
+    if any(part in {"", ".", ".."} for part in parts):
+        raise RuntimeError(f"package entry name is not a single file name: {name}")
+    return name
+
+
 def zip_entries(archive: zipfile.ZipFile, *, limit: int = MAX_PACKAGE_ENTRY_BYTES) -> dict[str, zipfile.ZipInfo]:
     entries: dict[str, zipfile.ZipInfo] = {}
     for item in archive.infolist():
-        if item.filename in entries:
-            raise RuntimeError(f"package repeats {item.filename}")
+        if len(entries) >= MAX_PACKAGE_ENTRIES:
+            raise RuntimeError(f"package lists more than {MAX_PACKAGE_ENTRIES} entries")
+        name = zip_member_name(item.filename)
+        if name in entries:
+            raise RuntimeError(f"package repeats {name}")
         declared_size = max(item.file_size, item.compress_size)
         if declared_size < 0 or declared_size > limit:
             raise RuntimeError(
-                f"{item.filename} declares {declared_size} bytes, above the {limit} byte limit"
+                f"{name} declares {declared_size} bytes, above the {limit} byte limit"
             )
-        entries[item.filename] = item
+        entries[name] = item
     return entries
 
 
