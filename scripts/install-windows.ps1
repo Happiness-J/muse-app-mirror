@@ -830,6 +830,12 @@ if (-not $installScriptRoot -and $installCommandPath -and ($installCommandPath -
 # A release URL in $PSCommandPath means this file was run from the Release.
 $invokedFromRelease = [bool]($installCommandPath -and ($PSCommandPath -match '(?i)^https?://' -or $installCommandPath -match '(?i)^https?://'))
 if ($Destination) {
+    # A value that is only spaces is still bound. It is not a folder, and
+    # New-Item reports success for it before Resolve-Path throws. Stop before
+    # the install lock, a download, or that uncaught error.
+    if ($Destination.Trim().Length -eq 0) {
+        Stop-Install -Code 35 -Message "-Destination needs a folder path. A value that is only spaces is not a folder. Run the same command again with a folder for -Destination, or drop -Destination. Nothing was downloaded and nothing was installed."
+    }
     $packageDir = $Destination
 } elseif ($invokedFromRelease -or -not $installScriptRoot) {
     $packageDir = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'MuseAppMirror'

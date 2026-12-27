@@ -7555,6 +7555,27 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         self.assertIn("The installed copy was left unchanged.", output)
         self.assertNotIn("fixture accepted", output)
 
+        blank = subprocess.run(
+            [
+                pwsh,
+                "-NoProfile",
+                "-Command",
+                "Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'; Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''; & $env:M490_SCRIPT -Online -VerifyOnly -Destination '   '",
+            ],
+            env={**os.environ, "M490_SCRIPT": str(script)},
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        blank_output = blank.stdout + blank.stderr
+        self.assertEqual(blank.returncode, 35, blank_output)
+        self.assertIn("-Destination needs a folder path.", blank_output)
+        self.assertIn("only spaces is not a folder.", blank_output)
+        self.assertIn("Nothing was downloaded and nothing was installed.", blank_output)
+        self.assertNotIn("Downloading release files", blank_output)
+        self.assertNotIn("Verifying package checksums", blank_output)
+        self.assertNotIn("Cannot find path", blank_output)
+
         bad = subprocess.run(
             [pwsh, "-NoProfile", "-File", str(script), "-Architecture", "ppc", "-VerifyOnly", "-Destination", str(empty)],
             text=True,

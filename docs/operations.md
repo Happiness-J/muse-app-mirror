@@ -151,7 +151,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 32 | 下载没有落成文件 | 同一条命令再跑。已经对得上的文件会留下 |
 | 33 | 文件夹拒绝写入 | 换一个能写的文件夹，或加上 `-Destination` |
 | 34 | 磁盘已满 | 腾出主包和运行库的空间再跑 |
-| 35 | 保存或建文件夹的其他失败。红字写 path is too long 时是路径太长 | 路径太长就换一个更短的文件夹，或用 `-Destination` 指到短路径。中文和空格本身可以用。其余失败看红字里的 Windows 说明 |
+| 35 | 保存或建文件夹的其他失败。红字写 path is too long 时是路径太长。红字写 only spaces 时，`-Destination` 只有空格 | 路径太长就换一个更短的文件夹，或用 `-Destination` 指到短路径。中文和空格本身可以用。只有空格时补一个文件夹，或去掉 `-Destination`。其余失败看红字里的 Windows 说明 |
 | 36 | 剩余空间不足 700 MB | 腾出至少 700 MB 再跑 |
 | 37 | 读不到 `release-manifest.json` | 过一会儿再跑，或手动下到同一文件夹，不要加 `-Online` |
 | 38 | 要保存的文件正被别的程序打开 | 关掉 Muse、这个文件夹的预览，等杀毒扫描结束，再在同一扇窗口重跑。不要关掉安全软件。已经对得上的文件会留下 |
@@ -2598,6 +2598,12 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 本地 `python3 -m unittest discover -s tests` 是 321 项通过、1 项跳过。`def test_` 有 321 处。跳过的仍是 `test_store_selection_rejects_bad_versions_offline`。
 
 没有 429，没有 502。本轮没有暂停轮换。
+
+
+## M490（2026-12-27，只有空格的 `-Destination` 在下载前停下）
+
+`-Destination` 的值只有空格时，脚本会停，退出码是 35。红字写 `-Destination needs a folder path`，并写 `only spaces is not a folder`。下一步是补一个文件夹，或去掉 `-Destination`。这一步在安装锁、下载和校验之前。没有这个判断时，建文件夹会报成功，接着 `Resolve-Path` 抛出找不到路径，进程退出码是 1，红字不是下一步。文件夹名里的空格仍然可以用。
+
 
 ## M419（2026-12-26，参数写错的下一步和退出码 19 一致）
 
