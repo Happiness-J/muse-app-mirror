@@ -618,16 +618,24 @@ def inspect_bundle(path: Path, expected_identity: str, expected_version: str, si
         if not inner_packages:
             raise RuntimeError(f"{path.name}: bundle contains no application packages")
 
+        entries = {item.filename: item for item in archive.infolist()}
+        missing = [
+            package
+            for package in inner_packages
+            if not package["fileName"] or package["fileName"] not in entries
+        ]
+        if missing:
+            listed = ", ".join(
+                f"{package['architecture'] or 'unknown'} {package['fileName'] or '(no file name)'}"
+                for package in missing
+            )
+            raise RuntimeError(f"{path.name}: bundle is missing listed application packages: {listed}")
+
         chosen_package = sorted(
             inner_packages,
             key=lambda package: (0 if package["architecture"].lower() == "x64" else 1, package["architecture"]),
         )[0]
-        entry = next(
-            (item for item in archive.infolist() if item.filename == chosen_package["fileName"]),
-            None,
-        )
-        if entry is None:
-            raise RuntimeError(f"{path.name}: bundle entry {chosen_package['fileName']} is missing")
+        entry = entries[chosen_package["fileName"]]
 
         with tempfile.TemporaryDirectory(prefix="muse-inspect-") as temp_dir:
             inner_path = Path(temp_dir) / "inner.msix"

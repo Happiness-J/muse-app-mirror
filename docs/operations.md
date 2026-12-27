@@ -3111,3 +3111,12 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 缺口在换语言。换语言会重画校验这一句，校验链接被换成新节点，地址还在，但焦点不在上面。Tab 停在这条链接上，再切到英文或切回中文，焦点会离开这条链接。现在换语言时，如果焦点就在校验链接上，新链接画好后把焦点放回去。链接地址不变。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+## M506（2026-12-27，bundle 清单列出的每个架构都要在包里）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T04:36:43Z`。没有调用安装接口，也没有改已发布资产。
+
+`inspect_bundle` 会记下 `AppxBundleManifest.xml` 里每一个应用包的架构。缺包检查原先只打开优先选出的那一份，x64 在时就是 x64。清单写了 arm64、压缩包里却没有这个文件时，解析仍返回两种架构。现在列出的每个应用包都要在压缩包里，缺了就停，并写出缺的架构和文件名。依赖和最低 Windows 仍只从优先选出的那一份内部 `AppxManifest.xml` 读取。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿。本轮不评论，不催。
+
+没有 429。本轮没有暂停轮换。
