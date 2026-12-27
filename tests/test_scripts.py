@@ -5852,6 +5852,70 @@ class OfflinePipelineTests(unittest.TestCase):
         )
         self.assertFalse(any("Happiness-J" in url or "muse-app-mirror" in url for url in seen))
 
+    def test_published_manifest_stops_after_one_oversized_chunk(self):
+        """A published manifest larger than the cap is not a JSON object.
+
+        The stand-in yields one byte past the cap and then fails if anything
+        else is read. The lookup treats that as no readable manifest.
+        """
+        published = {
+            "assets": [
+                {
+                    "name": "release-manifest.json",
+                    "browser_download_url": "https://example.test/release-manifest.json",
+                }
+            ]
+        }
+        seen = {"manifest_reads": 0}
+
+        class Bounded:
+            status = 200
+
+            def __init__(self):
+                self.sent = 0
+
+            def read(self, size=-1):
+                if size is None or size < 0:
+                    size = probe_release.MANIFEST_JSON_MAX_BYTES + 2
+                if self.sent > probe_release.MANIFEST_JSON_MAX_BYTES:
+                    raise AssertionError("oversized manifest was read past the cap")
+                if self.sent == probe_release.MANIFEST_JSON_MAX_BYTES + 1:
+                    return b""
+                take = min(size, probe_release.MANIFEST_JSON_MAX_BYTES + 1 - self.sent)
+                self.sent += take
+                return b"{" * take
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        def canned(request, timeout=30):
+            self.assertEqual(timeout, 30)
+            if request.full_url.startswith("https://example.test/"):
+                seen["manifest_reads"] += 1
+                return Bounded()
+
+            class Release:
+                status = 200
+
+                def read(self, size=-1):
+                    raw = json.dumps(published).encode("utf-8")
+                    return raw if size is None or size < 0 or size >= len(raw) else raw[:size]
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *_args):
+                    return False
+
+            return Release()
+
+        with mock.patch.object(probe_release.urllib.request, "urlopen", canned):
+            self.assertIsNone(probe_release.release_manifest_asset("example/mirror", "muse-app-1", None))
+        self.assertEqual(seen["manifest_reads"], 1)
+
     def test_probe_and_package_version_mismatch_stops(self):
         files, resolution, catalog = self.fixtures()
         resolve, download, sign, catalog_lookup, _lookup = self.pipeline(files, resolution, catalog)
