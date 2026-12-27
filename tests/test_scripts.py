@@ -12146,6 +12146,27 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("已发布的 `Install-Muse.ps1`", section)
         self.assertNotIn("closes #", section)
 
+    def test_operations_records_exit_codes_25_and_46(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
+        self.assertIn("| 25 | `-WhatIf` 和 `-Online` 一起用，预览不下载 |", table)
+        self.assertIn("去掉 `-Online` 预览文件夹里已有的文件，或去掉 `-WhatIf` 再下载并安装", table)
+        self.assertIn("| 46 | 记录的签名不是 Valid 或 Pkcs7Verified", table)
+        self.assertIn("不要关掉证书检查", table)
+        section = text.split("## M547（2026-12-28，退出码表补上 25 和 46）", 1)[1]
+        self.assertIn("2026-12-27T19:25:54Z", section)
+        self.assertIn("`shouldRelease` 是 false", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertNotIn("closes #", section)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn("25 是 `-WhatIf` 和 `-Online` 一起用", readme)
+        self.assertIn("这不是下载中断，也不是退出码 30", readme)
+        self.assertIn("25 is `-WhatIf` together with `-Online`", readme_en)
+        self.assertIn("it is not exit code 30", readme_en)
+
     def test_operations_records_the_unreadable_not_found_stop(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         section = text.split("## M536（2026-12-28，空的 404 不再当成没有发布）", 1)[1]

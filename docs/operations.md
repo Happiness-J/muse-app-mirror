@@ -146,6 +146,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 22 | 代理拒绝（HTTP 407） | 不是没有这个标签。先登录这台网络的代理，或请管理这台网络的人放行 github.com，再在这一扇窗口跑。不要关掉证书检查，也不要另开「以管理员身份运行」 |
 | 23 | GitHub 拒绝或限速（HTTP 403 或 429） | 不是没有这个标签。等一会儿再跑同一条命令 |
 | 24 | 查标签得到其他 HTTP 状态 | 不是没有这个标签。检查网络后再跑 |
+| 25 | `-WhatIf` 和 `-Online` 一起用，预览不下载 | 还没下载，也没安装。去掉 `-Online` 预览文件夹里已有的文件，或去掉 `-WhatIf` 再下载并安装 |
 | 30 | 安装包下载中断。curl.exe 退出码 22 时按它报出的 HTTP 状态分开 | 407 是代理拒绝，先登录这台网络的代理或请人放行 github.com，再在这一扇窗口跑。403 是 GitHub 在重试前就拒绝，等一会儿再跑，这不是限速。429、408 或 5xx 是已经重试过 6 次仍失败，等一会儿再跑，这不是代理拒绝。没有状态、DNS、超时和其他退出码仍是检查网络后再跑。未完成的那一份已经删掉。已经对得上的文件会留下。没有 curl.exe 时也是这一码，红字写 Could not download |
 | 31 | 下到的字节数和清单不一致，或清单没写这一份的大小 | 字节数对不上时，同一条命令再跑。未完成的那一份已经删掉。清单没写大小时还没有下载，没有未完成的那一份。到 Release 页下完整文件，不要加 `-Online`。这一次没有安装 |
 | 32 | 下载没有落成文件 | 同一条命令再跑。已经对得上的文件会留下 |
@@ -159,6 +160,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 41 | 校验文件名带了路径 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
 | 42 | 清单点名的文件缺失 | 把点名的文件下到同一文件夹再跑 |
 | 43 | SHA-256 对不上，或校验清单和 release-manifest.json 给同一份文件写下不同的哈希 | 删掉对不上的那一份；两份记录不同就重新下载校验清单和 release-manifest.json，不要加 `-Online` |
+| 46 | 记录的签名不是 Valid 或 Pkcs7Verified，签发者不是 Microsoft Marketplace CA，现场校验没通过，或这台没有 Get-AuthenticodeSignature、这个命令报错 | 不安装。重新下载这一份和 release-manifest.json。不要关掉证书检查。`-VerifyOnly` 仍只核对校验和 |
 | 44 | 校验清单没有点名 Muse 主包 | 把校验清单、`release-manifest.json` 和主包下到同一文件夹，不要加 `-Online` |
 | 45 | 清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包 | 把 `release-manifest.json` 下到同一文件夹再跑。不要加 `-Online`。电脑上原来的应用不改 |
 | 50 | 运行库没装上 | Muse 也没装。红字写 confirmation was canceled 时，在同一扇窗口再跑并确认。红字写 does not have permission 时，管理员放行后仍在这一扇再跑，不要另开「以管理员身份运行」。红字有 `PackagesInUseClosed` 时先关掉 Muse 再跑 |
@@ -3173,5 +3175,15 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 `github_request` 把每一种 HTTP 404 都交给调用方。正文是空的、不是 JSON，或 JSON 不是对象时，查 latest、查标签和读清单都把它当成没有这个 Release。商店若给出一个更新的四段版本，探测就会 `shouldRelease=true`。超时、断线、500、429，以及 502、503、504 用尽重试后，本来就会停，不发布。
 
 现在只有正文是 JSON 对象的 404 才表示没有这个 Release。空正文、坏 JSON 和数组或 `null` 都在第一次响应时停下，不重试，也不写成新版本。带 `message` 的 404 仍是第一次就返回，缺失标签仍不发布。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
+
+## M547（2026-12-28，退出码表补上 25 和 46）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T19:25:54Z`。没有调用安装接口，也没有改已发布资产。
+
+仓库脚本会以退出码 25 停下：`-WhatIf` 和 `-Online` 一起用时，预览不下载。记录的签名没通过、签发者不符，或现场校验没通过时，退出码是 46，不安装。发布说明的退出码段已经写了这两码。上面这张表没有 25，也没有 46。README「看退出码」那一节写了 46，没有把 25 列进去。
+
+现在这张表补上 25 和 46。25 的下一步是去掉 `-Online` 做预览，或去掉 `-WhatIf` 再下载并安装。46 的下一步是重新下载这一份和 `release-manifest.json`，不要关掉证书检查。README 中英文的退出码段补上 25，并写它不是 30。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
