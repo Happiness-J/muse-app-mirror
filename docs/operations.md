@@ -2135,7 +2135,7 @@ workflow `456781084` 仍 active。cron 仍是 `47 * * * *`。最近一次成功 
 
 `47 * * * *` 在 2026-12-24 连续丢档。白天 `08:47:00Z` 到 `14:47:00Z` 这七档没有 schedule run。`16:47:00Z` 和 `17:47:00Z` 到 `18:04Z` 也没有。`7.17.0.0` 是靠迟到的 schedule 才发出来的。丢掉的档没有补跑。
 
-因此 cron 再加一条 `17 * * * *`，和原来的 `47 * * * *` 一起，名义变成每小时两次、错开 30 分钟。两条 cron 只多一次机会，不保证 GitHub 会创建 run，也不补已经丢掉的档。不会因此重复发布：标签已在且主包 SHA-256 没变时 `shouldRelease=false`，下载和发布都跳过；哈希变了才重发这一版。不勾 `force_release` 不会重发已有版本。并发组仍是 `muse-app-mirror`，`cancel-in-progress: false`，后一次排队，不取消正在发布的运行。`mirror` 这个 job 的 `timeout-minutes` 仍是 360，这是卡住的上限，不是缺席间隔。缺席改成比较相邻 schedule 的创建时间，超过 12 小时才打开或评论 **Mirror schedule was absent**，回到 12 小时以内才关。只探测的运行大约 1 分钟，每天名义 48 次。多出来的是探测，不是上传。`push` 和手动运行仍不计入缺席间隔。
+因此 cron 再加一条 `17 * * * *`，和原来的 `47 * * * *` 一起，名义变成每小时两次、错开 30 分钟。两条 cron 只多一次机会，不保证 GitHub 会创建 run，也不补已经丢掉的档。不会因此重复发布：标签已在且主包 SHA-256 没变时 `shouldRelease=false`，下载和发布都跳过；哈希变了才重发这一版。不勾 `force_release` 不会重发已有版本。并发组仍是 `muse-app-mirror`，`cancel-in-progress: false`，后一次排队，不取消正在发布的运行。`mirror` 这个 job 的 `timeout-minutes` 仍是 360，这是卡住的上限，不是缺席间隔。包体下载的 120 秒是两次读取之间的空闲上限，不是整包截止：保存包体前对同一 socket 再设一次 120 秒，卡住的读取仍失败，还在移动的慢下载继续。缺席改成比较相邻 schedule 的创建时间，超过 12 小时才打开或评论 **Mirror schedule was absent**，回到 12 小时以内才关。只探测的运行大约 1 分钟，每天名义 48 次。多出来的是探测，不是上传。`push` 和手动运行仍不计入缺席间隔。
 
 
 ## M362（2026-12-25，校验区补上签名这一行）
@@ -3091,3 +3091,5 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 `-WhatIf` 在这一版已经装好且 Status 为 Ok 时，仍写 `WhatIf: would install`，结束句让人去掉 `-WhatIf` 再跑。去掉之后真实安装不调用安装，只写 `Nothing changed.`，退出码是 0。预览把“不会再改”说成了“会安装”。现在预览先看已登记版本。同版且 Status 为 Ok 时改写 `Muse <版本> is already installed (Status Ok). Nothing changed.`，下一行写去掉 `-WhatIf` 也不会再改。没装过、更旧或更新的预览仍写 `WhatIf: would install`。`-VerifyOnly` 仍在核对通过后退出码 0，不安装。离线夹具目录在这两种开关下都没有改动。`ScriptVersion` 仍是 `2026-12-27`。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+包体下载超时（2026-12-27）：`DOWNLOAD_TIMEOUT_SECONDS` 仍是 120，但作用在每次 body 读取前的 socket，不再把 `urlopen` 的同一秒数当成整包截止。慢网只要还在传字节就不会被这 120 秒误杀；卡住的 `recv` 仍失败并重试。job 的 `timeout-minutes: 360` 不变。

@@ -4803,6 +4803,116 @@ class RetryTests(unittest.TestCase):
             server.server_close()
             thread.join(timeout=5)
 
+    def test_download_once_idle_timeout_keeps_a_slow_body(self):
+        # Prior fixture: four body chunks. Each arrives after a pause longer
+        # than a whole-response deadline of 0 would allow, and the socket
+        # timeout is refreshed before the body is read. A deadline that is
+        # not refreshed would abort while bytes were still arriving.
+        class SlowSocket:
+            def __init__(self):
+                self.chunks = [b"ab", b"cd", b"ef", b""]
+                self.index = 0
+                self.timeouts = []
+
+            def settimeout(self, value):
+                self.timeouts.append(value)
+
+            def read(self, _size=-1):
+                time.sleep(0.03)
+                chunk = self.chunks[self.index]
+                self.index += 1
+                return chunk
+
+            def close(self):
+                return None
+
+        raw = SlowSocket()
+
+        class Response:
+            headers = {"Content-Length": "6"}
+            fp = raw
+
+            def read(self, size=-1):
+                return self.fp.read(size)
+
+            def geturl(self):
+                return "https://example.test/package.bin"
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        original = mirror_windows.urllib.request.urlopen
+        mirror_windows.urllib.request.urlopen = lambda *_args, **_kwargs: Response()
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                destination = root / "package.bin"
+                partial = root / ".package.bin.part"
+                total = mirror_windows.download_once(
+                    "https://example.test/package.bin",
+                    destination,
+                    partial,
+                    "package.bin",
+                    1,
+                )
+                self.assertEqual(total, 6)
+                self.assertEqual(destination.read_bytes(), b"abcdef")
+                self.assertFalse(partial.exists())
+                self.assertEqual(raw.timeouts, [1])
+        finally:
+            mirror_windows.urllib.request.urlopen = original
+
+    def test_download_once_idle_timeout_stops_a_stalled_read(self):
+        class StalledSocket:
+            def settimeout(self, value):
+                self.timeout = value
+
+            def read(self, _size=-1):
+                raise TimeoutError("timed out")
+
+            def close(self):
+                return None
+
+        class Response:
+            headers = {"Content-Length": "4"}
+            fp = StalledSocket()
+
+            def read(self, size=-1):
+                return self.fp.read(size)
+
+            def geturl(self):
+                return "https://example.test/package.bin"
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        original = mirror_windows.urllib.request.urlopen
+        mirror_windows.urllib.request.urlopen = lambda *_args, **_kwargs: Response()
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                destination = root / "package.bin"
+                partial = root / ".package.bin.part"
+                with self.assertRaises(TimeoutError):
+                    mirror_windows.download_once(
+                        "https://example.test/package.bin",
+                        destination,
+                        partial,
+                        "package.bin",
+                        1,
+                    )
+                self.assertFalse(destination.exists())
+                self.assertFalse(partial.exists())
+                self.assertEqual(list(root.iterdir()), [])
+        finally:
+            mirror_windows.urllib.request.urlopen = original
+
     def test_download_once_stops_when_the_body_exceeds_content_length(self):
         class Response:
             headers = {"Content-Length": "3"}

@@ -125,6 +125,8 @@ def base64_sha256_to_hex(value: str) -> str:
     return raw.hex()
 
 
+# Idle seconds between body reads, not a cap on the whole package.
+# A stuck socket fails this wait. A slow link that keeps sending does not.
 DOWNLOAD_TIMEOUT_SECONDS = 120
 DOWNLOAD_ATTEMPTS = 3
 SIGNATURE_TIMEOUT_SECONDS = 60
@@ -254,6 +256,22 @@ def open_package_download(request, timeout: int):
     return opener.open(request, timeout=timeout)
 
 
+def apply_idle_read_timeout(response, timeout: int) -> None:
+    """Bound each body read, not the whole package.
+
+    ``urlopen(..., timeout=)`` is one deadline for connect, headers, and the
+    body. ``HTTPResponse.read`` then calls ``fp.read`` on the socket, and
+    that call does not refresh the deadline. A slow link that is still
+    delivering bytes hits it and the job retries a file that was making
+    progress. Set the socket timeout again before the body is saved. Each
+    later ``recv`` gets the same number of seconds. A stalled socket still
+    fails. A slow but moving body does not.
+    """
+    sock = getattr(response, "fp", None)
+    if sock is not None and hasattr(sock, "settimeout"):
+        sock.settimeout(timeout)
+
+
 def download_once(url: str, destination: Path, partial: Path, label: str, timeout: int) -> int:
     require_package_download_url(url)
     request = urllib.request.Request(
@@ -264,6 +282,7 @@ def download_once(url: str, destination: Path, partial: Path, label: str, timeou
         with open_package_download(request, timeout) as response:
             landed = response.geturl() if hasattr(response, "geturl") else url
             require_package_download_url(landed)
+            apply_idle_read_timeout(response, timeout)
             return _write_download(response, partial, destination, label)
     except Exception:
         if partial.exists():
