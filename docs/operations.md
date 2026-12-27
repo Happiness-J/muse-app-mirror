@@ -3138,3 +3138,12 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 已发布 `release-manifest.json` 的读取会看 `Content-Length`。这个头若是十进制字节数，读到的正文必须正好是这个长度。短了，或一次 `read` 交回更长的一段，都不再把多出来的字节当成清单，即使多出来的部分自己是一份 JSON。没有这个头时仍按 1 MiB 上限读取。头不是十进制整数时停止这次读取。包下载本来就会在正文和 `Content-Length` 不一致时停下，这一处只补清单。`Content-Encoding` 不在这里解压。文件名仍来自发布资产的 `name`，不用 `Content-Disposition`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+## M515（2026-12-27，清单没写 SHA-256 时不再算校验通过）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T06:16:17Z`。没有调用安装接口，也没有改已发布资产。
+
+`Test-ManifestHashesMatchChecksumList` 会拿 `release-manifest.json` 里每个有文件名的包去对 `SHA256SUMS-windows.txt`。`sha256` 是空字符串、只有空白，或依赖只写了 `fileName` 没有哈希时，原先直接跳过。文件本身仍能对上校验清单，`-VerifyOnly` 会写出 `Success`，去掉 `-VerifyOnly` 会继续安装。
+
+现在清单里点了名却没有 SHA-256 的包停在退出码 43，不安装。写了哈希但和校验清单不同的包仍走原来的对照。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
