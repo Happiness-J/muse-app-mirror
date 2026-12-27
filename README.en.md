@@ -96,7 +96,7 @@ These red lines are the short names. The script prints the next step:
 - 19 is a parameter that was not used as written. The published Install-Muse.ps1 (ScriptVersion 2026-12-24) stops, and nothing is downloaded or installed. `-Help` is not a parameter; the next step is `-?`. An unknown parameter such as `-Nope` is dropped. `-Destination`, `-ReleaseTag`, or `-Architecture` with no value needs that value, or the parameter is dropped. `-Architecture ppc` accepts only `auto`, `x64`, or `arm64`. A parameter written twice is written once. A bare extra word is left off. The short `-On` does not download; the red text names the full `-Online`, and the next step is `-Online`.
 - Red text says `-ReleaseTag` is not a release name. Red text says `-ReleaseTag` and `was not found`.
 - `so that runtime is not downloaded`: this PC does not need the other architecture.
-- If this PC already has a newer Muse, the script does not replace it.
+- If this PC already has a newer Muse, the script stops with exit code 51 and says it will not replace it with an older version. When the red text has no `-ReleaseTag`, the installed copy is left as it is. When the red text includes `-ReleaseTag` and that older tag, remove Muse for this account only, then run the same command again with that same `-ReleaseTag`.
 
 The MIT license does not cover the mirrored official installers: they are not covered by this repository's MIT License. The repository page shows License as Other.
 
