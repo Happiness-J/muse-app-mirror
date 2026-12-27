@@ -3060,3 +3060,11 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 仓库脚本下载时用 `curl.exe --fail --retry 5`。curl 会重试 408、429、500、502、503、504、522 和 524，不会重试 403 和 407。停下来时退出码都是 22。红字原先把 403 和 429 合成一句，写 GitHub 拒绝或限速后再等一会儿。429 和 5xx 在这句出现前已经试过 6 次。现在按 curl 写到错误输出的 `returned error:` 分开：407 仍是代理拒绝，下一步是登录或放行后再在这一扇窗口跑；403 写明拒绝发生在任何重试之前，这不是限速；429 或 5xx 写明已经重试过，再等一会儿，并写这不是代理拒绝。没有这一行状态时不猜。`exit 6` 仍只写检查网络。`exit 60` 仍只写 TLS。`exit 23` 仍只写磁盘满。`ScriptVersion` 仍是 `2026-12-24`。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+## M487（2026-12-27，同版已装时普通窗口也写明其他账户没装）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T00:54:09Z`。没有调用安装接口，也没有改已发布资产。
+
+仓库脚本在新装成功时，普通窗口写 `Success: this account can now open Muse. Other accounts on this PC were not installed.`，管理员窗口写 `Success: every account on this PC can now open Muse.`。同版且 Status Ok 时不调用安装，管理员窗口已经改成整机那一句，普通窗口却只写 `Success: this account can now open Muse.`，没有写其他账户没装。现在两条路径都走 `Write-InstallScope`。同版已装仍先写 `Nothing changed.`，下一行和刚装完用同一句。`ScriptVersion` 改为 `2026-12-27`。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
+

@@ -1,5 +1,5 @@
 # muse-app-mirror Install-Muse.ps1
-# ScriptVersion: 2026-12-24
+# ScriptVersion: 2026-12-27
 # The package version comes from the Release SHA256SUMS, not from this comment.
 #Requires -Version 5.1
 <#
@@ -1049,12 +1049,10 @@ try {
                 Stop-Install -Code 51 -Message "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion. To install the latest release, run this command again without -ReleaseTag. The installed copy was left unchanged."
             }
             if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -eq $bundleVersion) {
+                # Nothing was registered again. The next line still has to name
+                # the same scope a fresh install would have named.
                 Write-Host "Muse $($installedMuse.Version) is already installed (Status Ok). Nothing changed." -ForegroundColor Green
-                if (Test-InstallRunsAsAdministrator) {
-                    Write-Host 'Success: every account on this PC can now open Muse. Press the Windows key, type Muse, and press Enter.'
-                } else {
-                    Write-Host 'Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.'
-                }
+                Write-InstallScope -Version $installedMuse.Version
                 return
             }
         }
