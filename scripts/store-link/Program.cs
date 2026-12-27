@@ -588,15 +588,41 @@ internal static class Program
             """;
     }
 
+    private static readonly TimeSpan Fe3RequestTimeout = TimeSpan.FromSeconds(30);
+
     private static async Task<string> PostSoapAsync(HttpClient httpClient, string url, string soap)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, url)
         {
             Content = new StringContent(soap, Encoding.UTF8, "application/soap+xml"),
         };
-        using var response = await httpClient.SendAsync(request);
-        var content = await response.Content.ReadAsStringAsync();
+        using var timeout = new CancellationTokenSource(Fe3RequestTimeout);
+        using var response = await httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            timeout.Token);
+        var content = await response.Content.ReadAsStringAsync(timeout.Token);
         EnsureSuccess(response, content);
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            throw new InvalidOperationException("FE3 returned an empty body.");
+        }
+
+        XDocument document;
+        try
+        {
+            document = XDocument.Parse(content);
+        }
+        catch (System.Xml.XmlException ex)
+        {
+            throw new InvalidOperationException("FE3 returned malformed XML.", ex);
+        }
+
+        if (document.Descendants().Any(element => element.Name.LocalName == "Fault"))
+        {
+            throw new InvalidOperationException("FE3 returned a SOAP fault.");
+        }
+
         return content;
     }
 
