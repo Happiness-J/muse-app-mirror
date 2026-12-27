@@ -5176,6 +5176,36 @@ class RetryTests(unittest.TestCase):
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                     return
+                if self.path == "/cleartext":
+                    self.send_response(302)
+                    self.send_header("Location", "http://tlu.dl.delivery.mp.microsoft.com/package.bin")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                if self.path == "/cross":
+                    self.send_response(302)
+                    self.send_header("Location", "http://other.dl.delivery.mp.microsoft.com/package.bin")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                if self.path == "/hop":
+                    self.send_response(302)
+                    self.send_header("Location", "/hop2")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                if self.path == "/hop2":
+                    self.send_response(302)
+                    self.send_header("Location", "/package.bin")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                if self.path == "/once":
+                    self.send_response(302)
+                    self.send_header("Location", "/package.bin")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 if self.path == "/downgrade":
                     self.send_response(302)
                     self.send_header("Location", "http://tlu.dl.delivery.mp.microsoft.com.evil.example/package.bin")
@@ -5235,10 +5265,60 @@ class RetryTests(unittest.TestCase):
                         {"location": "https://user:pass@tlu.dl.delivery.mp.microsoft.com/package.bin"},
                         "https://user:pass@tlu.dl.delivery.mp.microsoft.com/package.bin",
                     )
+                # Prior fixture: an https URL that 302s to the same path on
+                # cleartext. urllib follows that Location and would save the
+                # body. The next URL is already joined when this runs.
+                current = mirror_windows.urllib.request.Request(
+                    "https://tlu.dl.delivery.mp.microsoft.com/cleartext"
+                )
+                with self.assertRaisesRegex(ValueError, "https to http"):
+                    mirror_windows._StorePackageRedirect().redirect_request(
+                        current,
+                        None,
+                        302,
+                        "Found",
+                        {"location": "http://tlu.dl.delivery.mp.microsoft.com/package.bin"},
+                        "http://tlu.dl.delivery.mp.microsoft.com/package.bin",
+                    )
+                # Prior fixture: one store host that 302s to a different store
+                # host. Both names match the package suffix, so the body used
+                # to be saved.
+                with self.assertRaisesRegex(ValueError, "different host"):
+                    mirror_windows.download_once(
+                        "http://tlu.dl.delivery.mp.microsoft.com/cross",
+                        refused,
+                        partial,
+                        "refused.bin",
+                        5,
+                    )
+                # Prior fixture: two relative Locations on the same host.
+                # urllib follows ten. The second hop must stop before /body.
+                with self.assertRaisesRegex(urllib.error.HTTPError, "infinite loop"):
+                    mirror_windows.download_once(
+                        "http://tlu.dl.delivery.mp.microsoft.com/hop",
+                        refused,
+                        partial,
+                        "refused.bin",
+                        5,
+                    )
+                # Prior fixture: one relative Location on the same http host.
+                # That hop is the store's normal redirect and must still land.
+                saved = root / "saved.bin"
+                saved_partial = root / ".saved.bin.part"
+                total = mirror_windows.download_once(
+                    "http://tlu.dl.delivery.mp.microsoft.com/once",
+                    saved,
+                    saved_partial,
+                    "saved.bin",
+                    5,
+                )
+                self.assertEqual(total, len(b"OFF-HOST-BODY"))
+                self.assertEqual(saved.read_bytes(), b"OFF-HOST-BODY")
                 self.assertFalse(refused.exists())
                 self.assertFalse(partial.exists())
-                self.assertEqual(list(root.iterdir()), [])
-                self.assertIn("/package.bin", hits)
+                self.assertFalse(saved_partial.exists())
+                self.assertEqual(hits.count("/package.bin"), 1)
+                self.assertNotIn("/body", hits)
         finally:
             mirror_windows.urllib.request.http.client.HTTPConnection = real_connection
             server.shutdown()

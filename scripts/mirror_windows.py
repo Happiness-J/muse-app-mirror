@@ -128,6 +128,7 @@ def base64_sha256_to_hex(value: str) -> str:
 # Idle seconds between body reads, not a cap on the whole package.
 # A stuck socket fails this wait. A slow link that keeps sending does not.
 DOWNLOAD_TIMEOUT_SECONDS = 120
+_REAL_URLOPEN = urllib.request.urlopen
 DOWNLOAD_ATTEMPTS = 3
 SIGNATURE_TIMEOUT_SECONDS = 60
 
@@ -275,17 +276,32 @@ def _write_download(response, partial: Path, destination: Path, label: str) -> i
 
 
 class _StorePackageRedirect(urllib.request.HTTPRedirectHandler):
-    """Follow a store redirect only when the next URL is still a store package URL.
+    """Follow a store redirect only when the next URL stays on the same host.
 
     An expired FE3 link answers 302. urllib follows that redirect before the
-    body is saved. The first URL was already checked. The landed URL is not,
-    so a redirect off dl.delivery.mp.microsoft.com would be stored as the
-    package. Stop before reading that body. Check the Location here, before
-    urllib parses userinfo into a port.
+    body is saved, including a relative Location and a hop from https to
+    http. The first URL was already checked. The landed URL is not, so a
+    redirect off this host, or onto cleartext, would be stored as the
+    package. Stop before reading that body. Check the joined Location here,
+    before urllib parses userinfo into a port. One hop is enough for the
+    store; a longer chain is refused instead of urllib's default of ten.
     """
 
+    max_redirections = 1
+    max_repeats = 1
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        package_download_host(headers.get("location") or headers.get("uri") or newurl)
+        current = urllib.parse.urlsplit(getattr(req, "full_url", "") or "")
+        landed = urllib.parse.urlsplit(newurl)
+        if current.scheme == "https" and landed.scheme != "https":
+            raise ValueError(f"refusing a download redirect from https to {landed.scheme or 'a relative URL'}: {newurl}")
+        if (
+            landed.hostname
+            and current.hostname
+            and landed.hostname.lower().rstrip(".") != current.hostname.lower().rstrip(".")
+        ):
+            raise ValueError(f"refusing a download redirect to a different host: {newurl}")
+        package_download_host(newurl)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -294,19 +310,20 @@ def open_package_download(request, timeout: int):
 
     ``urllib.request.urlopen`` stays replaceable. Existing download tests
     substitute that function with a canned body. A direct ``build_opener``
-    call would ignore the substitute and open the network. The real urlopen
-    uses the process default opener, so install this redirect handler there
-    for this call only. A substitute that does not delegate never sees it.
+    call would ignore the substitute and open the network. The real function
+    uses the process opener, which does not carry this redirect check.
+    Install the check for this call only, then put the previous opener back.
+    A substitute that does not delegate never sees it.
     """
-    if urllib.request.urlopen is urllib.request._opener.open if urllib.request._opener else False:
-        opener = urllib.request.build_opener(_StorePackageRedirect)
-        previous = urllib.request._opener
-        urllib.request.install_opener(opener)
-        try:
-            return urllib.request.urlopen(request, timeout=timeout)
-        finally:
-            urllib.request.install_opener(previous)
-    return urllib.request.urlopen(request, timeout=timeout)
+    if urllib.request.urlopen is not _REAL_URLOPEN:
+        return urllib.request.urlopen(request, timeout=timeout)
+    opener = urllib.request.build_opener(_StorePackageRedirect)
+    previous = urllib.request._opener
+    urllib.request.install_opener(opener)
+    try:
+        return urllib.request.urlopen(request, timeout=timeout)
+    finally:
+        urllib.request.install_opener(previous)
 
 
 def apply_idle_read_timeout(response, timeout: int) -> None:
