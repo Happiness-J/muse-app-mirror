@@ -645,13 +645,23 @@ def inspect_bundle(path: Path, expected_identity: str, expected_version: str, si
     declared_dependencies: list[dict] = []
     min_windows_version = ""
     max_version_tested = ""
+    saw_desktop_version = False
     dependencies_element = first_child(inner_root, "Dependencies")
     if dependencies_element is not None:
         for child in dependencies_element:
             tag = local_name(child.tag)
             if tag == "TargetDeviceFamily":
-                min_windows_version = child.attrib.get("MinVersion", "")
-                max_version_tested = child.attrib.get("MaxVersionTested", "")
+                family_name = child.attrib.get("Name", "")
+                family_min_version = child.attrib.get("MinVersion", "")
+                family_max_version = child.attrib.get("MaxVersionTested", "")
+                is_desktop = family_name.lower() == "windows.desktop"
+                if is_desktop and family_min_version and not saw_desktop_version:
+                    min_windows_version = family_min_version
+                    max_version_tested = family_max_version
+                    saw_desktop_version = True
+                elif not saw_desktop_version and not min_windows_version and family_min_version:
+                    min_windows_version = family_min_version
+                    max_version_tested = family_max_version
             elif tag == "PackageDependency":
                 declared_dependencies.append(
                     {

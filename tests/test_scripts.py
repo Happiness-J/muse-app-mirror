@@ -1330,8 +1330,52 @@ class ManifestAndSignatureTests(unittest.TestCase):
         self.assertEqual(info["name"], "Facebook.Muse")
         self.assertEqual(info["architectures"], ["x64", "arm64"])
         self.assertEqual(info["minWindowsVersion"], "10.0.19041.0")
+        self.assertEqual(info["maxVersionTested"], "10.0.26100.0")
         self.assertEqual(info["declaredDependencies"][0]["name"], "Microsoft.WindowsAppRuntime.2")
         self.assertEqual(info["declaredDependencies"][0]["minVersion"], "2.5.1.0")
+
+    def test_inspect_bundle_keeps_desktop_windows_version_after_later_family(self):
+        publisher = "CN=00000000-0000-0000-0000-000000000000"
+        version = "6.22.0.0"
+        inner_manifest = (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">\n'
+            f'  <Identity Name="Facebook.Muse" Publisher="{publisher}" Version="{version}" ProcessorArchitecture="x64" />\n'
+            "  <Dependencies>\n"
+            '    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />\n'
+            '    <PackageDependency Name="Microsoft.WindowsAppRuntime.2" MinVersion="2.5.1.0" Publisher="CN=Microsoft Corporation" />\n'
+            '    <TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.0.0" MaxVersionTested="10.0.0.0" />\n'
+            "  </Dependencies>\n"
+            "</Package>"
+        )
+        bundle_manifest = (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<Bundle xmlns="http://schemas.microsoft.com/appx/2013/bundle" SchemaVersion="5.0">\n'
+            f'  <Identity Name="Facebook.Muse" Publisher="{publisher}" Version="{version}" />\n'
+            "  <Packages>\n"
+            f'    <Package Type="application" Version="{version}" Architecture="x64" FileName="Facebook.Muse_{version}_x64.msix" Offset="0" Size="42" />\n'
+            "  </Packages>\n"
+            "</Bundle>"
+        )
+        inner_buffer = io.BytesIO()
+        with zipfile.ZipFile(inner_buffer, "w") as inner_archive:
+            inner_archive.writestr("AppxManifest.xml", inner_manifest)
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("AppxMetadata/AppxBundleManifest.xml", bundle_manifest)
+            archive.writestr(f"Facebook.Muse_{version}_x64.msix", inner_buffer.getvalue())
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "bundle.msixbundle"
+            path.write_bytes(buffer.getvalue())
+            info = mirror_windows.inspect_bundle(
+                path,
+                "Facebook.Muse",
+                version,
+                {"signerSubject": publisher},
+            )
+        self.assertEqual(info["minWindowsVersion"], "10.0.19041.0")
+        self.assertEqual(info["maxVersionTested"], "10.0.26100.0")
+        self.assertNotEqual(info["minWindowsVersion"], "10.0.0.0")
 
     def test_inspect_bundle_rejects_version_mismatch(self):
         publisher = "CN=Expected"
