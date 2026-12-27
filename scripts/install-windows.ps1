@@ -1,5 +1,5 @@
 # muse-app-mirror Install-Muse.ps1
-# ScriptVersion: 2026-12-27
+# ScriptVersion: 2026-12-28
 # The package version comes from the Release SHA256SUMS, not from this comment.
 #Requires -Version 5.1
 <#
@@ -271,6 +271,121 @@ function Test-ManifestHashesMatchChecksumList {
         $checksumHash = [string]$listed[$checksumName]
         if ($declared -notmatch '^[0-9a-f]{64}$' -or $declared -ne $checksumHash) {
             Stop-Install -Code 43 -Message "SHA256SUMS-windows.txt lists $checksumHash for $checksumName, but release-manifest.json lists $($entry.Sha256.Trim()) for that same file. Those two records are not the same file, so this folder cannot be installed. Nothing was installed. Download SHA256SUMS-windows.txt and release-manifest.json again into this same folder. Do not add -Online."
+        }
+    }
+}
+
+
+function Test-SignatureIssuerName {
+    param([string]$Issuer)
+
+    # The CN has to be Microsoft Marketplace CA, then the end, a comma, or a
+    # space. Microsoft Marketplace CAB shares the prefix and does not pass.
+    $normalized = (@($Issuer -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) -join ', ').ToLowerInvariant()
+    $prefix = 'cn=microsoft marketplace ca'
+    if (-not $normalized.StartsWith($prefix)) {
+        return $false
+    }
+    return $normalized.Length -eq $prefix.Length -or $normalized[$prefix.Length] -in @(',', ' ')
+}
+
+function Test-RecordedPackageSignature {
+    param(
+        $Manifest,
+        [string]$PackageDirectory,
+        [string]$BundleName,
+        [string]$ArchitectureName,
+        [string]$PackageIdentity
+    )
+
+    $targets = @()
+    if ($null -ne $Manifest -and $null -ne $Manifest.windows) {
+        $windows = $Manifest.windows
+        $mainName = [string]$windows.fileName
+        if (-not $mainName) {
+            $mainName = $BundleName
+        }
+        $mainSignature = $null
+        if ($null -ne $windows.verification) {
+            $mainSignature = $windows.verification.signature
+            if ($null -eq $mainSignature -and $windows.verification.authenticodeStatus) {
+                $mainSignature = [pscustomobject]@{ status = [string]$windows.verification.authenticodeStatus }
+            }
+        }
+        $targets += [pscustomobject]@{
+            FileName = $mainName
+            Signature = $mainSignature
+        }
+        foreach ($dependency in @($windows.dependencies)) {
+            if ($null -eq $dependency -or -not $dependency.fileName) {
+                continue
+            }
+            $dependencyName = [string]$dependency.fileName
+            if ($dependencyName -notlike '*.appx' -or $dependencyName -notlike "*_${ArchitectureName}__*" -or $dependencyName -like ($PackageIdentity + '_*')) {
+                continue
+            }
+            $targets += [pscustomobject]@{
+                FileName = $dependencyName
+                Signature = $dependency.signature
+            }
+        }
+    }
+
+    foreach ($target in $targets) {
+        $packagePath = Join-Path $PackageDirectory $target.FileName
+        if (-not (Test-Path -LiteralPath $packagePath -PathType Leaf)) {
+            continue
+        }
+        $recorded = $false
+        $status = ''
+        $issuer = ''
+        if ($null -ne $target.Signature) {
+            $status = ([string]$target.Signature.status).Trim()
+            $issuer = [string]$target.Signature.signerIssuer
+            # An old manifest may name the file and hash without a signature
+            # object. That is not a failed check. A status or issuer that is
+            # present and did not pass still stops before install.
+            $recorded = [bool]($status -or $issuer)
+        }
+        if ($recorded -and $status -ne 'Valid' -and $status -ne 'Pkcs7Verified') {
+            $shown = $status
+            if (-not $shown) {
+                $shown = 'missing'
+            }
+            Stop-Install -Code 46 -Message "The recorded signature for $($target.FileName) did not pass ($shown). Nothing was installed. Download that file and release-manifest.json again into this same folder. Do not turn certificate checking off."
+        }
+        if ($recorded -and -not (Test-SignatureIssuerName -Issuer $issuer)) {
+            Stop-Install -Code 46 -Message "The recorded signer for $($target.FileName) is not Microsoft Marketplace CA. Nothing was installed. Download that file and release-manifest.json again into this same folder. Do not turn certificate checking off."
+        }
+
+        if (-not (Get-Command -Name Get-AuthenticodeSignature -ErrorAction SilentlyContinue)) {
+            # pwsh on this host has no Authenticode command. A recorded
+            # failure already stopped above. With no record, there is no
+            # live status to read, so this is not a passed signature.
+            if ($recorded) {
+                Stop-Install -Code 46 -Message "Get-AuthenticodeSignature is not available, so $($target.FileName) was not checked. Nothing was installed. Run this command in Windows PowerShell, where that command exists. Do not turn certificate checking off."
+            }
+            continue
+        }
+        $live = $null
+        try {
+            $live = Get-AuthenticodeSignature -LiteralPath $packagePath -ErrorAction Stop
+        } catch {
+            Stop-Install -Code 46 -Message "Get-AuthenticodeSignature could not check $($target.FileName). Nothing was installed. Run the same command again. Do not turn certificate checking off. Windows reported: $($_.Exception.Message)"
+        }
+        if ($null -eq $live -or [string]$live.Status -ne 'Valid') {
+            $liveStatus = if ($null -eq $live) { 'missing' } else { [string]$live.Status }
+            if (-not $liveStatus) {
+                $liveStatus = 'missing'
+            }
+            Stop-Install -Code 46 -Message "Authenticode status for $($target.FileName) is $liveStatus, not Valid. Nothing was installed. Delete that file, download it again into this folder, and run the same command again. Do not turn certificate checking off."
+        }
+        $liveIssuer = ''
+        if ($null -ne $live.SignerCertificate) {
+            $liveIssuer = [string]$live.SignerCertificate.Issuer
+        }
+        if (-not (Test-SignatureIssuerName -Issuer $liveIssuer)) {
+            Stop-Install -Code 46 -Message "The Authenticode signer for $($target.FileName) is not Microsoft Marketplace CA. Nothing was installed. Delete that file, download it again into this folder, and run the same command again. Do not turn certificate checking off."
         }
     }
 }
@@ -965,6 +1080,12 @@ try {
         Write-Host 'Success: the files in this folder match this release. Nothing was installed. To install, run the same command again without -VerifyOnly.'
         return
     }
+
+    # Checksums only say the bytes match this release. The recorded
+    # Authenticode result still has to be a passing status from the right
+    # signer, and the check itself has to be available, before any package
+    # is installed. -VerifyOnly already returned above.
+    Test-RecordedPackageSignature -Manifest $packageManifest -PackageDirectory $packageDir -BundleName $bundleName -ArchitectureName $architectureName -PackageIdentity $packageIdentity
 
     Test-MinimumWindowsBuild -PackageDirectory $packageDir
 
