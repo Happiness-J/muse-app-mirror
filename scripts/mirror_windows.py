@@ -535,9 +535,56 @@ def children_named(element: ET.Element, name: str) -> list[ET.Element]:
     return [child for child in element if local_name(child.tag) == name]
 
 
+PACKAGE_ENTRY_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,179}$")
+MAX_PACKAGE_ENTRY_BYTES = 64 * 1024 * 1024
+MAX_MANIFEST_XML_BYTES = 1024 * 1024
+
+
+def package_entry_filename(name: str) -> str:
+    """Return a single zip member name, never a path that can leave the archive."""
+    if not isinstance(name, str) or not PACKAGE_ENTRY_NAME.fullmatch(name):
+        shown = name if isinstance(name, str) else type(name).__name__
+        raise RuntimeError(f"package entry name is not a single file name: {shown}")
+    if name.startswith(".") or ".." in name.split("."):
+        raise RuntimeError(f"package entry name is not a single file name: {name}")
+    return name
+
+
+def zip_entries(archive: zipfile.ZipFile, *, limit: int = MAX_PACKAGE_ENTRY_BYTES) -> dict[str, zipfile.ZipInfo]:
+    entries: dict[str, zipfile.ZipInfo] = {}
+    for item in archive.infolist():
+        if item.filename in entries:
+            raise RuntimeError(f"package repeats {item.filename}")
+        declared_size = max(item.file_size, item.compress_size)
+        if declared_size < 0 or declared_size > limit:
+            raise RuntimeError(
+                f"{item.filename} declares {declared_size} bytes, above the {limit} byte limit"
+            )
+        entries[item.filename] = item
+    return entries
+
+
+def unique_zip_entry(archive: zipfile.ZipFile, entry_name: str, *, limit: int = MAX_PACKAGE_ENTRY_BYTES) -> zipfile.ZipInfo:
+    entries = zip_entries(archive, limit=limit)
+    if entry_name not in entries:
+        raise RuntimeError(f"missing {entry_name} in package")
+    return entries[entry_name]
+
+
+def read_zip_entry(archive: zipfile.ZipFile, entry_name: str, limit: int = MAX_PACKAGE_ENTRY_BYTES) -> bytes:
+    info = unique_zip_entry(archive, entry_name, limit=limit)
+    if info.file_size > limit:
+        raise RuntimeError(f"{entry_name} declares {info.file_size} bytes, above the {limit} byte limit")
+    with archive.open(info) as source:
+        data = source.read(limit + 1)
+    if len(data) > limit:
+        raise RuntimeError(f"{entry_name} exceeds the {limit} byte limit")
+    return data
+
+
 def parse_xml_from_zip(archive: zipfile.ZipFile, entry_name: str) -> ET.Element:
     try:
-        data = archive.read(entry_name)
+        data = read_zip_entry(archive, entry_name, MAX_MANIFEST_XML_BYTES)
     except KeyError as exc:
         raise RuntimeError(f"missing {entry_name} in package") from exc
     return ET.fromstring(data)
@@ -545,6 +592,10 @@ def parse_xml_from_zip(archive: zipfile.ZipFile, entry_name: str) -> ET.Element:
 
 def inspect_appx(path: Path, expected_moniker: str, signature: dict) -> dict:
     with zipfile.ZipFile(path) as archive:
+        try:
+            zip_entries(archive, limit=MAX_MANIFEST_XML_BYTES)
+        except RuntimeError as exc:
+            raise RuntimeError(f"{path.name}: {exc}") from exc
         manifest_name = next((name for name in archive.namelist() if name.lower() == "appxmanifest.xml"), None)
         if not manifest_name:
             raise RuntimeError(f"{path.name} does not contain AppxManifest.xml")
@@ -587,6 +638,10 @@ def inspect_bundle(path: Path, expected_identity: str, expected_version: str, si
         )
         if not bundle_manifest_name:
             raise RuntimeError(f"{path.name} is not an MSIX bundle (AppxBundleManifest.xml not found)")
+        try:
+            entries = zip_entries(archive)
+        except RuntimeError as exc:
+            raise RuntimeError(f"{path.name}: {exc}") from exc
         bundle_root = parse_xml_from_zip(archive, bundle_manifest_name)
 
         identity = first_child(bundle_root, "Identity")
@@ -618,15 +673,30 @@ def inspect_bundle(path: Path, expected_identity: str, expected_version: str, si
         if not inner_packages:
             raise RuntimeError(f"{path.name}: bundle contains no application packages")
 
-        entries = {item.filename: item for item in archive.infolist()}
+        normalized_packages: list[dict] = []
+        for package in inner_packages:
+            try:
+                file_name = package_entry_filename(package["fileName"])
+            except RuntimeError as exc:
+                raise RuntimeError(f"{path.name}: {exc}") from exc
+            normalized_packages.append({**package, "fileName": file_name})
+        duplicate_names = [
+            package["fileName"]
+            for package in normalized_packages
+            if sum(item["fileName"] == package["fileName"] for item in normalized_packages) > 1
+        ]
+        if duplicate_names:
+            listed = ", ".join(dict.fromkeys(duplicate_names))
+            raise RuntimeError(f"{path.name}: bundle lists the same application package more than once: {listed}")
+        inner_packages = normalized_packages
         missing = [
             package
             for package in inner_packages
-            if not package["fileName"] or package["fileName"] not in entries
+            if package["fileName"] not in entries
         ]
         if missing:
             listed = ", ".join(
-                f"{package['architecture'] or 'unknown'} {package['fileName'] or '(no file name)'}"
+                f"{package['architecture'] or 'unknown'} {package['fileName']}"
                 for package in missing
             )
             raise RuntimeError(f"{path.name}: bundle is missing listed application packages: {listed}")
@@ -639,8 +709,19 @@ def inspect_bundle(path: Path, expected_identity: str, expected_version: str, si
 
         with tempfile.TemporaryDirectory(prefix="muse-inspect-") as temp_dir:
             inner_path = Path(temp_dir) / "inner.msix"
+            written = 0
             with archive.open(entry) as source, inner_path.open("wb") as target:
-                shutil.copyfileobj(source, target, length=1024 * 1024)
+                while written <= MAX_PACKAGE_ENTRY_BYTES:
+                    chunk = source.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    if written + len(chunk) > MAX_PACKAGE_ENTRY_BYTES:
+                        raise RuntimeError(
+                            f"{path.name}: {chosen_package['fileName']} exceeds the "
+                            f"{MAX_PACKAGE_ENTRY_BYTES} byte limit"
+                        )
+                    target.write(chunk)
+                    written += len(chunk)
             with zipfile.ZipFile(inner_path) as inner_archive:
                 inner_manifest_name = next(
                     (item for item in inner_archive.namelist() if item.lower() == "appxmanifest.xml"),
