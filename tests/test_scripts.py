@@ -10742,6 +10742,42 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             self.assertEqual({path.name for path in incoming.iterdir()}, before)
             self.assertTrue(bundle.name.startswith("Facebook.Muse_") and "~" in bundle.name)
 
+    def test_ready_release_stops_when_checksum_does_not_match_package(self):
+        """A finished name is not a finished release when its checksum names other bytes."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            package_name = "Facebook.Muse_6.32.0.0_neutral_._example.msixbundle"
+            original = incoming / "Facebook.Muse_6.32.0.0_neutral_~_example.msixbundle"
+            original.rename(incoming / package_name)
+            checksum_path = incoming / "SHA256SUMS-windows.txt"
+            checksums = checksum_path.read_text(encoding="utf-8").replace(original.name, package_name)
+            checksum_path.write_text(checksums, encoding="utf-8")
+            manifest_path = incoming / "release-manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["windows"]["fileName"] = package_name
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            notes_path = incoming / "release-notes.md"
+            notes_path.write_text(
+                notes_path.read_text(encoding="utf-8").replace(original.name, package_name),
+                encoding="utf-8",
+            )
+            package = incoming / package_name
+            names = sorted(path.name for path in incoming.iterdir() if path.is_file())
+            assets = root / "assets.json"
+            assets.write_text(
+                json.dumps([{"name": name, "state": "uploaded"} for name in names]),
+                encoding="utf-8",
+            )
+            before = {path.name: path.read_bytes() for path in incoming.iterdir()}
+            self.assertEqual(publish_release_assets.release_is_ready(assets, incoming), 0)
+            self.assertEqual({path.name: path.read_bytes() for path in incoming.iterdir()}, before)
+            package.write_bytes(b"other-bytes")
+            with self.assertRaisesRegex(RuntimeError, "checksum does not match"):
+                publish_release_assets.release_is_ready(assets, incoming)
+            self.assertEqual(package.read_bytes(), b"other-bytes")
+
     def test_publish_step_holds_latest_until_the_release_is_complete(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         publish = workflow.split("      - name: Publish GitHub Release\n", 1)[1]

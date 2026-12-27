@@ -57,8 +57,10 @@ def release_is_ready(assets_path: Path, directory: Path) -> int:
     """Return 0 only when this directory is fully stored under final names.
 
     A prerelease stays unpublished as latest until every local file is an
-    ``uploaded`` asset and no ``uploading-`` name remains. Anything else keeps
-    the previous complete release on ``/releases/latest``.
+    ``uploaded`` asset and no ``uploading-`` name remains. When the checksum
+    list is present, those stored files must be the listed bytes. This check
+    only reads the directory. A mismatched package is not a finished release.
+    Anything else keeps the previous complete release on ``/releases/latest``.
     """
     rows = json.loads(assets_path.read_text(encoding="utf-8"))
     if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
@@ -73,14 +75,70 @@ def release_is_ready(assets_path: Path, directory: Path) -> int:
     prepared = expected_asset_names(directory)
     missing = [name for name in prepared if by_name.get(name) != "uploaded"]
     leftovers = sorted(name for name in by_name if name.startswith("uploading-"))
-    if missing or leftovers:
+    mismatched = []
+    checksum_path = directory / "SHA256SUMS-windows.txt"
+    if not missing and not leftovers and checksum_path.is_file():
+        checksum_text = checksum_path.read_text(encoding="utf-8")
+        if checksum_lines_are_sha256(checksum_text) and not release_bytes_match_checksums(directory, checksum_text):
+            mismatched.append("checksum")
+    if missing or leftovers or mismatched:
         detail = []
         if missing:
             detail.append("missing " + ", ".join(missing))
         if leftovers:
             detail.append("leftover " + ", ".join(leftovers))
+        if mismatched:
+            detail.append("checksum does not match the release files")
         raise RuntimeError("release is not ready to mark latest: " + "; ".join(detail))
     return 0
+
+
+
+
+def checksum_lines_are_sha256(checksums: str) -> bool:
+    """Return whether every checksum line is a SHA-256 digest and a file name."""
+    seen = False
+    for line in checksums.splitlines():
+        if not line.strip():
+            continue
+        digest, separator, filename = line.partition("  ")
+        listed = digest.lower()
+        if (
+            not separator
+            or not filename
+            or len(listed) != 64
+            or any(character not in "0123456789abcdef" for character in listed)
+        ):
+            return False
+        seen = True
+    return seen
+
+
+def release_bytes_match_checksums(directory: Path, checksums: str) -> bool:
+    """Return whether files named by the checksum list are those bytes.
+
+    Names and digests are read only. A missing listed file, a digest that is
+    not SHA-256, or different bytes is not a match. Files the list does not
+    name stay with the uploaded-name check.
+    """
+    directory = Path(directory)
+    named = False
+    for line in checksums.splitlines():
+        if not line.strip():
+            continue
+        digest, separator, filename = line.partition("  ")
+        if not separator or not filename or "/" in filename or "\\" in filename or ".." in filename:
+            return False
+        listed = digest.lower()
+        if len(listed) != 64 or any(character not in "0123456789abcdef" for character in listed):
+            return False
+        package = directory / filename
+        if not package.is_file():
+            return False
+        named = True
+        if hashlib.sha256(package.read_bytes()).hexdigest() != listed:
+            return False
+    return named
 
 
 def plan_release_assets(assets_path: Path, directory: Path, temporary_name=None) -> list[dict]:
