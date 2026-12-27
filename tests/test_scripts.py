@@ -4033,6 +4033,45 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertNotIn("91", touched)
         self.assertNotIn("Mirror workflow failed again", query)
 
+    def test_close_walks_the_issue_page_after_twenty(self):
+        """A full search page is not the whole set of exact titles.
+
+        GitHub search returns at most 20 rows, and ``gh issue list --limit``
+        does not fetch the next search page. Raising ``--limit`` still leaves
+        a twenty-first open copy with the same title open. The next page asks
+        for issue numbers above the highest one already seen. A short page
+        is the end. A later page must not repeat a number already closed.
+        """
+        def page(start):
+            return [
+                {"number": index, "title": "Mirror workflow failed"}
+                for index in range(start, start + 20)
+            ]
+
+        calls, fake = self.gh(
+            [
+                (json.dumps(page(1)) + "\n", 0),
+                (json.dumps(page(21)) + "\n", 0),
+                (json.dumps([{"number": 41, "title": "Mirror workflow failed"}]) + "\n", 0),
+                *([comment_page("")] * 82),
+            ]
+        )
+        result = report_workflow.close_failure(
+            "example/repo", "https://example/runs/56", fake
+        )
+        expected = [str(index) for index in range(1, 42)]
+        self.assertEqual(result, "closed:" + ",".join(expected))
+        closed = [call[2] for call in calls if call[:2] == ["issue", "close"]]
+        self.assertEqual(closed, expected)
+        searches = [call for call in calls if call[:2] == ["issue", "list"]]
+        self.assertEqual(len(searches), 3)
+        self.assertTrue(all(call[call.index("--limit") + 1] == "20" for call in searches))
+        queries = [call[call.index("--search") + 1] for call in searches]
+        self.assertEqual(queries[0], 'in:title "Mirror workflow failed"')
+        self.assertIn("number:>20", queries[1])
+        self.assertIn("number:>40", queries[2])
+        self.assertEqual(queries[1].count("number:>"), 1)
+
     def test_mirror_workflow_records_runtime_changes_without_releasing(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         self.assertIn("MIRROR_RUNTIME_CHANGES: ${{ steps.probe.outputs.runtime_changes }}", workflow)
@@ -4056,6 +4095,8 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("已经开着就只评论，不另开", operations)
         self.assertIn("带引号的完整标题", operations)
         self.assertIn("带引号的完整标题", architecture)
+        self.assertIn("搜索满 20 条就按更大的编号再取一页", architecture)
+        self.assertIn("number:>", (ROOT / "scripts" / "report_workflow.py").read_text(encoding="utf-8"))
 
 
 class JobSummaryTests(unittest.TestCase):
@@ -12158,6 +12199,17 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("stars 3，forks 2", section)
         self.assertIn("已发布安装包没有改", section)
         self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_issue_list_page_walk(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M559（2026-12-28，同标题 issue 超过一页仍会查完）", 1)[1]
+        self.assertIn("2026-12-27T21:11:41Z", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("number:>", section)
+        self.assertIn("20 条", section)
+        self.assertIn("免责声明原文没有改", section)
         self.assertNotIn("closes #", section)
 
     def test_operations_records_the_comment_page_walk(self):

@@ -55,35 +55,51 @@ def issue_title_query(title: str) -> str:
 def list_titled_issues(repo: str, title: str, state: str, gh) -> list[dict]:
     """Return every issue in this search whose title matches exactly.
 
-    ``gh issue list --search`` returns at most 20 rows, in search order, and the
-    words inside another alert title can share that page. A quoted title avoids
-    the cross-title match. Closing still walks every exact row on the page, so
-    one open copy is not left behind when a second copy is also open.
+    GitHub search returns at most 20 rows. ``gh issue list --limit`` stops
+    inside that page, so a larger limit still hides a later exact title.
+    Closing or commenting from the first page then leaves that copy alone,
+    or treats the title as absent and opens another. The next page asks for
+    issue numbers above the highest number already returned. A short page is
+    the end. The same number is not returned twice.
     """
-    completed = gh(
-        [
-            "issue",
-            "list",
-            "--repo",
-            repo,
-            "--state",
-            state,
-            "--search",
-            issue_title_query(title),
-            "--json",
-            "number,title",
-            "--limit",
-            str(ISSUE_LIST_LIMIT),
+    found: list[dict] = []
+    seen: set[int] = set()
+    after = 0
+    for _page in range(1, ISSUE_LIST_LIMIT + 1):
+        query = issue_title_query(title)
+        if after:
+            query = f"{query} number:>{after}"
+        completed = gh(
+            [
+                "issue",
+                "list",
+                "--repo",
+                repo,
+                "--state",
+                state,
+                "--search",
+                query,
+                "--json",
+                "number,title",
+                "--limit",
+                str(ISSUE_LIST_LIMIT),
+            ]
+        )
+        if completed.returncode != 0:
+            detail = (completed.stderr or completed.stdout).strip()
+            raise RuntimeError(f"gh issue list failed: {detail}")
+        page = [
+            issue
+            for issue in json.loads(completed.stdout or "[]")
+            if issue.get("title") == title and issue.get("number") not in seen
         ]
-    )
-    if completed.returncode != 0:
-        detail = (completed.stderr or completed.stdout).strip()
-        raise RuntimeError(f"gh issue list failed: {detail}")
-    return [
-        issue
-        for issue in json.loads(completed.stdout or "[]")
-        if issue.get("title") == title
-    ]
+        for issue in page:
+            seen.add(issue["number"])
+        found.extend(page)
+        if len(page) < ISSUE_LIST_LIMIT:
+            break
+        after = max(issue["number"] for issue in page)
+    return found
 
 
 
