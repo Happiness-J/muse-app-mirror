@@ -2521,6 +2521,45 @@ class ReleaseAssetPlanTests(unittest.TestCase):
                 lambda filename: "Install-Muse.ps1",
             )
 
+    def test_rejected_temporary_name_does_not_occupy_another_final_name(self):
+        """A colliding candidate must not publish one file under another's name.
+
+        Treating the rejected name as occupied makes the other file upload to
+        a second temporary name. Until the rename, that final name serves the
+        half-written replacement.
+        """
+        calls = {"count": 0}
+
+        def names(filename):
+            calls["count"] += 1
+            if calls["count"] == 1:
+                return "SHA256SUMS-windows.txt"
+            return f"uploading-free-{calls['count']}-{filename}"
+
+        actions = mirror_windows.release_asset_actions(
+            ["Install-Muse.ps1", "SHA256SUMS-windows.txt"],
+            {"Install-Muse.ps1"},
+            names,
+        )
+        uploads = [item for item in actions if item["action"] == "upload"]
+        self.assertEqual(uploads[0]["upload_name"], "uploading-free-2-Install-Muse.ps1")
+        self.assertEqual(uploads[1]["upload_name"], "SHA256SUMS-windows.txt")
+        current = {"Install-Muse.ps1": b"old-script"}
+        incoming = {
+            "Install-Muse.ps1": b"new-script",
+            "SHA256SUMS-windows.txt": b"new-sums",
+        }
+        first_delete = next(
+            index for index, item in enumerate(actions)
+            if item["action"] == "delete" and item["name"] == "Install-Muse.ps1"
+        )
+        stopped = mirror_windows.apply_release_replacement(
+            actions, current, incoming, fail_at=first_delete
+        )
+        self.assertEqual(stopped["Install-Muse.ps1"], b"old-script")
+        self.assertEqual(stopped["SHA256SUMS-windows.txt"], b"new-sums")
+        self.assertNotEqual(stopped.get("SHA256SUMS-windows.txt"), b"new-script")
+
 
 
 
