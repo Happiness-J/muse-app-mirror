@@ -24,8 +24,10 @@ SUMMARY_FIELDS = (
 
 
 def summary_line(value: str) -> str:
-    """One summary value, with line breaks flattened so the row stays one row."""
-    return str(value or "").replace("\r", " ").replace("\n", " ")
+    """One summary value that cannot open a new row or a table cell."""
+    text = str(value or "").replace("\r", " ").replace("\n", " ")
+    text = text.replace("|", "\\|")
+    return text.replace("- ", "-\u00a0").replace("* ", "*\u00a0")
 
 
 def render_job_summary(values: dict[str, str]) -> str:
