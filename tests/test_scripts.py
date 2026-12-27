@@ -11099,32 +11099,38 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             with self.subTest(first=first_name, second=second_name):
                 with self.assertRaisesRegex(RuntimeError, "asset name"):
                     publish_release_assets.distinct_asset_names([first_name, second_name])
-                with tempfile.TemporaryDirectory() as temp_dir:
-                    incoming = Path(temp_dir)
-                    first = incoming / first_name
-                    second = incoming / second_name
-                    first.write_bytes(b"first-file")
-                    try:
-                        second.write_bytes(b"second-file")
-                    except OSError:
-                        self.assertEqual(first.read_bytes(), b"first-file")
-                        continue
-                    if {path.name for path in incoming.iterdir()} != {first_name, second_name}:
-                        self.assertEqual(first.read_bytes(), b"first-file")
-                        continue
-                    before = {path.name: path.read_bytes() for path in incoming.iterdir()}
-                    with self.assertRaisesRegex(RuntimeError, "asset name"):
-                        publish_release_assets.expected_asset_names(incoming)
-                    self.assertEqual(
-                        {path.name: path.read_bytes() for path in incoming.iterdir()},
-                        before,
-                    )
-                    assets = incoming / "existing-assets.json"
-                    assets.write_text("[]\n", encoding="utf-8")
-                    with self.assertRaisesRegex(RuntimeError, "asset name"):
-                        publish_release_assets.plan_release_assets(assets, incoming)
-                    self.assertEqual(first.read_bytes(), b"first-file")
-                    self.assertEqual(second.read_bytes(), b"second-file")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            incoming = Path(temp_dir)
+            first = incoming / "Cafe\u0301.txt"
+            second = incoming / "Caf\u00e9.txt"
+            first.write_bytes(b"first-file")
+            second.write_bytes(b"second-file")
+            self.assertEqual({path.name for path in incoming.iterdir()}, {first.name, second.name})
+            before = {path.name: path.read_bytes() for path in incoming.iterdir()}
+            with self.assertRaisesRegex(RuntimeError, "asset name"):
+                publish_release_assets.expected_asset_names(incoming)
+            self.assertEqual({path.name: path.read_bytes() for path in incoming.iterdir()}, before)
+            assets = incoming / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "asset name"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            self.assertEqual(first.read_bytes(), b"first-file")
+            self.assertEqual(second.read_bytes(), b"second-file")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            incoming = Path(temp_dir)
+            first = incoming / "pkg_~_x.msix"
+            second = incoming / "pkg_._x.msix"
+            first.write_bytes(b"first-file")
+            second.write_bytes(b"second-file")
+            before = {path.name: path.read_bytes() for path in incoming.iterdir()}
+            self.assertEqual(set(before), {"pkg_~_x.msix", "pkg_._x.msix"})
+            assets = incoming / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "asset name"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            self.assertEqual({path.name: path.read_bytes() for path in incoming.iterdir() if path.name != assets.name}, before)
 
     def test_plan_stops_when_checksum_rename_is_skipped(self):
         with tempfile.TemporaryDirectory() as temp_dir:
