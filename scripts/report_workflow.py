@@ -45,8 +45,11 @@ def issue_title_query(title: str) -> str:
     GitHub treats an unquoted title as separate words. ``Mirror workflow failed``
     then also matches ``Mirror runtime version changed``. The quotes keep the
     failure lookup on the failure issue, and the runtime lookup on its own.
+    A quote or backslash inside the title ends that phrase unless it is escaped,
+    so the leftover words can match a different title.
     """
-    return f'in:title \"{title}\"'
+    escaped = title.replace("\\", "\\\\").replace('"', '\\"')
+    return f'in:title \"{escaped}\"'
 
 
 def list_titled_issues(repo: str, title: str, state: str, gh) -> list[dict]:
