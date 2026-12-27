@@ -11090,19 +11090,28 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
         case-insensitive asset. Planning or a readiness check that keeps both
         names would upload one file's bytes under the other file's name.
         """
-        cases = (
+        colliding_names = (
             ("Cafe\u0301.txt", "Caf\u00e9.txt"),
             ("Notes.md", "notes.md"),
             ("pkg_~_x.msix", "pkg_._x.msix"),
         )
-        for first_name, second_name in cases:
+        for first_name, second_name in colliding_names:
             with self.subTest(first=first_name, second=second_name):
+                with self.assertRaisesRegex(RuntimeError, "asset name"):
+                    publish_release_assets.distinct_asset_names([first_name, second_name])
                 with tempfile.TemporaryDirectory() as temp_dir:
                     incoming = Path(temp_dir)
                     first = incoming / first_name
                     second = incoming / second_name
                     first.write_bytes(b"first-file")
-                    second.write_bytes(b"second-file")
+                    try:
+                        second.write_bytes(b"second-file")
+                    except OSError:
+                        self.assertEqual(first.read_bytes(), b"first-file")
+                        continue
+                    if {path.name for path in incoming.iterdir()} != {first_name, second_name}:
+                        self.assertEqual(first.read_bytes(), b"first-file")
+                        continue
                     before = {path.name: path.read_bytes() for path in incoming.iterdir()}
                     with self.assertRaisesRegex(RuntimeError, "asset name"):
                         publish_release_assets.expected_asset_names(incoming)
