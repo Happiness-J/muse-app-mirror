@@ -1932,7 +1932,12 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.index("Get-PSDrive -Name $spaceName"),
             self.script.index('"$downloadBase/SHA256SUMS-windows.txt"'),
         )
-        drive_check = self.script.split("$folderRoot = [System.IO.Path]::GetPathRoot", 1)[1].split("$downloadBase = Get-ReleaseDownloadBase", 1)[0]
+        self.assertLess(
+            self.script.index("[System.IO.Path]::GetTempPath()"),
+            self.script.index('"$downloadBase/SHA256SUMS-windows.txt"'),
+        )
+        self.assertIn("The same disk is checked once.", self.script)
+        drive_check = self.script.split("$spaceRoots = @(", 1)[1].split("$downloadBase = Get-ReleaseDownloadBase", 1)[0]
         self.assertNotIn("$env:M", drive_check)
         self.assertLess(
             drive_check.index("if ($driveName.Length -ge 2 -and $driveName[1] -eq ':')"),
@@ -9000,27 +9005,45 @@ if ($env:M311_FREE) {
         self.assertNotEqual(code, 36, output)
         self.assertFalse(folder.exists())
 
-    def run_drive_space(self, free_bytes, folder_root="C:\\"):
+    def run_drive_space(self, free_bytes, folder_root="C:\\", temp_root=None, free_by_name=None):
         """Run the script's own free-space test against a drive letter or share.
 
         POSIX PowerShell resolves a download folder to "/" before that test,
         so the folder path never reaches it. The commands below are copied
-        from the script and use the same Get-PSDrive result.
+        from the script and use the same Get-PSDrive result. The temp root
+        is the script's own GetTempPath stand-in.
         """
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
-        start = self.script.read_text(encoding="utf-8").index("$driveName = $folderRoot.TrimEnd")
-        end = self.script.read_text(encoding="utf-8").index("$downloadBase = Get-ReleaseDownloadBase", start)
-        body = self.script.read_text(encoding="utf-8")[start:end]
+        script = self.script.read_text(encoding="utf-8")
+        start = script.index("$spaceRoots = @(")
+        end = script.index("$downloadBase = Get-ReleaseDownloadBase", start)
+        body = script[start:end].replace(
+            "[System.IO.Path]::GetTempPath()",
+            "$env:M311_TEMP_PATH",
+        ).replace(
+            "[System.IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $TargetDirectory).Path)",
+            "$env:M311_ROOT_PATH",
+        ).replace(
+            "[System.IO.Path]::GetPathRoot($env:M311_TEMP_PATH)",
+            "$env:M311_TEMP_PATH",
+        )
+        if temp_root is None:
+            temp_root = folder_root
         runner = (
             "$ErrorActionPreference = 'Stop'\n"
             "Set-StrictMode -Version Latest\n"
-            "$folderRoot = $env:M311_ROOT_PATH\n"
             "function global:Get-PSDrive {\n"
             "    param([string]$Name)\n"
-            "    if ($Name -ne $env:M311_EXPECT_NAME) { throw \"Get-PSDrive saw $Name\" }\n"
-            "    return [pscustomobject]@{ Name = $Name; Free = [int64]$env:M311_FREE }\n"
+            "    $free = [int64]$env:M311_FREE\n"
+            "    if ($env:M311_FREE_MAP) {\n"
+            "        foreach ($pair in $env:M311_FREE_MAP.Split('|')) {\n"
+            "            $parts = $pair.Split('=')\n"
+            "            if ($parts[0] -eq $Name) { $free = [int64]$parts[1] }\n"
+            "        }\n"
+            "    }\n"
+            "    return [pscustomobject]@{ Name = $Name; Free = $free }\n"
             "}\n"
             "function Stop-Install {\n"
             "    param([int]$Code, [string]$Message)\n"
@@ -9033,10 +9056,9 @@ if ($env:M311_FREE) {
         env = os.environ.copy()
         env["M311_FREE"] = str(free_bytes)
         env["M311_ROOT_PATH"] = folder_root
-        if len(folder_root) >= 2 and folder_root[1] == ":":
-            env["M311_EXPECT_NAME"] = folder_root[0]
-        else:
-            env["M311_EXPECT_NAME"] = folder_root.rstrip("\\/")
+        env["M311_TEMP_PATH"] = temp_root
+        if free_by_name:
+            env["M311_FREE_MAP"] = "|".join(f"{name}={amount}" for name, amount in free_by_name.items())
         completed = subprocess.run(
             [pwsh, "-NoProfile", "-Command", runner],
             env=env,
@@ -9069,6 +9091,27 @@ if ($env:M311_FREE) {
         self.assertIn("Not enough free disk space", output)
         self.assertIn("Free at least 700 MB on \\\\files\\muse\\", output)
         self.assertNotIn("SPACE-OK", output)
+
+    def test_low_space_on_the_temp_disk_stops_before_download(self):
+        """The download is written in TEMP first, so a full temp disk stops too."""
+        code, output = self.run_drive_space(
+            700 * 1024 * 1024,
+            folder_root="D:\\",
+            temp_root="C:\\Temp\\",
+            free_by_name={"D": 700 * 1024 * 1024, "C": 100 * 1024 * 1024},
+        )
+        self.assertEqual(code, 36, output)
+        self.assertIn("Not enough free disk space", output)
+        self.assertIn("Free at least 700 MB on C:\\", output)
+        self.assertNotIn("Free at least 700 MB on D:\\", output)
+        self.assertNotIn("SPACE-OK", output)
+
+    def test_same_disk_for_destination_and_temp_is_checked_once(self):
+        """One disk that holds both the folder and TEMP is not failed twice."""
+        code, output = self.run_drive_space(700 * 1024 * 1024, folder_root="C:\\", temp_root="C:\\Temp\\")
+        self.assertEqual(code, 0, output)
+        self.assertIn("SPACE-OK", output)
+        self.assertNotIn("Not enough free disk space", output)
 
     def test_short_download_stops_with_exit_31_before_checksums(self):
         """A package shorter than the manifest size stops at exit 31.
@@ -10795,6 +10838,18 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("--panel-solid", section)
         self.assertIn("stars 2，forks 2", section)
         self.assertIn("已发布资产没有改", section)
+        self.assertNotIn("closes #", section)
+        self.assertNotIn("fixes #", section)
+
+    def test_operations_records_the_temp_disk_space_check(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M485（2026-12-27，下载前同时检查临时盘和目标盘）", 1)[1]
+        self.assertIn("2026-12-27T00:25:55Z", section)
+        self.assertIn("shouldRelease` 是 false", section)
+        self.assertIn("至少 700 MB", section)
+        self.assertIn("退出码 36", section)
+        self.assertIn("ScriptVersion", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertNotIn("closes #", section)
         self.assertNotIn("fixes #", section)
 
