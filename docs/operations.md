@@ -3166,3 +3166,12 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 现在去掉 `-VerifyOnly` 之后、安装之前，记录的状态必须是 `Valid` 或 `Pkcs7Verified`，签发者 CN 必须是 Microsoft Marketplace CA（后面是结尾、逗号或空格）。清单写了状态或签发者时，再用 `Get-AuthenticodeSignature` 查这一份。命令不存在、抛错、Status 不是 Valid，或现场签发者不符，都停在退出码 46，不安装。清单没有签名记录时，不把缺命令或未签名的夹具当成这次失败。`-VerifyOnly` 仍只核对校验和。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+## M536（2026-12-28，空的 404 不再当成没有发布）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T18:01:16Z`。没有调用安装接口，也没有改已发布资产。
+
+`github_request` 把每一种 HTTP 404 都交给调用方。正文是空的、不是 JSON，或 JSON 不是对象时，查 latest、查标签和读清单都把它当成没有这个 Release。商店若给出一个更新的四段版本，探测就会 `shouldRelease=true`。超时、断线、500、429，以及 502、503、504 用尽重试后，本来就会停，不发布。
+
+现在只有正文是 JSON 对象的 404 才表示没有这个 Release。空正文、坏 JSON 和数组或 `null` 都在第一次响应时停下，不重试，也不写成新版本。带 `message` 的 404 仍是第一次就返回，缺失标签仍不发布。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。

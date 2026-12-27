@@ -224,10 +224,12 @@ def github_request(
 ) -> tuple[int, dict]:
     """Read one GitHub JSON object, retrying only a gateway response.
 
-    502, 503, and 504 are tried up to three times. A 200, a 404, a 429, and
-    any other status return on the first response. A timeout or a dropped
-    connection is not a status, so it is not retried and not turned into a
-    missing release. Each try uses the same GET. Nothing is published here.
+    502, 503, and 504 are tried up to three times. A 200, a JSON 404, a 429,
+    and any other status return on the first response. A 404 whose body is
+    empty or not a JSON object is not a missing release. A timeout or a
+    dropped connection is not a status, so it is not retried and not turned
+    into a missing release. Each try uses the same GET. Nothing is published
+    here.
     """
     if attempts < 1:
         raise ValueError(f"attempts must be at least 1, got {attempts}")
@@ -255,13 +257,23 @@ def github_request(
                 exc.close()
             if not body.strip():
                 payload = {"message": ""}
+                readable = False
             else:
                 try:
                     parsed = json.loads(body)
                 except json.JSONDecodeError:
                     parsed = {"message": body[:500]}
-                payload = parsed if isinstance(parsed, dict) else {"message": body[:500]}
+                    readable = False
+                else:
+                    readable = isinstance(parsed, dict)
+                    if not readable:
+                        parsed = {"message": body[:500]}
+                payload = parsed
             last_payload = payload
+            if exc.code == 404 and not readable:
+                raise RuntimeError(
+                    f"GitHub API returned HTTP 404 without a JSON object: {payload.get('message', '')}"
+                )
             if exc.code in GITHUB_GATEWAY_STATUSES and attempt < attempts:
                 print(
                     f"[github] HTTP {exc.code} (attempt {attempt}/{attempts}); retrying the same read",
