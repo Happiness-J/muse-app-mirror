@@ -2562,6 +2562,21 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
             mirror_windows.validate_release_manifest([])
         self.assertIn("schema validation at <root>", str(caught.exception))
 
+    def test_validate_release_manifest_rejects_a_missing_minimum_windows_version(self):
+        sample = self.valid_manifest_sample()
+        del sample["windows"]["minWindowsVersion"]
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.validate_release_manifest(sample)
+        self.assertIn("schema validation at windows", str(caught.exception))
+        self.assertIn("minWindowsVersion", str(caught.exception))
+
+    def test_validate_release_manifest_rejects_a_minimum_windows_version_without_a_build(self):
+        sample = self.valid_manifest_sample()
+        sample["windows"]["minWindowsVersion"] = "10"
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.validate_release_manifest(sample)
+        self.assertIn("schema validation at windows/minWindowsVersion", str(caught.exception))
+
 
 
 class ReleaseAssetPlanTests(unittest.TestCase):

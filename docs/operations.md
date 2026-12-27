@@ -3147,3 +3147,12 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 现在清单里点了名却没有 SHA-256 的包停在退出码 43，不安装。写了哈希但和校验清单不同的包仍走原来的对照。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+## M519（2026-12-27，清单必须写出可用的最低 Windows）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T07:20:53Z`。没有调用安装接口，也没有改已发布资产。
+
+`build_manifest` 会把包清单里的 `minWindowsVersion` 写进 `windows`。安装脚本用它比较这台电脑的内部版本；缺了、空了，或没有可用的数字时退出码是 17，不安装。schema 原先只在这个字段出现时要求非空字符串，缺字段、`10` 这种没有内部版本的写法，以及带字母的写法都能通过 `validate_release_manifest`。
+
+现在 `windows` 必须带 `minWindowsVersion`，并且是两到四段的非负整数，例如 `10.0.19041.0`。已发布清单里的 `10.0.17763.0` 仍符合。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。

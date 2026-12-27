@@ -33,6 +33,7 @@
         "contentLength",
         "sha256",
         "architectures",
+        "minWindowsVersion",
         "source",
         "verification",
         "dependencies"
@@ -51,7 +52,7 @@
           "items": { "type": "string" },
           "minItems": 1
         },
-        "minWindowsVersion": { "type": "string", "minLength": 1 },
+        "minWindowsVersion": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+){1,3}$" },
         "maxVersionTested": { "type": "string" },
         "innerPackages": {
           "type": "array",
