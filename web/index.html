@@ -135,7 +135,7 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' | Format
       </details>
       <details id="faq-uninstall">
         <summary id="faq-1-q">怎么卸载</summary>
-        <p id="faq-1-a">当前账户执行 <code>Get-AppxPackage Facebook.Muse | Remove-AppxPackage</code>。不要卸 Windows App Runtime。</p>
+        <p id="faq-1-a">当前账户执行 <code>Get-AppxPackage Facebook.Muse | Remove-AppxPackage</code>。卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。不要卸 Windows App Runtime。</p>
       </details>
       <details id="faq-phone">
         <summary id="faq-2-q">手机能装吗</summary>
@@ -178,6 +178,6 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' | Format
   <a id="nav-faq" class="visually-hidden" href="#faq-uninstall">常见问题</a>
 
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=5aa39a6abab1" defer></script>
+  <script src="./app.js?v=d46f539edf43" defer></script>
 </body>
 </html>
