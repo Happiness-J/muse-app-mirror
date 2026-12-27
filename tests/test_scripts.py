@@ -4489,6 +4489,7 @@ class ContributorEntryTests(unittest.TestCase):
         self.assertIn("Do not send a change that rewrites, repacks, or bypasses", english)
         self.assertIn("None of this may enter Git, an Issue, a PR, or docs", english)
         self.assertIn("The full disclaimer is [DISCLAIMER.md](DISCLAIMER.md). Do not edit that text.", english)
+        self.assertIn("免责声明全文是 [DISCLAIMER.md](DISCLAIMER.md)。不要改那段原文。", chinese)
         self.assertIn("number 273", english)
 
     def test_security_report_route_matches_private_reporting_switch(self):
