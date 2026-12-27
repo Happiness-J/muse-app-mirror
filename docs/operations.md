@@ -228,7 +228,7 @@ Pages 失败：
 - 发布步骤先看标签。没有 Release 就 `gh release create --prerelease`，已有就 `gh release edit`，不把已有 Release 再改回预发布。2026-12-24 在私有夹具仓库核对过：不带 `--prerelease` 创建、资产还是 0 时，`/releases/latest` 立刻离开带完整资产的旧标签；预发布创建后 latest 仍留在旧标签。对已经是 latest 的标签再执行 `--prerelease` 会把 latest 退回旧标签，所以重跑不这样做。标签已经建好时下一轮走编辑，不重复建。草稿不能传给公开标签，遇到草稿就停。
 - 每个本地文件都已是 `state=uploaded` 的最终名，并且没有 `uploading-` 残留时，才 `gh release edit --prerelease=false --latest`。缺一份、仍是 `starter`，或临时名还在，就不标 latest，上一版继续留在 `/releases/latest`。已经是正式版时，这一步不把它改回预发布；同名文件仍按下面的临时名替换。
 - 新标签直接用最终文件名上传。GitHub 只在响应里的 `state` 为 `uploaded` 且字节数与本地文件一致时才继续。 响应里的 `digest` 若是 `sha256:`，还必须等于刚上传的本地文件。不相等就停在这一步，不删除同名的旧资产。 没有 `digest` 时仍只核 `state` 和字节数。
-- 同名资产已存在时，不论它是 `uploaded` 还是失败留下的 `starter`，新文件先用 `uploading-` 临时名上传。临时名如果和还在 Release 上的资产相同，就再取一个，不上传到那个名字上。全部上传并核对之后，才删除旧名并改成最终名。上传失败时旧的完整文件还在。临时名不以 `.` 开头：2026-12-17 在草稿 Release 上实测，上传名 `.uploading-m24-probe.txt` 被存成 `default.uploading-m24-probe.txt`，随后 `PATCH` 可以改成最终名；不以 `.` 开头的名字按原样保存。
+- 同名资产已是 `uploaded` 时，新文件先用 `uploading-` 临时名上传。失败留下的 `starter` 占着最终名，重跑先删这份未完成资产，再按最终名上传；已完成的同名文件不提前删。临时名如果和还在 Release 上的资产相同，就再取一个，不上传到那个名字上。全部上传并核对之后，才删除旧名并改成最终名。上传失败时旧的完整文件还在。临时名不以 `.` 开头：2026-12-17 在草稿 Release 上实测，上传名 `.uploading-m24-probe.txt` 被存成 `default.uploading-m24-probe.txt`，随后 `PATCH` 可以改成最终名；不以 `.` 开头的名字按原样保存。
 - 上一轮留下的 `uploading-` 资产要等这一轮的上传、核对和改名都做完之后才删。中途再停时，这些临时文件还在，最终名上还没被替换的旧文件也还在。其他名字、当前文件列表里没有的资产不删。
 - 不调用 `gh release delete`，也不改其他版本的标签。
 - 2026-12-18 用本地文件模拟了一次整组替换，没有调用 GitHub。同名的清单、说明和校验文件先以 `uploading-` 上传；新包文件名不同，则直接用最终名。全部步骤成功后，Release 上只剩这一版的文件，`release-notes.md` 里的版本、主包文件名和 SHA-256 与 `release-manifest.json`、`SHA256SUMS-windows.txt` 一致。上传在第一步失败时，旧包、旧说明和旧校验文件都还在，说明也不改。三份文本对不上时，替换不会开始。

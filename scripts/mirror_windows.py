@@ -1922,26 +1922,38 @@ def install_script_refresh_plan(published_text: str, existing_names: set[str], t
     return release_asset_actions([INSTALL_SCRIPT_NAME], set(existing_names), temporary_name)
 
 
-def release_asset_actions(desired_names: list[str], existing_names: set[str], temporary_name) -> list[dict]:
+def release_asset_actions(
+    desired_names: list[str],
+    existing_names: set[str],
+    temporary_name,
+    unfinished_names: set[str] | None = None,
+) -> list[dict]:
     """Plan the uploads, then the replacements.
 
     Existing names include a previous uploaded file and a starter left by a
-    failed upload. A leftover ``uploading-`` name stays until every new upload
-    in this plan has a later rename or a direct final name. Deleting it first
-    drops the only complete copy when the final name was already removed and
-    the next upload stops. The prefix has no leading dot: the release upload
+    failed upload. A starter stored under a final name blocks the next upload
+    of that name, so it is deleted before that upload. A finished file under
+    the same name is not. A leftover ``uploading-`` name stays until every new
+    upload in this plan has a later rename or a direct final name. Deleting it
+    first drops the only complete copy when the final name was already removed
+    and the next upload stops. The prefix has no leading dot: the release upload
     API stores a name that starts with "." as "default." plus the rest. A
     temporary name that matches any current asset, including a leftover
     ``uploading-`` name, is discarded and another is chosen. The later rename
-    then refers to the file just uploaded. Real assets are deleted only after
+    then refers to the file just uploaded. Finished assets are deleted only after
     every replacement upload is part of the plan, so a failed upload does not
     remove the last good copy.
     """
     actions: list[dict] = []
-    # A leftover uploading- name still blocks a new upload. The workflow records
-    # the new asset id by the planned name and deletes that leftover only after
-    # the replacements have been renamed.
+    unfinished = set(unfinished_names or ())
+    # A starter under the final name blocks the upload API. Delete only that
+    # unfinished asset first. A leftover uploading- name still stays until the
+    # workflow records the new asset id and renames the replacements.
     occupied = set(existing_names)
+    for filename in desired_names:
+        if filename in unfinished and filename in occupied:
+            actions.append({"action": "delete", "name": filename})
+            occupied.remove(filename)
     staged: list[tuple[str, str]] = []
     for filename in desired_names:
         if filename in occupied:

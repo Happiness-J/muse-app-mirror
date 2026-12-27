@@ -258,6 +258,15 @@ jobs:
           # deletes, and the renames. It is removed only after those renames.
           # Deleting it earlier drops the only complete copy when a later step stops.
           $uploadedIds = @{}
+          # A starter under a final name blocks the next upload of that name.
+          # Delete only those unfinished names before uploading. A finished file
+          # is still deleted after its replacement has been stored.
+          foreach ($action in @($plan | Where-Object { $_.action -eq 'delete' -and -not $_.name.StartsWith('uploading-') })) {
+            $reused = @($plan | Where-Object { $_.action -eq 'upload' -and $_.upload_name -eq $action.name })
+            if ($reused.Count -eq 0) { continue }
+            gh release delete-asset $env:RELEASE_TAG $action.name --yes --repo $env:GH_REPO
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
           foreach ($action in @($plan | Where-Object { $_.action -eq 'upload' })) {
             $encodedName = [System.Uri]::EscapeDataString([string]$action.upload_name)
             # Send the original bytes. A multipart body would be stored as the asset.
