@@ -1772,14 +1772,22 @@ def replace_checksum_filename(checksums: str, original: str, published: str) -> 
     return "\n".join(updated) + trailing
 
 
+
 def unused_upload_name(filename: str, occupied: set[str], temporary_name, attempts: int = 8) -> str:
-    """Pick a temporary name that is not already an asset or another upload."""
-    for _ in range(attempts):
+    """Pick a temporary name that is not already an asset or another upload.
+
+    Only the accepted name is added to ``occupied``. A rejected candidate is
+    left untouched, including when it is another file's final name.
+    """
+    tries = 0
+    while tries < attempts:
+        tries += 1
         candidate = temporary_name(filename)
-        if candidate not in occupied and not candidate.startswith("."):
-            occupied.add(candidate)
-            return candidate
+        blocked = candidate in occupied or candidate.startswith(".")
+        if blocked:
+            continue
         occupied.add(candidate)
+        return candidate
     raise RuntimeError(f"could not choose an unused upload name for {filename}")
 
 
@@ -1939,7 +1947,8 @@ def release_asset_actions(
     and the next upload stops. The prefix has no leading dot: the release upload
     API stores a name that starts with "." as "default." plus the rest. A
     temporary name that matches any current asset, including a leftover
-    ``uploading-`` name, is discarded and another is chosen. The later rename
+    ``uploading-`` name or another file's final name, is discarded and another
+    is chosen. A discarded name is not treated as occupied. The later rename
     then refers to the file just uploaded. Finished assets are deleted only after
     every replacement upload is part of the plan, so a failed upload does not
     remove the last good copy.
@@ -1955,12 +1964,14 @@ def release_asset_actions(
             actions.append({"action": "delete", "name": filename})
             occupied.remove(filename)
     staged: list[tuple[str, str]] = []
+    reserved = set(occupied)
+    reserved.update(desired_names)
     for filename in desired_names:
         if filename in occupied:
-            upload_name = unused_upload_name(filename, occupied, temporary_name)
+            upload_name = unused_upload_name(filename, reserved, temporary_name)
         else:
             upload_name = filename
-            occupied.add(upload_name)
+            reserved.add(upload_name)
         actions.append({"action": "upload", "name": filename, "upload_name": upload_name})
         staged.append((filename, upload_name))
     renamed_to = set()
