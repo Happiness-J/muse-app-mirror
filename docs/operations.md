@@ -146,7 +146,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 22 | 代理拒绝（HTTP 407） | 不是没有这个标签。先登录这台网络的代理，或请管理这台网络的人放行 github.com，再在这一扇窗口跑。不要关掉证书检查，也不要另开「以管理员身份运行」 |
 | 23 | GitHub 拒绝或限速（HTTP 403 或 429） | 不是没有这个标签。等一会儿再跑同一条命令 |
 | 24 | 查标签得到其他 HTTP 状态 | 不是没有这个标签。检查网络后再跑 |
-| 30 | 安装包下载中断 | 同一条命令再跑。未完成的那一份已经删掉。已经对得上的文件会留下。没有 curl.exe 时也是这一码，红字写 Could not download |
+| 30 | 安装包下载中断。curl.exe 退出码 22 时按它报出的 HTTP 状态分开 | 407 是代理拒绝，先登录这台网络的代理或请人放行 github.com，再在这一扇窗口跑。403 是 GitHub 在重试前就拒绝，等一会儿再跑，这不是限速。429、408 或 5xx 是已经重试过 6 次仍失败，等一会儿再跑，这不是代理拒绝。没有状态、DNS、超时和其他退出码仍是检查网络后再跑。未完成的那一份已经删掉。已经对得上的文件会留下。没有 curl.exe 时也是这一码，红字写 Could not download |
 | 31 | 下到的字节数和清单不一致，或清单没写这一份的大小 | 字节数对不上时，同一条命令再跑。未完成的那一份已经删掉。清单没写大小时还没有下载，没有未完成的那一份。到 Release 页下完整文件，不要加 `-Online`。这一次没有安装 |
 | 32 | 下载没有落成文件 | 同一条命令再跑。已经对得上的文件会留下 |
 | 33 | 文件夹拒绝写入 | 换一个能写的文件夹，或加上 `-Destination` |
@@ -3050,5 +3050,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T00:25:55Z`。没有调用安装接口，也没有改已发布资产。
 
 在线安装先把包写进 Windows 临时目录，再挪到 `-Destination`。剩余空间只查目标盘。临时盘和目标盘不是同一块时，目标盘够 700 MB 也会开始下载，临时盘不够就在写入时才停。现在下载前两块盘都要有至少 700 MB。同一块盘只查一次。不足仍是退出码 36，红字仍写 `Free at least 700 MB`，并写出不够的那一块盘。不是盘符、也不是 UNC 的根仍跳过。`ScriptVersion` 仍是 `2026-12-24`。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
+
+## M486（2026-12-27，下载失败不再把已重试的 429 说成还没试过）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T00:35:34Z`。没有调用安装接口，也没有改已发布资产。
+
+仓库脚本下载时用 `curl.exe --fail --retry 5`。curl 会重试 408、429、500、502、503、504、522 和 524，不会重试 403 和 407。停下来时退出码都是 22。红字原先把 403 和 429 合成一句，写 GitHub 拒绝或限速后再等一会儿。429 和 5xx 在这句出现前已经试过 6 次。现在按 curl 写到错误输出的 `returned error:` 分开：407 仍是代理拒绝，下一步是登录或放行后再在这一扇窗口跑；403 写明拒绝发生在任何重试之前，这不是限速；429 或 5xx 写明已经重试过，再等一会儿，并写这不是代理拒绝。没有这一行状态时不猜。`exit 6` 仍只写检查网络。`exit 60` 仍只写 TLS。`exit 23` 仍只写磁盘满。`ScriptVersion` 仍是 `2026-12-24`。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。

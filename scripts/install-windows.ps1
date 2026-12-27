@@ -514,6 +514,7 @@ function Save-ReleaseFile {
             }
         }.GetNewClosure()
     }
+    $curlErrorFile = $null
     $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
     try {
         if ($curl) {
@@ -529,11 +530,31 @@ function Save-ReleaseFile {
             # covers timeouts and HTTP 5xx. A refused connection is exit 7 and
             # is not one of those. --retry-connrefused has been in curl since
             # 7.52.0, so 7.55.1 retries that refusal instead of stopping.
-            & $curl.Source --fail --location --proto-redir =https --progress-bar --show-error --retry 5 --retry-connrefused --retry-delay 2 --output $partPath $Url
+            # stderr names the HTTP status for exit 22. PowerShell 7 can stop
+            # the native command before $LASTEXITCODE is set when that stream
+            # is assigned with 2>&1. Write it to a file instead.
+            $curlErrorFile = Join-Path ([System.IO.Path]::GetTempPath()) ('muse-app-mirror-curl-' + [System.IO.Path]::GetRandomFileName())
+            & $curl.Source --fail --location --proto-redir =https --progress-bar --show-error --retry 5 --retry-connrefused --retry-delay 2 --output $partPath $Url 2> $curlErrorFile
             if ($LASTEXITCODE -ne 0) {
                 $curlExit = $LASTEXITCODE
+                $curlDetail = ''
+                if (Test-Path -LiteralPath $curlErrorFile) {
+                    $curlDetail = ([System.IO.File]::ReadAllText($curlErrorFile)).Trim()
+                }
                 if ($curlExit -eq 22) {
-                    Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 22). The lines above from curl.exe name the HTTP status. 407 means this PC's proxy refused the download. Sign in to this network's proxy, or ask whoever runs it to allow github.com, then run the same command again in this window. 403 or 429 means GitHub refused or limited it. Wait, then run the same command again. Do not turn certificate checking off, and do not open another window with Run as administrator. The unfinished download was removed. Files that already match are kept. No package was installed."
+                    # --retry already repeats 408, 429, and 500, 502, 503, 504,
+                    # 522, and 524. Exit 22 after that is not one more wait.
+                    # 407 and 403 are not in that retry list.
+                    if ($curlDetail -match 'returned error: 403') {
+                        Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit 22, HTTP 403). GitHub refused this download before any retry. This is not a rate limit, and it is not a missing release. Wait, then run the same command again. Do not turn certificate checking off, and do not open another window with Run as administrator. The unfinished download was removed. Files that already match are kept. No package was installed."
+                    }
+                    if ($curlDetail -match 'returned error: 407') {
+                        Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit 22, HTTP 407). This PC's proxy refused the download. Sign in to this network's proxy, or ask whoever runs it to allow github.com, then run the same command again in this window. Do not turn certificate checking off, and do not open another window with Run as administrator. The unfinished download was removed. Files that already match are kept. No package was installed."
+                    }
+                    if ($curlDetail -match 'returned error: (408|429|500|502|503|504|522|524)') {
+                        Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 22, HTTP 429 or 5xx). curl.exe already retried this timeout or server response. Wait, then run the same command again. This is not a proxy refusal, and it is not a missing release. Do not turn certificate checking off, and do not open another window with Run as administrator. The unfinished download was removed. Files that already match are kept. No package was installed."
+                    }
+                    Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit 22). The lines above from curl.exe name an HTTP status this script does not classify. Check that status, then run the same command again. Do not turn certificate checking off, and do not open another window with Run as administrator. The unfinished download was removed. Files that already match are kept. No package was installed."
                 }
                 if ($curlExit -eq 60) {
                     Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 60). The TLS certificate check failed. Stop there. Do not turn certificate checking off, and do not bypass this network's policy. Ask whoever runs this network to fix the TLS certificate, then run the same command again in this window. This is not a full disk, and it is not a missing release. The unfinished download was removed. Files that already match are kept. No package was installed."
@@ -585,8 +606,11 @@ function Save-ReleaseFile {
             Stop-Install -Code 35 -Message "Could not save $FileName into this folder. No package was installed. Windows reported: $reason"
         }
     } finally {
-        if (Test-Path -LiteralPath $partPath) {
+        if ($partPath -and (Test-Path -LiteralPath $partPath)) {
             Remove-Item -LiteralPath $partPath -Force -ErrorAction SilentlyContinue
+        }
+        if ($curlErrorFile -and (Test-Path -LiteralPath $curlErrorFile)) {
+            Remove-Item -LiteralPath $curlErrorFile -Force -ErrorAction SilentlyContinue
         }
     }
 }
