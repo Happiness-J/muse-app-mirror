@@ -450,6 +450,118 @@ class ProbeReleaseTests(unittest.TestCase):
                     release_lookup=lookup,
                 )
 
+    def test_github_request_retries_gateway_then_returns_the_release(self):
+        """A 502 is tried again. The later 200 is the release, not a new tag."""
+        calls = {"n": 0, "sleep": [], "methods": []}
+
+        class Response:
+            status = 200
+
+            def read(self):
+                return b'{"tag_name":"muse-app-7.19.0.0"}'
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        def open_url(request, timeout=30):
+            calls["n"] += 1
+            calls["methods"].append(request.get_method())
+            self.assertEqual(timeout, 30)
+            self.assertTrue(request.full_url.endswith("/releases/latest"))
+            if calls["n"] == 1:
+                error = urllib.error.HTTPError(
+                    request.full_url,
+                    502,
+                    "Bad Gateway",
+                    hdrs={"Retry-After": "8"},
+                    fp=io.BytesIO(b'{"message":"gateway"}'),
+                )
+                raise error
+            return Response()
+
+        status, payload = probe_release.github_request(
+            "GET",
+            "https://api.github.com/repos/example/mirror/releases/latest",
+            None,
+            attempts=3,
+            sleep=calls["sleep"].append,
+            open_url=open_url,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["tag_name"], "muse-app-7.19.0.0")
+        self.assertEqual(calls["n"], 2)
+        self.assertEqual(calls["methods"], ["GET", "GET"])
+        self.assertEqual(calls["sleep"], [8])
+
+    def test_github_request_does_not_retry_rate_limit_or_missing_tag(self):
+        """429 and 404 stop on the first response. Neither becomes a release."""
+        for code, body in ((429, b'{"message":"rate limit"}'), (404, b'{"message":"Not Found"}')):
+            calls = {"n": 0, "sleep": []}
+
+            def open_url(request, timeout=30, code=code, body=body):
+                calls["n"] += 1
+                self.assertEqual(request.get_method(), "GET")
+                self.assertEqual(timeout, 30)
+                raise urllib.error.HTTPError(
+                    request.full_url,
+                    code,
+                    "stop",
+                    hdrs={"Retry-After": "1"},
+                    fp=io.BytesIO(body),
+                )
+
+            status, payload = probe_release.github_request(
+                "GET",
+                "https://api.github.com/repos/example/mirror/releases/tags/muse-app-7.19.0.0",
+                None,
+                attempts=3,
+                sleep=calls["sleep"].append,
+                open_url=open_url,
+            )
+            self.assertEqual(status, code)
+            self.assertIn("message", payload)
+            self.assertEqual(calls["n"], 1)
+            self.assertEqual(calls["sleep"], [])
+
+    def test_github_request_stops_after_three_gateway_reads(self):
+        """Three 503 responses stop. The waits are 5s then 10s, and no tag is written."""
+        calls = {"n": 0, "sleep": []}
+
+        def open_url(request, timeout=30):
+            calls["n"] += 1
+            self.assertEqual(request.get_method(), "GET")
+            self.assertEqual(timeout, 30)
+            raise urllib.error.HTTPError(
+                request.full_url,
+                503,
+                "unavailable",
+                hdrs={"Retry-After": "soon"},
+                fp=io.BytesIO(b"not-json"),
+            )
+
+        status, payload = probe_release.github_request(
+            "GET",
+            "https://api.github.com/repos/example/mirror/releases/latest",
+            None,
+            sleep=calls["sleep"].append,
+            open_url=open_url,
+        )
+        self.assertEqual(status, 503)
+        self.assertEqual(payload, {"message": "not-json"})
+        self.assertEqual(calls["n"], 3)
+        self.assertEqual(calls["sleep"], [5, 10])
+        with self.assertRaises(ValueError):
+            probe_release.github_request("POST", "https://example.test/releases", None, attempts=1)
+
+    def test_github_retry_delay_uses_a_longer_retry_after(self):
+        self.assertEqual(probe_release.github_retry_delay(1, {"Retry-After": "12"}), 12)
+        self.assertEqual(probe_release.github_retry_delay(2, {"Retry-After": "3"}), 10)
+        self.assertEqual(probe_release.github_retry_delay(1, {"Retry-After": "-4"}), 5)
+        self.assertEqual(probe_release.github_retry_delay(1, None), 5)
+
     def test_github_request_rejects_malformed_json(self):
         class Response:
             status = 200
@@ -11087,6 +11199,17 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("Write-InstallScope", section)
         self.assertIn("ScriptVersion", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_github_gateway_retry(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M495（2026-12-27，GitHub 网关错误会再读两次）", 1)[1]
+        self.assertIn("2026-12-27T02:28:26Z", section)
+        self.assertIn("shouldRelease` 是 false", section)
+        self.assertIn("502、503 或 504", section)
+        self.assertIn("最多三次", section)
+        self.assertIn("429 和 404 仍是第一次就停", section)
+        self.assertIn("已发布的 `Install-Muse.ps1`", section)
         self.assertNotIn("closes #", section)
 
     def test_operations_records_the_retried_download_status(self):

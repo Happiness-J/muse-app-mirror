@@ -189,7 +189,50 @@ def resolve_store_packages(
     raise RuntimeError(f"StoreLink failed after {attempts} attempts: {last_error}")
 
 
-def github_request(method: str, url: str, token: str | None) -> tuple[int, dict]:
+GITHUB_REQUEST_ATTEMPTS = 3
+GITHUB_GATEWAY_STATUSES = frozenset({502, 503, 504})
+
+
+def github_retry_delay(attempt: int, headers) -> int:
+    """Seconds to wait before the next GitHub read.
+
+    A gateway status is the only response that waits. The delay follows the
+    same 5, 10, 15 pattern as the store resolver. A ``Retry-After`` number is
+    used only when it is a whole number of seconds and it is longer than that
+    pattern. An HTTP-date, a blank value, or a negative value stays on the
+    pattern. A 429 does not reach this function.
+    """
+    delay = 5 * attempt
+    if headers is None:
+        return delay
+    raw = headers.get("Retry-After") if hasattr(headers, "get") else None
+    if raw is None:
+        return delay
+    text = str(raw).strip()
+    if text.isdigit():
+        return max(delay, int(text))
+    return delay
+
+
+def github_request(
+    method: str,
+    url: str,
+    token: str | None,
+    attempts: int = GITHUB_REQUEST_ATTEMPTS,
+    sleep=time.sleep,
+    open_url=None,
+) -> tuple[int, dict]:
+    """Read one GitHub JSON object, retrying only a gateway response.
+
+    502, 503, and 504 are tried up to three times. A 200, a 404, a 429, and
+    any other status return on the first response. A timeout or a dropped
+    connection is not a status, so it is not retried and not turned into a
+    missing release. Each try uses the same GET. Nothing is published here.
+    """
+    if attempts < 1:
+        raise ValueError(f"attempts must be at least 1, got {attempts}")
+    if method != "GET":
+        raise ValueError(f"github_request only reads, got {method}")
     headers = {
         "User-Agent": "muse-app-mirror/1.0",
         "Accept": "application/vnd.github+json",
@@ -197,22 +240,38 @@ def github_request(method: str, url: str, token: str | None) -> tuple[int, dict]
     }
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    request = urllib.request.Request(url, headers=headers, method=method)
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            raw = response.read().decode("utf-8")
-            return response.status, json_object(raw)
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace")
-        if not body.strip():
-            return exc.code, {"message": ""}
+    opener = open_url or urllib.request.urlopen
+    last_payload: dict = {"message": ""}
+    for attempt in range(1, attempts + 1):
+        request = urllib.request.Request(url, headers=headers, method=method)
         try:
-            payload = json.loads(body)
-        except json.JSONDecodeError:
-            return exc.code, {"message": body[:500]}
-        if not isinstance(payload, dict):
-            return exc.code, {"message": body[:500]}
-        return exc.code, payload
+            with opener(request, timeout=30) as response:
+                raw = response.read().decode("utf-8")
+                return response.status, json_object(raw)
+        except urllib.error.HTTPError as exc:
+            try:
+                body = exc.read().decode("utf-8", errors="replace")
+            finally:
+                exc.close()
+            if not body.strip():
+                payload = {"message": ""}
+            else:
+                try:
+                    parsed = json.loads(body)
+                except json.JSONDecodeError:
+                    parsed = {"message": body[:500]}
+                payload = parsed if isinstance(parsed, dict) else {"message": body[:500]}
+            last_payload = payload
+            if exc.code in GITHUB_GATEWAY_STATUSES and attempt < attempts:
+                print(
+                    f"[github] HTTP {exc.code} (attempt {attempt}/{attempts}); retrying the same read",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                sleep(github_retry_delay(attempt, exc.headers))
+                continue
+            return exc.code, payload
+    return 504, last_payload
 
 
 def json_object(raw: str) -> dict:

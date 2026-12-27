@@ -3093,3 +3093,11 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 没有 429。本轮没有暂停轮换。
 
 包体下载超时（2026-12-27）：`DOWNLOAD_TIMEOUT_SECONDS` 仍是 120，但作用在每次 body 读取前的 socket，不再把 `urlopen` 的同一秒数当成整包截止。慢网只要还在传字节就不会被这 120 秒误杀；卡住的 `recv` 仍失败并重试。job 的 `timeout-minutes: 360` 不变。
+
+## M495（2026-12-27，GitHub 网关错误会再读两次）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T02:28:26Z`。没有调用安装接口，也没有改已发布资产。
+
+`github_request` 只读 GitHub。502、503 或 504 原先第一次就返回，探测把这次网关错误当成整次失败。200、404 和 429 本来就该停，超时和断线也不是一种 HTTP 状态。现在只对这三种网关状态再读，最多三次，每次仍是同一个 GET。等待是 5 秒、10 秒；`Retry-After` 只有在是更大的整秒数时才采用。429 和 404 仍是第一次就停。三次网关响应之后仍把最后一次状态交回调用方，不写成新版本，也不发布。安装脚本、已发布的 `Install-Muse.ps1` 和 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
