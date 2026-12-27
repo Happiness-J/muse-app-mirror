@@ -9306,8 +9306,12 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
         script_path.write_text(
             "$choice = [string]$env:M133_TAG_STATUS\n"
             "if ($choice.StartsWith('exit:')) {\n"
-            "    [Console]::Error.WriteLine('connection refused')\n"
-            "    exit ([int]$choice.Substring(5))\n"
+            "    $rest = $choice.Substring(5)\n"
+            "    $split = $rest.IndexOf(':')\n"
+            "    $code = if ($split -ge 0) { $rest.Substring(0, $split) } else { $rest }\n"
+            "    $detail = if ($split -ge 0) { $rest.Substring($split + 1) } else { 'connection refused' }\n"
+            "    [Console]::Error.WriteLine($detail)\n"
+            "    exit ([int]$code)\n"
             "}\n"
             "[Console]::Out.Write($choice)\n"
             "exit 0\n",
@@ -9438,6 +9442,28 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
             sorted(path.name for path in self.root.iterdir()),
             sorted(self.names + ["SHA256SUMS-windows.txt", "release-manifest.json"]),
         )
+
+    def test_lookup_failure_does_not_share_a_local_path(self):
+        """A failed tag check can quote curl's temp file. That path stays off the red line.
+
+        curl writes its own error next to a file under the user profile.
+        The red text is what someone pastes into an issue. Exit 20 still
+        says GitHub could not be reached, and it does not repeat that path
+        or the account name inside it.
+        """
+        leaked = r"C:\Users\alice\AppData\Local\Temp\muse-app-mirror-curl-secret.tmp"
+        code, output = self.run_tag_lookup(
+            "muse-app-0.0.0.1",
+            "exit:6:curl: (6) Could not resolve host: github.com (see " + leaked + ")",
+        )
+        self.assertEqual(code, 20, output)
+        self.assertIn("Could not reach GitHub to check -ReleaseTag", output)
+        self.assertIn("curl.exe exit 6", output)
+        self.assertIn("Could not resolve host: github.com", output)
+        self.assertNotIn(leaked, output)
+        self.assertNotIn("alice", output)
+        self.assertNotIn("AppData", output)
+        self.assertNotIn("Downloading release files", output)
 
     def test_lookup_failure_is_not_a_missing_release_tag(self):
         code, output = self.run_tag_lookup("muse-app-0.0.0.1", "exit:6")
