@@ -7556,8 +7556,13 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         self.assertNotIn("fixture accepted", output)
 
         blank = subprocess.run(
-            [pwsh, "-NoProfile", "-File", str(script), "-Online", "-VerifyOnly", "-Destination", "   "],
-            env={**os.environ, "PROCESSOR_ARCHITECTURE": "AMD64", "PROCESSOR_ARCHITEW6432": ""},
+            [
+                pwsh,
+                "-NoProfile",
+                "-Command",
+                "Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'; Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''; & $env:M490_SCRIPT -Online -VerifyOnly -Destination '   '",
+            ],
+            env={**os.environ, "M490_SCRIPT": str(script)},
             text=True,
             capture_output=True,
             timeout=60,
