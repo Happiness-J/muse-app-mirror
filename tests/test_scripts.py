@@ -5604,6 +5604,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("怎么卸载", self.page)
         self.assertIn("Get-AppxPackage Facebook.Muse | Remove-AppxPackage", self.page)
         self.assertIn("不要卸 Windows App Runtime", self.page)
+        self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
+        self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
+        self.assertIn('src="./app.js?v=d46f539edf43"', self.page)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertNotIn("Not enough free disk space", self.page)
         self.assertNotIn("拒绝写入", self.page)
@@ -5697,8 +5700,10 @@ class LandingPageStaticTests(unittest.TestCase):
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
         self.assertIn("已经装过时，再贴上面同一条命令，回车。它跟最新版。", readme)
         self.assertIn("If Muse is already installed, paste the same command above and press Enter. It follows the latest release.", readme_en)
-        self.assertIn("下一行和刚装完相同：普通窗口是 `Success: this account can now open Muse. Other accounts on this PC were not installed.`", readme)
-        self.assertIn("The next line is the same as a fresh install: a normal window says `Success: this account can now open Muse. Other accounts on this PC were not installed.`", readme_en)
+        self.assertEqual(readme.count("下一行和刚装完相同：普通窗口是 `Success: this account can now open Muse. Other accounts on this PC were not installed.`"), 1)
+        self.assertEqual(readme_en.count("The next line is the same as a fresh install: a normal window says `Success: this account can now open Muse. Other accounts on this PC were not installed.`"), 1)
+        self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 `Installing`，退出码是 0。", readme)
+        self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints `Installing`, and the exit code is 0.", readme_en)
         self.assertIn("失败时脚本会打印原因和下一步。", self.page)
         self.assertIn("On failure the script prints the reason and the next step.", self.script)
         self.assertNotIn("Not enough free disk space", self.page + self.script)
@@ -10899,6 +10904,17 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("已发布资产没有改", section)
         self.assertNotIn("closes #", section)
         self.assertNotIn("fixes #", section)
+
+    def test_operations_records_the_reinstall_exit_code(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M488（2026-12-27，卸掉后再装写出 Installing 和退出码 0）", 1)[1]
+        self.assertIn("2026-12-27T01:03:35Z", section)
+        self.assertIn("shouldRelease` 是 false", section)
+        self.assertIn("退出码是 0", section)
+        self.assertIn("exit code is 0", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertNotIn("closes #", section)
 
     def test_operations_records_the_same_version_account_scope(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
