@@ -1051,7 +1051,9 @@ def build_manifest(
                 "revisionNumber": main["revisionNumber"],
             },
             "verification": {
-                "authenticodeStatus": main_record["signature"]["status"],
+                "authenticodeStatus": accepted_signature_status(
+                    main_record["signature"], main_record["fileName"]
+                ),
                 "publisherMatchesManifest": True,
                 "signature": main_record["signature"],
             },
@@ -1059,6 +1061,22 @@ def build_manifest(
         },
         "storeCatalog": catalog_info,
     }
+
+
+def accepted_signature_status(signature: dict, label: str) -> str:
+    """Keep only a signature check that already passed for this package.
+
+    The main package records Valid or Pkcs7Verified. A dependency used to
+    store whatever object the signer returned, including NotSigned, and the
+    manifest schema accepted it. Both packages stop before a release file is
+    written.
+    """
+    status = str((signature or {}).get("status") or "")
+    if status not in {"Valid", "Pkcs7Verified"}:
+        raise RuntimeError(
+            f"authenticode signature for {label} is not valid: {status or 'missing'}"
+        )
+    return status
 
 
 def build_dependency_records(
@@ -1071,6 +1089,7 @@ def build_dependency_records(
         moniker = dependency["packageMoniker"]
         verified_info = verified[moniker]
         path = out_dir / verified_info["fileName"]
+        accepted_signature_status(verified_info["signature"], path.name)
         manifest_info = inspect_appx(path, moniker, verified_info["signature"])
         records.append(
             {
