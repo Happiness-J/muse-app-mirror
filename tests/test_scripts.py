@@ -4484,6 +4484,8 @@ class ContributorEntryTests(unittest.TestCase):
         self.assertIn("[中文](CONTRIBUTING.md)", english)
         self.assertIn("[English](CONTRIBUTING.en.md)", chinese)
         self.assertIn("python3 -m unittest discover -s tests -v", english)
+        self.assertIn("CI 的 `test`、`test-arm64` 与 `test-linux`", chinese)
+        self.assertIn("CI `test`, `test-arm64`, and `test-linux`", english)
         self.assertIn("Branch from the latest `main`.", english)
         self.assertIn("Do not push straight to `main`.", english)
         self.assertIn("Do not send a change that rewrites, repacks, or bypasses", english)
