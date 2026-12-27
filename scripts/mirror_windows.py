@@ -764,11 +764,15 @@ def inspect_bundle(path: Path, expected_identity: str, expected_version: str, si
             for package_element in children_named(packages_element, "Package"):
                 if package_element.attrib.get("Type", "").lower() != "application":
                     continue
+                listed_size = int(package_element.attrib.get("Size", "0") or 0)
+                if listed_size < 1:
+                    listed_name = package_element.attrib.get("FileName", "") or "application package"
+                    raise RuntimeError(f"{path.name}: {listed_name} lists no bytes")
                 inner_packages.append(
                     {
                         "architecture": package_element.attrib.get("Architecture", ""),
                         "fileName": package_element.attrib.get("FileName", ""),
-                        "size": int(package_element.attrib.get("Size", "0") or 0),
+                        "size": listed_size,
                     }
                 )
         if not inner_packages:
