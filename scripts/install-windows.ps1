@@ -682,20 +682,32 @@ function Receive-ReleasePackages {
         }
         Stop-Install -Code 35 -Message "Could not create the download folder. No package was installed. Windows reported: $reason"
     }
-    $folderRoot = [System.IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $TargetDirectory).Path)
-    $driveName = $folderRoot.TrimEnd('\', '/')
-    # A drive letter is "C:\". A UNC share is "\\server\share".
-    # "/" is not a drive name. Get-PSDrive rejects an empty name before -ErrorAction can hide it.
-    $spaceName = $null
-    if ($driveName.Length -ge 2 -and $driveName[1] -eq ':') {
-        $spaceName = $driveName.Substring(0, 1)
-    } elseif ($driveName.StartsWith('\\') -and $driveName.Length -gt 2) {
-        $spaceName = $driveName
+    # The package lands in the destination, but curl writes it first as a new
+    # random file in the Windows temp directory. A full temp disk still fails
+    # the download when the destination itself has room. Check both before
+    # any byte is requested. The same disk is checked once.
+    $spaceRoots = @(
+        [System.IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $TargetDirectory).Path)
+    )
+    $tempRoot = [System.IO.Path]::GetPathRoot([System.IO.Path]::GetTempPath())
+    if ($tempRoot -and ($spaceRoots -notcontains $tempRoot)) {
+        $spaceRoots += $tempRoot
     }
-    if ($spaceName) {
-        $drive = Get-PSDrive -Name $spaceName -ErrorAction SilentlyContinue
-        if ($null -ne $drive -and $null -ne $drive.Free -and $drive.Free -lt 700MB) {
-            Stop-Install -Code 36 -Message "Not enough free disk space to download Muse and its runtime (about 220 MB for Muse in recent releases, plus about 50 MB for the runtime). Free at least 700 MB on $folderRoot, then run the same command again. No package was installed."
+    foreach ($folderRoot in $spaceRoots) {
+        $driveName = $folderRoot.TrimEnd('\', '/')
+        # A drive letter is "C:\". A UNC share is "\\server\share".
+        # "/" is not a drive name. Get-PSDrive rejects an empty name before -ErrorAction can hide it.
+        $spaceName = $null
+        if ($driveName.Length -ge 2 -and $driveName[1] -eq ':') {
+            $spaceName = $driveName.Substring(0, 1)
+        } elseif ($driveName.StartsWith('\\') -and $driveName.Length -gt 2) {
+            $spaceName = $driveName
+        }
+        if ($spaceName) {
+            $drive = Get-PSDrive -Name $spaceName -ErrorAction SilentlyContinue
+            if ($null -ne $drive -and $null -ne $drive.Free -and $drive.Free -lt 700MB) {
+                Stop-Install -Code 36 -Message "Not enough free disk space to download Muse and its runtime (about 220 MB for Muse in recent releases, plus about 50 MB for the runtime). Free at least 700 MB on $folderRoot, then run the same command again. No package was installed."
+            }
         }
     }
 

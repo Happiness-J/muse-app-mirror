@@ -3044,3 +3044,11 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 中文、空格路径的离线校验仍走 `-LiteralPath`。在线创建目录仍用 `New-Item -Path`。PowerShell 7.7.1 上带方括号的名字会建到这个名字本身，不会落到通配符匹配的另一个目录。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M485（2026-12-27，下载前同时检查临时盘和目标盘）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T00:25:55Z`。没有调用安装接口，也没有改已发布资产。
+
+在线安装先把包写进 Windows 临时目录，再挪到 `-Destination`。剩余空间只查目标盘。临时盘和目标盘不是同一块时，目标盘够 700 MB 也会开始下载，临时盘不够就在写入时才停。现在下载前两块盘都要有至少 700 MB。同一块盘只查一次。不足仍是退出码 36，红字仍写 `Free at least 700 MB`，并写出不够的那一块盘。不是盘符、也不是 UNC 的根仍跳过。`ScriptVersion` 仍是 `2026-12-24`。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
