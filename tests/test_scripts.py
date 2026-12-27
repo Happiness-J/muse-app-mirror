@@ -2926,6 +2926,46 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertEqual(calls[0][0:3], ["api", "--method", "GET"])
         self.assertIn("repos/example/repo/actions/runs/99/jobs", calls[0])
 
+    def test_failed_step_lookup_does_not_hide_a_failed_query(self):
+        """A jobs query that fails is not an unavailable step name.
+
+        ``step-failure`` runs because the report step already failed. Treating
+        HTTP 502 as an empty step list lets that command exit 0 and file the
+        placeholder. The original report failure then looks recorded. A
+        successful query with no jobs text is still that placeholder.
+        """
+        calls, fake = self.gh([("HTTP 502\n", 1)])
+        with self.assertRaises(RuntimeError):
+            report_workflow.failed_step_names("example/repo", "99", fake)
+        self.assertEqual(len(calls), 1)
+        self.assertNotIn("issue", calls[0])
+        calls, fake = self.gh([("", 0)])
+        self.assertEqual(report_workflow.failed_step_names("example/repo", "99", fake), [])
+
+        calls, fake = self.gh(
+            [
+                ("HTTP 502\n", 1),
+                ("[]\n", 0),
+                ("[]\n", 0),
+                ("https://example/issues/9\n", 0),
+            ]
+        )
+        with self.assertRaises(RuntimeError):
+            report_workflow.main(
+                [
+                    "step-failure",
+                    "--repo",
+                    "example/repo",
+                    "--run-id",
+                    "99",
+                    "--run-url",
+                    "https://example/runs/99",
+                ],
+                fake,
+            )
+        self.assertEqual(calls, [calls[0]])
+        self.assertNotIn("create", [item for call in calls for item in call])
+
     def test_operations_names_how_a_maintainer_sees_a_failure(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
