@@ -1291,6 +1291,53 @@ class MirrorHelperTests(unittest.TestCase):
         ]
         self.assertEqual(leaked, [])
 
+    def test_release_notes_keep_external_fields_on_their_own_line(self):
+        """Store fields cannot open a heading, list item, or link.
+
+        A newline in the package version or a dependency name used to become
+        its own Markdown heading or list item. A closing bracket in a
+        dependency version used to start a link. The Chinese architecture
+        line also copied those bytes without the backtick strip used elsewhere.
+        """
+        notes = mirror_windows.render_release_notes(
+            {
+                "product": {"storeProductId": "9PPFK9B2FP5M"},
+                "windows": {
+                    "version": "7.19.0.0\n## injected",
+                    "packageMoniker": "Facebook.Muse_7.19.0.0",
+                    "architectures": ["x64\n- injected", "arm64"],
+                    "minWindowsVersion": "10.0.19041.0",
+                    "contentLength": 12,
+                    "sha256": "a" * 64,
+                    "fileName": "Facebook.Muse_7.19.0.0.msixbundle",
+                    "dependencies": [
+                        {
+                            "fileName": "runtime.appx",
+                            "name": "Runtime\n- injected",
+                            "version": "2.7.2.0](http://evil)",
+                            "architecture": "x64",
+                            "sha256": "b" * 64,
+                            "contentLength": 10,
+                        }
+                    ],
+                },
+            }
+        )
+        self.assertTrue(notes.startswith("# Muse for Windows 7.19.0.0## injected（非官方镜像）\n"))
+        self.assertIn("Unofficial mirror of Muse for Windows 7.19.0.0## injected.", notes)
+        self.assertIn("（这一版是 `7.19.0.0## injected`）", notes)
+        self.assertIn("(this Release is `7.19.0.0## injected`)", notes)
+        self.assertIn("架构：x64- injected, arm64", notes)
+        self.assertIn("Architectures: x64- injected, arm64", notes)
+        self.assertIn("`runtime.appx`（Runtime- injected 2.7.2.0(http://evil) / x64，10 bytes）", notes)
+        self.assertIn("`runtime.appx` (Runtime- injected 2.7.2.0(http://evil) / x64, 10 bytes)", notes)
+        for injected in ("\n## injected", "\n- injected", "](http://evil)"):
+            self.assertNotIn(injected, notes)
+        headings = [line for line in notes.splitlines() if line.startswith("## injected")]
+        self.assertEqual(headings, [])
+        items = [line for line in notes.splitlines() if line.startswith("- injected")]
+        self.assertEqual(items, [])
+
 
     def test_package_publisher_id_matches_the_runtime_family(self):
         publisher = "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
