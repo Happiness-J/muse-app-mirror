@@ -1310,10 +1310,15 @@ class ManifestAndSignatureTests(unittest.TestCase):
         inner_buffer = io.BytesIO()
         with zipfile.ZipFile(inner_buffer, "w") as inner_archive:
             inner_archive.writestr("AppxManifest.xml", inner_manifest)
+        arm_manifest = inner_manifest.replace('ProcessorArchitecture="x64"', 'ProcessorArchitecture="arm64"', 1)
+        arm_buffer = io.BytesIO()
+        with zipfile.ZipFile(arm_buffer, "w") as inner_archive:
+            inner_archive.writestr("AppxManifest.xml", arm_manifest)
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w") as archive:
             archive.writestr("AppxMetadata/AppxBundleManifest.xml", bundle_manifest)
             archive.writestr(f"Facebook.Muse_{version}_x64.msix", inner_buffer.getvalue())
+            archive.writestr(f"Facebook.Muse_{version}_arm64.msix", arm_buffer.getvalue())
         return buffer.getvalue()
 
     def test_inspect_bundle_reads_identity_and_dependencies(self):
@@ -1376,6 +1381,28 @@ class ManifestAndSignatureTests(unittest.TestCase):
         self.assertEqual(info["minWindowsVersion"], "10.0.19041.0")
         self.assertEqual(info["maxVersionTested"], "10.0.26100.0")
         self.assertNotEqual(info["minWindowsVersion"], "10.0.0.0")
+
+    def test_inspect_bundle_rejects_a_listed_architecture_that_is_missing(self):
+        publisher = "CN=00000000-0000-0000-0000-000000000000"
+        version = "6.22.0.0"
+        payload = self.bundle_bytes(publisher, version)
+        buffer = io.BytesIO(payload)
+        trimmed = io.BytesIO()
+        with zipfile.ZipFile(buffer) as source, zipfile.ZipFile(trimmed, "w") as target:
+            for item in source.infolist():
+                if item.filename.endswith("_arm64.msix"):
+                    continue
+                target.writestr(item, source.read(item))
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "Facebook.Muse_6.22.0.0_neutral.msixbundle"
+            path.write_bytes(trimmed.getvalue())
+            with self.assertRaisesRegex(RuntimeError, "arm64"):
+                mirror_windows.inspect_bundle(
+                    path,
+                    "Facebook.Muse",
+                    version,
+                    {"signerSubject": publisher},
+                )
 
     def test_inspect_bundle_rejects_version_mismatch(self):
         publisher = "CN=Expected"
