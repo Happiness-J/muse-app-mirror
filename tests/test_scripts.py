@@ -1382,6 +1382,116 @@ class ManifestAndSignatureTests(unittest.TestCase):
         self.assertEqual(info["maxVersionTested"], "10.0.26100.0")
         self.assertNotEqual(info["minWindowsVersion"], "10.0.0.0")
 
+    def test_inspect_bundle_rejects_a_path_outside_the_archive(self):
+        publisher = "CN=00000000-0000-0000-0000-000000000000"
+        version = "6.22.0.0"
+        payload = self.bundle_bytes(publisher, version)
+        rewritten = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(payload)) as source, zipfile.ZipFile(rewritten, "w") as target:
+            for item in source.infolist():
+                data = source.read(item)
+                name = item.filename
+                if name.endswith("_x64.msix"):
+                    name = "../" + Path(name).name
+                if name == "AppxMetadata/AppxBundleManifest.xml":
+                    data = data.replace(
+                        f'FileName="Facebook.Muse_{version}_x64.msix"'.encode(),
+                        f'FileName="../Facebook.Muse_{version}_x64.msix"'.encode(),
+                    )
+                target.writestr(name, data)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "Facebook.Muse_6.22.0.0_neutral.msixbundle"
+            path.write_bytes(rewritten.getvalue())
+            with self.assertRaisesRegex(RuntimeError, "not a single file name"):
+                mirror_windows.inspect_bundle(
+                    path,
+                    "Facebook.Muse",
+                    version,
+                    {"signerSubject": publisher},
+                )
+
+    def test_inspect_bundle_rejects_a_repeated_zip_entry(self):
+        publisher = "CN=00000000-0000-0000-0000-000000000000"
+        version = "6.22.0.0"
+        payload = bytearray(self.bundle_bytes(publisher, version))
+        name = f"Facebook.Muse_{version}_x64.msix".encode()
+        central_signature = bytes((0x50, 0x4B, 0x01, 0x02))
+        central_at = payload.find(central_signature)
+        entry = None
+        while central_at >= 0:
+            name_len = int.from_bytes(payload[central_at + 28:central_at + 30], "little")
+            extra_len = int.from_bytes(payload[central_at + 30:central_at + 32], "little")
+            comment_len = int.from_bytes(payload[central_at + 32:central_at + 34], "little")
+            entry_len = 46 + name_len + extra_len + comment_len
+            entry_name = bytes(payload[central_at + 46:central_at + 46 + name_len])
+            if entry_name == name:
+                entry = bytes(payload[central_at:central_at + entry_len])
+                break
+            central_at = payload.find(central_signature, central_at + 4)
+        eocd_signature = bytes((0x50, 0x4B, 0x05, 0x06))
+        eocd_at = payload.rfind(eocd_signature)
+        if entry is None or eocd_at < 0:
+            raise AssertionError("fixture is missing the x64 central directory entry")
+        payload[eocd_at + 8:eocd_at + 10] = (int.from_bytes(payload[eocd_at + 8:eocd_at + 10], "little") + 1).to_bytes(2, "little")
+        payload[eocd_at + 10:eocd_at + 12] = (int.from_bytes(payload[eocd_at + 10:eocd_at + 12], "little") + 1).to_bytes(2, "little")
+        payload[eocd_at + 12:eocd_at + 16] = (int.from_bytes(payload[eocd_at + 12:eocd_at + 16], "little") + len(entry)).to_bytes(4, "little")
+        payload[eocd_at + 16:eocd_at + 20] = (int.from_bytes(payload[eocd_at + 16:eocd_at + 20], "little") + len(entry)).to_bytes(4, "little")
+        payload = payload[:eocd_at] + entry + payload[eocd_at:]
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "Facebook.Muse_6.22.0.0_neutral.msixbundle"
+            path.write_bytes(payload)
+            with self.assertRaisesRegex(RuntimeError, "repeats"):
+                mirror_windows.inspect_bundle(
+                    path,
+                    "Facebook.Muse",
+                    version,
+                    {"signerSubject": publisher},
+                )
+
+    def test_inspect_bundle_rejects_an_entry_above_the_size_limit(self):
+        publisher = "CN=00000000-0000-0000-0000-000000000000"
+        version = "6.22.0.0"
+        payload = bytearray(self.bundle_bytes(publisher, version))
+        name = f"Facebook.Muse_{version}_x64.msix".encode()
+        local_signature = bytes((0x50, 0x4B, 0x03, 0x04))
+        local_at = payload.find(local_signature)
+        found = False
+        while local_at >= 0:
+            name_len = int.from_bytes(payload[local_at + 26:local_at + 28], "little")
+            entry_name = bytes(payload[local_at + 30:local_at + 30 + name_len])
+            if entry_name == name:
+                declared = (mirror_windows.MAX_PACKAGE_ENTRY_BYTES + 1).to_bytes(4, "little")
+                payload[local_at + 18:local_at + 22] = declared
+                payload[local_at + 22:local_at + 26] = declared
+                found = True
+                break
+            local_at = payload.find(local_signature, local_at + 4)
+        central_signature = bytes((0x50, 0x4B, 0x01, 0x02))
+        central_at = payload.find(central_signature)
+        central_found = False
+        while central_at >= 0:
+            name_len = int.from_bytes(payload[central_at + 28:central_at + 30], "little")
+            entry_name = bytes(payload[central_at + 46:central_at + 46 + name_len])
+            if entry_name == name:
+                declared = (mirror_windows.MAX_PACKAGE_ENTRY_BYTES + 1).to_bytes(4, "little")
+                payload[central_at + 20:central_at + 24] = declared
+                payload[central_at + 24:central_at + 28] = declared
+                central_found = True
+                break
+            central_at = payload.find(central_signature, central_at + 4)
+        if not found or not central_found:
+            raise AssertionError("fixture is missing the x64 package headers")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "Facebook.Muse_6.22.0.0_neutral.msixbundle"
+            path.write_bytes(payload)
+            with self.assertRaisesRegex(RuntimeError, "byte limit"):
+                mirror_windows.inspect_bundle(
+                    path,
+                    "Facebook.Muse",
+                    version,
+                    {"signerSubject": publisher},
+                )
+
     def test_inspect_bundle_rejects_a_listed_architecture_that_is_missing(self):
         publisher = "CN=00000000-0000-0000-0000-000000000000"
         version = "6.22.0.0"
