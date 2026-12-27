@@ -881,6 +881,11 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Muse <newer version> is already installed", notes)
         self.assertIn("Nothing was installed. Run the same command again without -WhatIf.", notes)
         self.assertEqual(notes.count("Nothing was installed. Run the same command again without -WhatIf."), 2)
+        self.assertEqual(notes.count("without -WhatIf, and keep"), 2)
+        self.assertIn("只去掉 `-WhatIf`", notes)
+        self.assertIn("退出码 25，预览不下载", notes)
+        self.assertIn("remove only `-WhatIf`", notes)
+        self.assertIn("stops before any download, at exit 25", notes)
         self.assertIn("窗口能开，里面却是一片白", notes)
         self.assertIn("inside stays white", notes)
         self.assertIn("同一个 Windows 账户", notes)
@@ -1966,7 +1971,7 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("SupportsShouldProcess", self.script)
         self.assertIn("WhatIf", self.script)
         preview = self.script.index('WhatIf: would install $($bundle.Name).')
-        closing = self.script.index("Nothing was installed. Run the same command again without -WhatIf.", preview)
+        closing = self.script.index("Nothing was installed. Run the same command again $again.", preview)
         install = self.script.rindex("Add-AppxPackage -Path $bundle.FullName")
         self.assertLess(preview, closing)
         self.assertLess(closing, install)
@@ -7052,6 +7057,70 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
                 self.assertIn(f"WhatIf: would install dependency Microsoft.WindowsAppRuntime.2_2.7.2.0_{selected}__", output)
                 other = "x64" if selected == "arm64" else "arm64"
                 self.assertNotIn(f"_{other}__", output.split("WhatIf: would install dependency", 1)[1])
+                self.assertIn("Run the same command again without -WhatIf.", output)
+                self.assertNotIn("without -WhatIf, and keep", output)
+
+    def test_whatif_keeps_online_and_release_tag(self):
+        """A preview must not tell the next run to drop -Online or -ReleaseTag.
+
+        Removing only -WhatIf installs the same release. Dropping -ReleaseTag
+        installs latest, and dropping -Online installs the folder instead.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
+function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
+& $env:M521_SCRIPT -Destination $env:M521_ROOT -WhatIf -Online -ReleaseTag 'muse-app-9.9.9.9'
+"""
+        env = os.environ.copy()
+        env["M521_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M521_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 25, output)
+        self.assertIn("-WhatIf only previews an install, so it does not download.", output)
+        self.assertIn("Run the same command again without -Online to preview", output)
+        self.assertIn("or without -WhatIf to download and install.", output)
+        self.assertIn("Nothing was downloaded and nothing was installed.", output)
+        self.assertNotIn("Downloading release files", output)
+        self.assertNotIn("WhatIf: would install", output)
+        self.assertNotIn("fixture refused", output)
+
+        offline = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
+function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
+& $env:M521_SCRIPT -Destination $env:M521_ROOT -WhatIf -ReleaseTag 'muse-app-9.9.9.9'
+"""
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", offline],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 0, output)
+        self.assertIn("WhatIf: would install Facebook.Muse_9.9.9.9_", output)
+        self.assertIn(
+            "Nothing was installed. Run the same command again without -WhatIf, and keep -ReleaseTag muse-app-9.9.9.9.",
+            output,
+        )
+        self.assertNotIn("Downloading release files", output)
+        self.assertNotIn("fixture refused", output)
 
     def test_missing_arm64_runtime_names_the_double_underscore(self):
         """A manual file with one underscore after arm64 is not the runtime.

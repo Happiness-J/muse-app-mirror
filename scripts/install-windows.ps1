@@ -26,7 +26,14 @@
     script. Running the script from its Release URL turns this on automatically.
 
 .PARAMETER ReleaseTag
-    GitHub Release tag to download. Defaults to the latest release.
+    GitHub Release tag to download with -Online. Defaults to the latest release.
+    With -WhatIf and without -Online, the preview keeps this tag in the next step.
+    A local folder is not checked against the tag.
+
+.PARAMETER WhatIf
+    Preview the install and do not register a package. With -Online, stop before
+    any download. With -ReleaseTag and without -Online, keep that tag in the
+    next step.
 
 .PARAMETER Repository
     GitHub repository that publishes the mirror, in owner/name form.
@@ -854,6 +861,10 @@ try {
     Stop-Install -Code 14 -Message "Could not create the install lock for this folder, so this window did not download or install anything. This is not another window using the folder. Check that this account can create a file in the Windows temp folder, then run the same command again. Windows reported: $lockReason"
 }
 try {
+    if ($previewOnly -and ($Online -or $invokedFromRelease)) {
+        # -WhatIf previews the install. It does not download a release first.
+        Stop-Install -Code 25 -Message "-WhatIf only previews an install, so it does not download. -Online downloads before that preview. Run the same command again without -Online to preview files already in this folder, or without -WhatIf to download and install. Nothing was downloaded and nothing was installed."
+    }
     if ($Online -or $invokedFromRelease) {
         if (-not $packageDirExisted) {
             $script:downloadFolder = $packageDir
@@ -1051,7 +1062,17 @@ try {
     if ($previewOnly) {
         if (-not $sameInstalled) {
             Write-Host "WhatIf: would install $($bundle.Name)." -ForegroundColor DarkYellow
-            Write-Host 'Nothing was installed. Run the same command again without -WhatIf.'
+            # -Online already stopped above, so this preview is a local folder.
+            # Dropping -ReleaseTag here would install a different package later.
+            $kept = @()
+            if ($ReleaseTag) {
+                $kept += "-ReleaseTag $ReleaseTag"
+            }
+            $again = 'without -WhatIf'
+            if ($kept.Count -gt 0) {
+                $again = 'without -WhatIf, and keep ' + ($kept -join ' ')
+            }
+            Write-Host "Nothing was installed. Run the same command again $again."
         } else {
             Write-Host "Muse $($installedMuse.Version) is already installed (Status Ok). Nothing changed." -ForegroundColor Green
             Write-Host 'Nothing was installed. This version is already installed, so running the same command again without -WhatIf changes nothing.'
