@@ -4193,6 +4193,24 @@ class JobSummaryTests(unittest.TestCase):
             self.assertNotIn("kept\n", rendered)
             self.assertFalse(marker.exists())
 
+            hostile = {
+                "should_release": "false",
+                "version": "7.19.0.0",
+                "release_tag": "muse-app-7.19.0.0",
+                "package": "ok | forged | cell",
+                "skip_reason": "safe reason\n- version: 9.9.9.9\n| extra | column |",
+                "runtime_changed": "false",
+                "runtime_changes": "left | right",
+            }
+            hostile_rendered = write_job_summary.render_job_summary(hostile)
+            rows = [line for line in hostile_rendered.splitlines() if line.startswith("- ")]
+            self.assertEqual(len(rows), 7)
+            self.assertNotIn("\n- version:", hostile_rendered.split("- skip_reason:", 1)[1])
+            self.assertTrue(all("|" not in row.split(": ", 1)[-1].replace("\\|", "") for row in rows))
+            skip = next(row for row in rows if row.startswith("- skip_reason:"))
+            self.assertIn("safe reason", skip)
+            self.assertNotIn("\n", skip)
+
             # The same package text inside the old double-quoted here-string runs.
             pwsh = shutil.which("pwsh")
             if pwsh is None:
