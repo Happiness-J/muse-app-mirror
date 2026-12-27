@@ -59,7 +59,7 @@ macOS 复核：iOS 记录已从 `20.1` 变为 `21.0`，仍是 iOS 包 `21.0`，�
 
 普通窗口成功时有 `Success: this account can now open Muse. Other accounts on this PC were not installed.`。管理员窗口成功时改成 `Success: every account on this PC can now open Muse.`。`Nothing was installed. Run the same command again without -WhatIf.` 只属于预览。同一个文件夹第二扇会写 `Another install is already using this folder.` 打开开始菜单，搜索 `Muse`。第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。
 
-已经装过时，再贴上面同一条命令，回车。它跟最新版。已经是这一版时，窗口写 `Muse` 这一版 `is already installed`，`Nothing changed`。只卸当前账户：`Get-AppxPackage Facebook.Muse | Remove-AppxPackage`。不要卸 Windows App Runtime。
+已经装过时，再贴上面同一条命令，回车。它跟最新版。已经是这一版时，窗口写 `Muse` 这一版 `is already installed`，`Nothing changed`。下一行和刚装完相同：普通窗口是 `Success: this account can now open Muse. Other accounts on this PC were not installed.`，管理员窗口是 `Success: every account on this PC can now open Muse.`。下一行和刚装完相同：普通窗口是 `Success: this account can now open Muse. Other accounts on this PC were not installed.`，管理员窗口是 `Success: every account on this PC can now open Muse.`。只卸当前账户：`Get-AppxPackage Facebook.Muse | Remove-AppxPackage`。不要卸 Windows App Runtime。
 
 装运行库或主包时 Muse 还开着，脚本会停。先关掉 Muse，等一会儿，再跑同一条命令。Windows 说部署服务正忙时，重启这台电脑再跑同一条命令。不要关掉安全软件，也不要关掉证书检查。这台电脑上已经装好的那一份不会改。
 

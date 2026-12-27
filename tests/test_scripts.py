@@ -729,6 +729,16 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("Get-AppxPackage Facebook.Muse", notes)
         self.assertIn("Muse <版本号> is already installed (Status Ok). Nothing changed.", notes)
         self.assertIn("Muse <version> is already installed (Status Ok). Nothing changed.", notes)
+        self.assertIn(
+            "下一行和刚装完相同：普通窗口是 `Success: this account can now open Muse. Other accounts on this PC were not installed. Press the Windows key, type Muse, and press Enter.`",
+            notes,
+        )
+        self.assertIn(
+            "The next line is the same as a fresh install: a normal window says `Success: this account can now open Muse. Other accounts on this PC were not installed. Press the Windows key, type Muse, and press Enter.`",
+            notes,
+        )
+        self.assertNotIn("下一行同样以 `Success:` 开头。这也是成功", notes)
+        self.assertNotIn("The next line also starts with `Success:`. That is also success.", notes)
         self.assertIn("Status 不是 Ok 的会重新安装。", notes)
         self.assertIn("A registered copy whose Status is not Ok is installed again.", notes)
         self.assertIn("Muse <较高版本> is already installed", notes)
@@ -1002,7 +1012,7 @@ class MirrorHelperTests(unittest.TestCase):
             published,
         )
         repository = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
-        self.assertIn("# ScriptVersion: 2026-12-24", repository)
+        self.assertIn("# ScriptVersion: 2026-12-27", repository)
         self.assertIn(
             "The download could not be written because the disk is full.",
             repository,
@@ -1983,9 +1993,9 @@ class InstallScriptStaticTests(unittest.TestCase):
         installed_muse = self.script.index("$installedMuse = Select-HighestVersion")
         self.assertLess(self.script.index("Where-Object { [string]$_.Status -eq 'Ok' }", installed_muse), same_version)
         same_block = self.script[same_version:self.script.index("return", same_version)]
-        self.assertIn("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", same_block)
-        self.assertIn("Success: every account on this PC can now open Muse. Press the Windows key, type Muse, and press Enter.", same_block)
-        self.assertLess(same_block.index("Test-InstallRunsAsAdministrator"), same_block.index("every account"))
+        self.assertIn("Write-InstallScope -Version $installedMuse.Version", same_block)
+        self.assertNotIn("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", same_block)
+        self.assertNotIn("Test-InstallRunsAsAdministrator", same_block)
         self.assertLess(same_version, self.script.index("return", same_version))
         self.assertIn("Delete that file, download it again, and run this script again. No package was installed.", self.script)
         self.assertEqual(self.script.count("Invalid checksum line in SHA256SUMS-windows.txt"), 2)
@@ -5687,6 +5697,8 @@ class LandingPageStaticTests(unittest.TestCase):
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
         self.assertIn("已经装过时，再贴上面同一条命令，回车。它跟最新版。", readme)
         self.assertIn("If Muse is already installed, paste the same command above and press Enter. It follows the latest release.", readme_en)
+        self.assertIn("下一行和刚装完相同：普通窗口是 `Success: this account can now open Muse. Other accounts on this PC were not installed.`", readme)
+        self.assertIn("The next line is the same as a fresh install: a normal window says `Success: this account can now open Muse. Other accounts on this PC were not installed.`", readme_en)
         self.assertIn("失败时脚本会打印原因和下一步。", self.page)
         self.assertIn("On failure the script prints the reason and the next step.", self.script)
         self.assertNotIn("Not enough free disk space", self.page + self.script)
@@ -6676,8 +6688,8 @@ try {
         again = run("1")
         removed = run("0")
         self.assertIn("Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.", again)
-        self.assertIn("Success: this account can now open Muse.", again)
-        self.assertNotIn("is installed for this account", again)
+        self.assertIn("Muse 9.9.9.9 is installed for this account (Status Ok). Launch it from the Start menu.", again)
+        self.assertIn("Success: this account can now open Muse. Other accounts on this PC were not installed.", again)
         self.assertNotIn("every account", again)
         self.assertNotIn("Installing Facebook.Muse_", again)
         self.assertNotIn("fixture accepted", again)
@@ -6922,9 +6934,9 @@ try {
         code, again = run("this-account", "1")
         self.assertEqual(code, 0, again)
         self.assertIn("Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.", again)
-        self.assertIn("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", again)
+        self.assertIn("Muse 9.9.9.9 is installed for this account (Status Ok). Launch it from the Start menu.", again)
+        self.assertIn("Success: this account can now open Muse. Other accounts on this PC were not installed. Press the Windows key, type Muse, and press Enter.", again)
         self.assertNotIn("every account", again)
-        self.assertNotIn("Other accounts on this PC were not installed.", again)
         self.assertNotIn("fixture accepted", again)
 
         code, installed = run("all-users", "0")
@@ -10055,7 +10067,7 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             published = incoming / "Install-Muse.ps1"
             published.write_text(
                 (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8").replace(
-                    "# ScriptVersion: 2026-12-24",
+                    "# ScriptVersion: 2026-12-27",
                     "# ScriptVersion: 2026-12-19",
                     1,
                 ),
@@ -10063,7 +10075,7 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             )
             assets = root / "existing-assets.json"
             assets.write_text("[]\n", encoding="utf-8")
-            with self.assertRaisesRegex(RuntimeError, "ScriptVersion 2026-12-19, not the repository script 2026-12-24"):
+            with self.assertRaisesRegex(RuntimeError, "ScriptVersion 2026-12-19, not the repository script 2026-12-27"):
                 publish_release_assets.plan_release_assets(assets, incoming)
             self.assertIn("# ScriptVersion: 2026-12-19", published.read_text(encoding="utf-8"))
 
@@ -10100,7 +10112,7 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             )
             assets = root / "existing-assets.json"
             assets.write_text("[]\n", encoding="utf-8")
-            with self.assertRaisesRegex(RuntimeError, "ScriptVersion 2026-12-24, not the repository script 2026-12-24"):
+            with self.assertRaisesRegex(RuntimeError, "ScriptVersion 2026-12-27, not the repository script 2026-12-27"):
                 publish_release_assets.plan_release_assets(assets, incoming)
             shortened = published.read_text(encoding="utf-8")
             self.assertEqual(shortened.count("Download for $FileName did not produce a file."), 2)
@@ -10887,6 +10899,17 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("已发布资产没有改", section)
         self.assertNotIn("closes #", section)
         self.assertNotIn("fixes #", section)
+
+    def test_operations_records_the_same_version_account_scope(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M487（2026-12-27，同版已装时普通窗口也写明其他账户没装）", 1)[1]
+        self.assertIn("2026-12-27T00:54:09Z", section)
+        self.assertIn("shouldRelease` 是 false", section)
+        self.assertIn("Other accounts on this PC were not installed", section)
+        self.assertIn("Write-InstallScope", section)
+        self.assertIn("ScriptVersion", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertNotIn("closes #", section)
 
     def test_operations_records_the_retried_download_status(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
