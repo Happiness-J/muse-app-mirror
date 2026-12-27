@@ -57,7 +57,7 @@ macOS 复核：iOS 记录已从 `20.1` 变为 `21.0`，仍是 iOS 包 `21.0`，�
 
 失败时脚本会打印原因和下一步。复制没成功时，按钮旁边写着「没复制上。用鼠标选中上面这一整行，再复制。」这一句会留着。复制成功时，旁边写着「已复制。贴进这一扇 PowerShell，回车。」按钮过一会儿回到「复制」，这一句也会收起。
 
-普通窗口成功时有 `Success: this account can now open Muse. Other accounts on this PC were not installed.`。管理员窗口成功时改成 `Success: every account on this PC can now open Muse.`。`Nothing was installed. Run the same command again without -WhatIf.` 只属于还没装过这一版的预览。已经是这一版时，预览改写 `Nothing changed`，并写去掉 `-WhatIf` 也不会再改。同一个文件夹第二扇会写 `Another install is already using this folder.` 打开开始菜单，搜索 `Muse`。第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。
+普通窗口成功时有 `Success: this account can now open Muse. Other accounts on this PC were not installed.`。管理员窗口成功时改成 `Success: every account on this PC can now open Muse.`。`Nothing was installed. Run the same command again without -WhatIf.` 只属于还没装过这一版、而且原来没有 `-Online` 或 `-ReleaseTag` 的预览。原来只有 `-ReleaseTag` 时，这行改成 `without -WhatIf, and keep`，标签留下。`-WhatIf` 和 `-Online` 一起用会在下载前停下，退出码 25，因为预览不下载。已经是这一版时，预览改写 `Nothing changed`，并写去掉 `-WhatIf` 也不会再改。同一个文件夹第二扇会写 `Another install is already using this folder.` 打开开始菜单，搜索 `Muse`。第一次打开会停在欢迎页，要点登录，用你自己的 Meta 账号（Facebook 或 Instagram 所用的那个账号）。
 
 已经装过时，再贴上面同一条命令，回车。它跟最新版。已经是这一版时，窗口写 `Muse` 这一版 `is already installed`，`Nothing changed`。下一行和刚装完相同：普通窗口是 `Success: this account can now open Muse. Other accounts on this PC were not installed.`，管理员窗口是 `Success: every account on this PC can now open Muse.`。只卸当前账户：`Get-AppxPackage Facebook.Muse | Remove-AppxPackage`。卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 `Installing`，退出码是 0。不要卸 Windows App Runtime。
 
