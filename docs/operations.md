@@ -3120,3 +3120,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿。本轮不评论，不催。
 
 没有 429。本轮没有暂停轮换。
+
+## M511（2026-12-27，安装包地址只留商店主机）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T05:24:44Z`。没有调用安装接口，也没有改已发布资产。
+
+`require_package_download_url` 只把 `http` 且不是 `dl.delivery.mp.microsoft.com` 及其子域的地址拒掉。带 `https` 的任意主机仍通过，userinfo、非默认端口和 IDN 也通过。重定向检查走的是同一函数，所以 302 到 `https://evil.example` 也会被当成可保存的包。
+
+现在包地址必须是 ASCII 的 `dl.delivery.mp.microsoft.com` 或其子域，协议是 `http` 或 `https`，端口只能是 80 或 443 里该协议的默认端口，不能带 userinfo，标签也不能是 `xn--`、纯数字或非主机名字符。`http://tlu.dl.delivery.mp.microsoft.com/...` 仍可下。测试里的 `https://example.test` 只作本地替身。真正打开之后，落地地址若和请求不同，必须仍是商店主机；跳到 `http`、别的主机或带 userinfo 的地址就停，不保存正文。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。

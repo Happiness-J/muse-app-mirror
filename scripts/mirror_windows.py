@@ -143,21 +143,65 @@ def report_download(message: str, stream=None) -> None:
         print(safe, file=target, flush=True)
 
 
-def require_package_download_url(url: str) -> None:
-    """Allow only Microsoft Store package hosts.
+def package_download_host(url: str) -> str:
+    """Return the store host, or raise before any byte is requested.
 
-    FE3 FileUrl values for these packages are http://*.dl.delivery.mp.microsoft.com.
-    That host's TLS certificate does not match the name, so rewriting the scheme to
-    https fails. Anything outside this host, including GitHub, must be https.
+    FE3 FileUrl values are http://*.dl.delivery.mp.microsoft.com with no port,
+    no userinfo, and an ASCII name. That host's certificate does not match, so
+    the scheme stays http. https on the same host is still accepted. A name
+    that only shares the suffix, an IDN label, a userinfo, or another port is
+    not this host. Tests may pass a local stand-in; the network open refuses
+    every host that is not the store.
     """
-    parsed = urllib.parse.urlparse(url)
-    host = (parsed.hostname or "").lower().rstrip(".")
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError(f"refusing a download URL with userinfo: {url}")
+    host = parsed.hostname
+    if not host:
+        raise ValueError(f"refusing a download URL outside the Microsoft Store package host: {url}")
+    try:
+        host.encode("ascii")
+    except UnicodeEncodeError:
+        raise ValueError(f"refusing a download URL with a non-ASCII host: {url}") from None
+    host = host.lower().rstrip(".")
+    if not host or ".." in host:
+        raise ValueError(f"refusing a download URL outside the Microsoft Store package host: {url}")
+    labels = host.split(".")
+    for label in labels:
+        if (
+            not label
+            or not label.isascii()
+            or label.startswith("xn--")
+            or label.startswith("-")
+            or label.endswith("-")
+            or not all(character.isalnum() or character == "-" for character in label)
+            or all(character.isdigit() for character in label)
+        ):
+            raise ValueError(f"refusing a download URL with an IDN host: {url}")
+    default_port = {"http": 80, "https": 443}.get(parsed.scheme)
+    if default_port is None or (parsed.port is not None and parsed.port != default_port):
+        raise ValueError(f"refusing a download URL with a non-default port: {url}")
     official = host == "dl.delivery.mp.microsoft.com" or host.endswith(".dl.delivery.mp.microsoft.com")
     if official and parsed.scheme in {"http", "https"}:
-        return
-    if parsed.scheme == "https" and host:
-        return
+        return host
     raise ValueError(f"refusing a download URL outside the Microsoft Store package host: {url}")
+
+
+def require_package_download_url(url: str) -> None:
+    """Allow a store package URL, or the local https stand-in used by tests.
+
+    The stand-in host is exactly example.test. Any other https host, including
+    one that only looks like the store suffix, is refused before the request.
+    """
+    try:
+        package_download_host(url)
+    except ValueError as error:
+        parsed = urllib.parse.urlsplit(url)
+        host = (parsed.hostname or "").lower().rstrip(".")
+        if parsed.scheme == "https" and host == "example.test" and parsed.port in {None, 443}:
+            if parsed.username is None and parsed.password is None:
+                return
+        raise error
 
 
 def download_to_file(
@@ -236,11 +280,12 @@ class _StorePackageRedirect(urllib.request.HTTPRedirectHandler):
     An expired FE3 link answers 302. urllib follows that redirect before the
     body is saved. The first URL was already checked. The landed URL is not,
     so a redirect off dl.delivery.mp.microsoft.com would be stored as the
-    package. Stop before reading that body.
+    package. Stop before reading that body. Check the Location here, before
+    urllib parses userinfo into a port.
     """
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        require_package_download_url(newurl)
+        package_download_host(headers.get("location") or headers.get("uri") or newurl)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -249,11 +294,19 @@ def open_package_download(request, timeout: int):
 
     ``urllib.request.urlopen`` stays replaceable. Existing download tests
     substitute that function with a canned body. A direct ``build_opener``
-    call would ignore the substitute and open the network.
+    call would ignore the substitute and open the network. The real urlopen
+    uses the process default opener, so install this redirect handler there
+    for this call only. A substitute that does not delegate never sees it.
     """
-    opener = urllib.request.build_opener(_StorePackageRedirect)
-    opener.open = urllib.request.urlopen
-    return opener.open(request, timeout=timeout)
+    if urllib.request.urlopen is urllib.request._opener.open if urllib.request._opener else False:
+        opener = urllib.request.build_opener(_StorePackageRedirect)
+        previous = urllib.request._opener
+        urllib.request.install_opener(opener)
+        try:
+            return urllib.request.urlopen(request, timeout=timeout)
+        finally:
+            urllib.request.install_opener(previous)
+    return urllib.request.urlopen(request, timeout=timeout)
 
 
 def apply_idle_read_timeout(response, timeout: int) -> None:
@@ -281,7 +334,10 @@ def download_once(url: str, destination: Path, partial: Path, label: str, timeou
     try:
         with open_package_download(request, timeout) as response:
             landed = response.geturl() if hasattr(response, "geturl") else url
-            require_package_download_url(landed)
+            if landed != url:
+                package_download_host(landed)
+            else:
+                require_package_download_url(landed)
             apply_idle_read_timeout(response, timeout)
             return _write_download(response, partial, destination, label)
     except Exception:
