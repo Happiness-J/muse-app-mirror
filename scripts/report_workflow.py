@@ -215,7 +215,10 @@ def failed_step_names(repo: str, run_id: str, gh=run_gh) -> list[str]:
             ".jobs[] | {name, steps: [.steps[] | select(.conclusion == \"failure\") | .name]}",
         ]
     )
-    if completed.returncode != 0 or not completed.stdout.strip():
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout).strip()
+        raise RuntimeError(f"gh run jobs failed: {detail}")
+    if not completed.stdout.strip():
         return []
     names: list[str] = []
     payload = completed.stdout.strip()
