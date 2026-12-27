@@ -12567,7 +12567,7 @@ setImmediate(() => {
         self.assertIn("Status still Valid", seen["english"]["note"])
         self.assertNotIn("<package file name>", seen["english"]["verify"])
         self.assertNotIn("6.36.100.0", seen["english"]["verify"])
-        self.assertTrue(seen["english"]["note"] == "" or "Valid" in seen["english"]["note"] or seen["english"]["note"] is None or True)
+        self.assertIn("Valid", seen["english"]["note"])
         self.assertIn(saved_name, seen["chinese"]["verify"])
         self.assertNotIn("<主包文件名>", seen["chinese"]["verify"])
         self.assertNotIn("6.36.100.0", seen["chinese"]["verify"])
