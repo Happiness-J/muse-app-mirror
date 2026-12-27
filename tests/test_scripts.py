@@ -702,6 +702,30 @@ class MirrorHelperTests(unittest.TestCase):
             self.assertEqual(info["version"], "1.2.3.0")
             self.assertEqual(info["architecture"], "x64")
 
+    def test_inspect_appx_rejects_an_expanded_manifest_entity(self):
+        publisher = "CN=Expected"
+        chunk = "A" * 1000
+        references = "&a;" * 1000
+        manifest = (
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+            f"<!DOCTYPE Package [<!ENTITY a \"{chunk}\">]>\n"
+            "<Package xmlns=\"http://schemas.microsoft.com/appx/manifest/foundation/windows10\">\n"
+            f"  <Identity Name=\"Test.Package\" Publisher=\"{publisher}\" Version=\"1.2.3.0\" ProcessorArchitecture=\"x64\" />\n"
+            f"  <Noise>{references}</Noise>\n"
+            "</Package>"
+        )
+        self.assertLess(len(manifest.encode()), mirror_windows.MAX_MANIFEST_XML_BYTES)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "dependency.appx"
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("AppxManifest.xml", manifest)
+            with self.assertRaisesRegex(RuntimeError, "document type or entity"):
+                mirror_windows.inspect_appx(
+                    path,
+                    "Test.Package_1.2.3.0_x64__abc",
+                    {"signerSubject": publisher},
+                )
+
     def test_inspect_appx_rejects_publisher_mismatch(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "dependency.appx"
