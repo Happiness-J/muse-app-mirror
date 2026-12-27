@@ -5856,7 +5856,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=d46f539edf43"', self.page)
+        self.assertIn('src="./app.js?v=515177cc8f44"', self.page)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertNotIn("Not enough free disk space", self.page)
         self.assertNotIn("拒绝写入", self.page)
@@ -12704,6 +12704,123 @@ class DownloadPageStoreFocusTests(unittest.TestCase):
         store_render = script.split('var faqStore = byId("faq-3-a");', 1)[1].split('textOf("faq-4-q"', 1)[0]
         self.assertIn("document.activeElement === storeLink", store_render)
         self.assertIn("store.focus()", store_render)
+
+
+class DownloadPageChecksumFocusTests(unittest.TestCase):
+    """The checksum link keeps keyboard focus when the language switch rebuilds it."""
+
+    def test_language_switch_returns_focus_to_the_checksum_link(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M499（2026-12-27，语言切换后校验链接仍留住键盘焦点）", 1)[1]
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("SHA256SUMS-windows.txt", section)
+        self.assertIn("校验链接", section)
+        self.assertIn("焦点", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        checksum_render = script.split('var verifyLine = byId("verify-line") || byId("verify-note");', 1)[1].split('textOf("manual-summary"', 1)[0]
+        self.assertIn("document.activeElement === checksum", checksum_render)
+        self.assertLess(checksum_render.index("link.focus()"), checksum_render.index("textOf") if "textOf" in checksum_render else len(checksum_render))
+        self.assertIn("link.focus()", checksum_render)
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node is not on PATH")
+        page = script
+        cut = page.rfind("  bindTheme();")
+        page = page[:cut] + "  bindLanguage();\n})();\n"
+        harness = r"""
+const fs = require("fs");
+const vm = require("vm");
+const pageSource = fs.readFileSync(process.env.M499_PAGE, "utf8");
+const registry = {};
+function element(tag) {
+  const node = {
+    tagName: tag, children: [], attributes: {}, dataset: {}, listeners: {}, _id: "", _text: "",
+    set textContent(value) { this._text = String(value); this.children = []; },
+    get textContent() { return this.children.length ? this.children.map((child) => child.textContent || "").join("") : (this._text || ""); },
+    appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null; },
+    removeAttribute(name) { delete this.attributes[name]; },
+    addEventListener(type, handler) { this.listeners[type] = handler; },
+    focus() { document.activeElement = this; }
+  };
+  Object.defineProperty(node, "id", {
+    get() { return node._id; },
+    set(value) {
+      if (node._id && registry[node._id] === node) delete registry[node._id];
+      node._id = String(value || "");
+      if (node._id) registry[node._id] = node;
+    }
+  });
+  Object.defineProperty(node, "href", {
+    get() { return node.getAttribute("href"); },
+    set(value) { node.setAttribute("href", value); }
+  });
+  node.classList = { names: new Set(), add() {}, remove() {}, contains() { return false; }, toggle() { return false; } };
+  return node;
+}
+const elements = {};
+function make(id, tag) { const node = element(tag || "span"); node.id = id; elements[id] = node; return node; }
+["verify-line","checksum-link","lang-zh","lang-en","faq-3-a","nav-store","manual-summary","manual-release"].forEach((id) => make(id));
+elements["checksum-link"].setAttribute("href", "https://example.test/SHA256SUMS-windows.txt");
+elements["nav-store"].setAttribute("href", "https://apps.microsoft.com/detail/9PPFK9B2FP5M");
+const document = {
+  activeElement: elements["checksum-link"],
+  getElementById(id) { return registry[id] || null; },
+  createElement(tag) { return element(tag || "a"); },
+  createTextNode(text) { return { textContent: String(text), children: [] }; },
+  documentElement: { lang: "zh-CN", setAttribute(name, value) { if (name === "lang") this.lang = String(value); }, getAttribute(name) { return name === "lang" ? this.lang : null; }, hasAttribute() { return false; } },
+  title: "",
+  querySelector(selector) {
+    if (selector === ".lang-switch") return { setAttribute() {} };
+    if (selector === ".notice") return { setAttribute() {} };
+    if (selector === ".skip-link") return null;
+    if (selector === 'meta[name="description"]') return { setAttribute() {} };
+    if (selector.indexOf("meta") === 0) return { setAttribute() {} };
+    return null;
+  },
+  querySelectorAll() { return []; }
+};
+const windowObject = {
+  location: { hostname: "example.test", pathname: "/", search: "", hash: "" },
+  history: { replaceState() {} },
+  localStorage: { getItem() { return "zh"; }, setItem() {} },
+  navigator: { language: "zh-CN" },
+  matchMedia() { return { matches: false, addEventListener() {} }; },
+  addEventListener() {}
+};
+windowObject.window = windowObject;
+vm.runInContext(pageSource, vm.createContext({ window: windowObject, document: document, navigator: windowObject.navigator, console: console }), { filename: "app.js" });
+elements["lang-en"].listeners.click();
+const focused = document.activeElement;
+process.stdout.write(JSON.stringify({
+  id: focused && focused.id,
+  href: focused && focused.getAttribute("href"),
+  sameNode: focused === elements["checksum-link"],
+  text: elements["verify-line"].textContent.indexOf("SHA256SUMS-windows.txt") >= 0
+}));
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            page_path = root / "app.js"
+            harness_path = root / "harness.js"
+            page_path.write_text(page, encoding="utf-8")
+            harness_path.write_text(harness, encoding="utf-8")
+            env = os.environ.copy()
+            env["M499_PAGE"] = str(page_path)
+            completed = subprocess.run([node, str(harness_path)], env=env, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=30)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        seen = json.loads(completed.stdout)
+        self.assertEqual(seen["id"], "checksum-link")
+        self.assertEqual(seen["href"], "https://example.test/SHA256SUMS-windows.txt")
+        self.assertFalse(seen["sameNode"])
+        self.assertTrue(seen["text"])
 
 
 class OfflineInstallFileListTests(unittest.TestCase):

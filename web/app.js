@@ -646,6 +646,7 @@
     if (verifyLine) {
       var checksum = byId("checksum-link");
       var href = checksum ? checksum.getAttribute("href") : "";
+      var checksumFocused = checksum && document.activeElement === checksum;
       verifyLine.textContent = "";
       verifyLine.appendChild(document.createTextNode(strings.verifyLineBefore));
       var link = document.createElement("a");
@@ -654,6 +655,7 @@
       link.textContent = "SHA256SUMS-windows.txt";
       verifyLine.appendChild(link);
       verifyLine.appendChild(document.createTextNode(strings.verifyLineAfter));
+      if (checksumFocused) link.focus();
     }
     textOf("manual-summary", strings.manualSummary);
     textOf("manual-release", strings.manualRelease);

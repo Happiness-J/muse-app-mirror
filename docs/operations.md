@@ -3101,3 +3101,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 `github_request` 只读 GitHub。502、503 或 504 原先第一次就返回，探测把这次网关错误当成整次失败。200、404 和 429 本来就该停，超时和断线也不是一种 HTTP 状态。现在只对这三种网关状态再读，最多三次，每次仍是同一个 GET。等待是 5 秒、10 秒；`Retry-After` 只有在是更大的整秒数时才采用。429 和 404 仍是第一次就停。三次网关响应之后仍把最后一次状态交回调用方，不写成新版本，也不发布。安装脚本、已发布的 `Install-Muse.ps1` 和 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M499（2026-12-27，语言切换后校验链接仍留住键盘焦点）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T03:06:20Z`。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle`，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。没有调用安装接口，也没有改已发布资产。
+
+键盘顺序里，校验段的 `SHA256SUMS-windows.txt` 在手动下载之前。中文和英文都是这一条链接，地址不跟可见文案走。
+
+缺口在换语言。换语言会重画校验这一句，校验链接被换成新节点，地址还在，但焦点不在上面。Tab 停在这条链接上，再切到英文或切回中文，焦点会离开这条链接。现在换语言时，如果焦点就在校验链接上，新链接画好后把焦点放回去。链接地址不变。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
