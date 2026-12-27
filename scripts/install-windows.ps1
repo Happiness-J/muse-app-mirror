@@ -250,7 +250,7 @@ function Test-ManifestHashesMatchChecksumList {
     foreach ($entry in $entries) {
         $declared = $entry.Sha256.Trim().ToLowerInvariant()
         if (-not $declared) {
-            continue
+            Stop-Install -Code 43 -Message "release-manifest.json names $($entry.FileName) but does not list a SHA-256 for it. SHA256SUMS-windows.txt cannot be compared with a missing hash, so this folder cannot be installed. Nothing was installed. Download release-manifest.json again into this same folder. Do not add -Online."
         }
         $checksumName = $entry.FileName
         if (-not $listed.ContainsKey($checksumName)) {

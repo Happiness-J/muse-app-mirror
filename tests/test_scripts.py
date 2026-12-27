@@ -6868,6 +6868,31 @@ Write-Output 'AGAIN-END'
         self.assertIn(f"Installing {self.names[0]}", output)
         self.assertIn("fixture refused", output)
 
+    def test_manifest_without_a_sha256_does_not_pass_checksums(self):
+        """A package named by the manifest with no SHA-256 is not verified.
+
+        The files still match SHA256SUMS-windows.txt. An empty hash, a blank
+        hash, or a dependency that has a file name and no hash used to skip
+        the comparison and print Success. The folder must stop before install.
+        """
+        manifest = json.loads((self.root / "release-manifest.json").read_text(encoding="utf-8"))
+        manifest["windows"]["fileName"] = self.names[0]
+        manifest["windows"]["sha256"] = ""
+        manifest["windows"]["dependencies"] = [
+            {"fileName": self.names[1]},
+            {"fileName": self.names[2], "sha256": "   "},
+        ]
+        (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        code, output = self.run_case([self.runtime("2.8.0.0"), self.muse()], accept_names=self.names)
+        self.assertEqual(code, 43, output)
+        self.assertIn(f"release-manifest.json names {self.names[0]} but does not list a SHA-256", output)
+        self.assertIn("Nothing was installed.", output)
+        self.assertIn("Do not add -Online.", output)
+        self.assertNotIn("Success:", output)
+        self.assertNotIn("Installing ", output)
+        self.assertNotIn("fixture accepted", output)
+        self.assertNotIn("fixture refused", output)
+
     def test_checksum_without_the_manifest_identity_stops(self):
         self.renamed_release("Meta.Muse")
         manifest = {
@@ -8948,7 +8973,7 @@ function global:Get-PSDrive {
             encoding="utf-8",
         )
         (bodies / "release-manifest.json").write_text(
-            '{"product":{"packageIdentity":"Facebook.Muse"},"windows":{"packageMoniker":"Facebook.Muse_9.9.9.9_neutral_~_fixture","fileName":"not-a-package.appx","contentLength":4}}\n',
+            '{"product":{"packageIdentity":"Facebook.Muse"},"windows":{"packageMoniker":"Facebook.Muse_9.9.9.9_neutral_~_fixture","fileName":"not-a-package.appx","contentLength":4,"sha256":"ca3704aa0b06f5954c79ee837faa152d84d6b2d42838f0637a15eda8337dbdce"}}\n',
             encoding="utf-8",
         )
         (bodies / "not-a-package.appx").write_text("nope", encoding="utf-8")
@@ -9114,7 +9139,7 @@ function global:Get-PSDrive {
             encoding="utf-8",
         )
         (bodies / "release-manifest.json").write_text(
-            '{"product":{"packageIdentity":"Facebook.Muse"},"windows":{"packageMoniker":"Facebook.Muse_9.9.9.9_neutral_~_fixture","fileName":"not-a-package.appx","contentLength":4}}\n',
+            '{"product":{"packageIdentity":"Facebook.Muse"},"windows":{"packageMoniker":"Facebook.Muse_9.9.9.9_neutral_~_fixture","fileName":"not-a-package.appx","contentLength":4,"sha256":"ca3704aa0b06f5954c79ee837faa152d84d6b2d42838f0637a15eda8337dbdce"}}\n',
             encoding="utf-8",
         )
         (bodies / "not-a-package.appx").write_text("nope", encoding="utf-8")
