@@ -562,6 +562,45 @@ class ProbeReleaseTests(unittest.TestCase):
         self.assertEqual(probe_release.github_retry_delay(1, {"Retry-After": "-4"}), 5)
         self.assertEqual(probe_release.github_retry_delay(1, None), 5)
 
+    def test_malformed_not_found_does_not_publish_a_newer_store_version(self):
+        """An empty or unreadable 404 is not proof the repository has no release.
+
+        A newer store package used to pass the latest-version check and then
+        publish, because any HTTP 404 was treated as a missing tag.
+        """
+
+        def resolve(*_args, **_kwargs):
+            return {
+                "main": {
+                    "version": "7.20.0.0",
+                    "packageMoniker": "Facebook.Muse_7.20.0.0_neutral_~_8xx8rvfyw5nnt",
+                    "architecture": "neutral",
+                    "bundle": True,
+                }
+            }
+
+        def open_url(request, timeout=30):
+            self.assertEqual(timeout, 30)
+            self.assertEqual(request.get_method(), "GET")
+            raise urllib.error.HTTPError(
+                request.full_url,
+                404,
+                "missing",
+                hdrs=None,
+                fp=io.BytesIO(b""),
+            )
+
+        with mock.patch.object(probe_release.urllib.request, "urlopen", open_url):
+            with self.assertRaises(RuntimeError):
+                probe_release.probe_release(
+                    product_id="9PPFK9B2FP5M",
+                    package_identity="Facebook.Muse",
+                    repo="example/mirror",
+                    resolve=resolve,
+                    latest_lookup=probe_release.latest_published_version,
+                    release_lookup=probe_release.release_exists,
+                )
+
     def test_github_request_rejects_malformed_json(self):
         class Response:
             status = 200
@@ -12073,6 +12112,17 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("429 和 404 仍是第一次就停", section)
         self.assertIn("已发布的 `Install-Muse.ps1`", section)
         self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_unreadable_not_found_stop(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M536（2026-12-28，空的 404 不再当成没有发布）", 1)[1]
+        self.assertIn("2026-12-27T18:01:16Z", section)
+        self.assertIn("shouldRelease` 是 false", section)
+        self.assertIn("空正文、坏 JSON 和数组或 `null`", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertNotIn("closes #", section)
+        architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        self.assertIn("404 只有在正文是 JSON 对象时才表示没有这个 Release", architecture)
 
     def test_operations_records_the_retried_download_status(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
