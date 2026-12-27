@@ -2448,7 +2448,7 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
                         "fileName": "runtime.appx",
                         "contentLength": 10,
                         "sha256": "cd" * 32,
-                        "signature": {"trust": "test"},
+                        "signature": {"status": "Pkcs7Verified", "trust": "test"},
                     }
                 ],
             },
@@ -2497,6 +2497,14 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
         with self.assertRaises(RuntimeError) as caught:
             mirror_windows.validate_release_manifest(sample)
         self.assertIn("schema validation", str(caught.exception))
+
+    def test_validate_release_manifest_rejects_a_dependency_signature_that_did_not_pass(self):
+        sample = self.valid_manifest_sample()
+        sample["windows"]["dependencies"][0]["signature"] = {"status": "NotSigned", "trust": "test"}
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.validate_release_manifest(sample)
+        self.assertIn("schema validation", str(caught.exception))
+        self.assertIn("dependencies/0/signature/status", str(caught.exception))
 
     def test_validate_release_manifest_rejects_unknown_schema_version(self):
         sample = self.valid_manifest_sample()
@@ -5760,6 +5768,50 @@ class OfflinePipelineTests(unittest.TestCase):
         self.assertTrue(manifest["storeCatalog"]["hashMatchesResolved"])
         self.assertIn(summary["bundleSha256"], checksums)
         self.assertEqual(manifest["windows"]["dependencies"][0]["version"], self.DEPENDENCY_VERSION)
+
+    def test_failed_runtime_signature_does_not_publish(self):
+        """A runtime whose signature did not pass must not become a release.
+
+        The main package already stops on a status other than Valid or
+        Pkcs7Verified. The runtime used to keep NotSigned and still write
+        release-manifest.json.
+        """
+        files, resolution, catalog = self.fixtures()
+        arm_moniker = self.dependency_moniker(architecture="arm64")
+        files[arm_moniker] = self.dependency_bytes(architecture="arm64")
+        resolution["dependencies"].append(
+            {
+                "version": self.DEPENDENCY_VERSION,
+                "packageMoniker": arm_moniker,
+                "architecture": "arm64",
+                "bundle": False,
+                "url": f"fixture://{arm_moniker}",
+            }
+        )
+        resolve, download, sign, catalog_lookup, _lookup = self.pipeline(files, resolution, catalog)
+
+        def sign_runtime_failed(path):
+            record = sign(path)
+            if "arm64" in Path(path).name:
+                record["status"] = "NotSigned"
+            return record
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            out_dir = Path(temp_dir) / "dist"
+            with self.assertRaisesRegex(RuntimeError, "arm64.*is not valid: NotSigned"):
+                mirror_windows.mirror_packages(
+                    product_id=self.PRODUCT_ID,
+                    package_identity=self.IDENTITY,
+                    out_dir=out_dir,
+                    expected_version=self.VERSION,
+                    attempts=1,
+                    resolve=resolve,
+                    download=download,
+                    sign=sign_runtime_failed,
+                    catalog=catalog_lookup,
+                    sleep=lambda _seconds: None,
+                )
+            self.assertFalse((out_dir / "release-manifest.json").exists())
 
     def test_same_version_hash_change_is_published(self):
         files, resolution, catalog = self.fixtures()
