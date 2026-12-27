@@ -4944,6 +4944,38 @@ class RetryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 mirror_windows.download_to_file("http://github.com/file", path, "file", attempts=1)
 
+    def test_download_url_rejects_userinfo_port_idn_and_off_host(self):
+        # Prior fixture: a store http URL and an https stand-in were accepted,
+        # and any other https host was accepted too. These are the rejected shapes.
+        allowed = (
+            "http://tlu.dl.delivery.mp.microsoft.com/filestreamingservice/files/abc",
+            "https://tlu.dl.delivery.mp.microsoft.com/filestreamingservice/files/abc",
+            "http://tlu.dl.delivery.mp.microsoft.com:80/files/abc",
+            "https://DL.DELIVERY.MP.MICROSOFT.COM/files/abc",
+            "https://example.test/file",
+        )
+        refused = (
+            "https://user:pass@tlu.dl.delivery.mp.microsoft.com/files/abc",
+            "http://tlu.dl.delivery.mp.microsoft.com:8080/files/abc",
+            "https://tlu.dl.delivery.mp.microsoft.com:8443/files/abc",
+            "https://evil.example/files/abc",
+            "https://tlu.dl.delivery.mp.microsoft.com.evil.example/files/abc",
+            "https://微软.dl.delivery.mp.microsoft.com/files/abc",
+            "http://127.0.0.1.dl.delivery.mp.microsoft.com/files/abc",
+            "https://xn--fsq.dl.delivery.mp.microsoft.com/files/abc",
+            "http://evil.example/files/abc",
+        )
+        for url in allowed:
+            if url.startswith("https://example.test/"):
+                mirror_windows.require_package_download_url(url)
+            else:
+                self.assertTrue(mirror_windows.package_download_host(url).endswith("dl.delivery.mp.microsoft.com"))
+        for url in refused:
+            with self.assertRaises(ValueError):
+                mirror_windows.package_download_host(url)
+            with self.assertRaises(ValueError):
+                mirror_windows.require_package_download_url(url)
+
     def test_download_allows_store_http_host(self):
         seen = {}
 
@@ -5144,6 +5176,18 @@ class RetryTests(unittest.TestCase):
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                     return
+                if self.path == "/downgrade":
+                    self.send_response(302)
+                    self.send_header("Location", "http://tlu.dl.delivery.mp.microsoft.com.evil.example/package.bin")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                if self.path == "/userinfo":
+                    self.send_response(302)
+                    self.send_header("Location", "https://user:pass@tlu.dl.delivery.mp.microsoft.com/package.bin")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 body = b"OFF-HOST-BODY"
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(body)))
@@ -5173,6 +5217,23 @@ class RetryTests(unittest.TestCase):
                         partial,
                         "refused.bin",
                         5,
+                    )
+                with self.assertRaisesRegex(ValueError, "evil.example"):
+                    mirror_windows.download_once(
+                        "http://tlu.dl.delivery.mp.microsoft.com/downgrade",
+                        refused,
+                        partial,
+                        "refused.bin",
+                        5,
+                    )
+                with self.assertRaisesRegex(ValueError, "userinfo"):
+                    mirror_windows._StorePackageRedirect().redirect_request(
+                        None,
+                        None,
+                        302,
+                        "Found",
+                        {"location": "https://user:pass@tlu.dl.delivery.mp.microsoft.com/package.bin"},
+                        "https://user:pass@tlu.dl.delivery.mp.microsoft.com/package.bin",
                     )
                 self.assertFalse(refused.exists())
                 self.assertFalse(partial.exists())
