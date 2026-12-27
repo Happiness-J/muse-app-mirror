@@ -22,7 +22,7 @@ Report security issues by email to `security@github.com`, as [SECURITY.md](SECUR
    Do not put a GitHub closing keyword immediately before `#` and an issue number in the PR body or the commit message. `close`, `closes`, `closed`, `fix`, `fixes`, `fixed`, `resolve`, `resolves`, and `resolved` followed by `#number` mark that issue done when merged into the default branch. Only the matching success step may close a workflow-opened **Mirror workflow failed** or **Mirror schedule was absent** issue. When you need to mention a number, write it as plain text, for example "number 273".
 4. If you change the download page, a README banner, or another public page, attach screenshots on the PR: at least one about 1440 wide for a desktop, and at least one about 390 wide for a phone, and look at both light and dark. Screenshots must not show an account, an address, a token, or anything from inside a signed-in Muse. If you only change scripts, tests, or docs that are not public pages, say that no public page needs a screenshot.
 5. Changing `.github/workflows/` cannot be pushed with the current `gh` token. It has `gist`, `read:org`, and `repo`, and not `workflow`, so an HTTPS push is rejected. Do not refresh an authorization or start a new device login just to push a workflow. Leave the branch local until a maintainer adds the `workflow` scope.
-6. Wait until CI `test` and `test-linux` pass before merging. A branch that only changes docs, scripts, or tests, and does not touch workflow files, can be pushed normally.
+6. Wait until CI `test`, `test-arm64`, and `test-linux` pass before merging. A branch that only changes docs, scripts, or tests, and does not touch workflow files, can be pushed normally.
 
 ## Local tests
 
