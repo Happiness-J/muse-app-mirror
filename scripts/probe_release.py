@@ -320,7 +320,10 @@ def release_manifest_asset(repo: str, tag: str, token: str | None) -> dict | Non
     download_url = manifest_asset.get("browser_download_url")
     if not isinstance(download_url, str) or not download_url.startswith("https://"):
         raise RuntimeError(f"GitHub release {tag} has no HTTPS manifest download")
-    status, body = github_bytes("GET", download_url, token)
+    try:
+        status, body = github_bytes("GET", download_url, token)
+    except RuntimeError:
+        return None
     if status != 200:
         return None
     try:
@@ -332,7 +335,34 @@ def release_manifest_asset(repo: str, tag: str, token: str | None) -> dict | Non
     return manifest
 
 
-def github_bytes(method: str, url: str, token: str | None) -> tuple[int, bytes]:
+# A published manifest is a small JSON object. Anything larger is not read.
+MANIFEST_JSON_MAX_BYTES = 1024 * 1024
+
+
+def read_bounded(response, limit: int) -> bytes:
+    """Read at most ``limit`` bytes. One extra byte means the body is too large.
+
+    A chunked body stops before the next read once the cap is crossed. A body
+    that only accepts ``read()`` is still capped after that one read.
+    """
+    chunks = []
+    remaining = limit + 1
+    while remaining > 0:
+        try:
+            chunk = response.read(min(65536, remaining))
+        except TypeError:
+            chunk = response.read() if not chunks else b""
+        if not chunk:
+            break
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    body = b"".join(chunks)
+    if len(body) > limit:
+        raise RuntimeError(f"response is larger than {limit} bytes")
+    return body
+
+
+def github_bytes(method: str, url: str, token: str | None, limit: int = MANIFEST_JSON_MAX_BYTES) -> tuple[int, bytes]:
     headers = {
         "User-Agent": "muse-app-mirror/1.0",
         "Accept": "application/octet-stream",
@@ -343,9 +373,12 @@ def github_bytes(method: str, url: str, token: str | None) -> tuple[int, bytes]:
     request = urllib.request.Request(url, headers=headers, method=method)
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
-            return response.status, response.read()
+            return response.status, read_bounded(response, limit)
     except urllib.error.HTTPError as exc:
-        return exc.code, exc.read()
+        try:
+            return exc.code, read_bounded(exc, limit)
+        finally:
+            exc.close()
 
 
 def package_sha256(value) -> str:
