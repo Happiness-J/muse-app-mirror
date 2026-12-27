@@ -8,7 +8,7 @@
 
 `https://displaycatalog.mp.microsoft.com/v7.0/products/9PPFK9B2FP5M`
 
-从产品 JSON 取出唯一的 `WuCategoryId`。目录 JSON 里没有安装包直链。随后对 `https://fe3.delivery.mp.microsoft.com` 依次调用 `GetCookie`、`SyncUpdates`、`GetExtendedUpdateInfo2`。包地址只接受 `dl.delivery.mp.microsoft.com` 及其子域上的 `http` 或 `https` URL。
+从产品 JSON 取出唯一的 `WuCategoryId`。目录 JSON 里没有安装包直链。随后对 `https://fe3.delivery.mp.microsoft.com` 依次调用 `GetCookie`、`SyncUpdates`、`GetExtendedUpdateInfo2`。这三步各自最多等 30 秒，超时、空正文、非 XML 或 SOAP Fault 都失败，不把那次响应当成包。整次 HttpClient 的 120 秒上限仍在。包地址只接受 `dl.delivery.mp.microsoft.com` 及其子域上的 `http` 或 `https` URL。
 
 主包身份是 `Facebook.Muse`。同一次 SyncUpdates 里、身份不是 `Facebook.Muse`、架构为 x64 或 arm64 的最新包当作依赖。实测依赖是 `Microsoft.WindowsAppRuntime.2` 的 x64 与 arm64。
 

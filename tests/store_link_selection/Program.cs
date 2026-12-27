@@ -262,3 +262,101 @@ if (failed)
 {
     throw new InvalidOperationException("store selection fixtures failed");
 }
+
+var postSoap = program.GetMethod("PostSoapAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+async Task<string> Post(System.Net.Http.HttpClient client, string url)
+{
+    var pending = (Task<string>)postSoap.Invoke(null, new object?[] { client, url, "<soap/>" })!;
+    return await pending;
+}
+
+using var listener = new System.Net.HttpListener();
+listener.Prefixes.Add("http://127.0.0.1:8765/");
+listener.Start();
+var server = Task.Run(async () =>
+{
+    while (listener.IsListening)
+    {
+        System.Net.HttpListenerContext context;
+        try
+        {
+            context = await listener.GetContextAsync();
+        }
+        catch (Exception) when (!listener.IsListening)
+        {
+            break;
+        }
+
+        var path = context.Request.Url?.AbsolutePath ?? "";
+        context.Response.StatusCode = 200;
+        context.Response.ContentType = "application/soap+xml";
+        if (path == "/slow")
+        {
+            context.Response.SendChunked = true;
+            await context.Response.OutputStream.WriteAsync(new byte[] { (byte)'<' });
+            await context.Response.OutputStream.FlushAsync();
+            await Task.Delay(TimeSpan.FromSeconds(45));
+            try
+            {
+                context.Response.Close();
+            }
+            catch (Exception)
+            {
+            }
+
+            continue;
+        }
+
+        var body = path switch
+        {
+            "/bad" => "<not-soap>"u8.ToArray(),
+            "/fault" => """<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"><s:Body><s:Fault><s:Code><s:Value>s:Receiver</s:Value></s:Code></s:Fault></s:Body></s:Envelope>"""u8.ToArray(),
+            _ => Array.Empty<byte>(),
+        };
+        context.Response.ContentLength64 = body.Length;
+        if (body.Length > 0)
+        {
+            await context.Response.OutputStream.WriteAsync(body);
+        }
+
+        context.Response.Close();
+    }
+});
+
+using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(120) };
+
+async Task<bool> Rejects(string url)
+{
+    try
+    {
+        await Post(http, url);
+        return false;
+    }
+    catch (Exception)
+    {
+        return true;
+    }
+}
+
+Expect("an empty FE3 body is not a successful response", await Rejects("http://127.0.0.1:8765/empty"));
+Expect("a malformed FE3 body is not a successful response", await Rejects("http://127.0.0.1:8765/bad"));
+Expect("an FE3 SOAP fault is not a successful response", await Rejects("http://127.0.0.1:8765/fault"));
+var started = System.Diagnostics.Stopwatch.StartNew();
+var slowRejected = await Rejects("http://127.0.0.1:8765/slow");
+Expect(
+    "a slow FE3 body does not wait for the whole client timeout",
+    slowRejected && started.Elapsed < TimeSpan.FromSeconds(45));
+listener.Stop();
+try
+{
+    await server;
+}
+catch (Exception)
+{
+}
+
+if (failed)
+{
+    throw new InvalidOperationException("store FE3 response fixtures failed");
+}

@@ -12229,6 +12229,8 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("rate-limit", architecture)
         self.assertIn("gateway-error", architecture)
         self.assertIn("SecuredFragment", architecture)
+        self.assertIn("这三步各自最多等 30 秒", architecture)
+        self.assertIn("空正文、非 XML 或 SOAP Fault 都失败", architecture)
 
     def test_operations_records_the_first_screen_button_destination(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
