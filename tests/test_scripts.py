@@ -11083,6 +11083,55 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             replaced = mirror_windows.apply_release_replacement(actions, {}, payloads)
             self.assertEqual(set(replaced), set(names))
 
+    def test_distinct_files_do_not_publish_as_one_asset_name(self):
+        """Different files must not share one GitHub asset name.
+
+        A tilde becomes a dot, and GitHub stores an upload name as one NFC
+        case-insensitive asset. Planning or a readiness check that keeps both
+        names would upload one file's bytes under the other file's name.
+        """
+        colliding_names = (
+            ("Cafe\u0301.txt", "Caf\u00e9.txt"),
+            ("Notes.md", "notes.md"),
+            ("pkg_~_x.msix", "pkg_._x.msix"),
+        )
+        for first_name, second_name in colliding_names:
+            with self.subTest(first=first_name, second=second_name):
+                with self.assertRaisesRegex(RuntimeError, "asset name"):
+                    publish_release_assets.distinct_asset_names([first_name, second_name])
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            incoming = Path(temp_dir)
+            first = incoming / "Cafe\u0301.txt"
+            second = incoming / "Caf\u00e9.txt"
+            first.write_bytes(b"first-file")
+            second.write_bytes(b"second-file")
+            self.assertEqual({path.name for path in incoming.iterdir()}, {first.name, second.name})
+            before = {path.name: path.read_bytes() for path in incoming.iterdir()}
+            with self.assertRaisesRegex(RuntimeError, "asset name"):
+                publish_release_assets.expected_asset_names(incoming)
+            self.assertEqual({path.name: path.read_bytes() for path in incoming.iterdir()}, before)
+            assets = incoming / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "asset name"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            self.assertEqual(first.read_bytes(), b"first-file")
+            self.assertEqual(second.read_bytes(), b"second-file")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            incoming = Path(temp_dir)
+            first = incoming / "pkg_~_x.msix"
+            second = incoming / "pkg_._x.msix"
+            first.write_bytes(b"first-file")
+            second.write_bytes(b"second-file")
+            before = {path.name: path.read_bytes() for path in incoming.iterdir()}
+            self.assertEqual(set(before), {"pkg_~_x.msix", "pkg_._x.msix"})
+            assets = incoming / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "asset name"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            self.assertEqual({path.name: path.read_bytes() for path in incoming.iterdir() if path.name != assets.name}, before)
+
     def test_plan_stops_when_checksum_rename_is_skipped(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

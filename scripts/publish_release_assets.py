@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import sys
+import unicodedata
 import uuid
 from pathlib import Path
 
@@ -38,19 +39,45 @@ def uploaded_asset_matches(local_path: Path, created: dict) -> None:
 
 
 
+def github_asset_key(name: str) -> str:
+    """Identity GitHub uses for one release asset name.
+
+    ``~`` is stored as ``.``. The upload API stores the name as NFC and treats
+    that stored name as case-insensitive, so two different local files can
+    publish as one asset.
+    """
+    published = mirror_windows.github_asset_filename(name)
+    return unicodedata.normalize("NFC", published).casefold()
+
+
+def distinct_asset_names(names: list[str]) -> list[str]:
+    """Return published names, stopping when two files share one asset.
+
+    The same published spelling, or another spelling GitHub stores as that
+    asset, is rejected before either file is renamed or uploaded.
+    """
+    seen: dict[str, str] = {}
+    published: list[str] = []
+    for name in names:
+        asset_name = mirror_windows.github_asset_filename(name)
+        key = github_asset_key(name)
+        if key in seen:
+            raise RuntimeError(f"GitHub asset name {asset_name} already exists")
+        seen[key] = asset_name
+        published.append(asset_name)
+    return published
+
+
 def expected_asset_names(directory: Path) -> list[str]:
     """Final asset names for the files in one publish directory.
 
     This only reads the directory. The upload plan is what renames ``~`` to
     ``.``; a readiness check must not rename files before that plan runs.
+    Two files that GitHub would store as one asset stop this check.
     """
     directory = Path(directory)
-    names = [
-        mirror_windows.github_asset_filename(path.name)
-        for path in directory.iterdir()
-        if path.is_file()
-    ]
-    return sorted(names, key=str.lower)
+    names = [path.name for path in directory.iterdir() if path.is_file()]
+    return sorted(distinct_asset_names(names), key=str.lower)
 
 
 def release_is_ready(assets_path: Path, directory: Path) -> int:
@@ -154,8 +181,11 @@ def plan_release_assets(assets_path: Path, directory: Path, temporary_name=None)
         existing.add(name)
         if str(row.get("state") or "") != "uploaded":
             unfinished.add(name)
+    local_names = [path.name for path in Path(directory).iterdir() if path.is_file()]
+    distinct_asset_names(local_names)
     prepared = prepare_github_asset_names(directory)
     desired = [name for name, _path in prepared]
+    distinct_asset_names(desired)
     actions = release_asset_actions(
         desired,
         existing,
