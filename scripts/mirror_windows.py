@@ -582,12 +582,40 @@ def read_zip_entry(archive: zipfile.ZipFile, entry_name: str, limit: int = MAX_P
     return data
 
 
+def parse_manifest_xml(data: bytes) -> ET.Element:
+    """Read one manifest element without a DTD or entity expansion.
+
+    Appx manifests are ordinary elements. A document type can expand a small
+    member into text far past the byte limit, so the manifest is rejected
+    before the parser sees it.
+    """
+    if not isinstance(data, (bytes, bytearray)):
+        raise RuntimeError("package manifest is not XML bytes")
+    if len(data) > MAX_MANIFEST_XML_BYTES:
+        raise RuntimeError(
+            f"package manifest declares {len(data)} bytes, above the {MAX_MANIFEST_XML_BYTES} byte limit"
+        )
+    stripped = bytes(data).lstrip(b" \t\r\n")
+    if stripped.startswith(b"\xef\xbb\xbf"):
+        stripped = stripped[3:].lstrip(b" \t\r\n")
+    head = stripped[:4096].lower()
+    if b"<!doctype" in head or b"<!entity" in head:
+        raise RuntimeError("package manifest contains a document type or entity declaration")
+    try:
+        root = ET.fromstring(data)
+    except ET.ParseError as exc:
+        raise RuntimeError("package manifest is not readable XML") from exc
+    if not isinstance(root, ET.Element) or not isinstance(root.tag, str):
+        raise RuntimeError("package manifest is not a single XML element")
+    return root
+
+
 def parse_xml_from_zip(archive: zipfile.ZipFile, entry_name: str) -> ET.Element:
     try:
         data = read_zip_entry(archive, entry_name, MAX_MANIFEST_XML_BYTES)
     except KeyError as exc:
         raise RuntimeError(f"missing {entry_name} in package") from exc
-    return ET.fromstring(data)
+    return parse_manifest_xml(data)
 
 
 def inspect_appx(path: Path, expected_moniker: str, signature: dict) -> dict:
