@@ -1,6 +1,6 @@
 # Windows 分发渠道调研
 
-调研日期：2026-12-17。2026-12-18 只改过当时过期的包版本，2026-12-20 只改了下面这一段里已经不是 latest 的版本号。2026-12-21 再核对了公开索引，没有改渠道结论。2026-12-22 改过已经过期的 GitHub 仓库搜索名次。同日再核对时，精确名不再是唯一结果。2026-12-23 再查时，「Muse Windows 安装」的第 1 名换了。只核实公开来源，没有向 winget-pkgs、Scoop 或 Chocolatey 提交 Issue 或 Pull Request，也没有新建包。这不是接入承诺。
+调研日期：2026-12-17。2026-12-18 只改过当时过期的包版本，2026-12-20 只改了下面这一段里已经不是 latest 的版本号。2026-12-21 再核对了公开索引，没有改渠道结论。2026-12-22 改过已经过期的 GitHub 仓库搜索名次。同日再核对时，精确名不再是唯一结果。2026-12-23 再查时，「Muse Windows 安装」的第 1 名换了。只核实公开来源，没有向 winget-pkgs、Scoop 或 Chocolatey 提交 Issue 或 Pull Request，也没有新建包。这不是接入承诺。2026-12-28 只改了下面已经过期的 sitemap 日期、仓库 topics，以及 winget 源里的 Windows App Runtime 版本。渠道结论没有改。
 
 对象是本仓库镜像的 Windows 官方原包。2026-12-22 的 latest 是 Release `muse-app-6.39.200.0`（published `2026-12-22T12:11:40Z`）里的 `Facebook.Muse_6.39.200.0_neutral_._8xx8rvfyw5nnt.msixbundle`（222,738,263 字节），以及同一次发布里的 Windows App Runtime 2.7.2.0 x64 / arm64 `.appx`。`muse-app-6.36.100.0` 的主包是 222,633,742 字节，仍保留，但已不是 latest。包清单声明的运行时最低版本是 `Microsoft.WindowsAppRuntime.2` `2.5.1.0`，最低系统版本是 `10.0.19041.0`。更早的 `muse-app-6.27.0.0` 主包是 222,307,897 字节，SHA-256 `b31d43d9f9c8e096c0092ce47765fa519f7c189fc017c689da6bea572ca8ea85`。渠道结论不随这个版本号变化：三个包管理渠道当前都不提交。
 
@@ -84,7 +84,7 @@ Chocolatey 社区包通常是 nuspec 加 `chocolateyInstall.ps1`，由脚本下�
 
 1. 提交名义。社区 manifest 可以由个人提交，但 `InstallerUrl` 必须是 Meta 的官方发布地址。本仓库没有这样的稳定地址。除非 Meta 提供版本化官方直链，或者用户明确改用 Microsoft Store 分发并接受其审核，否则没有合规 URL。
 2. 维护人。每个商店版本都要新 manifest、新哈希、Windows 上的无人值守安装测试，以及 PR 审核往返。需要指定 GitHub 账号签 CLA，并承诺版本更新后继续提交；否则源里的包会停在旧版本。
-3. 依赖策略。要决定声明 `Microsoft.WindowsAppRuntime.2`，还是假定系统已有足够新的运行时。声明前还要核对 winget 源里的 `2.7.0` 是否满足本包实际要求，不能只看最低版本 `2.5.1.0`。
+3. 依赖策略。要决定声明 `Microsoft.WindowsAppRuntime.2`，还是假定系统已有足够新的运行时。2026-12-28 再看时，源目录已经有 `2.7.2`，不再只有 `2.7.0`。声明前仍要核对这个依赖是不是本包实际要求的 Windows App Runtime，不能只看最低版本 `2.5.1.0`。
 
 在这三项有决定之前，不创建 winget manifest，不向 `microsoft/winget-pkgs` 开 PR。Scoop 和 Chocolatey 不建议做。
 
@@ -126,6 +126,20 @@ Chocolatey 社区包通常是 nuspec 加 `chocolateyInstall.ps1`，由脚本下�
 | sitemap | 页面在 `2026-12-23` 又改过，退出码 31 补上了清单没写大小。`web/sitemap.xml` 的 `lastmod` 是 `2026-12-23`。`2026-12-22T19:04:02Z` 再取公开页，`https://happiness-j.github.io/muse-app-mirror/sitemap.xml` 已是这一天，HTTP 200。上一行写下的「要等这次 Pages 部署」已经过期。 |
 
 渠道结论不变：winget 格式上能写 `.msixbundle`，但安装地址过不了官方域名规则，而且不能把依赖脚本当成安装器。Scoop 和 Chocolatey 仍不适合。三项用户决定之前不提交。
+
+## 2026-12-28 再核对
+
+只读公开来源，没有登录，没有提交。上一节按日期写下的结果留着；这一节只改已经对不上的现状。
+
+| 项 | 2026-12-28 的结果 |
+| --- | --- |
+| 仓库 | 5 stars、2 forks。description 仍是 241 个字符，homepage 仍是下载页。topics 不再是上面那 8 个，现在是 `direct-download`、`microsoft-store`、`mirror`、`msix`、`msixbundle`、`muse`、`muse-app`、`powershell`、`unofficial`、`windows`、`windows-app`、`windows-install`，共 12 个。本轮没有调用修改接口。 |
+| sitemap | `web/sitemap.xml` 和公开页 `https://happiness-j.github.io/muse-app-mirror/sitemap.xml` 的 `lastmod` 都是 `2026-12-25`，HTTP 200。上面写成 `2026-12-23` 的那一行已经过期。地址仍是这一个，`robots.txt` 仍指向它。 |
+| Windows App Runtime | `manifests/m/Microsoft/WindowsAppRuntime/2` 现在列到 `2.7.2`，`PackageVersion` 是 `2.7.2`，显示版本 `2.7.2.0`。上面「没有 `2.7.2`」和「最新仍是 `2.7.0`」已经过期。这是 winget 的安装器清单，不是本仓库附带的 `.appx`。 |
+| 其余链接 | 下载页、`releases/latest`、`Install-Muse.ps1`、`robots.txt`、`muse-code` 主页和 Chocolatey 两个包页都还在。后两个仍是 HTTP 404。`bucket/muse-code.json` 仍是另一个 Meta 产品，版本已是 `1.5.5-R11585.1`，主页没变。 |
+
+渠道结论不变：winget 格式上能写 `.msixbundle`，但安装地址过不了官方域名规则，而且不能把依赖脚本当成安装器。Scoop 和 Chocolatey 仍不适合。三项用户决定之前不提交。
+
 
 `web/sitemap.xml` 只有上面这一个地址，`lastmod` 是页面最近一次改动的日期。`web/robots.txt` 允许抓取，并指向这份 sitemap。下载页、sitemap 和 robots 都由 GitHub Pages 提供，不是仓库首页 `https://github.com/Happiness-J/muse-app-mirror`。
 
