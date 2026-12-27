@@ -1368,16 +1368,6 @@ class ManifestAndSignatureTests(unittest.TestCase):
             "  </Dependencies>\n"
             "</Package>"
         )
-        bundle_manifest = (
-            '<?xml version="1.0" encoding="utf-8"?>\n'
-            '<Bundle xmlns="http://schemas.microsoft.com/appx/2013/bundle" SchemaVersion="5.0">\n'
-            f'  <Identity Name="Facebook.Muse" Publisher="{publisher}" Version="{version}" />\n'
-            "  <Packages>\n"
-            f'    <Package Type="application" Version="{version}" Architecture="x64" FileName="Facebook.Muse_{version}_x64.msix" Offset="0" Size="42" />\n'
-            f'    <Package Type="application" Version="{version}" Architecture="arm64" FileName="Facebook.Muse_{version}_arm64.msix" Offset="0" Size="42" />\n'
-            "  </Packages>\n"
-            "</Bundle>"
-        )
         inner_buffer = io.BytesIO()
         with zipfile.ZipFile(inner_buffer, "w") as inner_archive:
             inner_archive.writestr("AppxManifest.xml", inner_manifest)
@@ -1385,11 +1375,23 @@ class ManifestAndSignatureTests(unittest.TestCase):
         arm_buffer = io.BytesIO()
         with zipfile.ZipFile(arm_buffer, "w") as inner_archive:
             inner_archive.writestr("AppxManifest.xml", arm_manifest)
+        x64_bytes = inner_buffer.getvalue()
+        arm_bytes = arm_buffer.getvalue()
+        bundle_manifest = (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<Bundle xmlns="http://schemas.microsoft.com/appx/2013/bundle" SchemaVersion="5.0">\n'
+            f'  <Identity Name="Facebook.Muse" Publisher="{publisher}" Version="{version}" />\n'
+            "  <Packages>\n"
+            f'    <Package Type="application" Version="{version}" Architecture="x64" FileName="Facebook.Muse_{version}_x64.msix" Offset="0" Size="{len(x64_bytes)}" />\n'
+            f'    <Package Type="application" Version="{version}" Architecture="arm64" FileName="Facebook.Muse_{version}_arm64.msix" Offset="0" Size="{len(arm_bytes)}" />\n'
+            "  </Packages>\n"
+            "</Bundle>"
+        )
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w") as archive:
             archive.writestr("AppxMetadata/AppxBundleManifest.xml", bundle_manifest)
-            archive.writestr(f"Facebook.Muse_{version}_x64.msix", inner_buffer.getvalue())
-            archive.writestr(f"Facebook.Muse_{version}_arm64.msix", arm_buffer.getvalue())
+            archive.writestr(f"Facebook.Muse_{version}_x64.msix", x64_bytes)
+            archive.writestr(f"Facebook.Muse_{version}_arm64.msix", arm_bytes)
         return buffer.getvalue()
 
     def test_inspect_bundle_reads_identity_and_dependencies(self):
@@ -1403,12 +1405,27 @@ class ManifestAndSignatureTests(unittest.TestCase):
                 "6.22.0.0",
                 {"signerSubject": publisher},
             )
+            payload = path.read_bytes()
         self.assertEqual(info["name"], "Facebook.Muse")
         self.assertEqual(info["architectures"], ["x64", "arm64"])
         self.assertEqual(info["minWindowsVersion"], "10.0.19041.0")
         self.assertEqual(info["maxVersionTested"], "10.0.26100.0")
         self.assertEqual(info["declaredDependencies"][0]["name"], "Microsoft.WindowsAppRuntime.2")
         self.assertEqual(info["declaredDependencies"][0]["minVersion"], "2.5.1.0")
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+            x64_name = "Facebook.Muse_6.22.0.0_x64.msix"
+            arm_name = "Facebook.Muse_6.22.0.0_arm64.msix"
+            listed = {
+                "x64": archive.getinfo(x64_name).file_size,
+                "arm64": archive.getinfo(arm_name).file_size,
+            }
+            manifest = archive.read("AppxMetadata/AppxBundleManifest.xml")
+        self.assertNotIn(b'Size="42"', manifest)
+        for architecture, file_size in listed.items():
+            self.assertGreater(file_size, 42)
+            self.assertIn(f'Size="{file_size}"'.encode(), manifest)
+            package = next(item for item in info["innerPackages"] if item["architecture"] == architecture)
+            self.assertEqual(package["size"], file_size)
 
     def test_inspect_bundle_rejects_a_listed_package_with_no_bytes(self):
         """A listed application package of size 0 is not a package the manifest can publish.
@@ -1421,8 +1438,9 @@ class ManifestAndSignatureTests(unittest.TestCase):
         source = io.BytesIO(raw)
         with zipfile.ZipFile(source) as archive:
             entries = {name: archive.read(name) for name in archive.namelist()}
+        x64_size = len(entries["Facebook.Muse_6.22.0.0_x64.msix"])
         entries["AppxMetadata/AppxBundleManifest.xml"] = entries["AppxMetadata/AppxBundleManifest.xml"].replace(
-            b'Size="42"', b'Size="0"', 1
+            f'Size="{x64_size}"'.encode(), b'Size="0"', 1
         )
         rebuilt = io.BytesIO()
         with zipfile.ZipFile(rebuilt, "w") as archive:
