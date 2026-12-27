@@ -31,6 +31,7 @@ from probe_release import (
     ROOT,
     configure_stdio,
     parse_bool,
+    require_package_version,
     resolve_store_packages,
     utc_now,
 )
@@ -1125,6 +1126,13 @@ def release_versions_match(release_tag: str, package_version: str) -> bool:
 
 
 def assert_release_versions_consistent(probe_version: str, release_tag: str, package_version: str) -> None:
+    # A short version or a leading zero compares equal numerically to a
+    # different published tag. Stop before that string can become a release.
+    try:
+        package_version = require_package_version(package_version)
+        probe_version = require_package_version(probe_version)
+    except RuntimeError as error:
+        raise RuntimeError(f"refusing to publish: {error}") from error
     mismatches = []
     if probe_version != package_version:
         mismatches.append(f"probe version {probe_version} != downloaded package version {package_version}")
