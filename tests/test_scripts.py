@@ -1867,7 +1867,10 @@ class InstallScriptStaticTests(unittest.TestCase):
             self.script.rindex("Add-AppxPackage -Path $bundle.FullName"),
         )
         self.assertIn("Could not download $FileName after 6 attempts", self.script)
-        self.assertIn("407 means this PC's proxy refused the download.", self.script)
+        self.assertIn("HTTP 407). This PC's proxy refused the download.", self.script)
+        self.assertIn("before any retry", self.script)
+        self.assertIn("already retried this timeout or server response", self.script)
+        self.assertNotIn("403 or 429 means GitHub refused or limited it.", self.script)
         self.assertIn("Sign in to this network's proxy, or ask whoever runs it to allow github.com", self.script)
         self.assertIn("The TLS certificate check failed.", self.script)
         self.assertIn("Ask whoever runs this network to fix the TLS certificate", self.script)
@@ -8539,7 +8542,7 @@ function global:Get-PSDrive {
         self.assertEqual(other.read_text(encoding="ascii").strip(), "other-download")
         other.unlink()
 
-    def run_curl_download(self, exit_code):
+    def run_curl_download(self, exit_code, stderr=""):
         """Run one online download whose stand-in curl exits before any package lands."""
         pwsh = shutil.which("pwsh")
         if pwsh is None:
@@ -8547,6 +8550,9 @@ function global:Get-PSDrive {
         script_path = self.root.parent / ("curl-exit-" + self.root.name + ".ps1")
         script_path.write_text(
             "param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Args)\n"
+            "if ($env:M486_CURL_STDERR) {\n"
+            "    [Console]::Error.WriteLine($env:M486_CURL_STDERR)\n"
+            "}\n"
             "exit ([int]$env:M378_CURL_EXIT)\n",
             encoding="utf-8",
         )
@@ -8560,7 +8566,8 @@ function global:Get-PSDrive {
                 encoding="utf-8",
             )
             stand_in.chmod(0o755)
-        folder = self.root / f"curl-exit-{exit_code}"
+        suffix = "status" if stderr else "plain"
+        folder = self.root / f"curl-exit-{exit_code}-{suffix}-{abs(hash(stderr)) % 100000}"
         folder.mkdir()
         (folder / "SHA256SUMS-windows.txt").write_text("already here\n", encoding="utf-8")
         runner = r"""
@@ -8588,6 +8595,8 @@ function global:Get-PSDrive {
         env["M378_ROOT"] = str(folder)
         env["M378_CURL"] = str(stand_in)
         env["M378_CURL_EXIT"] = str(exit_code)
+        if stderr:
+            env["M486_CURL_STDERR"] = stderr
         env["M344_PROCESSOR"] = "AMD64"
         env["M344_WOW"] = ""
         try:
@@ -8604,19 +8613,57 @@ function global:Get-PSDrive {
         return completed.returncode, completed.stdout + completed.stderr, folder
 
     def test_curl_exit_22_names_the_proxy_next_step(self):
-        """HTTP 407 during download is a proxy refusal, not a missing file or a full disk."""
+        """Exit 22 without a status line does not guess a proxy or a rate limit."""
         code, output, folder = self.run_curl_download(22)
         self.assertEqual(code, 30, output)
         self.assertIn("curl.exe exit 22", output)
-        self.assertIn("407 means this PC's proxy refused the download.", output)
-        self.assertIn("Sign in to this network's proxy", output)
-        self.assertIn("allow github.com", output)
-        self.assertIn("run the same command again in this window", output)
+        self.assertIn("does not classify", output)
         self.assertIn("Do not turn certificate checking off", output)
+        self.assertNotIn("proxy refused", output)
+        self.assertNotIn("already retried", output)
         self.assertNotIn("disk is full", output)
         self.assertNotIn("TLS certificate check failed", output)
         self.assertNotIn("Verifying package checksums", output)
         self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
+
+    def test_curl_exit_22_splits_proxy_refusal_from_a_retried_status(self):
+        """Exit 22 is not one next step. 407 was not retried. 429 and 502 were."""
+        cases = (
+            (
+                "curl: (22) The requested URL returned error: 407",
+                ("HTTP 407", "proxy refused the download", "Sign in to this network's proxy"),
+                ("already retried", "before any retry"),
+            ),
+            (
+                "curl: (22) The requested URL returned error: 403",
+                ("HTTP 403", "before any retry", "not a rate limit"),
+                ("proxy refused", "already retried"),
+            ),
+            (
+                "curl: (22) The requested URL returned error: 429",
+                ("after 6 attempts", "already retried", "HTTP 429 or 5xx"),
+                ("proxy refused", "before any retry"),
+            ),
+            (
+                "curl: (22) The requested URL returned error: 502",
+                ("already retried", "not a proxy refusal"),
+                ("HTTP 403", "proxy refused"),
+            ),
+            (
+                "curl: (22) The requested URL returned error: 401",
+                ("does not classify",),
+                ("proxy refused", "already retried", "before any retry"),
+            ),
+        )
+        for stderr, present, absent in cases:
+            code, output, folder = self.run_curl_download(22, stderr)
+            self.assertEqual(code, 30, output)
+            for phrase in present:
+                self.assertIn(phrase, output)
+            for phrase in absent:
+                self.assertNotIn(phrase, output)
+            self.assertNotIn("Verifying package checksums", output)
+            self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
 
     def test_curl_exit_60_names_the_tls_next_step(self):
         """A failed TLS check stops without telling anyone to free disk space or skip the check."""
@@ -10841,6 +10888,17 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         self.assertNotIn("fixes #", section)
 
+    def test_operations_records_the_retried_download_status(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M486（2026-12-27，下载失败不再把已重试的 429 说成还没试过）", 1)[1]
+        self.assertIn("2026-12-27T00:35:34Z", section)
+        self.assertIn("shouldRelease` 是 false", section)
+        self.assertIn("returned error:", section)
+        self.assertIn("这不是限速", section)
+        self.assertIn("这不是代理拒绝", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertNotIn("closes #", section)
+
     def test_operations_records_the_temp_disk_space_check(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         section = text.split("## M485（2026-12-27，下载前同时检查临时盘和目标盘）", 1)[1]
@@ -12403,7 +12461,7 @@ class ArchitectureHintNextStepTests(unittest.TestCase):
         published = (ROOT / "tests" / "fixtures" / "published-install-muse-7.19.0.0.ps1").read_text(encoding="utf-8")
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("407 means this PC's proxy refused the download.", published)
-        self.assertIn("407 means this PC's proxy refused the download.", script)
+        self.assertIn("HTTP 407). This PC's proxy refused the download.", script)
         self.assertIn("Sign in to this network's proxy, or ask whoever runs it to allow github.com", published)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
