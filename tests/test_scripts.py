@@ -4139,6 +4139,78 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("搜索满 20 条就按更大的编号再取一页", architecture)
         self.assertIn("number:>", (ROOT / "scripts" / "report_workflow.py").read_text(encoding="utf-8"))
 
+    def test_issue_bodies_keep_external_text_inside_their_list_items(self):
+        """Store and workflow fields cannot forge headings, lists, or HTML.
+
+        A newline, a new list marker, or a raw tag inside a step name, a
+        ref, a runtime change, or a previous-run URL used to leave the
+        bullet and become another part of the issue. The field stays in
+        the one bullet that names it.
+        """
+        hostile_step = "Probe\n# forged heading\n- forged: done\n<script>alert(1)</script>"
+        body = report_workflow.failure_body(
+            "https://github.com/example/repo/actions/runs/99",
+            ["Mirror Windows package / " + hostile_step],
+            "Mirror\n## forged workflow",
+            "schedule<img src=x>",
+            "refs/heads/main\n- SHA: forged",
+            "abc\r\n# forged sha",
+        )
+        bullets = [line for line in body.splitlines() if line.startswith("- ")]
+        self.assertEqual(
+            [line.split(":", 1)[0] for line in bullets[:5]] + [bullets[5].split(" / ", 1)[0]],
+            ["- Run", "- Workflow", "- Event", "- Ref", "- SHA", "- Mirror Windows package"],
+        )
+        self.assertEqual(len(bullets), 6)
+        joined = "\n".join(bullets)
+        self.assertNotIn("<script>", joined)
+        self.assertNotIn("forged heading", "\n".join(line for line in body.splitlines() if line.startswith("#")))
+        self.assertNotIn("\n- forged:", body)
+        self.assertNotIn("\n# ", body)
+        ref_line = next(line for line in bullets if line.startswith("- Ref:"))
+        self.assertIn("refs/heads/main", ref_line)
+        self.assertNotIn("\n", ref_line)
+
+        changes = "Microsoft.WindowsAppRuntime.2/x64\n- Run: https://forged.example\n<b>bold</b>"
+        runtime = report_workflow.runtime_change_body(
+            "https://example.test/run\n## forged",
+            changes,
+            "probe.json\n- Runtime changes: forged",
+        )
+        runtime_bullets = [line for line in runtime.splitlines() if line.startswith("- ")]
+        self.assertEqual(len(runtime_bullets), 3)
+        self.assertTrue(runtime_bullets[0].startswith("- Run:"))
+        self.assertTrue(runtime_bullets[1].startswith("- Probe:"))
+        self.assertTrue(runtime_bullets[2].startswith("- Microsoft.WindowsAppRuntime.2/x64"))
+        self.assertNotIn("<b>", "\n".join(runtime_bullets))
+        self.assertNotIn("\n## ", runtime)
+
+        previous = {
+            "url": "https://example.test/previous\n- Threshold: forged",
+            "databaseId": "12\n# forged",
+            "createdAt": "2026-12-28T00:00:00Z<script>",
+        }
+        absence = report_workflow.absence_body(
+            "https://example.test/this\n- Previous scheduled run: forged",
+            previous,
+            "2026-12-28T12:00:00Z",
+            "12 hours<img>",
+        )
+        absence_bullets = [line for line in absence.splitlines() if line.startswith("- ")]
+        self.assertEqual(
+            [line.split(":", 1)[0] for line in absence_bullets],
+            [
+                "- Threshold",
+                "- Previous scheduled run",
+                "- Previous run URL",
+                "- This run",
+                "- This run URL",
+            ],
+        )
+        self.assertNotIn("<script>", "\n".join(absence_bullets))
+        self.assertNotIn("<img>", "\n".join(absence_bullets))
+        self.assertNotIn("\n- Threshold:", absence.split("- Previous run URL:", 1)[1])
+
 
 class JobSummaryTests(unittest.TestCase):
     def test_probe_text_is_not_pasted_into_a_powershell_script(self):

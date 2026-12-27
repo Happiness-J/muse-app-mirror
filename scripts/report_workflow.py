@@ -249,19 +249,31 @@ def failed_step_names(repo: str, run_id: str, gh=run_gh) -> list[str]:
     return names
 
 
+def issue_field(value: object) -> str:
+    """Keep one external value inside the Markdown list item that names it.
+
+    A newline or a raw ``<`` from a step name, a ref, a runtime change, or a
+    run URL would otherwise start another bullet, heading, or HTML tag.
+    ``>`` stays so a runtime version arrow is still the compared text.
+    """
+    text = str(value or "").replace("\r", " ").replace("\n", " ")
+    return text.replace("<", "&lt;")
+
+
 def failure_body(run_url: str, steps: list[str], workflow: str, event: str, ref: str, sha: str) -> str:
     lines = [
         "Mirror workflow run failed.",
         "",
-        f"- Run: {run_url}",
-        f"- Workflow: {workflow}",
-        f"- Event: {event}",
-        f"- Ref: {ref}",
-        f"- SHA: {sha}",
+        f"- Run: {issue_field(run_url)}",
+        f"- Workflow: {issue_field(workflow)}",
+        f"- Event: {issue_field(event)}",
+        f"- Ref: {issue_field(ref)}",
+        f"- SHA: {issue_field(sha)}",
         "",
         "Failed steps:",
     ]
-    lines.extend(f"- {step}" for step in (steps or ["(failed step name was not available yet)"]))
+    shown = steps or ["(failed step name was not available yet)"]
+    lines.extend(f"- {issue_field(step)}" for step in shown)
     return "\n".join(lines) + "\n"
 
 
@@ -396,11 +408,11 @@ def absence_body(run_url: str, previous: dict, current_created_at: str, gap: str
         "GitHub can drop a scheduled slot without creating a workflow run. "
         "A dropped slot does not open Mirror workflow failed.\n"
         "\n"
-        f"- Threshold: {gap}\n"
-        f"- Previous scheduled run: {previous_at} ({previous_id})\n"
-        f"- Previous run URL: {previous_url}\n"
-        f"- This run: {current_created_at}\n"
-        f"- This run URL: {run_url}\n"
+        f"- Threshold: {issue_field(gap)}\n"
+        f"- Previous scheduled run: {issue_field(previous_at)} ({issue_field(previous_id)})\n"
+        f"- Previous run URL: {issue_field(previous_url)}\n"
+        f"- This run: {issue_field(current_created_at)}\n"
+        f"- This run URL: {issue_field(run_url)}\n"
         "\n"
         "A dropped slot is not retried. The next scheduled slot still probes.\n"
     )
@@ -449,12 +461,13 @@ def runtime_change_body(run_url: str, changes: str, probe_path: str = "probe.jso
         "The existing release stays. This mirror does not republish the same Muse version for a runtime change.",
         "A newer Muse package still publishes that package's runtime with it.",
         "",
-        f"- Run: {run_url}",
-        f"- Probe: {probe_path}",
+        f"- Run: {issue_field(run_url)}",
+        f"- Probe: {issue_field(probe_path)}",
         "",
         "Runtime changes:",
     ]
-    lines.extend(f"- {item}" for item in (named or ["(runtime change text was empty)"]))
+    shown = named or ["(runtime change text was empty)"]
+    lines.extend(f"- {issue_field(item)}" for item in shown)
     return "\n".join(lines) + "\n"
 
 
