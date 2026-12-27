@@ -67,9 +67,11 @@ $ErrorActionPreference = 'Stop'
 # value, and a repeated switch never reach Stop-Install. The one-line command
 # is the path that can say what to do next. A direct -File call of this same
 # file is rebound through that path before the install body.
-function Remove-EmptyDownloadFolder {
+function Remove-DownloadFolderFromThisRun {
     # Stop-Install exits the process, so a catch around the download never runs.
-    # A folder this run created, and that is still empty, is removed here.
+    # A folder this run created is removed here, including a checksum list
+    # written before a later file failed. A folder that already existed,
+    # and anything outside that folder, is left alone.
     if (-not $script:removeEmptyDownloadFolder) {
         return
     }
@@ -77,10 +79,7 @@ function Remove-EmptyDownloadFolder {
     if (-not $folder -or -not (Test-Path -LiteralPath $folder)) {
         return
     }
-    $leftovers = @(Get-ChildItem -LiteralPath $folder -Force -ErrorAction SilentlyContinue)
-    if ($leftovers.Count -eq 0) {
-        Remove-Item -LiteralPath $folder -Force -ErrorAction SilentlyContinue
-    }
+    Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 
@@ -122,7 +121,7 @@ function Stop-Install {
     # The message is the red text. The host exit code is set before exit so
     # powershell -File, and the one-line scriptblock, both keep this number.
     # throw would leave that one-line command at 1 for every failure.
-    Remove-EmptyDownloadFolder
+    Remove-DownloadFolderFromThisRun
     $Host.SetShouldExit($Code)
     Write-Host $Message -ForegroundColor Red
     exit $Code
@@ -496,11 +495,16 @@ function Enter-InstallLock {
     param([string]$Folder)
 
     $path = Get-InstallLockPath -Folder $Folder
-    $stream = [System.IO.File]::Open(
+    # DeleteOnClose removes this lock when the handle closes, including
+    # when Stop-Install exits the process. The path is still this folder's
+    # own lock, so another window sharing it is unchanged.
+    $stream = [System.IO.FileStream]::new(
         $path,
         [System.IO.FileMode]::OpenOrCreate,
         [System.IO.FileAccess]::ReadWrite,
-        [System.IO.FileShare]::None
+        [System.IO.FileShare]::None,
+        4096,
+        [System.IO.FileOptions]::DeleteOnClose
     )
     try {
         $stream.SetLength(0)
@@ -987,7 +991,7 @@ try {
         try {
             Receive-ReleasePackages -Repo $Repository -Tag $ReleaseTag -TargetDirectory $packageDir
         } catch {
-            Remove-EmptyDownloadFolder
+            Remove-DownloadFolderFromThisRun
             throw
         }
         $script:removeEmptyDownloadFolder = $false

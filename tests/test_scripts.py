@@ -10372,12 +10372,14 @@ if ($env:M311_FREE) {
         """A package shorter than the manifest size stops at exit 31.
 
         The checksum list is already on disk. Verification does not start,
-        and the short package is not left in the folder.
+        and the short package is not left in the folder. The folder itself
+        already existed, so a later failure does not delete it.
         """
         pwsh = shutil.which("pwsh")
         if pwsh is None:
             self.skipTest("pwsh is not on PATH")
         folder = self.root / "short-package"
+        folder.mkdir()
         sums = "aa" * 32 + "  Facebook.Muse_1.2.3.4_neutral_._x.msixbundle\n"
         manifest = (
             '{"product":{"packageIdentity":"Facebook.Muse"},'
@@ -10438,6 +10440,64 @@ function global:Get-PSDrive {
         self.assertNotIn("Verifying package checksums", output)
         self.assertTrue((folder / "SHA256SUMS-windows.txt").is_file())
         self.assertFalse((folder / "Facebook.Muse_1.2.3.4_neutral_._x.msixbundle").exists())
+
+    def test_failed_online_install_removes_its_lock_and_new_folder(self):
+        """A failed online install removes the lock and a folder this run created.
+
+        The checksum list can land, and the next file can still fail. Exit 30
+        stops before any package is registered. The install lock is only a
+        temp file for this attempt, so it does not stay after the process
+        exits. A destination that did not exist before this run is removed
+        with the files this attempt wrote. A file that was already next to
+        that folder stays.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        folder = self.root / "failed-online"
+        neighbor = self.root / "neighbor-not-ours.txt"
+        neighbor.write_text("keep-me", encoding="ascii")
+        before = {path.name for path in Path(tempfile.gettempdir()).glob("muse-app-mirror-*.lock")}
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-Command {
+    param([Parameter(Position = 0)][string]$Name)
+    if ($Name -eq 'curl.exe') { return $null }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Invoke-WebRequest {
+    param($Uri, $OutFile)
+    $name = [IO.Path]::GetFileName(([Uri]$Uri).AbsolutePath)
+    if ($name -eq 'SHA256SUMS-windows.txt') {
+        Set-Content -LiteralPath $OutFile -Value 'checksum-new' -Encoding ascii
+        return
+    }
+    Set-Content -LiteralPath $OutFile -Value 'partial' -Encoding ascii
+    throw 'The download was interrupted.'
+}
+function global:Get-PSDrive { param([string]$Name) return $null }
+& $env:M551_SCRIPT -Online -VerifyOnly -Destination $env:M551_ROOT
+"""
+        env = os.environ.copy()
+        env["M551_SCRIPT"] = str(self.script)
+        env["M551_ROOT"] = str(folder)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 30, output)
+        self.assertIn("The unfinished download was removed.", output)
+        self.assertIn("No package was installed.", output)
+        self.assertFalse(folder.exists(), output)
+        self.assertEqual(neighbor.read_text(encoding="ascii"), "keep-me")
+        after = {path.name for path in Path(tempfile.gettempdir()).glob("muse-app-mirror-*.lock")}
+        self.assertEqual(after - before, set(), output)
 
     def test_interrupted_download_removes_the_partial_file(self):
         """A download that stops leaves no partial file in the temp directory."""
