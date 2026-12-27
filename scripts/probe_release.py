@@ -144,7 +144,13 @@ def resolve_store_packages(
                 sleep(5 * attempt)
             continue
         except FileNotFoundError as exc:
-            last_error = f"resolver missing: {exc}"
+            # FileNotFoundError includes the missing executable's absolute path.
+            # A runner log must say the resolver is missing without that path
+            # or the account name inside it.
+            missing = Path(exc.filename).name if exc.filename else "dotnet"
+            if not missing or missing in {".", ".."} or "/" in missing or "\\" in missing:
+                missing = "dotnet"
+            last_error = f"resolver missing: {missing}"
             print(f"[store-link] failed: dependency-missing: {last_error}", file=sys.stderr, flush=True)
             raise RuntimeError(
                 f"StoreLink failed after {attempt} attempts: {last_error}"

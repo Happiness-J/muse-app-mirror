@@ -4370,6 +4370,34 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(calls["n"], 1)
         self.assertEqual(calls["sleep"], [])
 
+    def test_missing_resolver_log_omits_local_path(self):
+        """A missing dotnet path must not reach the runner log or the stop error."""
+        original = probe_release.resolve_dotnet
+        probe_release.resolve_dotnet = lambda: "dotnet"
+        self.addCleanup(lambda: setattr(probe_release, "resolve_dotnet", original))
+        home = "/home/runner/work/muse-app-mirror/dotnet"
+        stderr_buffer = io.StringIO()
+
+        def run(*_args, **_kwargs):
+            raise FileNotFoundError(2, "No such file or directory", home)
+
+        with mock.patch("sys.stderr", stderr_buffer):
+            with self.assertRaises(RuntimeError) as caught:
+                probe_release.resolve_store_packages(
+                    "pid",
+                    "Facebook.Muse",
+                    attempts=3,
+                    timeout_seconds=4,
+                    sleep=lambda _seconds: None,
+                    run=run,
+                )
+        logged = stderr_buffer.getvalue()
+        self.assertIn("[store-link] failed: dependency-missing: resolver missing: dotnet", logged)
+        self.assertNotIn(home, logged)
+        self.assertNotIn("/home/", logged)
+        self.assertNotIn(home, str(caught.exception))
+        self.assertNotIn("/home/", str(caught.exception))
+
     def test_probe_faults_stop_before_should_release(self):
         def resolve_bad_version(*_args, **_kwargs):
             return {"main": {"version": "6.36.100.0-preview", "packageMoniker": "Facebook.Muse_6.36.100.0-preview_neutral_~_x", "bundle": True}}
