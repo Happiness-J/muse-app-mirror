@@ -2488,6 +2488,31 @@ class ReleaseAssetPlanTests(unittest.TestCase):
         self.assertEqual(stopped["SHA256SUMS-windows.txt"], b"new-sums")
         self.assertEqual(stopped["Install-Muse.ps1"], b"new-script")
 
+    def test_unfinished_final_name_is_deleted_before_the_next_upload(self):
+        """A starter at the final name blocks that upload until it is gone.
+
+        A finished file under another name stays until its replacement is stored.
+        """
+        actions = mirror_windows.release_asset_actions(
+            ["Install-Muse.ps1", "SHA256SUMS-windows.txt"],
+            {"Install-Muse.ps1", "SHA256SUMS-windows.txt"},
+            self.names,
+            unfinished_names={"Install-Muse.ps1"},
+        )
+        self.assertEqual(actions[0], {"action": "delete", "name": "Install-Muse.ps1"})
+        uploads = [item for item in actions if item["action"] == "upload"]
+        self.assertEqual(uploads[0]["upload_name"], "Install-Muse.ps1")
+        self.assertEqual(uploads[1]["upload_name"], "uploading-00000001-SHA256SUMS-windows.txt")
+        starter_delete = actions.index({"action": "delete", "name": "Install-Muse.ps1"})
+        script_upload = next(index for index, item in enumerate(actions) if item.get("upload_name") == "Install-Muse.ps1")
+        sums_upload = next(index for index, item in enumerate(actions) if item.get("upload_name") == "uploading-00000001-SHA256SUMS-windows.txt")
+        finished_delete = next(
+            index for index, item in enumerate(actions)
+            if item == {"action": "delete", "name": "SHA256SUMS-windows.txt"}
+        )
+        self.assertLess(starter_delete, script_upload)
+        self.assertLess(sums_upload, finished_delete)
+
     def test_replacement_stops_when_every_temporary_name_is_taken(self):
         with self.assertRaises(RuntimeError):
             mirror_windows.release_asset_actions(
@@ -9957,6 +9982,15 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
         self.assertLess(publish.index("$_.name.StartsWith('uploading-')"), ready)
         self.assertEqual(publish.count("--require-complete"), 1)
         self.assertNotIn("gh release edit $env:RELEASE_TAG --prerelease --title", publish)
+        early = publish.index("$_.action -eq 'upload' -and $_.upload_name -eq $action.name")
+        upload = publish.index("$_.action -eq 'upload' })) {", early)
+        finished_delete = publish.index(
+            "$_.action -eq 'delete' -and -not $_.name.StartsWith('uploading-')",
+            upload,
+        )
+        self.assertLess(early, upload)
+        self.assertLess(upload, finished_delete)
+        self.assertIn("if ($reused.Count -eq 0) { continue }", publish)
 
     def test_architecture_says_digest_stops_before_old_asset_delete(self):
         architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")

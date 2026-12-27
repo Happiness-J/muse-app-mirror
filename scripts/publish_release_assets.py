@@ -85,13 +85,24 @@ def release_is_ready(assets_path: Path, directory: Path) -> int:
 
 def plan_release_assets(assets_path: Path, directory: Path, temporary_name=None) -> list[dict]:
     existing_rows = json.loads(assets_path.read_text(encoding="utf-8"))
-    existing = {str(row["name"]) for row in existing_rows}
+    if not isinstance(existing_rows, list) or any(not isinstance(row, dict) for row in existing_rows):
+        raise RuntimeError("release asset list is not a list of objects")
+    existing = set()
+    unfinished = set()
+    for row in existing_rows:
+        name = str(row.get("name") or "")
+        if not name:
+            raise RuntimeError("release asset is missing a name")
+        existing.add(name)
+        if str(row.get("state") or "") != "uploaded":
+            unfinished.add(name)
     prepared = prepare_github_asset_names(directory)
     desired = [name for name, _path in prepared]
     actions = release_asset_actions(
         desired,
         existing,
         temporary_name or (lambda filename: f"uploading-{uuid.uuid4().hex}-{filename}"),
+        unfinished,
     )
     by_name = {name: path for name, path in prepared}
     for action in actions:
