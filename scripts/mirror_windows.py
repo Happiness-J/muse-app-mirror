@@ -1074,10 +1074,10 @@ def render_release_notes(manifest: dict) -> str:
         dependency_size = listed_byte_size(dependency.get("contentLength"))
         english_dependency_size = listed_byte_size(dependency.get("contentLength"), english=True)
         name = dependency.get("name")
-        version = dependency.get("version")
+        dependency_version = dependency.get("version")
         architecture = dependency.get("architecture")
         name_label = note_code(name) if name is not None and str(name) != "" else ""
-        version_label = note_code(version) if version is not None and str(version) != "" else ""
+        version_label = note_code(dependency_version) if dependency_version is not None and str(dependency_version) != "" else ""
         architecture_label = note_code(architecture) if architecture is not None and str(architecture) != "" else ""
         lead = " ".join(part for part in (name_label, version_label) if part)
         if lead and architecture_label:
