@@ -1,4 +1,5 @@
 import base64
+import contextlib
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
@@ -6207,6 +6208,8 @@ class OfflinePipelineTests(unittest.TestCase):
             checksums = (root / "dist" / "SHA256SUMS-windows.txt").read_text(encoding="utf-8")
         self.assertEqual(summary["version"], self.VERSION)
         self.assertEqual(summary["releaseTag"], f"muse-app-{self.VERSION}")
+        self.assertEqual(summary["manifest"], "release-manifest.json")
+        self.assertNotIn(str(root), json.dumps(summary))
         self.assertEqual(manifest["windows"]["version"], self.VERSION)
         self.assertTrue(manifest["storeCatalog"]["hashMatchesResolved"])
         self.assertIn(summary["bundleSha256"], checksums)
@@ -6713,6 +6716,33 @@ class OfflinePipelineTests(unittest.TestCase):
             self.assertFalse(list(out_dir.glob("*.part")))
         self.assertGreaterEqual(calls["download"], 2)
         self.assertGreaterEqual(calls["sign"], 2)
+
+    def test_success_summary_does_not_print_a_local_absolute_path(self):
+        """The printed mirror summary is a workflow log line, not a local path."""
+        files, resolution, catalog = self.fixtures()
+        resolve, download, sign, catalog_lookup, _lookup = self.pipeline(files, resolution, catalog)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            out_dir = root / "dist" / "windows"
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                summary = mirror_windows.mirror_packages(
+                    product_id=self.PRODUCT_ID,
+                    package_identity=self.IDENTITY,
+                    out_dir=out_dir,
+                    expected_version=self.VERSION,
+                    attempts=1,
+                    resolve=resolve,
+                    download=download,
+                    sign=sign,
+                    catalog=catalog_lookup,
+                    sleep=lambda _seconds: None,
+                )
+            printed = stdout.getvalue()
+        self.assertEqual(summary["manifest"], "release-manifest.json")
+        self.assertNotIn(str(out_dir.resolve()), printed)
+        self.assertNotIn(str(root.resolve()), printed)
+        self.assertNotRegex(printed, r"[A-Za-z]:\\|/(?:home|Users|tmp|var)/")
 
     def test_catalog_hash_mismatch_stops(self):
         files, resolution, catalog = self.fixtures(catalog_hash=base64.b64encode(b"\x11" * 32).decode("ascii"))
