@@ -1153,7 +1153,7 @@ class MirrorHelperTests(unittest.TestCase):
             published,
         )
         repository = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
-        self.assertIn("# ScriptVersion: 2026-12-27", repository)
+        self.assertIn("# ScriptVersion: 2026-12-28", repository)
         self.assertIn(
             "The download could not be written because the disk is full.",
             repository,
@@ -11188,7 +11188,7 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             published = incoming / "Install-Muse.ps1"
             published.write_text(
                 (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8").replace(
-                    "# ScriptVersion: 2026-12-27",
+                    "# ScriptVersion: 2026-12-28",
                     "# ScriptVersion: 2026-12-19",
                     1,
                 ),
@@ -11196,7 +11196,7 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             )
             assets = root / "existing-assets.json"
             assets.write_text("[]\n", encoding="utf-8")
-            with self.assertRaisesRegex(RuntimeError, "ScriptVersion 2026-12-19, not the repository script 2026-12-27"):
+            with self.assertRaisesRegex(RuntimeError, "ScriptVersion 2026-12-19, not the repository script 2026-12-28"):
                 publish_release_assets.plan_release_assets(assets, incoming)
             self.assertIn("# ScriptVersion: 2026-12-19", published.read_text(encoding="utf-8"))
 
@@ -11233,7 +11233,7 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             )
             assets = root / "existing-assets.json"
             assets.write_text("[]\n", encoding="utf-8")
-            with self.assertRaisesRegex(RuntimeError, "ScriptVersion 2026-12-27, not the repository script 2026-12-27"):
+            with self.assertRaisesRegex(RuntimeError, "ScriptVersion 2026-12-28, not the repository script 2026-12-28"):
                 publish_release_assets.plan_release_assets(assets, incoming)
             shortened = published.read_text(encoding="utf-8")
             self.assertEqual(shortened.count("Download for $FileName did not produce a file."), 2)
@@ -14109,3 +14109,187 @@ class MissingRuntimeWarningTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
+
+
+class RecordedSignatureStatusTests(unittest.TestCase):
+    """A recorded signature that did not pass must not reach Add-AppxPackage."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def write_folder(self, main_status, dependency_status, dependency_issuer):
+        payload = b"muse-fixture-not-a-package"
+        digest = hashlib.sha256(payload).hexdigest()
+        bundle = "Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle"
+        dependency = "Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe.appx"
+        (self.root / bundle).write_bytes(payload)
+        (self.root / dependency).write_bytes(payload)
+        (self.root / "SHA256SUMS-windows.txt").write_text(
+            f"{digest}  {bundle}\n{digest}  {dependency}\n",
+            encoding="utf-8",
+        )
+        manifest = {
+            "product": {"packageIdentity": "Facebook.Muse"},
+            "windows": {
+                "packageMoniker": "Facebook.Muse_9.9.9.9_neutral_~_fixture",
+                "fileName": bundle,
+                "sha256": digest,
+                "minWindowsVersion": "10.0.17763.0",
+                "verification": {
+                    "authenticodeStatus": main_status,
+                    "signature": {
+                        "status": main_status,
+                        "signerIssuer": "CN=Microsoft Marketplace CA G 026",
+                    },
+                },
+                "dependencies": [
+                    {
+                        "fileName": dependency,
+                        "sha256": digest,
+                        "signature": {
+                            "status": dependency_status,
+                            "signerIssuer": dependency_issuer,
+                        },
+                    }
+                ],
+            },
+        }
+        (self.root / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    def run_install(self):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+$script:installed = New-Object System.Collections.Generic.List[string]
+function global:Get-AppxPackage { return @() }
+function global:Add-AppxPackage {
+    param([string]$Path)
+    $script:installed.Add($Path)
+    Write-Host "INSTALLED $Path"
+}
+& $env:M527_SCRIPT -Destination $env:M527_ROOT
+Write-Host ("INSTALLED-COUNT " + $script:installed.Count)
+"""
+        env = os.environ.copy()
+        env["M527_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M527_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        return completed.returncode, completed.stdout + completed.stderr
+
+    def test_not_signed_dependency_stops_before_install(self):
+        self.write_folder("Valid", "NotSigned", "CN=Microsoft Marketplace CA G 026")
+        code, output = self.run_install()
+        self.assertEqual(code, 46, output)
+        self.assertNotIn("INSTALLED ", output)
+        self.assertNotIn("Installing dependency", output)
+        self.assertIn("Nothing was installed", output)
+        self.assertTrue(
+            "NotSigned" in output
+            or "Get-AuthenticodeSignature is not available" in output
+            or "not Valid" in output,
+            output,
+        )
+
+    def test_wrong_signer_stops_before_install(self):
+        self.write_folder("Valid", "Valid", "CN=Someone Else")
+        code, output = self.run_install()
+        self.assertEqual(code, 46, output)
+        self.assertNotIn("INSTALLED ", output)
+        self.assertNotIn("Installing dependency", output)
+        self.assertIn("Nothing was installed", output)
+        self.assertTrue(
+            "not Microsoft Marketplace CA" in output
+            or "Get-AuthenticodeSignature is not available" in output
+            or "not Valid" in output,
+            output,
+        )
+
+    def test_missing_signature_tool_stops_before_install(self):
+        self.write_folder("Valid", "Valid", "CN=Microsoft Marketplace CA G 026")
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-Command {
+    param(
+        [Parameter(Position = 0)]
+        [string]$Name
+    )
+    if ($Name -eq 'Get-AuthenticodeSignature') { return $null }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Add-AppxPackage {
+    param([string]$Path)
+    Write-Host "INSTALLED $Path"
+}
+& $env:M527_SCRIPT -Destination $env:M527_ROOT
+"""
+        env = os.environ.copy()
+        env["M527_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M527_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 46, output)
+        self.assertNotIn("INSTALLED ", output)
+        self.assertNotIn("Installing dependency", output)
+        self.assertIn("Get-AuthenticodeSignature is not available", output)
+        self.assertIn("Nothing was installed", output)
+
+    def test_authenticode_error_stops_before_install(self):
+        self.write_folder("Valid", "Valid", "CN=Microsoft Marketplace CA G 026")
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-AuthenticodeSignature {
+    param([string]$LiteralPath)
+    throw "signature tool failed for $LiteralPath"
+}
+function global:Add-AppxPackage {
+    param([string]$Path)
+    Write-Host "INSTALLED $Path"
+}
+& $env:M527_SCRIPT -Destination $env:M527_ROOT
+"""
+        env = os.environ.copy()
+        env["M527_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M527_ROOT"] = str(self.root)
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 46, output)
+        self.assertNotIn("INSTALLED ", output)
+        self.assertNotIn("Installing dependency", output)
+        self.assertIn("could not check", output)
+        self.assertIn("Nothing was installed", output)
