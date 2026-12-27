@@ -8973,7 +8973,7 @@ function global:Get-PSDrive {
             encoding="utf-8",
         )
         (bodies / "release-manifest.json").write_text(
-            '{"product":{"packageIdentity":"Facebook.Muse"},"windows":{"packageMoniker":"Facebook.Muse_9.9.9.9_neutral_~_fixture","fileName":"not-a-package.appx","contentLength":4}}\n',
+            '{"product":{"packageIdentity":"Facebook.Muse"},"windows":{"packageMoniker":"Facebook.Muse_9.9.9.9_neutral_~_fixture","fileName":"not-a-package.appx","contentLength":4,"sha256":"ca3704aa0b06f5954c79ee837faa152d84d6b2d42838f0637a15eda8337dbdce"}}\n',
             encoding="utf-8",
         )
         (bodies / "not-a-package.appx").write_text("nope", encoding="utf-8")
@@ -9139,7 +9139,7 @@ function global:Get-PSDrive {
             encoding="utf-8",
         )
         (bodies / "release-manifest.json").write_text(
-            '{"product":{"packageIdentity":"Facebook.Muse"},"windows":{"packageMoniker":"Facebook.Muse_9.9.9.9_neutral_~_fixture","fileName":"not-a-package.appx","contentLength":4}}\n',
+            '{"product":{"packageIdentity":"Facebook.Muse"},"windows":{"packageMoniker":"Facebook.Muse_9.9.9.9_neutral_~_fixture","fileName":"not-a-package.appx","contentLength":4,"sha256":"ca3704aa0b06f5954c79ee837faa152d84d6b2d42838f0637a15eda8337dbdce"}}\n',
             encoding="utf-8",
         )
         (bodies / "not-a-package.appx").write_text("nope", encoding="utf-8")
