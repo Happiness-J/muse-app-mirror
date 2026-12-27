@@ -607,6 +607,9 @@ class ProbeReleaseTests(unittest.TestCase):
         self.assertIn("OK bad dependency version is dropped", run.stdout)
         self.assertIn("OK the known publisher wins when the other bundle is listed first", run.stdout)
         self.assertIn("OK a newer bundle still wins over the known publisher", run.stdout)
+        self.assertIn("OK the known publisher wins an x64 tie when the other package is listed first", run.stdout)
+        self.assertIn("OK a newer x64 package still wins over the known publisher", run.stdout)
+        self.assertIn("OK a neutral probe with no bundle keeps the known publisher when loose versions tie", run.stdout)
         self.assertNotIn("FAIL ", run.stdout)
 
 
