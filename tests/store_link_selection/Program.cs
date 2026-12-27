@@ -122,6 +122,27 @@ Expect(
     "an x64 request keeps the architecture package",
     Moniker(selectMain.Invoke(null, new object[] { x64Request, "Facebook.Muse", "x64" })) == "Facebook.Muse_6.40.0.0_x64__8xx8rvfyw5nnt");
 
+var tiedArchitecture = List(
+    Candidate("Facebook.Muse_6.36.100.0_x64__zzzzzzzzzzzzz", updateId: "other"),
+    Candidate("Facebook.Muse_6.36.100.0_x64__8xx8rvfyw5nnt", updateId: "known"));
+Expect(
+    "the known publisher wins an x64 tie when the other package is listed first",
+    Moniker(selectMain.Invoke(null, new object[] { tiedArchitecture, "Facebook.Muse", "x64" })) == "Facebook.Muse_6.36.100.0_x64__8xx8rvfyw5nnt");
+var newerOtherArchitecture = List(
+    Candidate("Facebook.Muse_6.37.0.0_x64__zzzzzzzzzzzzz", updateId: "newer-other"),
+    Candidate("Facebook.Muse_6.36.100.0_x64__8xx8rvfyw5nnt", updateId: "known"));
+Expect(
+    "a newer x64 package still wins over the known publisher",
+    Moniker(selectMain.Invoke(null, new object[] { newerOtherArchitecture, "Facebook.Muse", "x64" })) == "Facebook.Muse_6.37.0.0_x64__zzzzzzzzzzzzz");
+
+var tiedLoose = List(
+    Candidate("Facebook.Muse_6.36.100.0_x64__zzzzzzzzzzzzz", updateId: "other-loose"),
+    Candidate("Facebook.Muse_6.36.100.0_arm64__8xx8rvfyw5nnt", updateId: "known-loose"));
+Expect(
+    "a neutral probe with no bundle keeps the known publisher when loose versions tie",
+    Moniker(selectMain.Invoke(null, new object[] { tiedLoose, "Facebook.Muse", "neutral" })) == "Facebook.Muse_6.36.100.0_arm64__8xx8rvfyw5nnt");
+
+
 var dependencies = List(
     Candidate("Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe", updateId: "old"),
     Candidate("Microsoft.WindowsAppRuntime.2_2.8.0.0_x64__otherpublisher", updateId: "changed"),

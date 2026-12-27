@@ -233,6 +233,8 @@ internal static class Program
                 && p.PackageMoniker.Contains($"_{architecture}__", StringComparison.OrdinalIgnoreCase))
             .Where(p => TryParsePackageVersion(p.PackageMoniker, out _))
             .OrderByDescending(p => ExtractVersion(p.PackageMoniker))
+            .ThenByDescending(p => HasKnownMusePublisher(p.PackageMoniker))
+            .ThenBy(p => p.PackageMoniker, StringComparer.Ordinal)
             .ToList();
 
         if (architecture is "x64" or "arm64")
@@ -244,6 +246,8 @@ internal static class Program
             .Where(p => TryParsePackageVersion(p.PackageMoniker, out _))
             .Where(p => IsMainPackageArchitecture(GetArchitecture(p.PackageMoniker)))
             .OrderByDescending(p => ExtractVersion(p.PackageMoniker))
+            .ThenByDescending(p => HasKnownMusePublisher(p.PackageMoniker))
+            .ThenBy(p => p.PackageMoniker, StringComparer.Ordinal)
             .ToList();
 
         if (architecture is "all" or "neutral")
