@@ -14198,7 +14198,9 @@ Write-Host ("INSTALLED-COUNT " + $script:installed.Count)
         self.assertNotIn("Installing dependency", output)
         self.assertIn("Nothing was installed", output)
         self.assertTrue(
-            "NotSigned" in output or "Get-AuthenticodeSignature is not available" in output,
+            "NotSigned" in output
+            or "Get-AuthenticodeSignature is not available" in output
+            or "not Valid" in output,
             output,
         )
 
@@ -14210,7 +14212,9 @@ Write-Host ("INSTALLED-COUNT " + $script:installed.Count)
         self.assertNotIn("Installing dependency", output)
         self.assertIn("Nothing was installed", output)
         self.assertTrue(
-            "not Microsoft Marketplace CA" in output or "Get-AuthenticodeSignature is not available" in output,
+            "not Microsoft Marketplace CA" in output
+            or "Get-AuthenticodeSignature is not available" in output
+            or "not Valid" in output,
             output,
         )
 

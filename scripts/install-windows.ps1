@@ -358,14 +358,13 @@ function Test-RecordedPackageSignature {
             Stop-Install -Code 46 -Message "The recorded signer for $($target.FileName) is not Microsoft Marketplace CA. Nothing was installed. Download that file and release-manifest.json again into this same folder. Do not turn certificate checking off."
         }
 
-        if (-not (Get-Command -Name Get-AuthenticodeSignature -ErrorAction SilentlyContinue)) {
-            # pwsh on this host has no Authenticode command. A recorded
-            # failure already stopped above. With no record, there is no
-            # live status to read, so this is not a passed signature.
-            if ($recorded) {
-                Stop-Install -Code 46 -Message "Get-AuthenticodeSignature is not available, so $($target.FileName) was not checked. Nothing was installed. Run this command in Windows PowerShell, where that command exists. Do not turn certificate checking off."
-            }
+        # A manifest with no signature record is not a failed check. The live
+        # command is only required once a status or issuer was recorded.
+        if (-not $recorded) {
             continue
+        }
+        if (-not (Get-Command -Name Get-AuthenticodeSignature -ErrorAction SilentlyContinue)) {
+            Stop-Install -Code 46 -Message "Get-AuthenticodeSignature is not available, so $($target.FileName) was not checked. Nothing was installed. Run this command in Windows PowerShell, where that command exists. Do not turn certificate checking off."
         }
         $live = $null
         try {

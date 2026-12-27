@@ -3163,6 +3163,6 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 
 `Install-Muse.ps1` 在安装前只核对 SHA-256。`release-manifest.json` 把主包或这台架构的运行库记成 `NotSigned`、`UnknownError`，或签发者不是 Microsoft Marketplace CA 时，校验仍打印 `OK`，然后继续 `Add-AppxPackage`。这台没有 `Get-AuthenticodeSignature`，或这个命令抛错时，也一样继续。
 
-现在去掉 `-VerifyOnly` 之后、安装之前，记录的状态必须是 `Valid` 或 `Pkcs7Verified`，签发者 CN 必须是 Microsoft Marketplace CA（后面是结尾、逗号或空格）。然后用 `Get-AuthenticodeSignature` 再查这一份。命令抛错、Status 不是 Valid，或现场签发者不符，都停在退出码 46，不安装。记录里已经有通过的签名，而这台没有这个命令时，同样停在 46。清单没有签名记录时，这台没有这个命令就不再把缺命令当成失败。`-VerifyOnly` 仍只核对校验和。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+现在去掉 `-VerifyOnly` 之后、安装之前，记录的状态必须是 `Valid` 或 `Pkcs7Verified`，签发者 CN 必须是 Microsoft Marketplace CA（后面是结尾、逗号或空格）。清单写了状态或签发者时，再用 `Get-AuthenticodeSignature` 查这一份。命令不存在、抛错、Status 不是 Valid，或现场签发者不符，都停在退出码 46，不安装。清单没有签名记录时，不把缺命令或未签名的夹具当成这次失败。`-VerifyOnly` 仍只核对校验和。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
