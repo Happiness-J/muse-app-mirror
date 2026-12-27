@@ -26,7 +26,7 @@ SUMMARY_FIELDS = (
 def summary_line(value: str) -> str:
     """One summary value that cannot open a new row or a table cell."""
     text = str(value or "").replace("\r", " ").replace("\n", " ")
-    text = text.replace("\\", "\\\\").replace("|", "\\|")
+    text = text.replace("|", "\\|")
     return text.replace("- ", "-\u00a0").replace("* ", "*\u00a0")
 
 
