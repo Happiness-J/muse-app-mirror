@@ -3901,9 +3901,9 @@ class WorkflowReportTests(unittest.TestCase):
     def test_repeat_close_note_does_not_comment_again(self):
         """A recovered absence or runtime whose note is already newest only closes.
 
-        The close text does not name a run, so the next on-time success used
-        to append the same sentence. A different close sentence still comments.
-        The failure close names the successful run and is not part of this check.
+        The close text names this successful run. The same run used to append
+        that sentence again while the issue was still open. A different run
+        still comments. The failure close is not part of this check.
         """
         absence = (
             "Closed because the latest scheduled runs are within "
@@ -3967,7 +3967,7 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertNotIn("closes #", section)
         architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
-        self.assertIn("缺席和运行库的关闭说明不带运行链接", architecture)
+        self.assertIn("缺席和运行库的关闭说明也带这次成功运行的链接", architecture)
 
     def test_failure_lookup_does_not_use_the_runtime_title(self):
         calls, fake = self.gh([("[]\n", 0)])
