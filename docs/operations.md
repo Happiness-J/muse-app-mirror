@@ -3077,3 +3077,11 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 现在中英 README 的卸载句补上再贴同一行、写出 `Installing`、退出码是 0，并只留一处同版成功句。落地页中英「怎么卸载」用同一句，英文写 exit code is 0。`web/app.js` 的查询串改成 `d46f539edf43`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M489（2026-12-27，同版已装时 -WhatIf 不再说会安装）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T01:13:05Z`。没有调用安装接口，也没有改已发布资产。
+
+`-WhatIf` 在这一版已经装好且 Status 为 Ok 时，仍写 `WhatIf: would install`，结束句让人去掉 `-WhatIf` 再跑。去掉之后真实安装不调用安装，只写 `Nothing changed.`，退出码是 0。预览把“不会再改”说成了“会安装”。现在预览先看已登记版本。同版且 Status 为 Ok 时改写 `Muse <版本> is already installed (Status Ok). Nothing changed.`，下一行写去掉 `-WhatIf` 也不会再改。没装过、更旧或更新的预览仍写 `WhatIf: would install`。`-VerifyOnly` 仍在核对通过后退出码 0，不安装。离线夹具目录在这两种开关下都没有改动。`ScriptVersion` 仍是 `2026-12-27`。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。

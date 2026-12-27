@@ -7535,7 +7535,10 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
 
         code, output, _runner = invoke(f"-WhatIf -Destination '{self.root}'", packages=same, proc=native_proc)
         self.assertEqual(code, 0, output)
-        self.assertIn("Nothing was installed. Run the same command again without -WhatIf.", output)
+        self.assertIn("Muse 9.9.9.9 is already installed (Status Ok). Nothing changed.", output)
+        self.assertIn("This version is already installed, so running the same command again without -WhatIf changes nothing.", output)
+        self.assertNotIn("WhatIf: would install Facebook.Muse_", output)
+        self.assertNotIn("Run the same command again without -WhatIf.", output)
 
         newer = [
             {"name": "Facebook.Muse", "version": "9.9.10.0", "architecture": arch, "status": "Ok"},

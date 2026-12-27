@@ -1029,26 +1029,36 @@ try {
         }
     }
 
+    $installedMuse = Select-HighestVersion (Get-AppxPackage -Name $packageIdentity -ErrorAction SilentlyContinue |
+        Where-Object { [string]$_.Status -eq 'Ok' })
+    $bundleVersionPattern = '^' + [regex]::Escape($packageIdentity) + '_(\d+(?:\.\d+){1,3})_'
+    $bundleVersion = $null
+    if ($bundle.Name -match $bundleVersionPattern) {
+        $bundleVersion = ConvertTo-DottedVersion -Text $Matches[1]
+    }
+    $installedMuseVersion = $null
+    if ($null -ne $installedMuse) {
+        $installedMuseVersion = ConvertTo-DottedVersion -Text ([string]$installedMuse.Version)
+    }
+    $sameInstalled = $null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -eq $bundleVersion
+
     if ($previewOnly) {
-        Write-Host "WhatIf: would install $($bundle.Name)." -ForegroundColor DarkYellow
-        Write-Host 'Nothing was installed. Run the same command again without -WhatIf.'
+        if (-not $sameInstalled) {
+            Write-Host "WhatIf: would install $($bundle.Name)." -ForegroundColor DarkYellow
+            Write-Host 'Nothing was installed. Run the same command again without -WhatIf.'
+        } else {
+            Write-Host "Muse $($installedMuse.Version) is already installed (Status Ok). Nothing changed." -ForegroundColor Green
+            Write-Host 'Nothing was installed. This version is already installed, so running the same command again without -WhatIf changes nothing.'
+        }
     } else {
-        $installedMuse = Select-HighestVersion (Get-AppxPackage -Name $packageIdentity -ErrorAction SilentlyContinue |
-            Where-Object { [string]$_.Status -eq 'Ok' })
-        $bundleVersionPattern = '^' + [regex]::Escape($packageIdentity) + '_(\d+(?:\.\d+){1,3})_'
         if ($bundle.Name -match $bundleVersionPattern) {
-            $bundleVersion = ConvertTo-DottedVersion -Text $Matches[1]
-            $installedMuseVersion = $null
-            if ($null -ne $installedMuse) {
-                $installedMuseVersion = ConvertTo-DottedVersion -Text ([string]$installedMuse.Version)
-            }
             if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -gt $bundleVersion) {
                 if ($ReleaseTag) {
                     Stop-Install -Code 51 -Message "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion from -ReleaseTag $ReleaseTag. To install the latest release, run this command again without -ReleaseTag. To install this older release, remove Muse for this account first, then run the same command again with -ReleaseTag $ReleaseTag. The installed copy was left unchanged."
                 }
                 Stop-Install -Code 51 -Message "Muse $($installedMuse.Version) is already installed. Windows will not replace it with older version $bundleVersion. To install the latest release, run this command again without -ReleaseTag. The installed copy was left unchanged."
             }
-            if ($null -ne $installedMuseVersion -and $null -ne $bundleVersion -and $installedMuseVersion -eq $bundleVersion) {
+            if ($sameInstalled) {
                 # Nothing was registered again. The next line still has to name
                 # the same scope a fresh install would have named.
                 Write-Host "Muse $($installedMuse.Version) is already installed (Status Ok). Nothing changed." -ForegroundColor Green
