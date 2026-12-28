@@ -7192,8 +7192,8 @@ class LandingPageStaticTests(unittest.TestCase):
     def test_sitemap_names_the_download_page_and_its_last_change(self):
         sitemap = (ROOT / "web" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertIn("<loc>https://happiness-j.github.io/muse-app-mirror/</loc>", sitemap)
-        self.assertIn("<lastmod>2026-12-25</lastmod>", sitemap)
-        self.assertNotIn("<lastmod>2026-12-24</lastmod>", sitemap)
+        self.assertIn("<lastmod>2026-12-29</lastmod>", sitemap)
+        self.assertNotIn("<lastmod>2026-12-25</lastmod>", sitemap)
         robots = (ROOT / "web" / "robots.txt").read_text(encoding="utf-8")
         self.assertIn("Sitemap: https://happiness-j.github.io/muse-app-mirror/sitemap.xml", robots)
         self.assertNotIn("noindex", (self.page + robots).lower())
@@ -15084,6 +15084,21 @@ class EnglishOpenGraphLocaleRecordTests(unittest.TestCase):
         self.assertIn("zh_CN", section)
         self.assertIn("206f76e8ba46", section)
         self.assertIn("lastmod", section)
+        self.assertIn("2026-12-25", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+
+
+class SitemapDateRecordTests(unittest.TestCase):
+    def test_operations_records_the_sitemap_date(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M570（2026-12-29，sitemap 日期停在下载页改动之前）", 1)[1]
+        self.assertIn("2026-12-28T18:19:04Z", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("<lastmod>2026-12-29</lastmod>", section)
         self.assertIn("2026-12-25", section)
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)

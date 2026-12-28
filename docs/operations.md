@@ -3300,3 +3300,11 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 标 latest 之前会读校验清单、manifest 和发布说明，核对文件名和字节。这三份都很小。一份超过 1 MiB 的校验清单以前会整段读入，再拿里面的合法行去对包。现在这三份都先看文件大小。超过 1 MiB 就停，不解码，也不标 latest。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M570（2026-12-29，sitemap 日期停在下载页改动之前）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T18:19:04Z`。运行库仍是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`。没有调用安装接口，也没有改已发布资产。
+
+下载页在 `2026-12-29` 改过，`web/sitemap.xml` 的 `lastmod` 仍是 `2026-12-25`。现在改成 `<lastmod>2026-12-29</lastmod>`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
