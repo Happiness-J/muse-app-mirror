@@ -3427,3 +3427,11 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 `docs/distribution-channels.md` 的「2026-12-28 再核对」仍写公开 sitemap 的 `lastmod` 是 `2026-12-25`。仓库 `web/sitemap.xml` 和公开页 `https://happiness-j.github.io/muse-app-mirror/sitemap.xml` 都已是 `2026-12-29`，HTTP 200。`robots.txt` 仍指向这一个地址。现在那一行改成 `2026-12-29`，并写明 `2026-12-25` 那一行已经过期。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M586（2026-12-29，英文 404 的跳过链接仍是中文）
+
+只读探测（公开 Display Catalog `https://displaycatalog.mp.microsoft.com/v7.0/products/9PPFK9B2FP5M?market=US&languages=en-US&fieldsTemplate=Details`，未 force，未下载官方安装包，未使用凭据）：目录里的包名仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有 `7.20`。公开 latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布，发布于 `2026-12-25T03:05:00Z`。`probe.json` 的 `generatedAt` 是 `2026-12-28T19:32:19Z`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+`web/404.html` 在 `lang=en` 时已经把标题改成 Page not found，返回钮改成 Back to the download page。页头前的跳过链接仍写「跳到主内容」，品牌链也没有英文名称。现在这条跳过链接在英文时写成 Skip to content，中文仍是「跳到主内容」。品牌链的 `aria-label` 在英文时是 Back to the download page，中文时是「回到下载页」。地址里的语言、主题和锚点仍按原来的规则带回下载页。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
