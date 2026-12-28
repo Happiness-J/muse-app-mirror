@@ -1158,7 +1158,7 @@ try {
                     try {
                         Add-AppxPackage -Path $dependency.FullName -ErrorAction Stop
                     } catch {
-                        $reason = $_.Exception.Message
+                        $reason = Hide-LocalPath -Text $_.Exception.Message
                         if ($reason -match 'PackagesInUseClosed') {
                             Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. Windows could not finish because Muse is still open, or the deployment service is busy (HRESULT 0x80070005, PackagesInUseClosed). Close Muse, wait a moment, and run the same command again. If it still fails, restart this PC and run the same command again. Do not turn security software off, and do not turn certificate checking off. Windows reported: $reason"
                         }
@@ -1243,7 +1243,7 @@ try {
         try {
             Add-AppxPackage -Path $bundle.FullName -ErrorAction Stop
         } catch {
-            $reason = $_.Exception.Message
+            $reason = Hide-LocalPath -Text $_.Exception.Message
             if ($reason -match 'PackagesInUseClosed') {
                 Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. Windows could not finish because Muse is still open, or the deployment service is busy (HRESULT 0x80070005, PackagesInUseClosed). Close Muse, wait a moment, and run the same command again. If it still fails, restart this PC and run the same command again. Do not turn security software off, and do not turn certificate checking off. Windows reported: $reason"
             }
