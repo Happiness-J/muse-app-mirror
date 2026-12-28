@@ -15333,7 +15333,8 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertIn("latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 现在是 83513 字节、CRLF、`ScriptVersion: 2026-12-28`", table)
         self.assertNotIn("latest `muse-app-7.16.0.0`", table)
         self.assertIn("已发布脚本（ScriptVersion 2026-12-28，83513 字节，CRLF，换行归一后 82104 字节）红字已经写出这一句下一步。", table)
-        self.assertIn("仓库脚本是 82104 字节、LF，换行归一后与已发布脚本逐字节相同。", table)
+        self.assertIn("仓库脚本是 82152 字节、LF。", table)
+        self.assertIn("2026-12-28 的记录是 82104 字节、LF，换行归一后与当时的已发布脚本逐字节相同。", table)
         self.assertNotIn("没有这句下一步", table)
         section = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8").split("## M463（2026-12-27，退出码 18 的下一步和已发布脚本对上）", 1)[1]
         self.assertIn("2026-12-26T19:45:28Z", section)
@@ -15360,7 +15361,24 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("# ScriptVersion: 2026-12-28", script)
-        self.assertEqual(len(script.encode("utf-8")), 82104)
+        self.assertEqual(len(script.encode("utf-8")), 82152)
+
+
+class SignatureErrorPathTests(unittest.TestCase):
+    def test_operations_records_the_signature_error_path(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M581（2026-12-29，退出码 46 的红字不再带上包路径）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("82152", section)
+        self.assertIn("[local path]", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertIn("Hide-LocalPath -Text $_.Exception.Message", script)
+        self.assertEqual(len(script.encode("utf-8")), 82152)
 
 
 class MissingRuntimeWarningTests(unittest.TestCase):
@@ -15574,6 +15592,53 @@ function global:Add-AppxPackage {
         self.assertNotIn("Installing dependency", output)
         self.assertIn("could not check", output)
         self.assertIn("Nothing was installed", output)
+
+    def test_authenticode_error_does_not_share_a_local_path(self):
+        """A signature tool error names the package path. That path stays off the red line.
+
+        Get-AuthenticodeSignature includes the file it was asked to check.
+        Exit 46 still says the check failed and nothing was installed. The
+        red text does not repeat the path or the account name inside it.
+        """
+        self.write_folder("Valid", "Valid", "CN=Microsoft Marketplace CA G 026")
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        leaked = r"C:\Users\alice\AppData\Local\MuseAppMirror\Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle"
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-AuthenticodeSignature {
+    param([string]$LiteralPath)
+    throw ("Could not open " + $env:M581_LEAK)
+}
+function global:Add-AppxPackage {
+    param([string]$Path)
+    Write-Host "INSTALLED $Path"
+}
+& $env:M581_SCRIPT -Destination $env:M581_ROOT
+"""
+        env = os.environ.copy()
+        env["M581_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M581_ROOT"] = str(self.root)
+        env["M581_LEAK"] = leaked
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 46, output)
+        self.assertIn("could not check", output)
+        self.assertIn("[local path]", output)
+        self.assertIn("Nothing was installed", output)
+        self.assertNotIn("INSTALLED ", output)
+        self.assertNotIn(leaked, output)
+        self.assertNotIn("alice", output)
+        self.assertNotIn("AppData", output)
 
 
 if __name__ == "__main__":

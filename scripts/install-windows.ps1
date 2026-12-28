@@ -369,7 +369,8 @@ function Test-RecordedPackageSignature {
         try {
             $live = Get-AuthenticodeSignature -LiteralPath $packagePath -ErrorAction Stop
         } catch {
-            Stop-Install -Code 46 -Message "Get-AuthenticodeSignature could not check $($target.FileName). Nothing was installed. Run the same command again. Do not turn certificate checking off. Windows reported: $($_.Exception.Message)"
+            $reason = Hide-LocalPath -Text $_.Exception.Message
+            Stop-Install -Code 46 -Message "Get-AuthenticodeSignature could not check $($target.FileName). Nothing was installed. Run the same command again. Do not turn certificate checking off. Windows reported: $reason"
         }
         if ($null -eq $live -or [string]$live.Status -ne 'Valid') {
             $liveStatus = if ($null -eq $live) { 'missing' } else { [string]$live.Status }
