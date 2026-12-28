@@ -11470,6 +11470,15 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "checksum does not match"):
                 publish_release_assets.release_is_ready(assets, incoming)
             self.assertEqual(package.read_bytes(), b"other-bytes")
+            package.write_bytes(before[package_name])
+            checksum_path.write_text(
+                "not-a-sha256-digest".ljust(64, "x") + f"  {package_name}\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(RuntimeError, "checksum does not match"):
+                publish_release_assets.release_is_ready(assets, incoming)
+            self.assertEqual(package.read_bytes(), before[package_name])
+            self.assertIn("not-a-sha256-digest", checksum_path.read_text(encoding="utf-8"))
 
     def test_ready_release_stops_when_manifest_names_another_package(self):
         """Checksummed files are not a release when the manifest names other bytes."""
@@ -11528,7 +11537,8 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
         architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         publish = architecture.split("## 发布", 1)[1].split("## 定时与失败", 1)[0]
         self.assertIn("响应里的 `digest` 若是 `sha256:`，还必须等于刚上传的本地文件", publish)
-        self.assertIn("校验清单、manifest 和发布说明一致、文件字节也对得上之后，才取消预发布并标成 latest", publish)
+        self.assertIn("校验清单每一行都是 64 位哈希、两个空格和一个文件名，manifest 和发布说明一致、文件字节也对得上之后，才取消预发布并标成 latest", publish)
+        self.assertIn("不是 64 位哈希的校验行也停，不标 latest", publish)
         self.assertIn("不相等就停在这一步，不删除同名的旧资产", publish)
         self.assertIn("没有 `digest` 时仍只核 `state` 和字节数", publish)
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")

@@ -86,8 +86,9 @@ def release_is_ready(assets_path: Path, directory: Path) -> int:
     A prerelease stays unpublished as latest until every local file is an
     ``uploaded`` asset and no ``uploading-`` name remains. When the checksum
     list, manifest, and notes are all present, they must name the same files
-    and those stored files must be the listed bytes. This check only reads
-    the directory. A mismatched package is not a finished release.
+    and those stored files must be the listed bytes. A checksum line that is
+    not a SHA-256 digest and a file name is not that list. This check only
+    reads the directory. A mismatched package is not a finished release.
     Anything else keeps the previous complete release on ``/releases/latest``.
     """
     rows = json.loads(assets_path.read_text(encoding="utf-8"))
@@ -115,17 +116,20 @@ def release_is_ready(assets_path: Path, directory: Path) -> int:
         and notes_path.is_file()
     ):
         checksum_text = checksum_path.read_text(encoding="utf-8")
-        try:
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            mirror_windows.release_notes_match_metadata(
-                manifest,
-                notes_path.read_text(encoding="utf-8"),
-                checksum_text,
-            )
-        except (OSError, UnicodeError, json.JSONDecodeError, RuntimeError, KeyError, TypeError):
-            mismatched.append("manifest")
-        if "checksum" not in mismatched and checksum_lines_are_sha256(checksum_text) and not release_bytes_match_checksums(directory, checksum_text):
+        if not checksum_lines_are_sha256(checksum_text):
             mismatched.append("checksum")
+        else:
+            try:
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                mirror_windows.release_notes_match_metadata(
+                    manifest,
+                    notes_path.read_text(encoding="utf-8"),
+                    checksum_text,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, RuntimeError, KeyError, TypeError):
+                mismatched.append("manifest")
+            if "manifest" not in mismatched and not release_bytes_match_checksums(directory, checksum_text):
+                mismatched.append("checksum")
     if missing or leftovers or mismatched:
         detail = []
         if missing:
@@ -143,7 +147,12 @@ def release_is_ready(assets_path: Path, directory: Path) -> int:
 
 
 def checksum_lines_are_sha256(checksums: str) -> bool:
-    """Return whether every checksum line is a SHA-256 digest and a file name."""
+    """Return whether every checksum line is a SHA-256 digest and a file name.
+
+    A line that is not 64 hex characters, two spaces, and a file name is not a
+    checksum. Letters in a digest may be uppercase. A list with no package line
+    is not one either. The caller stops instead of treating that list as ready.
+    """
     seen = False
     for line in checksums.splitlines():
         if not line.strip():
