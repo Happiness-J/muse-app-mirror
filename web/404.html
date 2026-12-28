@@ -61,10 +61,10 @@
   </style>
 </head>
 <body>
-  <a class="skip-link" href="#content">跳到主内容</a>
+  <a id="missing-skip" class="skip-link" href="#content">跳到主内容</a>
   <header class="site-header">
     <div class="container header-inner">
-      <a id="brand-home" class="brand" href="./">
+      <a id="brand-home" class="brand" href="./" aria-label="回到下载页">
         <span class="brand-mark" aria-hidden="true"></span>
         <span>Muse App Mirror</span>
       </a>
@@ -85,6 +85,7 @@
           var link = document.getElementById("back-to-download");
           var brand = document.getElementById("brand-home");
           var title = document.getElementById("missing-title");
+          var skip = document.getElementById("missing-skip");
           if (!link) return;
           var search = "";
           var hash = "";
@@ -119,6 +120,8 @@
             document.title = "Page not found · Muse App Mirror";
           }
           link.textContent = english ? "Back to the download page" : "回到下载页";
+          if (skip) skip.textContent = english ? "Skip to content" : "跳到主内容";
+          if (brand && brand.setAttribute) brand.setAttribute("aria-label", english ? "Back to the download page" : "回到下载页");
         })();
       </script>
     </article>

@@ -14459,15 +14459,20 @@ const flipped = {
   hash: locationState.hash,
   storedTheme: storage["muse-mirror-theme"]
 };
-const backLink = { href: "./" };
-const brandLink = { href: "./" };
+const backLink = { href: "./", textContent: "" };
+const brandLink = { href: "./", attributes: {}, setAttribute(name, value) { this.attributes[name] = String(value); }, getAttribute(name) { return this.attributes[name] || null; } };
+const skipLink = { textContent: "跳到主内容" };
+const missingRoot = { lang: "zh-CN", setAttribute() {} };
 const missingWindow = {};
 const missing = vm.createContext({
   window: missingWindow,
   document: {
+    documentElement: missingRoot,
+    title: "",
     getElementById(id) {
       if (id === "back-to-download") return backLink;
       if (id === "brand-home") return brandLink;
+      if (id === "missing-skip") return skipLink;
       return null;
     }
   }
@@ -14524,6 +14529,9 @@ process.stdout.write(JSON.stringify({
   flipped,
   back: backLink.href,
   brand: brandLink.href,
+  skip: skipLink.textContent,
+  brandLabel: brandLink.getAttribute("aria-label"),
+  missingLang: missingRoot.lang,
   dropped: droppedLink.href,
   legacy: legacyLink.href,
   queryWins: queryWinsLink.href,
@@ -14558,6 +14566,9 @@ process.stdout.write(JSON.stringify({
         self.assertEqual(seen["flipped"]["storedTheme"], "light")
         self.assertEqual(seen["back"], "./?lang=en&theme=dark#verify")
         self.assertEqual(seen["brand"], "./?lang=en&theme=dark#verify")
+        self.assertEqual(seen["skip"], "Skip to content")
+        self.assertEqual(seen["brandLabel"], "Back to the download page")
+        self.assertEqual(seen["missingLang"], "en")
         self.assertEqual(seen["dropped"], "./")
         self.assertEqual(seen["legacy"], "./?lang=en&theme=dark#faq-uninstall")
         self.assertEqual(seen["queryWins"], "./?theme=light#manual")
@@ -14573,6 +14584,11 @@ process.stdout.write(JSON.stringify({
         self.assertIn("not the Microsoft Store entry", missing_page)
         self.assertNotIn("官方下载", missing_page)
         self.assertEqual(missing_page.count("This address is not on the download page."), 1)
+        self.assertIn('id="missing-skip"', missing_page)
+        self.assertIn('aria-label="回到下载页"', missing_page)
+        self.assertIn("Skip to content", missing_page)
+        self.assertIn("跳到主内容", missing_page)
+        self.assertIn('skip.textContent = english ? "Skip to content" : "跳到主内容"', missing_page)
 
 
 class DownloadPageLanguageSwitchTests(unittest.TestCase):
@@ -15372,6 +15388,25 @@ class EnglishOpenGraphLocaleRecordTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
+
+
+class MissingPageSkipLabelTests(unittest.TestCase):
+    def test_operations_records_the_missing_page_skip_label(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M586（2026-12-29，英文 404 的跳过链接仍是中文）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("Skip to content", section)
+        self.assertIn("跳到主内容", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        page = (ROOT / "web" / "404.html").read_text(encoding="utf-8")
+        self.assertIn('id="missing-skip"', page)
+        self.assertIn("Skip to content", page)
+        self.assertIn("Back to the download page", page)
 
 
 class SitemapDateRecordTests(unittest.TestCase):
