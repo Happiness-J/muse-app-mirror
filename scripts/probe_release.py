@@ -179,8 +179,8 @@ def resolve_store_packages(
             ) from exc
         if completed.returncode == 0:
             try:
-                data = json.loads(completed.stdout)
-            except json.JSONDecodeError as exc:
+                data = store_link_object(completed.stdout)
+            except (json.JSONDecodeError, RuntimeError) as exc:
                 last_error = f"invalid JSON: {exc}"
                 print(
                     f"[store-link] failed: {classify_store_link_failure(exc)}: {last_error}",
@@ -209,6 +209,30 @@ def resolve_store_packages(
             sleep(5 * attempt)
 
     raise RuntimeError(f"StoreLink failed after {attempts} attempts: {last_error}")
+
+
+# StoreLink prints one package object. A larger stdout is not that object.
+STORE_LINK_JSON_MAX_BYTES = 1024 * 1024
+
+
+def store_link_object(stdout: str) -> dict:
+    """Read one StoreLink JSON object, and stop past one mebibyte.
+
+    The resolver prints a small package object. A longer stdout is not loaded
+    into the JSON parser and is not a package to publish.
+    """
+    encoded = stdout.encode("utf-8")
+    if len(encoded) > STORE_LINK_JSON_MAX_BYTES:
+        raise RuntimeError(
+            f"StoreLink returned invalid JSON: more than {STORE_LINK_JSON_MAX_BYTES} bytes"
+        )
+    try:
+        payload = json.loads(stdout)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"StoreLink returned invalid JSON: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise RuntimeError("StoreLink returned invalid JSON: response is not an object")
+    return payload
 
 
 GITHUB_REQUEST_ATTEMPTS = 3
