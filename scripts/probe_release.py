@@ -214,6 +214,9 @@ def resolve_store_packages(
 GITHUB_REQUEST_ATTEMPTS = 3
 GITHUB_GATEWAY_STATUSES = frozenset({502, 503, 504})
 
+# A release lookup is one JSON object. A larger body is not a release.
+GITHUB_JSON_MAX_BYTES = 1024 * 1024
+
 
 def github_retry_delay(attempt: int, headers) -> int:
     """Seconds to wait before the next GitHub read.
@@ -270,11 +273,11 @@ def github_request(
         request = urllib.request.Request(url, headers=headers, method=method)
         try:
             with opener(request, timeout=30) as response:
-                raw = response.read().decode("utf-8")
+                raw = read_bounded(response, GITHUB_JSON_MAX_BYTES).decode("utf-8")
                 return response.status, json_object(raw)
         except urllib.error.HTTPError as exc:
             try:
-                body = exc.read().decode("utf-8", errors="replace")
+                body = read_bounded(exc, GITHUB_JSON_MAX_BYTES).decode("utf-8", errors="replace")
             finally:
                 exc.close()
             if not body.strip():
