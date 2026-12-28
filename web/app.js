@@ -103,6 +103,8 @@
       downloadFail: "下载还没准备好。请点 GitHub Release。",
       releasePage: "GitHub Release",
       langLabel: "语言",
+      langCurrentZh: "中文，当前语言",
+      langCurrentEn: "English",
       locale: "zh-CN"
     },
     en: {
@@ -194,6 +196,8 @@
       downloadFail: "The download is not ready. Open GitHub Release.",
       releasePage: "GitHub Release",
       langLabel: "Language",
+      langCurrentZh: "中文",
+      langCurrentEn: "English, current language",
       locale: "en"
     }
   };
@@ -700,8 +704,18 @@
     textOf("official-link", strings.official);
     var zh = byId("lang-zh");
     var en = byId("lang-en");
-    if (zh) zh.setAttribute("aria-pressed", lang === "zh" ? "true" : "false");
-    if (en) en.setAttribute("aria-pressed", lang === "en" ? "true" : "false");
+    if (zh) {
+      zh.setAttribute("aria-pressed", lang === "zh" ? "true" : "false");
+      zh.setAttribute("aria-label", lang === "zh" ? strings.langCurrentZh : "中文");
+      if (lang === "zh") zh.setAttribute("aria-current", "true");
+      else zh.removeAttribute("aria-current");
+    }
+    if (en) {
+      en.setAttribute("aria-pressed", lang === "en" ? "true" : "false");
+      en.setAttribute("aria-label", lang === "en" ? strings.langCurrentEn : "English");
+      if (lang === "en") en.setAttribute("aria-current", "true");
+      else en.removeAttribute("aria-current");
+    }
     var status = byId("status");
     if (status && !latestRelease && !loadError && !status.textContent) status.textContent = strings.loading;
     if (latestRelease && latestRepo) renderRelease(latestRepo, latestRelease);

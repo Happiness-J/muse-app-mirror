@@ -163,7 +163,8 @@ a:hover { text-decoration-thickness: 2px; }
   background: transparent;
   color: var(--ink);
   border-radius: 0;
-  min-height: 36px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 0 12px;
   cursor: pointer;
 }
