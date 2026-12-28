@@ -6690,6 +6690,47 @@ class OfflinePipelineTests(unittest.TestCase):
                 )
             self.assertFalse((Path(temp_dir) / "dist" / "release-manifest.json").exists())
 
+    def test_display_catalog_stops_when_the_body_is_over_one_mebibyte(self):
+        """A catalog body past 1 MiB is not the Details document."""
+        class Huge:
+            headers = {}
+
+            def read(self, size=-1):
+                return b"{" + (b" " * (1024 * 1024))
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        def open_huge(_request, timeout=30):
+            return Huge()
+
+        with mock.patch.object(mirror_windows.urllib.request, "urlopen", open_huge):
+            with self.assertRaisesRegex(RuntimeError, "larger than 1048576 bytes"):
+                mirror_windows.fetch_display_catalog("9PPFK9B2FP5M", attempts=1, sleep=lambda _seconds: None)
+
+    def test_display_catalog_rejects_a_json_list(self):
+        class Listed:
+            headers = {"Content-Length": "2"}
+
+            def read(self, size=-1):
+                if getattr(self, "done", False):
+                    return b""
+                self.done = True
+                return b"[]"
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        with mock.patch.object(mirror_windows.urllib.request, "urlopen", lambda *_args, **_kwargs: Listed()):
+            with self.assertRaisesRegex(RuntimeError, "not a JSON object"):
+                mirror_windows.fetch_display_catalog("9PPFK9B2FP5M", attempts=1, sleep=lambda _seconds: None)
+
     def test_lagging_catalog_still_publishes_without_hash_check(self):
         older = "6.27.0.0"
         files, resolution, catalog = self.fixtures(
@@ -12474,6 +12515,16 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("stars 3，forks 2", section)
         self.assertIn("已发布安装包没有改", section)
         self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_catalog_body_cap(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M562（2026-12-28，商店目录正文超过 1 MiB 不再解析）", 1)[1]
+        self.assertIn("2026-12-28T03:37:51Z", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("1 MiB", section)
+        self.assertIn("免责声明原文没有改", section)
         self.assertNotIn("closes #", section)
 
     def test_operations_records_the_store_link_stack_drop(self):

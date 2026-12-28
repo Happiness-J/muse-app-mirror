@@ -3217,3 +3217,13 @@ StoreLink 非零退出时把整个异常写到标准错误。探测把最后 200
 现在堆栈从 `at ` 或 `--- End of stack trace` 起丢掉，只留下原因，并且最多 300 个字符。429 仍记成 `rate-limit`，502、503、504 仍记成 `gateway-error`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M562（2026-12-28，商店目录正文超过 1 MiB 不再解析）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T03:37:51Z`。没有调用安装接口，也没有改已发布资产。
+
+同一次发布会再读 Display Catalog 的 Details 文档，用来核对包哈希。现场正文大约几十 KB，而且没有 `Content-Length`。读取用的是整段 `response.read()`，再交给 JSON 解析。一份超过 1 MiB 的正文也会被整段读进内存，然后才发现它不是目录文档。
+
+现在目录正文和已发布清单共用有界读取，上限是 1 MiB。超过上限就停止，不解析，也不发布。正文不是 JSON 对象时同样停止。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
