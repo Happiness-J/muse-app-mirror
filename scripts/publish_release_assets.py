@@ -80,6 +80,23 @@ def expected_asset_names(directory: Path) -> list[str]:
     return sorted(distinct_asset_names(names), key=str.lower)
 
 
+# The checksum list, manifest, and notes are small text files. A larger file is
+# not loaded into the matcher and is not a finished release.
+RELEASE_TEXT_MAX_BYTES = 1024 * 1024
+
+
+def release_text(path: Path) -> str:
+    """Read one release text file, and stop past one mebibyte.
+
+    A checksum list, manifest, or notes file is small. A longer file is not
+    decoded or parsed, and it is not a finished release.
+    """
+    size = path.stat().st_size
+    if size > RELEASE_TEXT_MAX_BYTES:
+        raise RuntimeError(f"{path.name} is more than {RELEASE_TEXT_MAX_BYTES} bytes")
+    return path.read_text(encoding="utf-8")
+
+
 def release_is_ready(assets_path: Path, directory: Path) -> int:
     """Return 0 only when this directory is fully stored under final names.
 
@@ -87,9 +104,11 @@ def release_is_ready(assets_path: Path, directory: Path) -> int:
     ``uploaded`` asset and no ``uploading-`` name remains. When the checksum
     list, manifest, and notes are all present, they must name the same files
     and those stored files must be the listed bytes. A checksum line that is
-    not a SHA-256 digest and a file name is not that list. This check only
-    reads the directory. A mismatched package is not a finished release.
-    Anything else keeps the previous complete release on ``/releases/latest``.
+    not a SHA-256 digest and a file name is not that list. A checksum list,
+    manifest, or notes file past one mebibyte is not that list either. This
+    check only reads the directory. A mismatched package is not a finished
+    release. Anything else keeps the previous complete release on
+    ``/releases/latest``.
     """
     rows = json.loads(assets_path.read_text(encoding="utf-8"))
     if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
@@ -115,21 +134,27 @@ def release_is_ready(assets_path: Path, directory: Path) -> int:
         and manifest_path.is_file()
         and notes_path.is_file()
     ):
-        checksum_text = checksum_path.read_text(encoding="utf-8")
-        if not checksum_lines_are_sha256(checksum_text):
-            mismatched.append("checksum")
+        try:
+            checksum_text = release_text(checksum_path)
+            manifest_text = release_text(manifest_path)
+            notes_text = release_text(notes_path)
+        except (OSError, UnicodeError, RuntimeError):
+            mismatched.append("size")
         else:
-            try:
-                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-                mirror_windows.release_notes_match_metadata(
-                    manifest,
-                    notes_path.read_text(encoding="utf-8"),
-                    checksum_text,
-                )
-            except (OSError, UnicodeError, json.JSONDecodeError, RuntimeError, KeyError, TypeError):
-                mismatched.append("manifest")
-            if "manifest" not in mismatched and not release_bytes_match_checksums(directory, checksum_text):
+            if not checksum_lines_are_sha256(checksum_text):
                 mismatched.append("checksum")
+            else:
+                try:
+                    manifest = json.loads(manifest_text)
+                    mirror_windows.release_notes_match_metadata(
+                        manifest,
+                        notes_text,
+                        checksum_text,
+                    )
+                except (OSError, UnicodeError, json.JSONDecodeError, RuntimeError, KeyError, TypeError):
+                    mismatched.append("manifest")
+                if "manifest" not in mismatched and not release_bytes_match_checksums(directory, checksum_text):
+                    mismatched.append("checksum")
     if missing or leftovers or mismatched:
         detail = []
         if missing:
@@ -140,6 +165,8 @@ def release_is_ready(assets_path: Path, directory: Path) -> int:
             detail.append("manifest does not match the checksum list and release notes")
         if "checksum" in mismatched:
             detail.append("checksum does not match the release files")
+        if "size" in mismatched:
+            detail.append(f"release text is more than {RELEASE_TEXT_MAX_BYTES} bytes")
         raise RuntimeError("release is not ready to mark latest: " + "; ".join(detail))
     return 0
 

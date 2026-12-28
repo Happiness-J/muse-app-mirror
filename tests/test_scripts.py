@@ -11537,6 +11537,43 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             self.assertEqual(package.read_bytes(), before[package_name])
             self.assertIn("not-a-sha256-digest", checksum_path.read_text(encoding="utf-8"))
 
+    def test_ready_release_stops_when_release_text_passes_one_mebibyte(self):
+        """A checksum, manifest, or notes file past 1 MiB is not a finished release."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            package_name = "Facebook.Muse_6.32.0.0_neutral_._example.msixbundle"
+            original = incoming / "Facebook.Muse_6.32.0.0_neutral_~_example.msixbundle"
+            original.rename(incoming / package_name)
+            for metadata_name in ("SHA256SUMS-windows.txt", "release-manifest.json", "release-notes.md"):
+                metadata_path = incoming / metadata_name
+                metadata_path.write_text(
+                    metadata_path.read_text(encoding="utf-8").replace(original.name, package_name),
+                    encoding="utf-8",
+                )
+            names = sorted(path.name for path in incoming.iterdir() if path.is_file())
+            assets = root / "assets.json"
+            assets.write_text(
+                json.dumps([{"name": name, "state": "uploaded"} for name in names]),
+                encoding="utf-8",
+            )
+            self.assertEqual(publish_release_assets.release_is_ready(assets, incoming), 0)
+            checksum_path = incoming / "SHA256SUMS-windows.txt"
+            original_checksum = checksum_path.read_bytes()
+            checksum_path.write_bytes(original_checksum + b"\n" + (b" " * (1024 * 1024)))
+            self.assertGreater(checksum_path.stat().st_size, 1024 * 1024)
+            before = {path.name: path.read_bytes() for path in incoming.iterdir()}
+            with self.assertRaisesRegex(RuntimeError, "more than 1048576 bytes"):
+                publish_release_assets.release_is_ready(assets, incoming)
+            self.assertEqual({path.name: path.read_bytes() for path in incoming.iterdir()}, before)
+            checksum_path.write_bytes(original_checksum)
+            notes_path = incoming / "release-notes.md"
+            notes_path.write_bytes(notes_path.read_bytes() + (b" " * (1024 * 1024)))
+            with self.assertRaisesRegex(RuntimeError, "more than 1048576 bytes"):
+                publish_release_assets.release_is_ready(assets, incoming)
+            self.assertGreater(notes_path.stat().st_size, 1024 * 1024)
+
     def test_ready_release_stops_when_manifest_names_another_package(self):
         """Checksummed files are not a release when the manifest names other bytes."""
         with tempfile.TemporaryDirectory() as temp_dir:
