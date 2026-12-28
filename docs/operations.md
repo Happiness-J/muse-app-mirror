@@ -3457,3 +3457,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在这一句在写出红字前走同一段替换，最长仍是 300 个字符。退出码仍是 30。磁盘满的红字仍是 `Could not download`，并写 `disk is full`。其余失败仍写检查网络后再跑同一条命令。未完成的下载仍会删掉，已经对得上的文件仍会留下。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M589（2026-12-29，英文分享图说明仍带中文）
+
+只读探测（公开 Display Catalog `https://displaycatalog.mp.microsoft.com/v7.0/products/9PPFK9B2FP5M?market=US&languages=en-US,en,neutral`，以及公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未下载官方安装包，未使用凭据）：目录包名仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有 `7.20`。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。主包仍是 227714195 字节。`probe.json` 的 `generatedAt` 仍是 `2026-12-28T19:32:19Z`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+线上首页、`robots.txt`、`sitemap.xml`、`styles.css`、`app.js`、`config.js`、`404.html` 和 `og.png` 与仓库字节相同，HTTP 200。canonical、`og:url` 和 sitemap 的 `loc` 都是 `https://happiness-j.github.io/muse-app-mirror/`。`robots.txt` 允许抓取并指向 sitemap。sitemap 只有这一个地址，`lastmod` 是 `2026-12-29`。首页没有 `noindex`。
+
+缺口在英文页。`?lang=en` 会把 `document.title`、description、`og:title`、`twitter:title`、`og:description`、`twitter:description` 和 `og:locale` 改成英文。`og:image:alt` 和 `twitter:image:alt` 仍是「Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。」。现在英文改成不带这句中文的同一句说明，切回中文时把「非官方镜像。」加回去。`web/app.js` 的查询串改成 `e442ec6f3e2d`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
