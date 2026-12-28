@@ -11234,6 +11234,58 @@ function global:Get-PSDrive { param([string]$Name) return $null }
         self.assertNotIn("Verifying package checksums", output)
         self.assertFalse(folder.exists())
 
+    def test_lock_failure_does_not_share_a_local_path(self):
+        """A lock that cannot be created names the temp file. That path stays off the red line.
+
+        FileStream includes the lock path, and that path includes the account
+        folder. Exit 14 still says the lock could not be created. The red
+        text does not repeat the path or the account name inside it.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        folder = self.root / "lock-path"
+        leaked = r"C:\Users\alice\AppData\Local\Temp\muse-app-mirror-lock-secret.lock"
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+$scriptText = [System.IO.File]::ReadAllText($env:M575_SCRIPT)
+$start = $scriptText.IndexOf("function Enter-InstallLock {")
+$finish = $scriptText.IndexOf("function Exit-InstallLock {")
+if ($start -lt 0 -or $finish -lt $start) { throw "Enter-InstallLock was not found" }
+$stub = "function Enter-InstallLock {`r`n    param([string]`$Folder)`r`n    throw ('Could not open ' + `$env:M575_LEAK)`r`n}`r`n`r`n"
+$scriptText = $scriptText.Remove($start, $finish - $start).Insert($start, $stub)
+$copy = Join-Path ([System.IO.Path]::GetTempPath()) ('Install-Muse-m575-' + [guid]::NewGuid().ToString() + '.ps1')
+[System.IO.File]::WriteAllText($copy, $scriptText)
+try {
+    & $copy -VerifyOnly -Destination $env:M575_ROOT
+} finally {
+    Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue
+}
+"""
+        env = os.environ.copy()
+        env["M575_SCRIPT"] = str(self.script)
+        env["M575_ROOT"] = str(folder)
+        env["M575_LEAK"] = leaked
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 14, output)
+        self.assertIn("Could not create the install lock for this folder", output)
+        self.assertIn("[local path]", output)
+        self.assertNotIn(leaked, output)
+        self.assertNotIn("alice", output)
+        self.assertNotIn("AppData", output)
+        self.assertNotIn("Another install is already using this folder.", output)
+        self.assertNotIn("Verifying package checksums", output)
+        self.assertFalse(folder.exists())
+
     def test_relative_destination_locks_the_powershell_folder(self):
         """A relative -Destination locks the folder PowerShell is in.
 

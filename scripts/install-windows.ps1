@@ -525,6 +525,23 @@ function Exit-InstallLock {
     }
 }
 
+function Hide-LocalPath {
+    param([string]$Text)
+
+    # FileStream names the lock file. That path sits in the temp folder and
+    # includes the account name. The red text is pasted into issues, so a
+    # local path is replaced. The Windows error itself stays.
+    $windowsPath = '[A-Za-z]:\\' + '[^\s]+'
+    $uncPath = '\\\\' + '[^\s]+'
+    $unixHome = '(?:/Users/|/home/)[^\s]+'
+    $localPath = '(?i)' + $windowsPath + '|' + $uncPath + '|' + $unixHome
+    $hidden = [regex]::Replace([string]$Text, $localPath, '[local path]')
+    if ($hidden.Length -gt 300) {
+        $hidden = $hidden.Substring(0, 300)
+    }
+    return $hidden
+}
+
 function Test-HttpsUrl {
     param([string]$Url)
 
@@ -575,14 +592,7 @@ function Get-CurlHttpStatus {
         # curl names the temp file it used. That path includes the account
         # folder. The red text is pasted into issues, so a local path is
         # replaced before the length cap. The host error itself stays.
-        $windowsPath = '[A-Za-z]:\\' + '[^\s]+'
-        $uncPath = '\\\\' + '[^\s]+'
-        $unixHome = '(?:/Users/|/home/)[^\s]+'
-        $localPath = '(?i)' + $windowsPath + '|' + $uncPath + '|' + $unixHome
-        $detail = [regex]::Replace($detail, $localPath, '[local path]')
-        if ($detail.Length -gt 300) {
-            $detail = $detail.Substring(0, 300)
-        }
+        $detail = Hide-LocalPath -Text $detail
         Stop-Install -Code 20 -Message "Could not reach GitHub to check -ReleaseTag (curl.exe exit $exitCode). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: $detail"
     }
     if ($status -notmatch '^[0-9]{3}$') {
@@ -979,7 +989,7 @@ $packageDirExisted = Test-Path -LiteralPath $packageDir
 try {
     Enter-InstallLock -Folder $packageDir
 } catch {
-    $lockReason = $_.Exception.Message
+    $lockReason = Hide-LocalPath -Text $_.Exception.Message
     $lockBusy = $lockReason -match 'being used by another process|used by another process|sharing violation|0x80070020'
     if ($lockBusy) {
         Stop-Install -Code 14 -Message "Another install is already using this folder. Wait until that window finishes, then run this command again. This window did not download or install anything. Windows reported: $lockReason"
