@@ -7221,7 +7221,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=e442ec6f3e2d"', self.page)
+        self.assertIn('src="./app.js?v=23b491b9073e"', self.page)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertNotIn("Not enough free disk space", self.page)
         self.assertNotIn("拒绝写入", self.page)
@@ -7354,6 +7354,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn('id="phone-note"', self.page)
         self.assertLess(self.page.index('id="phone-note"'), self.page.index('id="hero-title"'))
         self.assertLess(self.page.index('id="hero-title"'), self.page.index('id="install"'))
+        self.assertIn("只在 Windows 电脑上安装。手机和平板不能装。", self.page)
+        self.assertIn("Installs on a Windows PC only. Phones and tablets cannot.", self.script)
         self.assertIn("不用微软商店，装 Muse", self.page)
         self.assertIn("贴进 Windows PowerShell，回车。", self.page)
         self.assertIn("手机和平板打得开这一页，但不能安装", self.page)
@@ -15462,6 +15464,22 @@ class EnglishImageAltRecordTests(unittest.TestCase):
         english = english.split("\n", 1)[0]
         self.assertIn("Not affiliated with Meta or Microsoft.", english)
         self.assertNotIn("非官方镜像", english)
+
+
+class EyebrowPhoneNoteRecordTests(unittest.TestCase):
+    def test_operations_records_the_eyebrow_phone_note(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M612（2026-12-29，中文眉题补上手机和平板不能装）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("只在 Windows 电脑上安装。手机和平板不能装。", section)
+        self.assertIn("Installs on a Windows PC only. Phones and tablets cannot.", section)
+        self.assertIn("23b491b9073e", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
 
 
 class MissingPageSkipLabelTests(unittest.TestCase):
