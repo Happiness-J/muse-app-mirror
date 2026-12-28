@@ -539,8 +539,15 @@ function Hide-LocalPath {
     $uncAccount = '\\\\(?:[^\s\\]+\\)+' + $account + '\\[^\s]+'
     $unixAccount = '(?:/Users/|/home/)[^\s]+'
     $localPath = '(?i)' + $windowsAccount + '|' + $uncAccount + '|' + $unixAccount
-    $hidden = [regex]::Replace([string]$Text, $localPath, '[local path]')
-    if ($hidden -ne [string]$Text -and $hidden.Length -gt 300) {
+    $hidden = [regex]::Replace([string]$Text, $localPath, {
+        param($match)
+        $value = $match.Value
+        $parts = @($value -split '[\\/]')
+        $leaf = [string]$parts[-1]
+        if ($leaf -match '\.') { return '[local path]\' + $leaf }
+        return '[local path]'
+    })
+    if ($hidden.Length -gt 300) {
         $hidden = $hidden.Substring(0, 300)
     }
     return $hidden

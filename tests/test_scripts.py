@@ -15459,7 +15459,7 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertIn("latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 现在是 83652 字节、CRLF、`ScriptVersion: 2026-12-28`", table)
         self.assertNotIn("latest `muse-app-7.16.0.0`", table)
         self.assertIn("已发布脚本（ScriptVersion 2026-12-28，83652 字节，CRLF，换行归一后 82240 字节）红字已经写出这一句下一步。", table)
-        self.assertIn("仓库脚本是 82520 字节、LF。", table)
+        self.assertIn("仓库脚本是 82707 字节、LF。", table)
         self.assertIn("2026-12-28 的记录是 82104 字节、LF，换行归一后与当时的已发布脚本逐字节相同。", table)
         self.assertNotIn("没有这句下一步", table)
         section = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8").split("## M463（2026-12-27，退出码 18 的下一步和已发布脚本对上）", 1)[1]
@@ -15487,7 +15487,7 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("# ScriptVersion: 2026-12-28", script)
-        self.assertEqual(len(script.encode("utf-8")), 82520)
+        self.assertEqual(len(script.encode("utf-8")), 82707)
 
 
 class SignatureErrorPathTests(unittest.TestCase):
@@ -15504,7 +15504,7 @@ class SignatureErrorPathTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", script)
-        self.assertEqual(len(script.encode("utf-8")), 82520)
+        self.assertEqual(len(script.encode("utf-8")), 82707)
 
 
 class ManifestReadErrorPathTests(unittest.TestCase):
@@ -15525,7 +15525,7 @@ class ManifestReadErrorPathTests(unittest.TestCase):
         self.assertNotIn("Windows reported: $($_.Exception.Message)", window)
         build = script.split("function Test-MinimumWindowsBuild", 1)[1].split("function ConvertTo-DottedVersion", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", build)
-        self.assertEqual(len(script.encode("utf-8")), 82520)
+        self.assertEqual(len(script.encode("utf-8")), 82707)
 
 
 class InstallFailurePathTests(unittest.TestCase):
@@ -15534,7 +15534,7 @@ class InstallFailurePathTests(unittest.TestCase):
         section = text.split("## M584（2026-12-29，退出码 50 和 52 的红字不再带上包路径）", 1)[1]
         self.assertIn("7.19.0.0", section)
         self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
-        self.assertIn("82520", section)
+        self.assertIn("82707", section)
         self.assertIn("[local path]", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)
@@ -15547,7 +15547,7 @@ class InstallFailurePathTests(unittest.TestCase):
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", bundle)
         self.assertNotIn("$reason = $_.Exception.Message", runtime)
         self.assertNotIn("$reason = $_.Exception.Message", bundle)
-        self.assertEqual(len(script.encode("utf-8")), 82520)
+        self.assertEqual(len(script.encode("utf-8")), 82707)
 
 
 class PublishedInstallScriptSizeTests(unittest.TestCase):
@@ -15565,8 +15565,8 @@ class PublishedInstallScriptSizeTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 82520)
-        self.assertEqual(hashlib.sha256(script).hexdigest(), "c0fa8c6ca8e969b4d12f9fd1c2edb309eaffd5f252c0d4e101241534112845e8")
+        self.assertEqual(len(script), 82707)
+        self.assertEqual(hashlib.sha256(script).hexdigest(), "d8b96ed6f223d79836f71a46f62fb50b9c49c15031f928d87da84b686d18fce5")
 
 
 class MissingRuntimeWarningTests(unittest.TestCase):
