@@ -3344,3 +3344,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 下载页三步列表写着 `aria-labelledby="steps-title"`，标题 `#steps-title` 原来排在 `</ol>` 之后。这个标题不在列表前面，列表的无障碍名称对不上「三步」。现在这一行标题挪到列表前面，文字仍是「三步」，样式类没动。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M575（2026-12-29，退出码 14 的红字不再带上锁文件路径）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T19:18:29Z`。运行库仍是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`。没有调用安装接口，也没有改已发布资产。
+
+退出码 14 的红字会附上 Windows 报出的原因。锁文件建不起来时，这个原因点名临时文件夹里的锁路径，路径里有账户名。红字会被贴进 issue。查标签失败时，curl 的临时路径已经换成 `[local path]`，锁失败还没有。
+
+现在锁失败在写出红字前走同一段替换。盘符路径、UNC 和 `/Users/`、`/home/` 都换成 `[local path]`，最长 300 个字符。退出码仍是 14。另一扇窗口占用时红字仍是 `Another install is already using this folder.`。建不起来时红字仍是 `Could not create the install lock for this folder`，并写 `This is not another window using the folder.`。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
