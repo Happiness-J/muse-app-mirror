@@ -3237,3 +3237,13 @@ StoreLink 非零退出时把整个异常写到标准错误。探测把最后 200
 现在目录正文和已发布清单共用有界读取，上限是 1 MiB。超过上限就停止，不解析，也不发布。正文不是 JSON 对象时同样停止。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M563（2026-12-28，StoreLink 正文超过 1 MiB 不再解析）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T03:54:22Z`。没有调用安装接口，也没有改已发布资产。
+
+StoreLink 成功时把整个标准输出交给 `json.loads`。现场包对象远小于 1 MiB。一份超过 1 MiB 的正文也会被整段读进解析器，然后才发现它不是包对象。
+
+现在成功的标准输出先按 UTF-8 计字节。超过 1 MiB 就停止，不解析，也不发布。正文不是 JSON 对象时同样停止，记成 `format-changed`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。

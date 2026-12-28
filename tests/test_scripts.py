@@ -5422,6 +5422,56 @@ class RetryTests(unittest.TestCase):
                     )
                 self.assertEqual(lookups["release"], 0)
 
+    def test_store_link_stops_when_stdout_is_over_one_mebibyte(self):
+        """A StoreLink body past 1 MiB is not the package object."""
+        original = probe_release.resolve_dotnet
+        probe_release.resolve_dotnet = lambda: "dotnet"
+        self.addCleanup(lambda: setattr(probe_release, "resolve_dotnet", original))
+        huge = "{" + (" " * (1024 * 1024))
+
+        def run(*_args, **_kwargs):
+            return subprocess.CompletedProcess(["store-link"], 0, huge, "")
+
+        stderr_buffer = io.StringIO()
+        with mock.patch("sys.stderr", stderr_buffer):
+            with self.assertRaises(RuntimeError) as caught:
+                probe_release.resolve_store_packages(
+                    "pid",
+                    "Facebook.Muse",
+                    attempts=1,
+                    timeout_seconds=4,
+                    sleep=lambda _seconds: None,
+                    run=run,
+                )
+        self.assertIn("invalid JSON: more than 1048576 bytes", str(caught.exception))
+        self.assertEqual(
+            probe_release.classify_store_link_failure(caught.exception),
+            "format-changed",
+        )
+        self.assertIn("format-changed", stderr_buffer.getvalue())
+
+    def test_store_link_rejects_a_json_list(self):
+        original = probe_release.resolve_dotnet
+        probe_release.resolve_dotnet = lambda: "dotnet"
+        self.addCleanup(lambda: setattr(probe_release, "resolve_dotnet", original))
+
+        def run(*_args, **_kwargs):
+            return subprocess.CompletedProcess(["store-link"], 0, "[]", "")
+
+        with self.assertRaises(RuntimeError) as caught:
+            probe_release.resolve_store_packages(
+                "pid",
+                "Facebook.Muse",
+                attempts=1,
+                timeout_seconds=4,
+                sleep=lambda _seconds: None,
+                run=run,
+            )
+        self.assertEqual(
+            probe_release.classify_store_link_failure(caught.exception),
+            "format-changed",
+        )
+
     def test_download_retries_then_saves(self):
         calls = {"n": 0, "sleep": []}
 
@@ -12562,6 +12612,15 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("stars 3，forks 2", section)
         self.assertIn("已发布安装包没有改", section)
         self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_store_link_body_cap(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M563（2026-12-28，StoreLink 正文超过 1 MiB 不再解析）", 1)[1]
+        self.assertIn("shouldRelease", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("1 MiB", section)
+        self.assertIn("免责声明原文没有改", section)
         self.assertNotIn("closes #", section)
 
     def test_operations_records_the_catalog_body_cap(self):
