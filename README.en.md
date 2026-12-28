@@ -8,7 +8,7 @@ One command (Windows PowerShell, latest version):
 
 > [!IMPORTANT]
 > **Unofficial project.** This project is not affiliated with, partnered with, or endorsed by Meta Platforms, Inc. or Microsoft Corporation.  
-> It mirrors an official installer unchanged. **without modifying, bundling, cracking, or bypassing** accounts, regions, licensing, or enterprise policy. If the Microsoft Store works for you, use the [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M) instead.
+> It mirrors an official installer unchanged, **without modifying, bundling, cracking, or bypassing** accounts, regions, licensing, or enterprise policy. If the Microsoft Store works for you, use the [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M) instead.
 
 <a href="https://happiness-j.github.io/muse-app-mirror/"><picture>
   <source media="(max-width: 640px)" srcset="./assets/mirror-banner-narrow.en.svg">

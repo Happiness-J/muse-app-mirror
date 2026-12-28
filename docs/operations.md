@@ -3284,3 +3284,11 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在这一页先按正文长度计。超过 1 MiB 就停，不解析，探测时间留空。版本行和下载钮不动。正文不是 JSON 对象时同样留空。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M568（2026-12-29，英文 README 第一屏免责声明接成一句）
+
+只读探测（`DOTNET_EXE` 指向本机 .NET，`python3 scripts/probe_release.py --output` 未带 `--repo`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，包名 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，`bundle` 为 true。`generatedAt` 是 `2026-12-28T16:58:20Z`。运行库仍是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`。未带 `--repo` 时 `releaseExists` 记成 false，不代表仓库没有这一版。公开的 releases atom 最新条目仍是 `muse-app-7.19.0.0`。没有调用安装接口，也没有改已发布资产。
+
+英文 README 第一屏把「原样镜像」和「不修改」断成两句，后一句从 `without` 起头，没有谓语。现在改成一句：`unchanged, **without modifying...**`。中文 README、下载页、sitemap、robots、仓库 description、topics、homepage 没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
