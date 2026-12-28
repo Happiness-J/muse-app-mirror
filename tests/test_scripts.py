@@ -15369,13 +15369,18 @@ class EnglishOpenGraphLocaleRecordTests(unittest.TestCase):
 class SitemapDateRecordTests(unittest.TestCase):
     def test_operations_records_the_sitemap_date(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M570（2026-12-29，sitemap 日期停在下载页改动之前）", 1)[1]
-        self.assertIn("2026-12-28T18:19:04Z", section)
+        section = text.split("## M584（2026-12-29，渠道核对里的 sitemap 日期仍停在 12-25）", 1)[1]
+        self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
         self.assertIn("false", section)
         self.assertIn("muse-app-7.19.0.0", section)
-        self.assertIn("<lastmod>2026-12-29</lastmod>", section)
+        self.assertIn("2026-12-29", section)
         self.assertIn("2026-12-25", section)
+        self.assertIn("https://happiness-j.github.io/muse-app-mirror/sitemap.xml", section)
+        channels = (ROOT / "docs" / "distribution-channels.md").read_text(encoding="utf-8")
+        row = channels.split("## 2026-12-28 再核对", 1)[1].split("## ", 1)[0]
+        self.assertIn("`lastmod` 都是 `2026-12-29`", row)
+        self.assertNotIn("`lastmod` 都是 `2026-12-25`", row)
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)

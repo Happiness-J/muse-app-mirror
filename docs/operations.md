@@ -3419,3 +3419,11 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在这两句在写出红字前走同一段替换。账户目录换成 `[local path]`，文件名留在后面：盘符路径里的 `Users` 或 `Documents and Settings`，UNC 里的同一段，以及 `/Users/`、`/home/`。没有账户目录的路径整段留下。替掉之后仍超过 300 个字符才截断。退出码仍是 50 和 52。运行库红字仍是 `The runtime was not installed`，主包红字仍是 `Muse was not installed`，并写 `Windows reported`。下一步仍按 Muse 还开着、确认被取消、没有权限，或其他失败分开。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M584（2026-12-29，渠道核对里的 sitemap 日期仍停在 12-25）
+
+只读探测（公开 Display Catalog `https://displaycatalog.mp.microsoft.com/v7.0/products/9PPFK9B2FP5M?market=US&languages=en-US&fieldsTemplate=Details`，未 force，未下载官方安装包，未使用凭据）：目录里的包版本仍只有 `7.19.0.0`，没有 `7.20`。公开 latest 仍是 `muse-app-7.19.0.0`。`probe.json` 的 `generatedAt` 是 `2026-12-28T19:32:19Z`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。没有调用安装接口，也没有改已发布资产。
+
+`docs/distribution-channels.md` 的「2026-12-28 再核对」仍写公开 sitemap 的 `lastmod` 是 `2026-12-25`。仓库 `web/sitemap.xml` 和公开页 `https://happiness-j.github.io/muse-app-mirror/sitemap.xml` 都已是 `2026-12-29`，HTTP 200。`robots.txt` 仍指向这一个地址。现在那一行改成 `2026-12-29`，并写明 `2026-12-25` 那一行已经过期。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
