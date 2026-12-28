@@ -12135,6 +12135,22 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
         architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         self.assertIn("只替换 `Install-Muse.ps1`", architecture)
 
+    def test_plan_stops_when_install_script_passes_one_mebibyte(self):
+        """An install script past 1 MiB is not this checkout's script."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            published = incoming / "Install-Muse.ps1"
+            published.write_bytes(b"# " + (b" " * (1024 * 1024)))
+            self.assertGreater(published.stat().st_size, 1024 * 1024)
+            assets = root / "existing-assets.json"
+            assets.write_text("[]\n", encoding="utf-8")
+            before = published.read_bytes()
+            with self.assertRaisesRegex(RuntimeError, "Install-Muse.ps1 is more than 1048576 bytes"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            self.assertEqual(published.read_bytes(), before)
+
     def test_plan_stops_when_install_script_stamp_is_not_the_repository_script(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

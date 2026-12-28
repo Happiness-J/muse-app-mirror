@@ -3354,3 +3354,11 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在锁失败在写出红字前走同一段替换。盘符路径、UNC 和 `/Users/`、`/home/` 都换成 `[local path]`，最长 300 个字符。退出码仍是 14。另一扇窗口占用时红字仍是 `Another install is already using this folder.`。建不起来时红字仍是 `Could not create the install lock for this folder`，并写 `This is not another window using the folder.`。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M579（2026-12-29，安装脚本超过 1 MiB 不再拿来排发布）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T19:32:19Z`。运行库仍是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`。没有调用安装接口，也没有改已发布资产。
+
+排上传之前会读这一版的 `Install-Muse.ps1`，并和仓库里的 `scripts/install-windows.ps1` 对照。现场这两份都是小文本。一份超过 1 MiB 的安装脚本以前会整段读入再比较。现在这两份先看文件大小。超过 1 MiB 就停，不解码，也不拿它排发布。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
