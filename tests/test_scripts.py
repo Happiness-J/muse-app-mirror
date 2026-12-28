@@ -2658,38 +2658,71 @@ class InstallScriptStaticTests(unittest.TestCase):
 
 class ReleaseManifestSchemaTests(unittest.TestCase):
     def valid_manifest_sample(self):
+        signature = {
+            "status": "Valid",
+            "signerSubject": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+            "signerIssuer": "CN=Microsoft Marketplace CA G 028, OU=EOC, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+            "signerThumbprint": "167F3FF309EC58F63836ECFA5ED10CFEDC28EEEB",
+            "signerNotBefore": "2026-12-08T17:08:01.0000000Z",
+            "signerNotAfter": "2026-12-11T17:08:01.0000000Z",
+            "timeStamperSubject": "CN=Microsoft Time-Stamp Service",
+            "trust": "windows-authenticode",
+        }
         return {
             "schemaVersion": 1,
             "generatedAt": "2026-12-16T00:00:00Z",
             "releaseTag": "muse-app-6.22.0.0",
+            "project": {
+                "name": "muse-app-mirror",
+                "unofficial": True,
+                "disclaimer": "Unofficial mirror. Not affiliated with Meta or Microsoft.",
+                "codeLicense": "MIT",
+            },
             "product": {
                 "name": "Muse",
                 "publisher": "Meta",
                 "storeProductId": "9PPFK9B2FP5M",
                 "packageIdentity": "Facebook.Muse",
+                "packageFamilyName": "Facebook.Muse_8xx8rvfyw5nnt",
                 "storeUrl": "https://apps.microsoft.com/detail/9PPFK9B2FP5M",
+                "officialSite": "https://ai.meta.com/muse/",
             },
             "windows": {
                 "version": "6.22.0.0",
                 "packageMoniker": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt",
+                "packageType": "UAP",
                 "packageFormat": "MsixBundle",
+                "bundle": True,
                 "fileName": "Facebook.Muse_6.22.0.0_neutral_~_8xx8rvfyw5nnt.msixbundle",
                 "contentLength": 10,
                 "sha256": "ab" * 32,
                 "architectures": ["x64"],
+                "innerPackages": [
+                    {"architecture": "x64", "fileName": "Muse.Root_6.22.0.0_x64.msix", "size": 10}
+                ],
+                "minWindowsVersion": "10.0.19041.0",
+                "maxVersionTested": "10.0.26100.0",
+                "declaredDependencies": [
+                    {
+                        "name": "Microsoft.WindowsAppRuntime.2",
+                        "minVersion": "2.5.1.0",
+                        "publisher": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+                        "type": "package",
+                        "optional": False,
+                    }
+                ],
                 "source": {
                     "type": "microsoft-store",
                     "productId": "9PPFK9B2FP5M",
                     "packageIdentity": "Facebook.Muse",
+                    "wuCategoryId": "category",
+                    "updateId": "update",
+                    "revisionNumber": "1",
                 },
-                "minWindowsVersion": "10.0.19041.0",
-                "innerPackages": [
-                    {"architecture": "x64", "fileName": "Muse.Root_6.22.0.0_x64.msix", "size": 10}
-                ],
                 "verification": {
                     "authenticodeStatus": "Pkcs7Verified",
                     "publisherMatchesManifest": True,
-                    "signature": {"trust": "test"},
+                    "signature": dict(signature),
                 },
                 "dependencies": [
                     {
@@ -2697,10 +2730,11 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
                         "name": "Microsoft.WindowsAppRuntime.2",
                         "version": "2.7.2.0",
                         "architecture": "x64",
+                        "publisher": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
                         "fileName": "runtime.appx",
                         "contentLength": 10,
                         "sha256": "cd" * 32,
-                        "signature": {"status": "Pkcs7Verified", "trust": "test"},
+                        "signature": dict(signature),
                     }
                 ],
             },
@@ -2767,7 +2801,7 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
 
     def test_validate_release_manifest_rejects_a_dependency_signature_that_did_not_pass(self):
         sample = self.valid_manifest_sample()
-        sample["windows"]["dependencies"][0]["signature"] = {"status": "NotSigned", "trust": "test"}
+        sample["windows"]["dependencies"][0]["signature"]["status"] = "NotSigned"
         with self.assertRaises(RuntimeError) as caught:
             mirror_windows.validate_release_manifest(sample)
         self.assertIn("schema validation", str(caught.exception))
@@ -2843,6 +2877,20 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
         with self.assertRaises(RuntimeError) as caught:
             mirror_windows.validate_release_manifest(sample)
         self.assertIn("schema validation at windows/minWindowsVersion", str(caught.exception))
+
+    def test_validate_release_manifest_rejects_a_field_the_publisher_does_not_write(self):
+        """A key outside the published manifest used to pass as additionalProperties.
+
+        The official muse-app-7.19.0.0 manifest is the shape this schema keeps.
+        One extra root field is not that manifest, so validation stops.
+        """
+        sample = self.valid_manifest_sample()
+        mirror_windows.validate_release_manifest(sample)
+        sample["leaked"] = "not a published field"
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.validate_release_manifest(sample)
+        self.assertIn("schema validation at <root>", str(caught.exception))
+        self.assertIn("leaked", str(caught.exception))
 
 
 
@@ -6930,7 +6978,16 @@ class OfflinePipelineTests(unittest.TestCase):
             calls["sign"] += 1
             if calls["sign"] == 1:
                 raise RuntimeError("authenticode signature is not valid")
-            return {"status": "Valid", "signerSubject": self.PUBLISHER, "signerIssuer": "CN=Microsoft Marketplace"}
+            return {
+                "status": "Valid",
+                "signerSubject": self.PUBLISHER,
+                "signerIssuer": "CN=Microsoft Marketplace",
+                "signerThumbprint": None,
+                "signerNotBefore": None,
+                "signerNotAfter": None,
+                "timeStamperSubject": None,
+                "trust": "fixture",
+            }
 
         with tempfile.TemporaryDirectory() as temp_dir:
             out_dir = Path(temp_dir) / "dist"
