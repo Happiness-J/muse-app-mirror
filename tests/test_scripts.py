@@ -9462,14 +9462,18 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         self.assertIn("An empty `PROCESSOR_ARCHITECTURE` reaches this code", readme_en)
         self.assertNotIn("An empty `PROCESSOR_ARCHITECTURE` continues and reaches exit code 15", readme_en)
         self.assertIn("换一台报出 x64 或 arm64 的电脑，再跑同一条命令。不要加 `-Architecture`", readme)
-        self.assertIn("已发布脚本仍停在没有下一步的那句", readme)
+        self.assertIn("已发布脚本（ScriptVersion 2026-12-28，83513 字节，CRLF）红字已经写出这一句下一步。", readme)
+        self.assertNotIn("已发布脚本仍停在没有下一步的那句", readme)
         self.assertIn("The next step is a PC that reports x64 or arm64, then the same command again. Do not add `-Architecture`.", readme_en)
-        self.assertIn("still stops on the line that names no next step", readme_en)
+        self.assertIn("The published script (ScriptVersion 2026-12-28, 83513 bytes, CRLF) already names that next step.", readme_en)
+        self.assertNotIn("still stops on the line that names no next step", readme_en)
         notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
         self.assertEqual(notes.count("下一步是换一台报出 x64 或 arm64 的电脑，再跑同一条命令。不要加 `-Architecture`。"), 1)
         self.assertEqual(notes.count("The next step is a PC that reports x64 or arm64, then the same command again. Do not add `-Architecture`."), 1)
-        self.assertIn("随这一版发出的 `Install-Muse.ps1` 仍停在没有下一步的那句", notes)
-        self.assertIn("The `Install-Muse.ps1` shipped with this release still stops on the line that names no next step.", notes)
+        self.assertIn("随这一版发出的 `Install-Muse.ps1`（ScriptVersion 2026-12-28）红字已经写出这一句下一步。", notes)
+        self.assertIn("The `Install-Muse.ps1` shipped with this release (ScriptVersion 2026-12-28) already names that next step.", notes)
+        self.assertNotIn("仍停在没有下一步的那句", notes)
+        self.assertNotIn("still stops on the line that names no next step", notes)
 
 
     def test_release_notes_follow_a_higher_minimum_windows_version(self):
@@ -15290,12 +15294,6 @@ class StepListLabelTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
-
-
 
 class SameVersionScopeRecordTests(unittest.TestCase):
     def test_operations_records_the_same_version_administrator_scope(self):
@@ -15332,8 +15330,11 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertIn("换一台报出 x64 或 arm64 的电脑，再跑同一条命令。不要加 `-Architecture`", table)
         self.assertNotIn("2026-12-20 没有这一码", table)
         self.assertNotIn("不会停在这句", table)
-        self.assertIn("latest `muse-app-7.19.0.0`", table)
+        self.assertIn("latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 现在是 83513 字节、CRLF、`ScriptVersion: 2026-12-28`", table)
         self.assertNotIn("latest `muse-app-7.16.0.0`", table)
+        self.assertIn("已发布脚本（ScriptVersion 2026-12-28，83513 字节，CRLF，换行归一后 82104 字节）红字已经写出这一句下一步。", table)
+        self.assertIn("仓库脚本是 82104 字节、LF，换行归一后与已发布脚本逐字节相同。", table)
+        self.assertNotIn("没有这句下一步", table)
         section = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8").split("## M463（2026-12-27，退出码 18 的下一步和已发布脚本对上）", 1)[1]
         self.assertIn("2026-12-26T19:45:28Z", section)
         self.assertIn("`shouldRelease` 是 false", section)
@@ -15341,6 +15342,26 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
+
+
+    def test_operations_records_the_published_exit_18_next_step(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M580（2026-12-29，已发布脚本的退出码 18 已经写出下一步）", 1)[1]
+        self.assertIn("2026-12-28T19:32:19Z", section)
+        self.assertIn("83513", section)
+        self.assertIn("82104", section)
+        self.assertIn("ScriptVersion: 2026-12-28", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertIn("# ScriptVersion: 2026-12-28", script)
+        self.assertEqual(len(script.encode("utf-8")), 82104)
+
 
 class MissingRuntimeWarningTests(unittest.TestCase):
     """The yellow missing-runtime line names two underscores, matching the selector."""
@@ -15553,3 +15574,7 @@ function global:Add-AppxPackage {
         self.assertNotIn("Installing dependency", output)
         self.assertIn("could not check", output)
         self.assertIn("Nothing was installed", output)
+
+
+if __name__ == "__main__":
+    unittest.main()
