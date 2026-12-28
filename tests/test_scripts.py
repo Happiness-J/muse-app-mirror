@@ -11583,6 +11583,22 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
                 publish_release_assets.release_is_ready(assets, incoming)
             self.assertGreater(notes_path.stat().st_size, 1024 * 1024)
 
+    def test_asset_list_past_one_mebibyte_is_not_parsed(self):
+        """An asset list past 1 MiB is not the list of names and states."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            assets = root / "assets.json"
+            assets.write_bytes(b"[" + (b" " * (1024 * 1024)) + b"]")
+            self.assertGreater(assets.stat().st_size, 1024 * 1024)
+            before = assets.read_bytes()
+            with self.assertRaisesRegex(RuntimeError, "more than 1048576 bytes"):
+                publish_release_assets.plan_release_assets(assets, incoming)
+            with self.assertRaisesRegex(RuntimeError, "more than 1048576 bytes"):
+                publish_release_assets.release_is_ready(assets, incoming)
+            self.assertEqual(assets.read_bytes(), before)
+
     def test_ready_release_stops_when_manifest_names_another_package(self):
         """Checksummed files are not a release when the manifest names other bytes."""
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -15162,6 +15178,21 @@ class SitemapDateRecordTests(unittest.TestCase):
         self.assertIn("muse-app-7.19.0.0", section)
         self.assertIn("<lastmod>2026-12-29</lastmod>", section)
         self.assertIn("2026-12-25", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+
+
+
+class AssetListCapRecordTests(unittest.TestCase):
+    def test_operations_records_the_asset_list_cap(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M573（2026-12-29，资产清单超过 1 MiB 不再拿来排发布）", 1)[1]
+        self.assertIn("2026-12-28T18:59:22Z", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("1 MiB", section)
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
