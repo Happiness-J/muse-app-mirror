@@ -59,6 +59,28 @@ def store_link_command() -> list[str]:
 STORE_LINK_TIMEOUT_SECONDS = 180
 
 
+def store_link_stderr(stderr: str) -> str:
+    """Keep the resolver's own error and drop its stack.
+
+    A non-zero StoreLink exit prints the whole exception. The first lines name
+    the HTTP status or the reason. Later lines are ``at StoreLink...`` frames
+    whose path is this runner's checkout, including the account folder. The
+    probe log and the raised stop both keep only the reason.
+    """
+    kept: list[str] = []
+    for line in stderr.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if stripped.startswith("at ") or stripped.startswith("--- End of stack trace"):
+            break
+        kept.append(stripped)
+    message = " ".join(kept).strip()
+    if len(message) > 300:
+        message = message[:300]
+    return message
+
+
 def store_link_http_status(message: str) -> int | None:
     """HTTP status printed by StoreLink, or none when the text has no such status.
 
@@ -180,7 +202,7 @@ def resolve_store_packages(
                 continue
             return data
 
-        last_error = f"exit={completed.returncode}: {completed.stderr.strip()[-2000:]}"
+        last_error = f"exit={completed.returncode}: {store_link_stderr(completed.stderr)}"
         kind = classify_store_link_failure(RuntimeError(last_error))
         print(f"[store-link] failed: {kind}: {last_error}", file=sys.stderr, flush=True)
         if attempt < attempts:

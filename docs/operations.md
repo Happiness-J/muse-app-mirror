@@ -3207,3 +3207,13 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 现在一页满 20 条就用 `number:>` 已见过的最大编号再查一页，短页停止，同一编号不处理两次。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M561（2026-12-28，StoreLink 失败日志不再带本机路径）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T03:37:51Z`。没有调用安装接口，也没有改已发布资产。
+
+StoreLink 非零退出时把整个异常写到标准错误。探测把最后 2000 个字符放进失败日志和抛出的错误。异常的后半是 `at StoreLink...` 堆栈，路径在这次检出里，里面有账户目录。HTTP 状态和原因仍在第一行。
+
+现在堆栈从 `at ` 或 `--- End of stack trace` 起丢掉，只留下原因，并且最多 300 个字符。429 仍记成 `rate-limit`，502、503、504 仍记成 `gateway-error`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。

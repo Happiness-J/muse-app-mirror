@@ -5294,6 +5294,47 @@ class RetryTests(unittest.TestCase):
             "resolver-failed",
         )
 
+    def test_store_link_exit_log_drops_the_stack_path(self):
+        """A failed StoreLink exit must not put the checkout path in the log."""
+        original = probe_release.resolve_dotnet
+        probe_release.resolve_dotnet = lambda: "dotnet"
+        self.addCleanup(lambda: setattr(probe_release, "resolve_dotnet", original))
+        home = "/home/runner/work/muse-app-mirror/scripts/store-link/Program.cs"
+        stderr = "\n".join(
+            (
+                "System.Net.Http.HttpRequestException: HTTP 500 Internal Server Error",
+                f"   at StoreLink.Program.PostSoapAsync() in {home}:line 600",
+                "--- End of stack trace from previous location ---",
+                f"   at StoreLink.Program.Main() in {home}:line 198",
+            )
+        )
+
+        def run(*_args, **_kwargs):
+            return subprocess.CompletedProcess(["store-link"], 1, "", stderr)
+
+        stderr_buffer = io.StringIO()
+        with mock.patch("sys.stderr", stderr_buffer):
+            with self.assertRaises(RuntimeError) as caught:
+                probe_release.resolve_store_packages(
+                    "pid",
+                    "Facebook.Muse",
+                    attempts=1,
+                    timeout_seconds=4,
+                    sleep=lambda _seconds: None,
+                    run=run,
+                )
+        logged = stderr_buffer.getvalue()
+        self.assertIn("HTTP 500 Internal Server Error", logged)
+        self.assertIn("HTTP 500 Internal Server Error", str(caught.exception))
+        self.assertNotIn(home, logged)
+        self.assertNotIn("/home/", logged)
+        self.assertNotIn(" at StoreLink", logged)
+        self.assertNotIn(home, str(caught.exception))
+        self.assertEqual(
+            probe_release.classify_store_link_failure(caught.exception),
+            "resolver-failed",
+        )
+
     def test_store_link_retry_keeps_rate_limit_and_gateway_names(self):
         original = probe_release.resolve_dotnet
         probe_release.resolve_dotnet = lambda: "dotnet"
@@ -12434,6 +12475,15 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("已发布安装包没有改", section)
         self.assertIn("非官方声明没有改", section)
         self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_store_link_stack_drop(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M561（2026-12-28，StoreLink 失败日志不再带本机路径）", 1)[1]
+        self.assertIn("2026-12-28T03:37:51Z", section)
+        self.assertIn("shouldRelease` 是 false", section)
+        self.assertIn("at StoreLink", section)
+        self.assertIn("300", section)
+        self.assertIn("安装脚本没有改", section)
 
     def test_operations_records_the_issue_list_page_walk(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
