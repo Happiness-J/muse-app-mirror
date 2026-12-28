@@ -81,8 +81,25 @@ def expected_asset_names(directory: Path) -> list[str]:
 
 
 # The checksum list, manifest, and notes are small text files. A larger file is
-# not loaded into the matcher and is not a finished release.
+# not loaded into the matcher and is not a finished release. The asset list
+# printed by `gh release view` is the same kind of small text.
 RELEASE_TEXT_MAX_BYTES = 1024 * 1024
+
+
+def release_asset_rows(path: Path) -> list:
+    """Read the release asset list, and stop past one mebibyte.
+
+    `gh release view` prints one small list of names and states. A longer
+    file is not decoded or parsed, and it is not that list.
+    """
+    text = release_text(path)
+    try:
+        rows = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise RuntimeError(f"release asset list is not a list of objects: {error}") from error
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        raise RuntimeError("release asset list is not a list of objects")
+    return rows
 
 
 def release_text(path: Path) -> str:
@@ -110,9 +127,7 @@ def release_is_ready(assets_path: Path, directory: Path) -> int:
     release. Anything else keeps the previous complete release on
     ``/releases/latest``.
     """
-    rows = json.loads(assets_path.read_text(encoding="utf-8"))
-    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
-        raise RuntimeError("release asset list is not a list of objects")
+    rows = release_asset_rows(assets_path)
     by_name = {}
     for row in rows:
         name = str(row.get("name") or "")
@@ -225,9 +240,7 @@ def release_bytes_match_checksums(directory: Path, checksums: str) -> bool:
 
 
 def plan_release_assets(assets_path: Path, directory: Path, temporary_name=None) -> list[dict]:
-    existing_rows = json.loads(assets_path.read_text(encoding="utf-8"))
-    if not isinstance(existing_rows, list) or any(not isinstance(row, dict) for row in existing_rows):
-        raise RuntimeError("release asset list is not a list of objects")
+    existing_rows = release_asset_rows(assets_path)
     existing = set()
     unfinished = set()
     for row in existing_rows:
@@ -262,9 +275,7 @@ def plan_install_script_refresh(assets_path: Path, script_path: Path, temporary_
     actions only name ``Install-Muse.ps1``. No package, checksum, manifest, or
     notes file is uploaded or deleted.
     """
-    existing_rows = json.loads(assets_path.read_text(encoding="utf-8"))
-    if not isinstance(existing_rows, list) or any(not isinstance(row, dict) for row in existing_rows):
-        raise RuntimeError("release asset list is not a list of objects")
+    existing_rows = release_asset_rows(assets_path)
     existing = {str(row.get("name") or "") for row in existing_rows}
     published = script_path.read_text(encoding="utf-8")
     return mirror_windows.install_script_refresh_plan(
