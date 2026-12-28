@@ -524,7 +524,27 @@ def openssl_executable() -> str:
     return openssl
 
 
+# openssl pkcs7 -print_certs prints a short subject and issuer. A larger
+# stdout is not that certificate text and is not scanned for a signer.
+CERTIFICATE_TEXT_MAX_BYTES = 1024 * 1024
+
+
+def certificate_text(stdout: str) -> str:
+    """Keep one openssl certificate print, and stop past one mebibyte.
+
+    A real signer print is a few lines. A longer stdout is not loaded into
+    the subject and issuer scan and is not a signature result.
+    """
+    encoded = stdout.encode("utf-8")
+    if len(encoded) > CERTIFICATE_TEXT_MAX_BYTES:
+        raise RuntimeError(
+            f"could not read signer certificate: more than {CERTIFICATE_TEXT_MAX_BYTES} bytes"
+        )
+    return stdout
+
+
 def parse_certificate_text(text: str) -> dict[str, str]:
+    text = certificate_text(text)
     subjects = re.findall(r"(?m)^subject=(.*)$", text)
     issuers = re.findall(r"(?m)^issuer=(.*)$", text)
     if not subjects or not issuers:

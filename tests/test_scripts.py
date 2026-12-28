@@ -1916,6 +1916,14 @@ class ManifestAndSignatureTests(unittest.TestCase):
         self.assertEqual(parsed["subject"], "CN=Package Signer")
         self.assertEqual(parsed["issuer"], "CN=Microsoft Marketplace CA G2")
 
+    def test_certificate_text_stops_past_one_mebibyte(self):
+        """An openssl print past 1 MiB is not the signer subject and issuer."""
+        huge = "subject=CN=Package Signer\n" + ("x" * (1024 * 1024))
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.parse_certificate_text(huge)
+        self.assertIn("more than 1048576 bytes", str(caught.exception))
+        self.assertNotIn("Package Signer", str(caught.exception))
+
     def test_verify_extracted_pkcs7_accepts_marketplace_signer(self):
         openssl = mirror_windows.find_executable(("openssl",))
         if not openssl:
