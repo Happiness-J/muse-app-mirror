@@ -531,13 +531,22 @@ function Hide-LocalPath {
     param([string]$Text)
 
     # FileStream names the lock file. That path sits in the temp folder and
-    # includes the account name. The red text is pasted into issues, so a
-    # local path is replaced. The Windows error itself stays.
-    $windowsPath = '[A-Za-z]:\\' + '[^\s]+'
-    $uncPath = '\\\\' + '[^\s]+'
-    $unixHome = '(?:/Users/|/home/)[^\s]+'
-    $localPath = '(?i)' + $windowsPath + '|' + $uncPath + '|' + $unixHome
-    $hidden = [regex]::Replace([string]$Text, $localPath, '[local path]')
+    # includes the account name. The red text is pasted into issues, so an
+    # account folder is replaced. The Windows error itself stays. A path with
+    # no account folder, such as a runner work folder, stays too.
+    $account = '(?:Users|Documents and Settings)'
+    $windowsAccount = '[A-Za-z]:\\(?:[^\s\\]+\\)*' + $account + '\\[^\s]+'
+    $uncAccount = '\\\\(?:[^\s\\]+\\)+' + $account + '\\[^\s]+'
+    $unixAccount = '(?:/Users/|/home/)[^\s]+'
+    $localPath = '(?i)' + $windowsAccount + '|' + $uncAccount + '|' + $unixAccount
+    $hidden = [regex]::Replace([string]$Text, $localPath, {
+        param($match)
+        $value = $match.Value
+        $parts = @($value -split '[\\/]')
+        $leaf = [string]$parts[-1]
+        if ($leaf -match '\.') { return '[local path]\' + $leaf }
+        return '[local path]'
+    })
     if ($hidden.Length -gt 300) {
         $hidden = $hidden.Substring(0, 300)
     }
@@ -1158,7 +1167,7 @@ try {
                     try {
                         Add-AppxPackage -Path $dependency.FullName -ErrorAction Stop
                     } catch {
-                        $reason = $_.Exception.Message
+                        $reason = Hide-LocalPath -Text $_.Exception.Message
                         if ($reason -match 'PackagesInUseClosed') {
                             Stop-Install -Code 50 -Message "The runtime was not installed, so Muse was not installed either. The copy already on this PC was left unchanged. Windows could not finish because Muse is still open, or the deployment service is busy (HRESULT 0x80070005, PackagesInUseClosed). Close Muse, wait a moment, and run the same command again. If it still fails, restart this PC and run the same command again. Do not turn security software off, and do not turn certificate checking off. Windows reported: $reason"
                         }
@@ -1243,7 +1252,7 @@ try {
         try {
             Add-AppxPackage -Path $bundle.FullName -ErrorAction Stop
         } catch {
-            $reason = $_.Exception.Message
+            $reason = Hide-LocalPath -Text $_.Exception.Message
             if ($reason -match 'PackagesInUseClosed') {
                 Stop-Install -Code 52 -Message "Muse was not installed, and the copy already on this PC was left unchanged. Windows could not finish because Muse is still open, or the deployment service is busy (HRESULT 0x80070005, PackagesInUseClosed). Close Muse, wait a moment, and run the same command again. If it still fails, restart this PC and run the same command again. Do not turn security software off, and do not turn certificate checking off. Windows reported: $reason"
             }

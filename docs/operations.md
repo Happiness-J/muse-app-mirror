@@ -169,7 +169,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
 | 54 | 登记上的不是这一份 | 红字写 `did not replace the older copy` 时，关掉 Muse 后再跑同一条命令。红字写不是这一份登记上的时，去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
 
-这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 现在是 83652 字节、CRLF、`ScriptVersion: 2026-12-28`。换行归一后是 82240 字节。2026-12-24 记过的那一份是 68352 字节、CRLF、`ScriptVersion: 2026-12-24`，换行归一后 67195 字节；当时仓库脚本是 68546 字节、LF，和那一份不同。仓库脚本现在是 82240 字节、LF。2026-12-28 的记录是仓库脚本现在是 82104 字节。2026-12-24 的记录是仓库脚本现在是 68546 字节。`PROCESSOR_ARCHITECTURE` 为空时，已发布脚本和仓库脚本都停在退出码 18，红字都是 `processor architecture was not recognized`。仓库脚本这一句接着写换一台报出 x64 或 arm64 的电脑，再跑同一条命令，并且不要加 `-Architecture`。已发布脚本（ScriptVersion 2026-12-28，83652 字节，CRLF，换行归一后 82240 字节）红字已经写出这一句下一步。仓库脚本是 82240 字节、LF。2026-12-28 的记录是 82104 字节、LF，换行归一后与当时的已发布脚本逐字节相同。退出码 46 的签名失败现在会先去掉本地路径，所以这一份不再与已发布脚本逐字节相同。x86 且没有 WOW64 时两边都是退出码 10。2026-12-23 对过的 `muse-app-7.16.0.0` 是 46609 字节，那一份还没有退出码 18。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的旧标签不整包重发。latest 上的 `Install-Muse.ps1` 若在换行归一后仍和仓库 `scripts/install-windows.ps1` 不同，同版本探测会只替换这一份脚本，不下载、不替换主包、运行库、校验清单、清单和说明。只差 CRLF 与 LF 时不替换。Windows 10 自带的 curl 7.55.1 不认识 `--retry-all-errors`，会以退出码 2 停在下载前；仓库脚本改用 `--retry-connrefused`。2026-12-26 的 latest `muse-app-7.19.0.0` 仍是旧参数，一行命令拿到的是那一份。
+这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 现在是 83652 字节、CRLF、`ScriptVersion: 2026-12-28`。换行归一后是 82240 字节。2026-12-24 记过的那一份是 68352 字节、CRLF、`ScriptVersion: 2026-12-24`，换行归一后 67195 字节；当时仓库脚本是 68546 字节、LF，和那一份不同。仓库脚本现在是 82707 字节、LF。2026-12-28 的记录是仓库脚本现在是 82104 字节。2026-12-24 的记录是仓库脚本现在是 68546 字节。`PROCESSOR_ARCHITECTURE` 为空时，已发布脚本和仓库脚本都停在退出码 18，红字都是 `processor architecture was not recognized`。仓库脚本这一句接着写换一台报出 x64 或 arm64 的电脑，再跑同一条命令，并且不要加 `-Architecture`。已发布脚本（ScriptVersion 2026-12-28，83652 字节，CRLF，换行归一后 82240 字节）红字已经写出这一句下一步。仓库脚本是 82707 字节、LF。2026-12-28 的记录是 82104 字节、LF，换行归一后与当时的已发布脚本逐字节相同。退出码 46 的签名失败现在会先去掉本地路径，所以这一份不再与已发布脚本逐字节相同。x86 且没有 WOW64 时两边都是退出码 10。2026-12-23 对过的 `muse-app-7.16.0.0` 是 46609 字节，那一份还没有退出码 18。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的旧标签不整包重发。latest 上的 `Install-Muse.ps1` 若在换行归一后仍和仓库 `scripts/install-windows.ps1` 不同，同版本探测会只替换这一份脚本，不下载、不替换主包、运行库、校验清单、清单和说明。只差 CRLF 与 LF 时不替换。Windows 10 自带的 curl 7.55.1 不认识 `--retry-all-errors`，会以退出码 2 停在下载前；仓库脚本改用 `--retry-connrefused`。2026-12-26 的 latest `muse-app-7.19.0.0` 仍是旧参数，一行命令拿到的是那一份。
 
 ## 故障时怎么判断、怎么重试
 
@@ -3405,5 +3405,17 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 中英 README 和退出码表后的说明仍把这份已发布脚本写成 83513 字节、CRLF，换行归一后 82104 字节。公开资产实际是 83652 字节、CRLF。换行归一后是 82240 字节，SHA-256 `00428ff7718dbf562a1c579d14cb0395007a4371bc8ec95fab8af8299c3bec73`，和仓库 `scripts/install-windows.ps1` 逐字节相同。`ScriptVersion` 仍是 `2026-12-28`。
 
 现在这三处改成 83652 字节，归一后 82240 字节。更早段落里的 83513 和 82104 仍是当时的记录。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
+
+## M584（2026-12-29，退出码 50 和 52 的红字不再带上包路径）
+
+只读探测（`DOTNET_ROOT=$HOME/.dotnet`，`scripts/store-link/bin/Release/net10.0/StoreLink.dll`，产品 `9PPFK9B2FP5M`，包标识 `Facebook.Muse`，以及 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未下载官方安装包，未使用凭据）：商店版本仍是 `7.19.0.0`，包名 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，`bundle` 为 true。运行库仍是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，主包 227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T20:49:20Z`。仓库 stars 是 6，forks 是 2。没有调用安装接口，也没有改已发布资产。
+
+退出码 50 和 52 在 `Add-AppxPackage` 报错时，红字会附上 Windows 报出的原因。这个原因点名正在安装的包路径，路径里有账户名。红字会被贴进 issue。清单读失败（退出码 45）已经把盘符路径、UNC 和 `/Users/`、`/home/` 换成 `[local path]`，这两句还没有。
+
+仓库脚本现在是 82707 字节、LF。2026-12-28 的记录是 82240 字节。已发布脚本仍是 83652 字节、CRLF，换行归一后 82240 字节。
+
+现在这两句在写出红字前走同一段替换。账户目录换成 `[local path]`，文件名留在后面：盘符路径里的 `Users` 或 `Documents and Settings`，UNC 里的同一段，以及 `/Users/`、`/home/`。没有账户目录的路径整段留下。替掉之后仍超过 300 个字符才截断。退出码仍是 50 和 52。运行库红字仍是 `The runtime was not installed`，主包红字仍是 `Muse was not installed`，并写 `Windows reported`。下一步仍按 Muse 还开着、确认被取消、没有权限，或其他失败分开。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。

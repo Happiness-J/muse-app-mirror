@@ -8860,6 +8860,7 @@ function global:Add-AppxPackage {
         self.assertIn("Windows reported: Deployment failed with HRESULT: 0x80070005.", output)
         self.assertIn("Failed to reach state PackagesInUseClosed.", output)
         self.assertNotIn("install the matching runtime .appx first", output)
+        self.assertNotIn(str(self.root), output)
 
     def test_packages_in_use_on_the_runtime_keeps_exit_50(self):
         pwsh = shutil.which("pwsh")
@@ -8899,6 +8900,7 @@ function global:Add-AppxPackage {
         self.assertIn("Windows reported: Deployment failed with HRESULT: 0x80070005.", output)
         self.assertNotIn("Installing Facebook.Muse_", output)
         self.assertNotIn("an administrator has to allow", output)
+        self.assertNotIn(str(self.root), output)
 
     def test_other_add_appx_failure_keeps_the_generic_next_step(self):
         pwsh = shutil.which("pwsh")
@@ -8947,6 +8949,68 @@ function global:Add-AppxPackage {
         self.assertIn("install the matching runtime .appx first", output)
         self.assertNotIn("deployment service is busy", output)
         self.assertNotIn("Close Muse", output)
+
+
+
+    def test_add_appx_error_does_not_share_a_local_path(self):
+        """An install failure names the package path. That path stays off exits 50 and 52.
+
+        Add-AppxPackage includes the file it was asked to install. Exit 50
+        still says the runtime was not installed. Exit 52 still says Muse was
+        not installed. The red text does not repeat the path or the account
+        name inside it.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        leaked = r"C:\Users\alice\AppData\Local\MuseAppMirror\Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle"
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Name)
+    if ($env:M584_RUNTIME -eq 'ready' -and $Name -eq 'Microsoft.WindowsAppRuntime.2') {
+        [pscustomobject]@{
+            Name = $Name
+            Version = [version]'2.7.2.0'
+            Architecture = 'X64'
+            Status = 'Ok'
+        }
+    }
+}
+function global:Add-AppxPackage {
+    [CmdletBinding()]
+    param([string]$Path)
+    throw ("Could not open " + $env:M584_LEAK)
+}
+& $env:M584_SCRIPT -Destination $env:M584_ROOT
+"""
+        for stage, code, marker in (
+            ("runtime", 50, "The runtime was not installed"),
+            ("muse", 52, "Muse was not installed"),
+        ):
+            env = self.windows_env()
+            env["M584_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+            env["M584_ROOT"] = str(self.root)
+            env["M584_LEAK"] = leaked
+            env["M584_RUNTIME"] = "ready" if stage == "muse" else ""
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+            output = completed.stdout + completed.stderr
+            self.assertEqual(completed.returncode, code, output)
+            self.assertIn(marker, output)
+            self.assertIn("[local path]", output)
+            self.assertIn("Windows reported:", output)
+            self.assertNotIn(leaked, output)
+            self.assertNotIn("alice", output)
+            self.assertNotIn("AppData", output)
 
 
     def test_canceled_confirmation_and_denied_install_name_different_next_steps(self):
@@ -15395,7 +15459,7 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertIn("latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 现在是 83652 字节、CRLF、`ScriptVersion: 2026-12-28`", table)
         self.assertNotIn("latest `muse-app-7.16.0.0`", table)
         self.assertIn("已发布脚本（ScriptVersion 2026-12-28，83652 字节，CRLF，换行归一后 82240 字节）红字已经写出这一句下一步。", table)
-        self.assertIn("仓库脚本是 82240 字节、LF。", table)
+        self.assertIn("仓库脚本是 82707 字节、LF。", table)
         self.assertIn("2026-12-28 的记录是 82104 字节、LF，换行归一后与当时的已发布脚本逐字节相同。", table)
         self.assertNotIn("没有这句下一步", table)
         section = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8").split("## M463（2026-12-27，退出码 18 的下一步和已发布脚本对上）", 1)[1]
@@ -15423,7 +15487,7 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("# ScriptVersion: 2026-12-28", script)
-        self.assertEqual(len(script.encode("utf-8")), 82240)
+        self.assertEqual(len(script.encode("utf-8")), 82707)
 
 
 class SignatureErrorPathTests(unittest.TestCase):
@@ -15440,7 +15504,7 @@ class SignatureErrorPathTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", script)
-        self.assertEqual(len(script.encode("utf-8")), 82240)
+        self.assertEqual(len(script.encode("utf-8")), 82707)
 
 
 class ManifestReadErrorPathTests(unittest.TestCase):
@@ -15461,7 +15525,29 @@ class ManifestReadErrorPathTests(unittest.TestCase):
         self.assertNotIn("Windows reported: $($_.Exception.Message)", window)
         build = script.split("function Test-MinimumWindowsBuild", 1)[1].split("function ConvertTo-DottedVersion", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", build)
-        self.assertEqual(len(script.encode("utf-8")), 82240)
+        self.assertEqual(len(script.encode("utf-8")), 82707)
+
+
+class InstallFailurePathTests(unittest.TestCase):
+    def test_operations_records_the_install_failure_path(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M584（2026-12-29，退出码 50 和 52 的红字不再带上包路径）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("82707", section)
+        self.assertIn("[local path]", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        runtime = script.split("Installing dependency", 1)[1].split("function ", 1)[0]
+        bundle = script.split("Installing $($bundle.Name)", 1)[1].split("function ", 1)[0]
+        self.assertIn("Hide-LocalPath -Text $_.Exception.Message", runtime)
+        self.assertIn("Hide-LocalPath -Text $_.Exception.Message", bundle)
+        self.assertNotIn("$reason = $_.Exception.Message", runtime)
+        self.assertNotIn("$reason = $_.Exception.Message", bundle)
+        self.assertEqual(len(script.encode("utf-8")), 82707)
 
 
 class PublishedInstallScriptSizeTests(unittest.TestCase):
@@ -15479,8 +15565,8 @@ class PublishedInstallScriptSizeTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 82240)
-        self.assertEqual(hashlib.sha256(script).hexdigest(), "00428ff7718dbf562a1c579d14cb0395007a4371bc8ec95fab8af8299c3bec73")
+        self.assertEqual(len(script), 82707)
+        self.assertEqual(hashlib.sha256(script).hexdigest(), "d8b96ed6f223d79836f71a46f62fb50b9c49c15031f928d87da84b686d18fce5")
 
 
 class MissingRuntimeWarningTests(unittest.TestCase):
