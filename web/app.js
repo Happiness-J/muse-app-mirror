@@ -720,22 +720,12 @@
       node.appendChild(document.createTextNode(String(name)));
       return;
     }
-    var tail = pieces.slice(2).join("_");
-    var mark = "_~_";
-    var at = tail.lastIndexOf(mark);
-    if (at < 0) {
-      mark = "._";
-      at = tail.lastIndexOf(mark);
-    }
-    if (at < 0) {
-      node.appendChild(document.createTextNode(pieces[0] + "_" + pieces[1] + "_" + tail));
-      return;
-    }
+    // Break only on "_" so "neutral_." never starts the next line as "._…".
     node.appendChild(document.createTextNode(pieces[0] + "_" + pieces[1] + "_"));
-    node.appendChild(document.createElement("wbr"));
-    node.appendChild(document.createTextNode(tail.slice(0, at + mark.length)));
-    node.appendChild(document.createElement("wbr"));
-    node.appendChild(document.createTextNode(tail.slice(at + mark.length)));
+    for (var index = 2; index < pieces.length; index += 1) {
+      node.appendChild(document.createElement("wbr"));
+      node.appendChild(document.createTextNode((index > 2 ? "_" : "") + pieces[index]));
+    }
   }
 
   function fillWrapped(node, text) {
