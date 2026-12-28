@@ -1067,6 +1067,7 @@
 
 
   var WORKFLOW_PAGE_MAX_BYTES = 1024 * 1024;
+  var RELEASE_PAGE_MAX_BYTES = 1024 * 1024;
 
   function workflowPage(text) {
     if (typeof text !== "string") return null;
@@ -1178,10 +1179,16 @@
       headers: { Accept: "application/vnd.github+json" }
     })
       .then(function (response) {
-        if (!response.ok) {
+        if (!response.ok || typeof response.text !== "function") {
           throw new Error("GitHub API HTTP " + response.status);
         }
-        return response.json();
+        return response.text();
+      })
+      .then(function (text) {
+        if (typeof text !== "string" || text.length > RELEASE_PAGE_MAX_BYTES) {
+          throw new Error("GitHub API response is larger than " + RELEASE_PAGE_MAX_BYTES + " bytes");
+        }
+        return JSON.parse(text);
       })
       .then(function (release) {
         if (loadError) return;
