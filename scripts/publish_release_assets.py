@@ -85,8 +85,9 @@ def release_is_ready(assets_path: Path, directory: Path) -> int:
 
     A prerelease stays unpublished as latest until every local file is an
     ``uploaded`` asset and no ``uploading-`` name remains. When the checksum
-    list is present, those stored files must be the listed bytes. This check
-    only reads the directory. A mismatched package is not a finished release.
+    list, manifest, and notes are all present, they must name the same files
+    and those stored files must be the listed bytes. This check only reads
+    the directory. A mismatched package is not a finished release.
     Anything else keeps the previous complete release on ``/releases/latest``.
     """
     rows = json.loads(assets_path.read_text(encoding="utf-8"))
@@ -104,9 +105,26 @@ def release_is_ready(assets_path: Path, directory: Path) -> int:
     leftovers = sorted(name for name in by_name if name.startswith("uploading-"))
     mismatched = []
     checksum_path = directory / "SHA256SUMS-windows.txt"
-    if not missing and not leftovers and checksum_path.is_file():
+    manifest_path = directory / "release-manifest.json"
+    notes_path = directory / "release-notes.md"
+    if (
+        not missing
+        and not leftovers
+        and checksum_path.is_file()
+        and manifest_path.is_file()
+        and notes_path.is_file()
+    ):
         checksum_text = checksum_path.read_text(encoding="utf-8")
-        if checksum_lines_are_sha256(checksum_text) and not release_bytes_match_checksums(directory, checksum_text):
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            mirror_windows.release_notes_match_metadata(
+                manifest,
+                notes_path.read_text(encoding="utf-8"),
+                checksum_text,
+            )
+        except (OSError, UnicodeError, json.JSONDecodeError, RuntimeError, KeyError, TypeError):
+            mismatched.append("manifest")
+        if "checksum" not in mismatched and checksum_lines_are_sha256(checksum_text) and not release_bytes_match_checksums(directory, checksum_text):
             mismatched.append("checksum")
     if missing or leftovers or mismatched:
         detail = []
@@ -114,7 +132,9 @@ def release_is_ready(assets_path: Path, directory: Path) -> int:
             detail.append("missing " + ", ".join(missing))
         if leftovers:
             detail.append("leftover " + ", ".join(leftovers))
-        if mismatched:
+        if "manifest" in mismatched:
+            detail.append("manifest does not match the checksum list and release notes")
+        if "checksum" in mismatched:
             detail.append("checksum does not match the release files")
         raise RuntimeError("release is not ready to mark latest: " + "; ".join(detail))
     return 0

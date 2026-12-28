@@ -11471,6 +11471,37 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
                 publish_release_assets.release_is_ready(assets, incoming)
             self.assertEqual(package.read_bytes(), b"other-bytes")
 
+    def test_ready_release_stops_when_manifest_names_another_package(self):
+        """Checksummed files are not a release when the manifest names other bytes."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            incoming = root / "incoming"
+            self.release_dir(incoming, "6.32.0.0", "c" * 64)
+            package_name = "Facebook.Muse_6.32.0.0_neutral_._example.msixbundle"
+            original = incoming / "Facebook.Muse_6.32.0.0_neutral_~_example.msixbundle"
+            original.rename(incoming / package_name)
+            for metadata_name in ("SHA256SUMS-windows.txt", "release-manifest.json", "release-notes.md"):
+                metadata_path = incoming / metadata_name
+                metadata_path.write_text(
+                    metadata_path.read_text(encoding="utf-8").replace(original.name, package_name),
+                    encoding="utf-8",
+                )
+            manifest_path = incoming / "release-manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["windows"]["fileName"] = "other-package.msixbundle"
+            manifest["windows"]["sha256"] = "ab" * 32
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            names = sorted(path.name for path in incoming.iterdir() if path.is_file())
+            assets = root / "assets.json"
+            assets.write_text(
+                json.dumps([{"name": name, "state": "uploaded"} for name in names]),
+                encoding="utf-8",
+            )
+            before = {path.name: path.read_bytes() for path in incoming.iterdir()}
+            with self.assertRaisesRegex(RuntimeError, "manifest does not match"):
+                publish_release_assets.release_is_ready(assets, incoming)
+            self.assertEqual({path.name: path.read_bytes() for path in incoming.iterdir()}, before)
+
     def test_publish_step_holds_latest_until_the_release_is_complete(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         publish = workflow.split("      - name: Publish GitHub Release\n", 1)[1]
@@ -11497,6 +11528,7 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
         architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
         publish = architecture.split("## 发布", 1)[1].split("## 定时与失败", 1)[0]
         self.assertIn("响应里的 `digest` 若是 `sha256:`，还必须等于刚上传的本地文件", publish)
+        self.assertIn("校验清单、manifest 和发布说明一致、文件字节也对得上之后，才取消预发布并标成 latest", publish)
         self.assertIn("不相等就停在这一步，不删除同名的旧资产", publish)
         self.assertIn("没有 `digest` 时仍只核 `state` 和字节数", publish)
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
