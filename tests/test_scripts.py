@@ -15478,7 +15478,7 @@ class PublishedInstallScriptSizeTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_bytes()
+        script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
         self.assertEqual(len(script), 82240)
         self.assertEqual(hashlib.sha256(script).hexdigest(), "00428ff7718dbf562a1c579d14cb0395007a4371bc8ec95fab8af8299c3bec73")
 
