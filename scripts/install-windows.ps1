@@ -400,7 +400,8 @@ function Test-MinimumWindowsBuild {
     try {
         $manifest = Get-Content -LiteralPath $manifestPath -Raw -ErrorAction Stop | ConvertFrom-Json
     } catch {
-        Stop-Install -Code 17 -Message "Could not read release-manifest.json, so this PC's Windows build was not compared with this package. Nothing was installed. Download that file again into the same folder, then run the command again. The copy already on this PC was left unchanged. Windows reported: $($_.Exception.Message)"
+        $reason = Hide-LocalPath -Text $_.Exception.Message
+        Stop-Install -Code 17 -Message "Could not read release-manifest.json, so this PC's Windows build was not compared with this package. Nothing was installed. Download that file again into the same folder, then run the command again. The copy already on this PC was left unchanged. Windows reported: $reason"
     }
     $declared = [string]$manifest.windows.minWindowsVersion
     $required = ConvertTo-DottedVersion -Text $declared
@@ -1075,7 +1076,8 @@ try {
     try {
         $packageManifest = Get-Content -LiteralPath $manifestPath -Raw -ErrorAction Stop | ConvertFrom-Json
     } catch {
-        Stop-Install -Code 45 -Message "Could not read release-manifest.json, so this script cannot tell which .msixbundle is Muse. Nothing was installed. Download that file again into the same folder, then run the command again. The copy already on this PC was left unchanged. Windows reported: $($_.Exception.Message)"
+        $reason = Hide-LocalPath -Text $_.Exception.Message
+        Stop-Install -Code 45 -Message "Could not read release-manifest.json, so this script cannot tell which .msixbundle is Muse. Nothing was installed. Download that file again into the same folder, then run the command again. The copy already on this PC was left unchanged. Windows reported: $reason"
     }
     $packageIdentity = Get-ManifestPackageIdentity -Manifest $packageManifest
     if (-not $packageIdentity) {
