@@ -3336,3 +3336,11 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 排上传和标 latest 之前会读 `gh release view` 写下的资产清单，里面是每个资产的名字和状态。现场这一份只有几行。一份超过 1 MiB、前缀仍是清单的文件以前会整段读入再解析。现在这一份先看文件大小。超过 1 MiB 就停，不解码，也不拿它排发布或标 latest。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M574（2026-12-29，三步列表的标题改到列表前面）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T19:04:27Z`。运行库仍是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`。没有调用安装接口，也没有改已发布资产。
+
+下载页三步列表写着 `aria-labelledby="steps-title"`，标题 `#steps-title` 原来排在 `</ol>` 之后。这个标题不在列表前面，列表的无障碍名称对不上「三步」。现在这一行标题挪到列表前面，文字仍是「三步」，样式类没动。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
