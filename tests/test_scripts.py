@@ -12634,6 +12634,15 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("非官方声明没有改", section)
         self.assertNotIn("closes #", section)
 
+    def test_operations_records_the_store_link_response_cap(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M565（2026-12-28，StoreLink 读取超过 1 MiB 不再解析）", 1)[1]
+        self.assertIn("shouldRelease", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("1 MiB", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertNotIn("closes #", section)
+
     def test_operations_records_the_signature_body_cap(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         section = text.split("## M564（2026-12-28，签名结果超过 1 MiB 不再解析）", 1)[1]

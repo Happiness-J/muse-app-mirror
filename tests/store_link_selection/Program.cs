@@ -312,8 +312,13 @@ var server = Task.Run(async () =>
         {
             "/bad" => "<not-soap>"u8.ToArray(),
             "/fault" => """<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"><s:Body><s:Fault><s:Code><s:Value>s:Receiver</s:Value></s:Code></s:Fault></s:Body></s:Envelope>"""u8.ToArray(),
+            "/huge" => new byte[1024 * 1024 + 1],
             _ => Array.Empty<byte>(),
         };
+        if (path == "/huge")
+        {
+            body[0] = (byte)'<';
+        }
         context.Response.ContentLength64 = body.Length;
         if (body.Length > 0)
         {
@@ -342,6 +347,7 @@ async Task<bool> Rejects(string url)
 Expect("an empty FE3 body is not a successful response", await Rejects("http://127.0.0.1:8765/empty"));
 Expect("a malformed FE3 body is not a successful response", await Rejects("http://127.0.0.1:8765/bad"));
 Expect("an FE3 SOAP fault is not a successful response", await Rejects("http://127.0.0.1:8765/fault"));
+Expect("an FE3 body past 1 MiB is not a successful response", await Rejects("http://127.0.0.1:8765/huge"));
 var started = System.Diagnostics.Stopwatch.StartNew();
 var slowRejected = await Rejects("http://127.0.0.1:8765/slow");
 Expect(
