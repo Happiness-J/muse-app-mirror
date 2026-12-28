@@ -1911,6 +1911,23 @@ def install_script_version_stamp(script: str) -> str:
     return stamp
 
 
+# The repository install script and its published copy are small text files.
+# A larger file is not that script and is not loaded into the publish check.
+INSTALL_SCRIPT_MAX_BYTES = 1024 * 1024
+
+
+def install_script_text_file(path: Path) -> str:
+    """Read one install script, and stop past one mebibyte.
+
+    ``scripts/install-windows.ps1`` and a published ``Install-Muse.ps1`` are
+    small. A longer file is not decoded, and it is not this checkout's script.
+    """
+    size = Path(path).stat().st_size
+    if size > INSTALL_SCRIPT_MAX_BYTES:
+        raise RuntimeError(f"{Path(path).name} is more than {INSTALL_SCRIPT_MAX_BYTES} bytes")
+    return Path(path).read_text(encoding="utf-8")
+
+
 def install_script_text(script: str) -> str:
     """Compare install scripts without treating CRLF as a different script.
 
@@ -1932,7 +1949,7 @@ def published_install_script_matches_repository(published_text: str, source_text
         source = ROOT / "scripts" / "install-windows.ps1"
         if not source.is_file():
             raise RuntimeError("repository install script is missing")
-        source_text = source.read_text(encoding="utf-8")
+        source_text = install_script_text_file(source)
     return install_script_text(published_text) == install_script_text(source_text)
 
 
@@ -1950,8 +1967,8 @@ def release_install_script_matches_repository(directory: Path) -> None:
     source = ROOT / "scripts" / "install-windows.ps1"
     if not source.is_file():
         raise RuntimeError("repository install script is missing")
-    published_text = published.read_text(encoding="utf-8")
-    source_text = source.read_text(encoding="utf-8")
+    published_text = install_script_text_file(published)
+    source_text = install_script_text_file(source)
     published_stamp = install_script_version_stamp(published_text)
     source_stamp = install_script_version_stamp(source_text)
     if published_stamp != source_stamp or not published_install_script_matches_repository(published_text, source_text):
