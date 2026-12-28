@@ -3499,6 +3499,16 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertNotIn("closes #", section)
 
+    def test_operations_records_the_probe_time_page_cap(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M567（2026-12-29，探测时间页超过 1 MiB 不再当成最近一次成功探测）", 1)[1]
+        self.assertIn("2026-12-28T16:39:56Z", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("1 MiB", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertNotIn("closes #", section)
+
     def test_pr_template_warns_against_closing_keywords(self):
         names = (
             ".github/PULL_REQUEST_TEMPLATE.md",
@@ -7154,7 +7164,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=2c80074a0872"', self.page)
+        self.assertIn('src="./app.js?v=7c9e097de46c"', self.page)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertNotIn("Not enough free disk space", self.page)
         self.assertNotIn("拒绝写入", self.page)
@@ -13122,7 +13132,44 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertIsNone(loaded[1]["softwareVersion"])
         self.assertIn("Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", loaded[1]["fileMeta"])
 
+    def test_a_workflow_page_past_one_mebibyte_is_not_a_probe_time(self):
+        """A successful workflow page past 1 MiB is not the last probe time.
 
+        The live page asks for one successful mirror run. That page is a few
+        kilobytes. response.json() still reads a larger body, and a prefix
+        that is a workflow object would become the probe time. A page inside
+        the limit still sets it. Past the limit, the version line stays and
+        the probe time stays blank.
+        """
+        newer = {
+            "tag_name": "muse-app-9.9.9.9",
+            "published_at": "2026-12-21T00:00:00Z",
+            "assets": [
+                {
+                    "name": "Facebook.Muse_9.9.9.9_neutral_~_x.msixbundle",
+                    "size": 222633742,
+                    "browser_download_url": "https://example.test/muse-app-9.9.9.9.msixbundle",
+                }
+            ],
+        }
+        small = {"workflow_runs": [{"created_at": "2026-12-21T05:49:38Z", "conclusion": "success"}]}
+        huge = '{"workflow_runs":[{"created_at":"2099-01-01T00:00:00Z"}]}' + (" " * (1024 * 1024))
+        loaded = self.run_page_fetch(
+            [
+                {"status": 200, "body": newer},
+                {"status": 200, "body": small},
+                {"status": 200, "body": newer},
+                {"status": 200, "body": huge, "raw": True},
+            ]
+        )
+        self.assertEqual(loaded[0]["softwareVersion"], "9.9.9.9")
+        self.assertEqual(loaded[0]["href"], "https://example.test/muse-app-9.9.9.9.msixbundle")
+        self.assertIn("2026-12-21", loaded[0]["meta"])
+        self.assertEqual(loaded[1]["softwareVersion"], "9.9.9.9")
+        self.assertEqual(loaded[1]["href"], "https://example.test/muse-app-9.9.9.9.msixbundle")
+        self.assertNotIn("2099-01-01", loaded[1]["meta"])
+        self.assertNotIn("最近一次成功探测", loaded[1]["meta"])
+        self.assertNotIn("Last successful probe", loaded[1]["meta"])
 
     def test_a_rate_limit_shows_the_bundled_release_instead_of_an_unread_version(self):
         """GitHub API 403 still shows the version saved in the page.

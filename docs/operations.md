@@ -3274,3 +3274,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在这四次成功输出先按 UTF-8 计字节。超过 1 MiB 就停止，不解析，也不把已经读到的前缀当成空页。正文不是 JSON 时同样停止。评论页也用同一上限。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M567（2026-12-29，探测时间页超过 1 MiB 不再当成最近一次成功探测）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T16:39:56Z`。没有调用安装接口，也没有改已发布资产。
+
+下载页在版本读到之后，再取 `mirror.yml` 最近一次成功运行，把 `created_at` 写进探测时间。现场这一页只有几 KB。成功响应仍交给 `response.json()`。一份超过 1 MiB、前缀仍是工作流对象的正文会被整段解析，然后把里面的时间写成最近一次成功探测。
+
+现在这一页先按正文长度计。超过 1 MiB 就停，不解析，探测时间留空。版本行和下载钮不动。正文不是 JSON 对象时同样留空。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
