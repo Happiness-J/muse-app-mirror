@@ -8061,6 +8061,68 @@ function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "
         self.assertNotIn("fixture refused", output)
         self.assertNotIn("Installing Facebook.Muse_", output)
 
+    def test_manifest_read_error_does_not_share_a_local_path(self):
+        """A manifest that cannot be opened names its path. That path stays off exit 45.
+
+        Get-Content includes the file it was asked to read. Exit 45 still says
+        the script cannot tell which bundle is Muse and nothing was installed.
+        The red text does not repeat the path or the account name inside it.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        (self.root / "release-manifest.json").write_text("{}", encoding="utf-8")
+        leaked = r"C:\Users\alice\AppData\Local\MuseAppMirror\release-manifest.json"
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value $env:M344_PROCESSOR
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
+function global:Get-Content {
+    [CmdletBinding()]
+    param(
+        $LiteralPath,
+        [switch]$Raw
+    )
+    if ($Raw -and [string]$LiteralPath -like '*release-manifest.json') {
+        throw ("Could not open " + $env:M582_LEAK)
+    }
+    if ($Raw) {
+        return Microsoft.PowerShell.Management\Get-Content -LiteralPath $LiteralPath -Raw
+    }
+    return Microsoft.PowerShell.Management\Get-Content -LiteralPath $LiteralPath
+}
+function global:Get-ItemProperty {
+    [CmdletBinding()]
+    param($Path)
+    throw "fixture refused $Path"
+}
+function global:Get-AppxPackage { [CmdletBinding()] param([string]$Name) }
+function global:Add-AppxPackage { [CmdletBinding()] param([string]$Path) throw "fixture refused $Path" }
+& $env:M582_SCRIPT -Destination $env:M582_ROOT
+"""
+        env = self.windows_env()
+        env["M582_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M582_ROOT"] = str(self.root)
+        env["M582_LEAK"] = leaked
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 45, output)
+        self.assertIn("Could not read release-manifest.json", output)
+        self.assertIn("which .msixbundle is Muse", output)
+        self.assertIn("[local path]", output)
+        self.assertIn("Nothing was installed.", output)
+        self.assertNotIn(leaked, output)
+        self.assertNotIn("alice", output)
+        self.assertNotIn("AppData", output)
+        self.assertNotIn("fixture refused", output)
+        self.assertNotIn("Installing Facebook.Muse_", output)
+
     def test_matching_windows_build_still_reaches_install(self):
         pwsh = shutil.which("pwsh")
         if pwsh is None:
@@ -15333,7 +15395,7 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertIn("latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 现在是 83513 字节、CRLF、`ScriptVersion: 2026-12-28`", table)
         self.assertNotIn("latest `muse-app-7.16.0.0`", table)
         self.assertIn("已发布脚本（ScriptVersion 2026-12-28，83513 字节，CRLF，换行归一后 82104 字节）红字已经写出这一句下一步。", table)
-        self.assertIn("仓库脚本是 82152 字节、LF。", table)
+        self.assertIn("仓库脚本是 82240 字节、LF。", table)
         self.assertIn("2026-12-28 的记录是 82104 字节、LF，换行归一后与当时的已发布脚本逐字节相同。", table)
         self.assertNotIn("没有这句下一步", table)
         section = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8").split("## M463（2026-12-27，退出码 18 的下一步和已发布脚本对上）", 1)[1]
@@ -15361,7 +15423,7 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("# ScriptVersion: 2026-12-28", script)
-        self.assertEqual(len(script.encode("utf-8")), 82152)
+        self.assertEqual(len(script.encode("utf-8")), 82240)
 
 
 class SignatureErrorPathTests(unittest.TestCase):
@@ -15378,7 +15440,28 @@ class SignatureErrorPathTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", script)
-        self.assertEqual(len(script.encode("utf-8")), 82152)
+        self.assertEqual(len(script.encode("utf-8")), 82240)
+
+
+class ManifestReadErrorPathTests(unittest.TestCase):
+    def test_operations_records_the_manifest_read_error_path(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M582（2026-12-29，退出码 45 的红字不再带上清单路径）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("82240", section)
+        self.assertIn("[local path]", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        window = script.split("so this script cannot tell which .msixbundle is Muse", 1)[1].split("function ", 1)[0]
+        self.assertIn("Hide-LocalPath -Text $_.Exception.Message", window)
+        self.assertNotIn("Windows reported: $($_.Exception.Message)", window)
+        build = script.split("function Test-MinimumWindowsBuild", 1)[1].split("function ConvertTo-DottedVersion", 1)[0]
+        self.assertIn("Hide-LocalPath -Text $_.Exception.Message", build)
+        self.assertEqual(len(script.encode("utf-8")), 82240)
 
 
 class MissingRuntimeWarningTests(unittest.TestCase):
