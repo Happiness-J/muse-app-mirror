@@ -15198,6 +15198,30 @@ class AssetListCapRecordTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
 
 
+class StepListLabelTests(unittest.TestCase):
+    def test_step_heading_precedes_the_labelled_list(self):
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        heading = page.index('<h2 id="steps-title"')
+        labelled = page.index('<ol class="steps" aria-labelledby="steps-title">')
+        self.assertLess(heading, labelled)
+        self.assertLess(labelled, page.index('id="step-1"'))
+        self.assertIn(">三步</h2>", page[heading:labelled])
+
+    def test_operations_records_the_step_list_label(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M574（2026-12-29，三步列表的标题改到列表前面）", 1)[1]
+        self.assertIn("2026-12-28T19:04:27Z", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("aria-labelledby", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+
+
 if __name__ == "__main__":
     unittest.main()
 
