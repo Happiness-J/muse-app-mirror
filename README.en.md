@@ -120,6 +120,21 @@ The one-line command without `-ReleaseTag`, and the download page, follow latest
 | 6.27.0.0 | 2026-12-16T19:02:00Z | 222307897 |
 | 6.25.0.0 | 2026-12-16T16:31:28Z | 222129201 |
 
+## FAQ
+
+**What is this?** An unofficial, byte-for-byte mirror of the official Muse Windows installer (`Facebook.Muse`, from the Microsoft Store, Product ID `9PPFK9B2FP5M`). A scheduled probe watches for new versions, published on [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest). Not affiliated with or endorsed by Meta or Microsoft.
+
+**How does it relate to the Microsoft Store?** It is not a Store entry point and does not change your system region. When the Store works and the app is listed, prefer the [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M). When the Store is unreachable or the app cannot be found, the one-line command installs the same official package.
+
+**Which platforms are supported?** Windows only (x64 and arm64). Phones, Mac, and Linux cannot install it; do not force-install the `.msixbundle` elsewhere. See `docs/macos-feasibility.md` for macOS.
+
+**Is it official? Is it safe?** The main package is the official `.msixbundle` signed by `Microsoft Marketplace CA`. Downloads are verified byte-for-byte against `SHA256SUMS-windows.txt` and `release-manifest.json`, and the installer re-checks them; see "Verifying the packages". This project does not modify, bundle, crack, or bypass accounts, regions, licensing, or enterprise policy.
+
+**How do I update?** Paste the same one-line command again and press Enter. It follows latest; when already on latest it prints `is already installed` and `Nothing changed`. Do not uninstall the Windows App Runtime.
+
+**How do I uninstall?** Run `Get-AppxPackage Facebook.Muse | Remove-AppxPackage` for the current account. To reinstall, paste the same one-line command again.
+
+**Do I need to sign in?** The first Muse launch stops at a welcome page; sign in with your own Meta account there. The installer itself needs no account.
 
 ## Contributing
 

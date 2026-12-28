@@ -119,6 +119,21 @@ MIT 只覆盖本仓库代码，不适用本仓库的 MIT License 的是官方安
 | 6.27.0.0 | 2026-12-16T19:02:00Z | 222307897 |
 | 6.25.0.0 | 2026-12-16T16:31:28Z | 222129201 |
 
+## 常见问题
+
+**这是什么？** 官方 Muse Windows 安装包（`Facebook.Muse`，来自 Microsoft Store，Product ID `9PPFK9B2FP5M`）的非官方原样镜像。字节不改，定时探测新版本，发布在 [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)。与 Meta、Microsoft 无隶属或背书关系。
+
+**和 Microsoft Store 什么关系？** 不是商店入口，也不改系统地区。商店打得开、搜得到时，请优先用 [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M)。商店打不开或搜不到时，用上面一条命令装同一份官方包。
+
+**哪些平台能装？** 只有 Windows（x64 和 arm64）。手机、Mac、Linux 装不了，也不要下 `.msixbundle` 硬装。macOS 可行性见 `docs/macos-feasibility.md`。
+
+**这是官方版吗？安全吗？** 主包是官方 `.msixbundle`，签名签发者是 `Microsoft Marketplace CA`，下载后按 `SHA256SUMS-windows.txt` 和 `release-manifest.json` 逐字节校验，脚本内置校验，见「校验安装包」。本项目不修改、不捆绑、不破解、不绕过账号、地区、授权或企业策略。
+
+**怎么更新？** 已经装过时，把同一条命令再贴一次，回车。它跟 latest；已是这一版时写 `is already installed`、`Nothing changed`。不要去卸 Windows App Runtime。
+
+**怎么卸载？** 当前账户执行 `Get-AppxPackage Facebook.Muse | Remove-AppxPackage`。卸完要再装，把那一整行再贴一次。
+
+**要登录吗？** 第一次打开 Muse 停在欢迎页，点登录，用你自己的 Meta 账号。安装脚本本身不需要任何账号。
 
 ## 参与贡献
 
