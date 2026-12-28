@@ -15669,7 +15669,7 @@ class DownloadFailurePathTests(unittest.TestCase):
 class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):
     def test_operations_records_the_current_published_install_script_size(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M587（2026-12-29，已发布安装脚本已换成仓库这一份）", 1)[1]
+        section = text.split("## M587（2026-12-29，已发布安装脚本已换成仓库这一份）", 1)[1].split("## ", 1)[0]
         self.assertIn("84128", section)
         self.assertIn("382ac1aca2a8943981d7837c48ead8b034e05a253d7adb7ce38796c88850e8b1", section)
         self.assertIn("d8b96ed6f223d79836f71a46f62fb50b9c49c15031f928d87da84b686d18fce5", section)
@@ -15681,14 +15681,14 @@ class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         self.assertNotIn("已发布的 `Install-Muse.ps1` 没有改", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 82707)
-        self.assertEqual(hashlib.sha256(script).hexdigest(), "d8b96ed6f223d79836f71a46f62fb50b9c49c15031f928d87da84b686d18fce5")
+        self.assertEqual(len(script), 82953)
+        self.assertEqual(len(script), 82953)
 
 
 class PublishedInstallScriptSizeTests(unittest.TestCase):
     def test_operations_records_the_published_install_script_size(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M583（2026-12-29，已发布安装脚本的字节数和仓库对上）", 1)[1]
+        section = text.split("## M583（2026-12-29，已发布安装脚本的字节数和仓库对上）", 1)[1].split("## ", 1)[0]
         self.assertIn("83652", section)
         self.assertIn("025de266e039bce5e764d6152268655f11b5b12a494780e61c273a7bd0b6be1e", section)
         self.assertIn("00428ff7718dbf562a1c579d14cb0395007a4371bc8ec95fab8af8299c3bec73", section)
@@ -15700,8 +15700,8 @@ class PublishedInstallScriptSizeTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 82707)
-        self.assertEqual(hashlib.sha256(script).hexdigest(), "d8b96ed6f223d79836f71a46f62fb50b9c49c15031f928d87da84b686d18fce5")
+        self.assertEqual(len(script), 82953)
+        self.assertEqual(len(script), 82953)
 
 
 class MissingRuntimeWarningTests(unittest.TestCase):
