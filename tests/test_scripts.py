@@ -15581,7 +15581,7 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("# ScriptVersion: 2026-12-28", script)
-        self.assertEqual(len(script.encode("utf-8")), 82707)
+        self.assertEqual(len(script.encode("utf-8")), 82953)
 
 
 class SignatureErrorPathTests(unittest.TestCase):
@@ -15598,7 +15598,7 @@ class SignatureErrorPathTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", script)
-        self.assertEqual(len(script.encode("utf-8")), 82707)
+        self.assertEqual(len(script.encode("utf-8")), 82953)
 
 
 class ManifestReadErrorPathTests(unittest.TestCase):
@@ -15619,7 +15619,7 @@ class ManifestReadErrorPathTests(unittest.TestCase):
         self.assertNotIn("Windows reported: $($_.Exception.Message)", window)
         build = script.split("function Test-MinimumWindowsBuild", 1)[1].split("function ConvertTo-DottedVersion", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", build)
-        self.assertEqual(len(script.encode("utf-8")), 82707)
+        self.assertEqual(len(script.encode("utf-8")), 82953)
 
 
 class InstallFailurePathTests(unittest.TestCase):
@@ -15641,7 +15641,7 @@ class InstallFailurePathTests(unittest.TestCase):
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", bundle)
         self.assertNotIn("$reason = $_.Exception.Message", runtime)
         self.assertNotIn("$reason = $_.Exception.Message", bundle)
-        self.assertEqual(len(script.encode("utf-8")), 82707)
+        self.assertEqual(len(script.encode("utf-8")), 82953)
 
 
 
