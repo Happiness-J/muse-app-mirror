@@ -1066,13 +1066,29 @@
   }
 
 
+  var WORKFLOW_PAGE_MAX_BYTES = 1024 * 1024;
+
+  function workflowPage(text) {
+    if (typeof text !== "string") return null;
+    if (text.length > WORKFLOW_PAGE_MAX_BYTES) return null;
+    var payload;
+    try {
+      payload = JSON.parse(text);
+    } catch (error) {
+      return null;
+    }
+    return payload && typeof payload === "object" ? payload : null;
+  }
+
   function loadProbeTime(repo) {
     return fetch(
       "https://api.github.com/repos/" + repo + "/actions/workflows/mirror.yml/runs?status=success&per_page=1",
       { cache: "no-store", headers: { Accept: "application/vnd.github+json" } }
     ).then(function (response) {
-      if (!response.ok) return null;
-      return response.json();
+      if (!response.ok || typeof response.text !== "function") return null;
+      return response.text();
+    }).then(function (text) {
+      return workflowPage(text);
     }).catch(function () {
       return null;
     }).then(function (payload) {

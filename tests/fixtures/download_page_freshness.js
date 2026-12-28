@@ -90,8 +90,13 @@ function responseFor(item) {
     ok: item.status >= 200 && item.status < 300,
     status: item.status,
     json() {
+      if (item.raw) return Promise.reject(new Error("raw body is not parsed"));
       if (typeof item.body === "string") return Promise.reject(new SyntaxError("Unexpected token"));
       return Promise.resolve(item.body);
+    },
+    text() {
+      if (typeof item.body === "string") return Promise.resolve(item.body);
+      return Promise.resolve(JSON.stringify(item.body));
     }
   };
 }
