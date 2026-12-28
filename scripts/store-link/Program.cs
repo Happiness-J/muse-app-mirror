@@ -308,8 +308,8 @@ internal static class Program
     private static async Task<string> ResolveWuCategoryIdAsync(HttpClient httpClient, string productId)
     {
         var url = $"{DisplayCatalogBaseUrl}/{Uri.EscapeDataString(productId)}?market=US&languages=en-US,en,neutral";
-        using var response = await httpClient.GetAsync(url);
-        var content = await response.Content.ReadAsStringAsync();
+        using var response = await httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+        var content = await ReadBoundedAsync(response);
         EnsureSuccess(response, content);
 
         using var document = JsonDocument.Parse(content);
@@ -590,6 +590,35 @@ internal static class Program
 
     private static readonly TimeSpan Fe3RequestTimeout = TimeSpan.FromSeconds(30);
 
+    // The category document and an FE3 SOAP body are both small. A body past
+    // this is not that document and is not parsed.
+    private const int OfficialBodyMaxBytes = 1024 * 1024;
+
+    private static async Task<string> ReadBoundedAsync(HttpResponseMessage response, CancellationToken cancellationToken = default)
+    {
+        var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        var buffer = new byte[8192];
+        using var collected = new MemoryStream();
+        while (collected.Length <= OfficialBodyMaxBytes)
+        {
+            var read = await stream.ReadAsync(buffer, cancellationToken);
+            if (read == 0)
+            {
+                break;
+            }
+
+            var room = OfficialBodyMaxBytes + 1 - (int)collected.Length;
+            var keep = Math.Min(read, room);
+            collected.Write(buffer, 0, keep);
+            if (collected.Length > OfficialBodyMaxBytes)
+            {
+                throw new InvalidOperationException($"response is larger than {OfficialBodyMaxBytes} bytes");
+            }
+        }
+
+        return Encoding.UTF8.GetString(collected.ToArray());
+    }
+
     private static async Task<string> PostSoapAsync(HttpClient httpClient, string url, string soap)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, url)
@@ -601,7 +630,7 @@ internal static class Program
             request,
             HttpCompletionOption.ResponseHeadersRead,
             timeout.Token);
-        var content = await response.Content.ReadAsStringAsync(timeout.Token);
+        var content = await ReadBoundedAsync(response, timeout.Token);
         EnsureSuccess(response, content);
         if (string.IsNullOrWhiteSpace(content))
         {
