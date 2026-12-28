@@ -7276,12 +7276,16 @@ class LandingPageStaticTests(unittest.TestCase):
     def test_column_status_and_title_share_one_centered_frame(self):
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
         frame = css.split(".container {", 1)[1].split("}", 1)[0]
-        self.assertIn("min(960px, calc(100% - 48px))", frame)
+        self.assertIn("min(1040px, calc(100% - 48px))", frame)
+        self.assertIn("max-width: 1040px", frame)
         self.assertIn("margin-inline: auto", frame)
         narrow = css.split("@media (max-width: 720px)", 1)[1].split("@media print", 1)[0]
-        self.assertIn("width: min(960px, calc(100% - 40px))", narrow)
+        self.assertIn("width: min(1040px, calc(100% - 32px))", narrow)
+        self.assertIn("max-width: 1040px", narrow)
         title = css.split("h1 {", 1)[1].split("}", 1)[0]
         self.assertIn("clamp(1.75rem, 4.6vw, 3.25rem)", title)
+        self.assertIn("max-width: 100%", title)
+        self.assertNotIn("18ch", title)
         self.assertIn("overflow-wrap: anywhere", title)
         phone_title = narrow.split("h1 {", 1)[1].split("}", 1)[0]
         self.assertIn("clamp(1.7rem, 7.2vw, 2.15rem)", phone_title)
