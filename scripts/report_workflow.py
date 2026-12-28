@@ -37,6 +37,24 @@ ISSUE_LIST_LIMIT = 20
 COMMENT_PAGE = 100
 # One probe walks at most this many comment pages. A short page ends the walk.
 COMMENT_PAGE_LIMIT = 20
+# `gh` prints one small JSON page. A larger stdout is not that page.
+GH_JSON_MAX_BYTES = 1024 * 1024
+
+
+
+def gh_json(stdout: str, label: str):
+    """Read one `gh` JSON page, and stop past one mebibyte.
+
+    A schedule page, issue page, comment page, or job list is small. A longer
+    stdout is not loaded into the JSON parser and is not a missing page.
+    """
+    encoded = stdout.encode("utf-8")
+    if len(encoded) > GH_JSON_MAX_BYTES:
+        raise RuntimeError(f"{label}: more than {GH_JSON_MAX_BYTES} bytes")
+    try:
+        return json.loads(stdout)
+    except json.JSONDecodeError as error:
+        raise RuntimeError(f"{label}: {error}") from error
 
 
 def issue_title_query(title: str) -> str:
@@ -90,8 +108,8 @@ def list_titled_issues(repo: str, title: str, state: str, gh) -> list[dict]:
             raise RuntimeError(f"gh issue list failed: {detail}")
         page = [
             issue
-            for issue in json.loads(completed.stdout or "[]")
-            if issue.get("title") == title and issue.get("number") not in seen
+            for issue in gh_json(completed.stdout or "[]", "gh issue list returned invalid JSON")
+            if isinstance(issue, dict) and issue.get("title") == title and issue.get("number") not in seen
         ]
         for issue in page:
             seen.add(issue["number"])
@@ -111,10 +129,7 @@ def _jq_page(stdout: str) -> tuple[int, str, str] | None:
     the body. ``json.loads`` ignores the newline ``gh`` added. An empty page
     is None.
     """
-    try:
-        payload = json.loads(stdout or "null")
-    except json.JSONDecodeError as error:
-        raise RuntimeError(f"gh issue comments returned no page count: {error}") from error
+    payload = gh_json(stdout or "null", "gh issue comments returned no page count")
     if isinstance(payload, str):
         # ``jq @json`` keeps characters as themselves. A JSON parser that
         # writes ``\uXXXX`` still means the same comment, so decode once more.
@@ -241,7 +256,12 @@ def failed_step_names(repo: str, run_id: str, gh=run_gh) -> list[str]:
         return []
     names: list[str] = []
     payload = completed.stdout.strip()
-    jobs = json.loads(payload) if payload.startswith("[") else [json.loads(line) for line in payload.splitlines() if line.strip()]
+    if len(payload.encode("utf-8")) > GH_JSON_MAX_BYTES:
+        raise RuntimeError(f"gh run jobs returned invalid JSON: more than {GH_JSON_MAX_BYTES} bytes")
+    try:
+        jobs = json.loads(payload) if payload.startswith("[") else [json.loads(line) for line in payload.splitlines() if line.strip()]
+    except json.JSONDecodeError as error:
+        raise RuntimeError(f"gh run jobs returned invalid JSON: {error}") from error
     for job in jobs:
         for step in job.get("steps") or []:
             if step:
@@ -369,7 +389,7 @@ def previous_scheduled_run(repo: str, current_run_id: str, gh=run_gh) -> dict | 
         if completed.returncode != 0:
             detail = (completed.stderr or completed.stdout).strip()
             raise RuntimeError(f"gh run list failed: {detail}")
-        page = json.loads(completed.stdout or "[]")
+        page = gh_json(completed.stdout or "[]", "gh run list returned invalid JSON")
         runs = [
             run
             for run in page
@@ -647,7 +667,7 @@ def scheduled_run_created_at(repo: str, run_id: str, gh=run_gh) -> str:
     if completed.returncode != 0:
         detail = (completed.stderr or completed.stdout).strip()
         raise RuntimeError(f"gh run view failed: {detail}")
-    payload = json.loads(completed.stdout or "{}")
+    payload = gh_json(completed.stdout or "{}", "gh run view returned invalid JSON")
     if payload.get("event") != "schedule":
         return ""
     return str(payload.get("createdAt") or "")
