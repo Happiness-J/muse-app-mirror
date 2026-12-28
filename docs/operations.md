@@ -3198,6 +3198,16 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 
 没有 429。本轮没有暂停轮换。
 
+## M560（2026-12-28，GitHub 正文超过 1 MiB 不再当成一次发布查询）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T03:34:59Z`。没有调用安装接口，也没有改已发布资产。
+
+查标签、查 latest 和读 Release 资产列表都用 `github_request`。一次成功响应会把正文全部读进内存再解析。已发布清单另有 1 MiB 上限，这次查询没有。超大正文若前缀刚好是 JSON 对象，或被当成可读的 404，探测仍会把它当成一次发布查询。
+
+现在这次查询和它的错误正文都最多读 1 MiB。再多一个字节就停下，不重试，也不把已经读到的前缀当成没有这个 Release。带 `message` 的正常 404 仍是第一次就返回。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
+
 ## M559（2026-12-28，同标题 issue 超过一页仍会查完）
 
 只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-27T21:11:41Z`。没有调用安装接口，也没有改已发布资产。

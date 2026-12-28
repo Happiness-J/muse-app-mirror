@@ -602,6 +602,38 @@ class ProbeReleaseTests(unittest.TestCase):
                     release_lookup=probe_release.release_exists,
                 )
 
+    def test_github_request_stops_when_the_body_is_over_one_mebibyte(self):
+        """A release lookup is one JSON object. A larger body is not a release.
+
+        The stand-in offers one extra byte past the cap. That byte is not read,
+        and the lookup stops instead of treating the prefix as a missing tag.
+        """
+
+        class Huge:
+            status = 200
+            sent = 0
+
+            def read(self, size=-1):
+                if size is None or size < 0:
+                    size = probe_release.GITHUB_JSON_MAX_BYTES + 2
+                if self.sent > probe_release.GITHUB_JSON_MAX_BYTES:
+                    raise AssertionError("oversized GitHub JSON was read past the cap")
+                if self.sent == probe_release.GITHUB_JSON_MAX_BYTES + 1:
+                    return b""
+                take = min(size, probe_release.GITHUB_JSON_MAX_BYTES + 1 - self.sent)
+                self.sent += take
+                return b"{" * take
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        with mock.patch.object(probe_release.urllib.request, "urlopen", lambda *_args, **_kwargs: Huge()):
+            with self.assertRaisesRegex(RuntimeError, "larger than"):
+                probe_release.release_exists("example/mirror", "muse-app-1", None)
+
     def test_github_request_rejects_malformed_json(self):
         class Response:
             status = 200
@@ -6573,13 +6605,20 @@ class OfflinePipelineTests(unittest.TestCase):
             if request.full_url.startswith("https://example.test/"):
                 return ShortLength()
 
+            raw_release = json.dumps(published).encode("utf-8")
+
             class Release:
                 status = 200
-                headers = {"Content-Length": None}
+                headers = {"Content-Length": str(len(raw_release))}
+                sent = False
 
                 def read(self, size=-1):
-                    raw = json.dumps(published).encode("utf-8")
-                    return raw if size is None or size < 0 or size >= len(raw) else raw[:size]
+                    if self.sent:
+                        return b""
+                    self.sent = True
+                    if size is None or size < 0:
+                        return raw_release
+                    return raw_release[:size]
 
                 def __enter__(self):
                     return self
@@ -6652,12 +6691,20 @@ class OfflinePipelineTests(unittest.TestCase):
                 seen["manifest_reads"] += 1
                 return Bounded()
 
+            raw_release = json.dumps(published).encode("utf-8")
+
             class Release:
                 status = 200
+                headers = {"Content-Length": str(len(raw_release))}
+                sent = False
 
                 def read(self, size=-1):
-                    raw = json.dumps(published).encode("utf-8")
-                    return raw if size is None or size < 0 or size >= len(raw) else raw[:size]
+                    if self.sent:
+                        return b""
+                    self.sent = True
+                    if size is None or size < 0:
+                        return raw_release
+                    return raw_release[:size]
 
                 def __enter__(self):
                     return self
@@ -12484,6 +12531,16 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("at StoreLink", section)
         self.assertIn("300", section)
         self.assertIn("安装脚本没有改", section)
+
+    def test_operations_records_the_github_json_body_cap(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M560（2026-12-28，GitHub 正文超过 1 MiB 不再当成一次发布查询）", 1)[1]
+        self.assertIn("2026-12-28T03:34:59Z", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("1 MiB", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertNotIn("closes #", section)
 
     def test_operations_records_the_issue_list_page_walk(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
