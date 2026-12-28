@@ -169,7 +169,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
 | 54 | 登记上的不是这一份 | 红字写 `did not replace the older copy` 时，关掉 Muse 后再跑同一条命令。红字写不是这一份登记上的时，去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
 
-这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 现在是 84128 字节、CRLF、`ScriptVersion: 2026-12-28`。换行归一后是 82707 字节，和仓库脚本逐字节相同。2026-12-29 记过的那一份是 83652 字节、CRLF，换行归一后 82240 字节。2026-12-24 记过的那一份是 68352 字节、CRLF、`ScriptVersion: 2026-12-24`，换行归一后 67195 字节；当时仓库脚本是 68546 字节、LF，和那一份不同。仓库脚本现在是 82707 字节、LF。2026-12-28 的记录是仓库脚本现在是 82104 字节。2026-12-24 的记录是仓库脚本现在是 68546 字节。`PROCESSOR_ARCHITECTURE` 为空时，已发布脚本和仓库脚本都停在退出码 18，红字都是 `processor architecture was not recognized`。仓库脚本这一句接着写换一台报出 x64 或 arm64 的电脑，再跑同一条命令，并且不要加 `-Architecture`。已发布脚本（ScriptVersion 2026-12-28，84128 字节，CRLF，换行归一后 82707 字节）红字已经写出这一句下一步，并和仓库脚本逐字节相同。2026-12-28 的记录是 82104 字节、LF，换行归一后与当时的已发布脚本逐字节相同。2026-12-29 早些时候的记录是已发布脚本 83652 字节、CRLF，换行归一后 82240 字节，退出码 46 去掉本地路径后不再与仓库脚本逐字节相同。x86 且没有 WOW64 时两边都是退出码 10。2026-12-23 对过的 `muse-app-7.16.0.0` 是 46609 字节，那一份还没有退出码 18。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的旧标签不整包重发。latest 上的 `Install-Muse.ps1` 若在换行归一后仍和仓库 `scripts/install-windows.ps1` 不同，同版本探测会只替换这一份脚本，不下载、不替换主包、运行库、校验清单、清单和说明。只差 CRLF 与 LF 时不替换。Windows 10 自带的 curl 7.55.1 不认识 `--retry-all-errors`，会以退出码 2 停在下载前；仓库脚本改用 `--retry-connrefused`。2026-12-26 的 latest `muse-app-7.19.0.0` 仍是旧参数，一行命令拿到的是那一份。
+这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 现在是 84377 字节、CRLF、`ScriptVersion: 2026-12-28`。换行归一后是 82953 字节，和仓库脚本逐字节相同。2026-12-29 记过的那一份是 84128 字节、CRLF，换行归一后 82707 字节。2026-12-29 记过的那一份是 83652 字节、CRLF，换行归一后 82240 字节。2026-12-24 记过的那一份是 68352 字节、CRLF、`ScriptVersion: 2026-12-24`，换行归一后 67195 字节；当时仓库脚本是 68546 字节、LF，和那一份不同。仓库脚本现在是 82953 字节、LF。2026-12-29 的记录是仓库脚本现在是 82707 字节。2026-12-28 的记录是仓库脚本现在是 82104 字节。2026-12-24 的记录是仓库脚本现在是 68546 字节。`PROCESSOR_ARCHITECTURE` 为空时，已发布脚本和仓库脚本都停在退出码 18，红字都是 `processor architecture was not recognized`。仓库脚本这一句接着写换一台报出 x64 或 arm64 的电脑，再跑同一条命令，并且不要加 `-Architecture`。已发布脚本（ScriptVersion 2026-12-28，84377 字节，CRLF，换行归一后 82953 字节）红字已经写出这一句下一步，并和仓库脚本逐字节相同。2026-12-29 的记录是已发布脚本 84128 字节、CRLF，换行归一后 82707 字节，并和当时的仓库脚本逐字节相同。2026-12-28 的记录是 82104 字节、LF，换行归一后与当时的已发布脚本逐字节相同。2026-12-29 早些时候的记录是已发布脚本 83652 字节、CRLF，换行归一后 82240 字节，退出码 46 去掉本地路径后不再与仓库脚本逐字节相同。x86 且没有 WOW64 时两边都是退出码 10。2026-12-23 对过的 `muse-app-7.16.0.0` 是 46609 字节，那一份还没有退出码 18。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的旧标签不整包重发。latest 上的 `Install-Muse.ps1` 若在换行归一后仍和仓库 `scripts/install-windows.ps1` 不同，同版本探测会只替换这一份脚本，不下载、不替换主包、运行库、校验清单、清单和说明。只差 CRLF 与 LF 时不替换。Windows 10 自带的 curl 7.55.1 不认识 `--retry-all-errors`，会以退出码 2 停在下载前；仓库脚本改用 `--retry-connrefused`。2026-12-26 的 latest `muse-app-7.19.0.0` 仍是旧参数，一行命令拿到的是那一份。
 
 ## 故障时怎么判断、怎么重试
 
@@ -2750,6 +2750,16 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 缺口在下载还在走时按 Ctrl+C。curl 自己失败时红字说未完成的那一份已经删掉，`finally` 也会删。按 Ctrl+C 时窗口没有这句红字，PowerShell 停在 `finally` 之前，临时文件夹里留下随机的半截文件。现在这一次的临时文件名叫 `muse-app-mirror-part-` 加随机名，进程退出时只删这一份。另一份同前缀的临时文件留着。已经对得上的文件不动，也没有安装。下一版中英文说明补上：窗口停在红字时未完成文件已删；下载还在走时按 Ctrl+C 没有红字，这一次的临时文件也会删掉。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skills): skip oversized binary attachments during URL import`，状态 OPEN，不是草稿，还没合并。本轮不评论，不催。
+
+没有 429。本轮没有暂停轮换。
+
+## M590（2026-12-29，已发布安装脚本又换成仓库这一份）
+
+只读探测（公开 Display Catalog `https://displaycatalog.mp.microsoft.com/v7.0/products/9PPFK9B2FP5M?market=US&languages=en-US,en,neutral`，以及公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未下载官方安装包，未使用凭据）：目录包名仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有 `7.20`。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。主包仍是 227714195 字节。`probe.json` 的 `generatedAt` 仍是 `2026-12-28T19:32:19Z`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口。
+
+2026-12-29 早些时候记下的已发布 `Install-Muse.ps1` 是 84128 字节、CRLF，换行归一后 82707 字节，SHA-256 `382ac1aca2a8943981d7837c48ead8b034e05a253d7adb7ce38796c88850e8b1`。公开资产现在是 84377 字节、CRLF，`ScriptVersion: 2026-12-28`。换行归一后是 82953 字节，和仓库 `scripts/install-windows.ps1` 逐字节相同，SHA-256 `c0c2442530551e270ad5e893a2f9e2364d01f12f50d5934e85964631b4dfd05f`。整份 CRLF 的 SHA-256 是 `1bf49a7c31b7c754249531bac3ee862fe81198b0e3a7f901666d280644c89c69`。
+
+中英 README 和退出码表后的说明仍把这份已发布脚本写成 84128 字节。现在这三处改成 84377 字节，归一后 82953 字节。更早段落里的 84128 和 82707 仍是当时的记录。安装脚本没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
 
