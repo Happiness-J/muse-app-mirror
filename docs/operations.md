@@ -2753,6 +2753,14 @@ multica 的 PR 编号 13910 在上游 `multica-ai/multica`，标题是 `fix(skil
 
 没有 429。本轮没有暂停轮换。
 
+## M612（2026-12-29，中文眉题补上手机和平板不能装）
+
+只读探测（公开 Display Catalog `https://displaycatalog.mp.microsoft.com/v7.0/products/9PPFK9B2FP5M?market=US&languages=en-US,en,neutral`，以及公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未下载官方安装包，未使用凭据）：目录包名仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有 `7.20`。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。`probe.json` 的 `generatedAt` 仍是 `2026-12-28T19:32:19Z`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+缺口在中文首屏眉题。无脚本时 HTML 写「只在 Windows 电脑上安装」，中文脚本也写成这一句，没有写手机和平板不能装。英文眉题是 “Installs on a Windows PC only”，同样没写 phones and tablets。现在中文改成「只在 Windows 电脑上安装。手机和平板不能装。」，英文改成 “Installs on a Windows PC only. Phones and tablets cannot.”。`web/app.js` 的查询串改成 `23b491b9073e`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
+
 ## M433（2026-12-26，API 读不到时校验链接跟记下的那一版）
 
 官方探测一次（`generatedAt` `2026-12-25T20:44:07Z`，仓库 `probe.json`，`gh release view --repo Happiness-J/muse-app-mirror`，未 force，未下载包体）：商店主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`。latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，不是草稿，也不是预发布。主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle` 是 227714195 字节。`web/app.js` 记下的最近一版是同一版本、同一文件名、同一字节数、同一发布时间。没有更高版本。没有下载，没有新发布。
