@@ -134,7 +134,7 @@ Chocolatey 社区包通常是 nuspec 加 `chocolateyInstall.ps1`，由脚本下�
 | 项 | 2026-12-28 的结果 |
 | --- | --- |
 | 仓库 | 5 stars、2 forks。description 仍是 241 个字符，homepage 仍是下载页。topics 不再是上面那 8 个，现在是 `direct-download`、`microsoft-store`、`mirror`、`msix`、`msixbundle`、`muse`、`muse-app`、`powershell`、`unofficial`、`windows`、`windows-app`、`windows-install`，共 12 个。本轮没有调用修改接口。 |
-| sitemap | `web/sitemap.xml` 和公开页 `https://happiness-j.github.io/muse-app-mirror/sitemap.xml` 的 `lastmod` 都是 `2026-12-25`，HTTP 200。上面写成 `2026-12-23` 的那一行已经过期。地址仍是这一个，`robots.txt` 仍指向它。 |
+| sitemap | `2026-12-29` 再取公开页，`web/sitemap.xml` 和 `https://happiness-j.github.io/muse-app-mirror/sitemap.xml` 的 `lastmod` 都是 `2026-12-29`，HTTP 200。上面写成 `2026-12-25` 的那一行已经过期。地址仍是这一个，`robots.txt` 仍指向它。 |
 | Windows App Runtime | `manifests/m/Microsoft/WindowsAppRuntime/2` 现在列到 `2.7.2`，`PackageVersion` 是 `2.7.2`，显示版本 `2.7.2.0`。上面「没有 `2.7.2`」和「最新仍是 `2.7.0`」已经过期。这是 winget 的安装器清单，不是本仓库附带的 `.appx`。 |
 | 其余链接 | 下载页、`releases/latest`、`Install-Muse.ps1`、`robots.txt`、`muse-code` 主页和 Chocolatey 两个包页都还在。后两个仍是 HTTP 404。`bucket/muse-code.json` 仍是另一个 Meta 产品，版本已是 `1.5.5-R11585.1`，主页没变。 |
 
