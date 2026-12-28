@@ -3445,3 +3445,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 中英 README 和退出码表后的说明仍把这份已发布脚本写成 83652 字节。现在这三处改成 84128 字节，归一后 82707 字节。更早段落里的 83652 和 82240 仍是当时的记录。安装脚本没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M588（2026-12-29，没有 curl 时下载失败的红字不再带上临时文件路径）
+
+只读探测（`DOTNET_EXE=$HOME/.dotnet/dotnet`，`scripts/store-link/bin/Release/net10.0/StoreLink.dll`，产品 `9PPFK9B2FP5M`，包标识 `Facebook.Muse`，以及 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未下载官方安装包，未使用凭据）：商店版本仍是 `7.19.0.0`，包名 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，`bundle` 为 true。运行库仍是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，主包 227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T22:38:28Z`。没有调用安装接口，也没有改已发布资产。
+
+没有 `curl.exe` 时，下载失败的红字会附上 Windows 报出的原因。这个原因点名临时文件，路径里有账户名。红字会被贴进 issue。锁失败、签名失败、清单读失败和安装失败已经把盘符路径、UNC 和 `/Users/`、`/home/` 换成 `[local path]`，这一句还没有。
+
+仓库脚本现在是 82953 字节、LF。2026-12-29 的记录是 82707 字节。已发布脚本仍是 84128 字节、CRLF，换行归一后 82707 字节。
+
+现在这一句在写出红字前走同一段替换，最长仍是 300 个字符。退出码仍是 30。磁盘满的红字仍是 `Could not download`，并写 `disk is full`。其余失败仍写检查网络后再跑同一条命令。未完成的下载仍会删掉，已经对得上的文件仍会留下。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。

@@ -10683,6 +10683,52 @@ function global:Get-PSDrive {
         partial = Path(marker.read_text(encoding="ascii").strip())
         self.assertFalse(partial.exists(), output)
 
+    def test_webrequest_download_failure_hides_a_local_path(self):
+        """Without curl, a download error names the temp file. That path stays off the red line."""
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        folder = self.root / "webrequest-path"
+        folder.mkdir()
+        (folder / "SHA256SUMS-windows.txt").write_text("already here\n", encoding="utf-8")
+        leaked = r"C:\Users\alice\AppData\Local\Temp\muse-app-mirror-part-secret.part"
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-Command {
+    param([Parameter(Position = 0)][string]$Name)
+    if ($Name -eq 'curl.exe') { return $null }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Invoke-WebRequest {
+    param($Uri, $OutFile)
+    throw ("Could not write " + $env:M588_LEAK)
+}
+function global:Get-PSDrive { param([string]$Name) return $null }
+& $env:M588_SCRIPT -Online -VerifyOnly -Destination $env:M588_ROOT
+"""
+        env = os.environ.copy()
+        env["M588_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M588_ROOT"] = str(folder)
+        env["M588_LEAK"] = leaked
+        completed = subprocess.run(
+            [pwsh, "-NoProfile", "-Command", runner],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 30, output)
+        self.assertIn("Could not download SHA256SUMS-windows.txt.", output)
+        self.assertIn("[local path]", output)
+        self.assertIn("muse-app-mirror-part-secret.part", output)
+        self.assertNotIn("alice", output)
+        self.assertNotIn(r"C:\Users", output)
+        self.assertNotIn("Verifying package checksums", output)
+        self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
+
     def test_repeat_download_removes_only_the_unfinished_file(self):
         """A second download that stops deletes its partial and keeps a match.
 
@@ -15596,6 +15642,28 @@ class InstallFailurePathTests(unittest.TestCase):
         self.assertNotIn("$reason = $_.Exception.Message", runtime)
         self.assertNotIn("$reason = $_.Exception.Message", bundle)
         self.assertEqual(len(script.encode("utf-8")), 82707)
+
+
+
+class DownloadFailurePathTests(unittest.TestCase):
+    def test_operations_records_the_download_failure_path(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M588（2026-12-29，没有 curl 时下载失败的红字不再带上临时文件路径）", 1)[1]
+        self.assertIn("2026-12-28T22:38:28Z", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("82953", section)
+        self.assertIn("[local path]", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        window = script.split("Invoke-WebRequest -Uri $Url -OutFile $partPath -UseBasicParsing", 1)[1].split("Get-Item -LiteralPath $partPath", 1)[0]
+        self.assertIn("Hide-LocalPath -Text $_.Exception.Message", window)
+        self.assertNotIn("$reason = $_.Exception.Message", window)
+        self.assertEqual(len(script.encode("utf-8")), 82953)
 
 
 class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):

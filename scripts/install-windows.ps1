@@ -722,7 +722,10 @@ function Save-ReleaseFile {
             try {
                 Invoke-WebRequest -Uri $Url -OutFile $partPath -UseBasicParsing
             } catch {
-                $reason = $_.Exception.Message
+                # The host names the temp file. That path includes the account
+                # folder. The red text is pasted into issues, so an account
+                # folder is replaced. The Windows error itself stays.
+                $reason = Hide-LocalPath -Text $_.Exception.Message
                 if ($reason -match 'disk|space|空间不足|0x80070070') {
                     Stop-Install -Code 30 -Message "Could not download $FileName because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. The unfinished download was removed. Files that already match are kept. No package was installed. Windows reported: $reason"
                 }
