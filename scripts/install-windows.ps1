@@ -534,8 +534,9 @@ function Hide-LocalPath {
     # includes the account name. The red text is pasted into issues, so a
     # local path is replaced. The Windows error itself stays.
     $accountFolder = '(?:Users|Documents and Settings)'
-    $windowsPath = '[A-Za-z]:\\(?:[^\s\\]+\\)*' + $accountFolder + '\\' + '[^\s]+'
-    $uncPath = '\\\\(?:[^\s\\]+\\)+' + $accountFolder + '\\' + '[^\s]+'
+    $folder = '(?:[^\s\\.]+\\)*'
+    $windowsPath = '[A-Za-z]:\\' + $folder + $accountFolder + '\\' + '[^\s]+'
+    $uncPath = '\\\\' + '(?:[^\s\\.]+\\)+' + $accountFolder + '\\' + '[^\s]+'
     $unixHome = '(?:/Users/|/home/)[^\s]+'
     $localPath = '(?i)' + $windowsPath + '|' + $uncPath + '|' + $unixHome
     $hidden = [regex]::Replace([string]$Text, $localPath, '[local path]')
