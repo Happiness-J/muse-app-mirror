@@ -31,6 +31,7 @@ from probe_release import (
     ROOT,
     configure_stdio,
     parse_bool,
+    read_bounded,
     require_package_version,
     resolve_store_packages,
     utc_now,
@@ -919,6 +920,11 @@ def inspect_bundle(path: Path, expected_identity: str, expected_version: str, si
     }
 
 
+# The live Details document is a few dozen kilobytes. A body past this is not
+# that document, and it is not loaded into the catalog parser.
+CATALOG_JSON_MAX_BYTES = 1024 * 1024
+
+
 def fetch_display_catalog(product_id: str, attempts: int = 3, timeout: int = 30, sleep=time.sleep) -> dict:
     if attempts < 1:
         raise ValueError(f"attempts must be at least 1, got {attempts}")
@@ -931,9 +937,12 @@ def fetch_display_catalog(product_id: str, attempts: int = 3, timeout: int = 30,
     for attempt in range(1, attempts + 1):
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
-                payload = json.loads(response.read().decode("utf-8"))
+                raw = read_bounded(response, CATALOG_JSON_MAX_BYTES)
+                payload = json.loads(raw.decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise RuntimeError("display catalog response is not a JSON object")
             break
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as error:
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError, RuntimeError, UnicodeDecodeError) as error:
             last_error = error
             print(
                 f"[catalog] attempt {attempt}/{attempts} failed: {error}",
