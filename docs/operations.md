@@ -3311,7 +3311,7 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 
 ## M571（2026-12-29，退出码 18 的说明补上下一步）
 
-只读探测（`DOTNET_EXE=/home/kam/.dotnet/dotnet python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror --output /tmp/muse-probe-719.json`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T18:26:41Z`。运行库仍是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`。没有调用安装接口，也没有改已发布资产。
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T18:26:41Z`。运行库仍是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`。没有调用安装接口，也没有改已发布资产。
 
 仓库脚本的退出码 18 红字已经写出下一步：换一台报出 x64 或 arm64 的电脑，再跑同一条命令，不要加 `-Architecture`。中英 README 和下一版说明只写到退出码是 18，没有这句下一步。第一次安装的人按说明走，不知道换哪一台电脑。
 
