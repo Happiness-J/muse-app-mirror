@@ -1832,7 +1832,7 @@ def mirror_packages(
         "mainFile": main_record["fileName"],
         "bundleSha256": main_record["sha256"],
         "dependencies": [record["fileName"] for record in dependency_records],
-        "manifest": str(manifest_path),
+        "manifest": manifest_path.name,
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return summary
