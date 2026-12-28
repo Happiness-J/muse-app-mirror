@@ -111,7 +111,8 @@ a:hover { text-decoration-thickness: 2px; }
   border: 0;
 }
 .container {
-  width: min(960px, calc(100% - 48px));
+  width: min(1040px, calc(100% - 48px));
+  max-width: 1040px;
   margin-inline: auto;
 }
 .site-header {
@@ -193,7 +194,7 @@ main { padding: 28px 0 24px; }
 }
 h1 {
   margin: 0;
-  max-width: 18ch;
+  max-width: 100%;
   font-size: clamp(1.75rem, 4.6vw, 3.25rem);
   line-height: 1.05;
   letter-spacing: -0.045em;
@@ -203,7 +204,7 @@ h1 {
 }
 .lead {
   margin: 14px 0 0;
-  max-width: 36rem;
+  max-width: 42rem;
   color: var(--ink);
   font-size: 1.15rem;
   line-height: 1.45;
@@ -380,7 +381,7 @@ code {
 .probe-time { flex: 1 0 100%; font-size: 0.82rem; order: 3; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
 @media (max-width: 720px) {
-  .container { width: min(960px, calc(100% - 40px)); }
+  .container { width: min(1040px, calc(100% - 32px)); max-width: 1040px; }
   .lang-switch button, #theme-toggle { padding: 0 8px; }
   main { padding-top: 20px; }
   .hero { padding-top: 20px; }
