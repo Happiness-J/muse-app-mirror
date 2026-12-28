@@ -14633,6 +14633,7 @@ process.stdout.write(JSON.stringify({
         self.assertNotIn("官方下载", missing_page)
         self.assertEqual(missing_page.count("This address is not on the download page."), 1)
         self.assertIn('id="missing-skip"', missing_page)
+        self.assertIn('<main id="content" class="container missing-main" tabindex="-1">', missing_page)
         self.assertIn('aria-label="回到下载页"', missing_page)
         self.assertIn("Skip to content", missing_page)
         self.assertIn("跳到主内容", missing_page)
@@ -15497,6 +15498,7 @@ class MissingPageSkipLabelTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         page = (ROOT / "web" / "404.html").read_text(encoding="utf-8")
         self.assertIn('id="missing-skip"', page)
+        self.assertIn('<main id="content" class="container missing-main" tabindex="-1">', page)
         self.assertIn("Skip to content", page)
         self.assertIn("Back to the download page", page)
 
