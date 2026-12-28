@@ -3308,3 +3308,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 下载页在 `2026-12-29` 改过，`web/sitemap.xml` 的 `lastmod` 仍是 `2026-12-25`。现在改成 `<lastmod>2026-12-29</lastmod>`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M571（2026-12-29，退出码 18 的说明补上下一步）
+
+只读探测（`DOTNET_EXE=/home/kam/.dotnet/dotnet python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror --output /tmp/muse-probe-719.json`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T18:26:41Z`。运行库仍是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`。没有调用安装接口，也没有改已发布资产。
+
+仓库脚本的退出码 18 红字已经写出下一步：换一台报出 x64 或 arm64 的电脑，再跑同一条命令，不要加 `-Architecture`。中英 README 和下一版说明只写到退出码是 18，没有这句下一步。第一次安装的人按说明走，不知道换哪一台电脑。
+
+现在中英 README 和下一版说明补上同一句下一步，并写明已发布的 `Install-Muse.ps1` 仍停在没有下一步的那句。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
