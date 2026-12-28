@@ -533,8 +533,9 @@ function Hide-LocalPath {
     # FileStream names the lock file. That path sits in the temp folder and
     # includes the account name. The red text is pasted into issues, so a
     # local path is replaced. The Windows error itself stays.
-    $windowsPath = '[A-Za-z]:\\(?:Users|Documents and Settings)\\' + '[^\s]+'
-    $uncPath = '\\\\[^\s]*\\(?:Users|Documents and Settings)\\' + '[^\s]+'
+    $accountFolder = '(?:Users|Documents and Settings)'
+    $windowsPath = '[A-Za-z]:\\(?:[^\s\\]+\\)*' + $accountFolder + '\\' + '[^\s]+'
+    $uncPath = '\\\\(?:[^\s\\]+\\)+' + $accountFolder + '\\' + '[^\s]+'
     $unixHome = '(?:/Users/|/home/)[^\s]+'
     $localPath = '(?i)' + $windowsPath + '|' + $uncPath + '|' + $unixHome
     $hidden = [regex]::Replace([string]$Text, $localPath, '[local path]')
