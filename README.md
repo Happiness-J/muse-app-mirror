@@ -123,6 +123,10 @@ MIT 只覆盖本仓库代码，不适用本仓库的 MIT License 的是官方安
 
 **这是什么？** 官方 Muse Windows 安装包（`Facebook.Muse`，来自 Microsoft Store，Product ID `9PPFK9B2FP5M`）的非官方原样镜像。字节不改，定时探测新版本，发布在 [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)。与 Meta、Microsoft 无隶属或背书关系。
 
+**Muse Windows 去哪下载？** 打开[下载页](https://happiness-j.github.io/muse-app-mirror/)，或去[最新 GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)。本页这一条 PowerShell 命令装最新官方 `.msixbundle`，不用微软商店，也不改系统地区。
+
+**微软商店打不开、或里面搜不到 Muse？** 用上面那一条命令：它装的是同一份官方包，签发者是 `Microsoft Marketplace CA`，和商店那份逐字节一致。商店打得开、搜得到时，请优先用 [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M)。
+
 **和 Microsoft Store 什么关系？** 不是商店入口，也不改系统地区。商店打得开、搜得到时，请优先用 [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M)。商店打不开或搜不到时，用上面一条命令装同一份官方包。
 
 **哪些平台能装？** 只有 Windows（x64 和 arm64）。手机、Mac、Linux 装不了，也不要下 `.msixbundle` 硬装。macOS 可行性见 `docs/macos-feasibility.md`。

@@ -124,6 +124,10 @@ The one-line command without `-ReleaseTag`, and the download page, follow latest
 
 **What is this?** An unofficial, byte-for-byte mirror of the official Muse Windows installer (`Facebook.Muse`, from the Microsoft Store, Product ID `9PPFK9B2FP5M`). A scheduled probe watches for new versions, published on [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest). Not affiliated with or endorsed by Meta or Microsoft.
 
+**Where do I download Muse for Windows?** On the [download page](https://happiness-j.github.io/muse-app-mirror/) or from the [latest GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest). The one-line PowerShell command on this page installs the latest official `.msixbundle` as-is, with no Microsoft Store and no region change.
+
+**The Microsoft Store won't open or Muse isn't listed there.** Use the one-line command above: it installs the same official package signed by `Microsoft Marketplace CA`, byte-for-byte identical to the Store one. When the Store works and lists Muse, prefer the [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M).
+
 **How does it relate to the Microsoft Store?** It is not a Store entry point and does not change your system region. When the Store works and the app is listed, prefer the [Microsoft Store](https://apps.microsoft.com/detail/9PPFK9B2FP5M). When the Store is unreachable or the app cannot be found, the one-line command installs the same official package.
 
 **Which platforms are supported?** Windows only (x64 and arm64). Phones, Mac, and Linux cannot install it; do not force-install the `.msixbundle` elsewhere. See `docs/macos-feasibility.md` for macOS.
