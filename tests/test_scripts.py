@@ -9461,6 +9461,15 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         self.assertEqual(readme_en.count(current_en), 1)
         self.assertIn("An empty `PROCESSOR_ARCHITECTURE` reaches this code", readme_en)
         self.assertNotIn("An empty `PROCESSOR_ARCHITECTURE` continues and reaches exit code 15", readme_en)
+        self.assertIn("换一台报出 x64 或 arm64 的电脑，再跑同一条命令。不要加 `-Architecture`", readme)
+        self.assertIn("已发布脚本仍停在没有下一步的那句", readme)
+        self.assertIn("The next step is a PC that reports x64 or arm64, then the same command again. Do not add `-Architecture`.", readme_en)
+        self.assertIn("still stops on the line that names no next step", readme_en)
+        notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        self.assertEqual(notes.count("下一步是换一台报出 x64 或 arm64 的电脑，再跑同一条命令。不要加 `-Architecture`。"), 1)
+        self.assertEqual(notes.count("The next step is a PC that reports x64 or arm64, then the same command again. Do not add `-Architecture`."), 1)
+        self.assertIn("随这一版发出的 `Install-Muse.ps1` 仍停在没有下一步的那句", notes)
+        self.assertIn("The `Install-Muse.ps1` shipped with this release still stops on the line that names no next step.", notes)
 
 
     def test_release_notes_follow_a_higher_minimum_windows_version(self):
