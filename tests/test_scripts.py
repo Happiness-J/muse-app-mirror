@@ -3474,6 +3474,31 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("https://example/runs/1", calls[3][-1])
         self.assertNotIn("skipped:no-previous", result)
 
+    def test_schedule_page_over_one_mebibyte_is_not_a_missing_run(self):
+        """A schedule page past 1 MiB is not an empty page.
+
+        Padding an empty JSON array past the cap used to parse as no previous
+        run, so the absence check skipped. The oversized page stops instead.
+        """
+        page = "[]" + (" " * (1024 * 1024))
+        self.assertGreater(len(page.encode("utf-8")), 1024 * 1024)
+        calls, fake = self.gh([(page, 0)])
+        with self.assertRaises(RuntimeError) as raised:
+            report_workflow.previous_scheduled_run("example/repo", "2", fake)
+        self.assertIn("more than 1048576 bytes", str(raised.exception))
+        self.assertEqual(calls[0][:2], ["run", "list"])
+        self.assertEqual(len(calls), 1)
+
+    def test_operations_records_the_schedule_page_cap(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M566（2026-12-29，缺席查询超过 1 MiB 不再当成没有上一档）", 1)[1]
+        self.assertIn("2026-12-28T16:22:17Z", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("1 MiB", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertNotIn("closes #", section)
+
     def test_pr_template_warns_against_closing_keywords(self):
         names = (
             ".github/PULL_REQUEST_TEMPLATE.md",
