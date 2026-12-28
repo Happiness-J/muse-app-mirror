@@ -1952,6 +1952,18 @@ class ManifestAndSignatureTests(unittest.TestCase):
             certificate = mirror_windows.verify_extracted_pkcs7(signature)
         self.assertTrue(mirror_windows.issuer_is_microsoft_marketplace(certificate["issuer"]))
 
+    def test_signature_result_stops_past_one_mebibyte(self):
+        """A signature body past 1 MiB is not the status object."""
+        huge = "{" + (" " * (1024 * 1024))
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.signature_result_object(huge, "package.msixbundle")
+        self.assertIn("more than 1048576 bytes", str(caught.exception))
+
+    def test_signature_result_rejects_a_json_list(self):
+        with self.assertRaises(RuntimeError) as caught:
+            mirror_windows.signature_result_object("[]", "package.msixbundle")
+        self.assertIn("response is not an object", str(caught.exception))
+
     def test_signature_tool_timeout_stops(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             signature = Path(temp_dir) / "signature.p7x"
@@ -12612,6 +12624,15 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("stars 3，forks 2", section)
         self.assertIn("已发布安装包没有改", section)
         self.assertIn("非官方声明没有改", section)
+        self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_signature_body_cap(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M564（2026-12-28，签名结果超过 1 MiB 不再解析）", 1)[1]
+        self.assertIn("shouldRelease", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("1 MiB", section)
+        self.assertIn("免责声明原文没有改", section)
         self.assertNotIn("closes #", section)
 
     def test_operations_records_the_store_link_body_cap(self):

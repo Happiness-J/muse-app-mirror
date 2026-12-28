@@ -434,6 +434,31 @@ def run_bounded(command: list[str], *, timeout_seconds: int, label: str, **kwarg
         raise RuntimeError(f"{label} timed out after {timeout_seconds}s") from error
 
 
+
+# Get-AuthenticodeSignature prints one small JSON object. A larger stdout is not that result.
+SIGNATURE_JSON_MAX_BYTES = 1024 * 1024
+
+
+def signature_result_object(stdout: str, name: str) -> dict:
+    """Read one Authenticode JSON object, and stop past one mebibyte.
+
+    PowerShell prints a short status object. A longer stdout is not loaded
+    into the JSON parser and is not a signature result.
+    """
+    encoded = stdout.encode("utf-8")
+    if len(encoded) > SIGNATURE_JSON_MAX_BYTES:
+        raise RuntimeError(
+            f"could not parse signature result for {name}: more than {SIGNATURE_JSON_MAX_BYTES} bytes"
+        )
+    try:
+        payload = json.loads(stdout.strip())
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"could not parse signature result for {name}: {stdout[:500]}") from exc
+    if not isinstance(payload, dict):
+        raise RuntimeError(f"could not parse signature result for {name}: response is not an object")
+    return payload
+
+
 def get_authenticode_signature(path: Path) -> dict:
     powershell = find_powershell()
     if powershell:
@@ -470,10 +495,7 @@ def get_authenticode_signature_windows(path: Path, powershell: str) -> dict:
     )
     if completed.returncode != 0:
         raise RuntimeError(f"Get-AuthenticodeSignature failed for {path.name}: {completed.stderr.strip()}")
-    try:
-        payload = json.loads(completed.stdout.strip())
-    except json.JSONDecodeError as exc:
-        raise RuntimeError(f"could not parse signature result for {path.name}: {completed.stdout[:500]}") from exc
+    payload = signature_result_object(completed.stdout, path.name)
 
     status = str(payload.get("status") or "")
     if status.lower() != "valid":
