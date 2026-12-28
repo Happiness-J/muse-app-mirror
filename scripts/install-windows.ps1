@@ -531,14 +531,14 @@ function Hide-LocalPath {
     param([string]$Text)
 
     # FileStream names the lock file. That path sits in the temp folder and
-    # includes the account name. The red text is pasted into issues, so a
-    # local path is replaced. The Windows error itself stays.
-    $accountFolder = '(?:Users|Documents and Settings)'
-    $folder = '(?:[^\s\\.]+\\)*'
-    $windowsPath = '[A-Za-z]:\\' + $folder + $accountFolder + '\\' + '[^\s]+'
-    $uncPath = '\\\\' + '(?:[^\s\\.]+\\)+' + $accountFolder + '\\' + '[^\s]+'
-    $unixHome = '(?:/Users/|/home/)[^\s]+'
-    $localPath = '(?i)' + $windowsPath + '|' + $uncPath + '|' + $unixHome
+    # includes the account name. The red text is pasted into issues, so an
+    # account folder is replaced. The Windows error itself stays. A path with
+    # no account folder, such as a runner work folder, stays too.
+    $account = '(?:Users|Documents and Settings)'
+    $windowsAccount = '[A-Za-z]:\\(?:[^\s\\]+\\)*' + $account + '\\[^\s]+'
+    $uncAccount = '\\\\(?:[^\s\\]+\\)+' + $account + '\\[^\s]+'
+    $unixAccount = '(?:/Users/|/home/)[^\s]+'
+    $localPath = '(?i)' + $windowsAccount + '|' + $uncAccount + '|' + $unixAccount
     $hidden = [regex]::Replace([string]$Text, $localPath, '[local path]')
     if ($hidden.Length -gt 300) {
         $hidden = $hidden.Substring(0, 300)
