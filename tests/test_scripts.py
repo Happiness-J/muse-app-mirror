@@ -7129,7 +7129,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=515177cc8f44"', self.page)
+        self.assertIn('src="./app.js?v=2c80074a0872"', self.page)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertNotIn("Not enough free disk space", self.page)
         self.assertNotIn("拒绝写入", self.page)
@@ -13811,9 +13811,9 @@ process.stdout.write(JSON.stringify(seen));
         self.assertEqual(line.count(glued), 1)
         self.assertNotIn(broken, line)
         name = built.split("function appendBrokenPackageName", 1)[1].split("function fillWrapped", 1)[0]
-        self.assertIn('tail.slice(0, at + mark.length)', name)
+        self.assertNotIn("tail.slice", name)
         self.assertLess(name.index('pieces[1] + "_"'), name.index("createElement(" + chr(34) + "wbr" + chr(34) + ")"))
-        self.assertLess(name.index("createElement(" + chr(34) + "wbr" + chr(34) + ")"), name.index("tail.slice(0, at + mark.length)"))
+        self.assertLess(name.index("createElement(" + chr(34) + "wbr" + chr(34) + ")"), name.index("pieces[index]"))
 
     def test_shown_package_name_keeps_the_tilde(self):
         """The name under the button and the check command keep the published tilde.
@@ -13846,7 +13846,39 @@ process.stdout.write(JSON.stringify(seen));
         breaker = built.split("function breakableName", 1)[1].split("function fillBreakable", 1)[0]
         self.assertIn("/([._~])/", breaker)
         name = built.split("function appendBrokenPackageName", 1)[1].split("function fillWrapped", 1)[0]
-        self.assertLess(name.index('var mark = "_~_"'), name.index('mark = "._"'))
+        self.assertNotIn('mark = "._"', name)
+        self.assertIn("pieces[index]", name)
+
+    def test_verify_wrap_does_not_open_a_line_with_dot_underscore(self):
+        """A narrow check command must not print the publisher id as its own token.
+
+        The live package is named neutral_._8xx8rvfyw5nnt. A break on "._"
+        puts "._8xx8rvfyw5nnt.msixbundle" on the next line, which is not a
+        path a reader can paste. Breaks stay on "_" only.
+        """
+        main = "Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle"
+        ready = {
+            "tag_name": "muse-app-7.19.0.0",
+            "published_at": "2026-12-25T03:05:00Z",
+            "assets": [
+                {"name": main, "size": 227714195, "browser_download_url": "https://example.test/main"},
+            ],
+        }
+        loaded = self.run_page_fetch(
+            [
+                {"status": 200, "body": ready},
+                {"status": 200, "body": {"workflow_runs": []}},
+            ]
+        )
+        verify = loaded[0]["verify"]
+        self.assertIn("'.\\" + main, verify)
+        self.assertEqual(verify.count(main), 2)
+        built = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        name = built.split("function appendBrokenPackageName", 1)[1].split("function fillWrapped", 1)[0]
+        self.assertNotIn('mark = "._"', name)
+        self.assertNotIn("tail.slice", name)
+        self.assertIn('pieces[index]', name)
+        self.assertLess(name.index('pieces[0] + "_" + pieces[1] + "_"'), name.index('createElement("wbr")'))
 
 
 class DownloadPageThemeLinkTests(unittest.TestCase):
