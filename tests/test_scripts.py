@@ -7221,7 +7221,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=16857d9ac840"', self.page)
+        self.assertIn('src="./app.js?v=dad345f2567c"', self.page)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertNotIn("Not enough free disk space", self.page)
         self.assertNotIn("拒绝写入", self.page)
@@ -14686,7 +14686,7 @@ setImmediate(() => {
     info: elements["install-info"].getAttribute("aria-label"),
     notice: elements["notice"].getAttribute("aria-label")
   };
-  const english = { lang: document.documentElement.lang, title: document.title, locale: elements["og-locale"].getAttribute("content"), description: elements["meta-description"].getAttribute("content"), ogTitle: elements["og-title"].getAttribute("content"), ogDescription: elements["og-description"].getAttribute("content"), twitterTitle: elements["twitter-title"].getAttribute("content"), twitterDescription: elements["twitter-description"].getAttribute("content"), search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), verify: elements["verify-command"].textContent, note: elements["verify-note"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id, open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})) };
+  const english = { lang: document.documentElement.lang, title: document.title, locale: elements["og-locale"].getAttribute("content"), description: elements["meta-description"].getAttribute("content"), ogTitle: elements["og-title"].getAttribute("content"), ogDescription: elements["og-description"].getAttribute("content"), twitterTitle: elements["twitter-title"].getAttribute("content"), twitterDescription: elements["twitter-description"].getAttribute("content"), search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), verify: elements["verify-command"].textContent, note: elements["verify-note"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id, zhCurrent: elements["lang-zh"].getAttribute("aria-current"), enCurrent: elements["lang-en"].getAttribute("aria-current"), zhLabel: elements["lang-zh"].getAttribute("aria-label"), enLabel: elements["lang-en"].getAttribute("aria-label"), open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})) };
   const fresh = guide.children.filter((child)=>child.tagName==="details");
   english.open = fresh.filter((row)=>row.open).map((row)=>row.children[0] ? row.children[0].textContent : "");
   document.activeElement = elements["nav-store"];
@@ -14697,7 +14697,7 @@ setImmediate(() => {
     info: elements["install-info"].getAttribute("aria-label"),
     notice: elements["notice"].getAttribute("aria-label")
   };
-  const chinese = { lang: document.documentElement.lang, title: document.title, locale: elements["og-locale"].getAttribute("content"), description: elements["meta-description"].getAttribute("content"), search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, verify: elements["verify-command"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id };
+  const chinese = { lang: document.documentElement.lang, title: document.title, locale: elements["og-locale"].getAttribute("content"), description: elements["meta-description"].getAttribute("content"), search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, verify: elements["verify-command"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id, zhCurrent: elements["lang-zh"].getAttribute("aria-current"), enCurrent: elements["lang-en"].getAttribute("aria-current"), zhLabel: elements["lang-zh"].getAttribute("aria-label"), enLabel: elements["lang-en"].getAttribute("aria-label") };
   process.stdout.write(JSON.stringify({ failed, live, english, chinese, regions: { en: englishRegions, zh: chineseRegions }, stored: storage["muse-mirror-lang"] || "", rowCount: rows.length }));
 });
 """
@@ -14758,6 +14758,14 @@ setImmediate(() => {
         self.assertEqual(seen["stored"], "zh")
         self.assertEqual(seen["regions"]["en"]["notice"], "Disclaimer")
         self.assertEqual(seen["regions"]["zh"]["notice"], "免责声明")
+        self.assertIsNone(seen["english"]["zhCurrent"])
+        self.assertEqual(seen["english"]["enCurrent"], "true")
+        self.assertEqual(seen["english"]["zhLabel"], "中文")
+        self.assertEqual(seen["english"]["enLabel"], "English, current language")
+        self.assertEqual(seen["chinese"]["zhCurrent"], "true")
+        self.assertIsNone(seen["chinese"]["enCurrent"])
+        self.assertEqual(seen["chinese"]["zhLabel"], "中文，当前语言")
+        self.assertEqual(seen["chinese"]["enLabel"], "English")
 
 
     def test_rejected_clipboard_copies_one_line_without_a_break(self):
