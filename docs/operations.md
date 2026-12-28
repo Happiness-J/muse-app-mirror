@@ -169,7 +169,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 53 | 没有登记到这个账户 | 用装的时候那个 Windows 账户再跑。管理员拦住就得由管理员放行 |
 | 54 | 登记上的不是这一份 | 红字写 `did not replace the older copy` 时，关掉 Muse 后再跑同一条命令。红字写不是这一份登记上的时，去掉 `-ReleaseTag` 再跑，装最新版。已登记的那一份不改 |
 
-这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 是 68352 字节、CRLF、`ScriptVersion: 2026-12-24`。换行归一后是 67195 字节。仓库脚本现在是 68546 字节、LF。换行归一后仍是 68546 字节，两者不再相同。`PROCESSOR_ARCHITECTURE` 为空时，已发布脚本和仓库脚本都停在退出码 18，红字都是 `processor architecture was not recognized`。仓库脚本这一句接着写换一台报出 x64 或 arm64 的电脑，再跑同一条命令，并且不要加 `-Architecture`。已发布脚本停在「还没下载，也没安装」，没有这句下一步。x86 且没有 WOW64 时两边都是退出码 10。2026-12-23 对过的 `muse-app-7.16.0.0` 是 46609 字节，那一份还没有退出码 18。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的旧标签不整包重发。latest 上的 `Install-Muse.ps1` 若在换行归一后仍和仓库 `scripts/install-windows.ps1` 不同，同版本探测会只替换这一份脚本，不下载、不替换主包、运行库、校验清单、清单和说明。只差 CRLF 与 LF 时不替换。Windows 10 自带的 curl 7.55.1 不认识 `--retry-all-errors`，会以退出码 2 停在下载前；仓库脚本改用 `--retry-connrefused`。2026-12-26 的 latest `muse-app-7.19.0.0` 仍是旧参数，一行命令拿到的是那一份。
+这一张表说明仓库 `scripts/install-windows.ps1`。latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 现在是 83513 字节、CRLF、`ScriptVersion: 2026-12-28`。换行归一后是 82104 字节。2026-12-24 记过的那一份是 68352 字节、CRLF、`ScriptVersion: 2026-12-24`，换行归一后 67195 字节；当时仓库脚本是 68546 字节、LF，和那一份不同。仓库脚本现在是 82104 字节、LF。2026-12-24 的记录是仓库脚本现在是 68546 字节。`PROCESSOR_ARCHITECTURE` 为空时，已发布脚本和仓库脚本都停在退出码 18，红字都是 `processor architecture was not recognized`。仓库脚本这一句接着写换一台报出 x64 或 arm64 的电脑，再跑同一条命令，并且不要加 `-Architecture`。已发布脚本（ScriptVersion 2026-12-28，83513 字节，CRLF，换行归一后 82104 字节）红字已经写出这一句下一步。仓库脚本是 82104 字节、LF，换行归一后与已发布脚本逐字节相同。x86 且没有 WOW64 时两边都是退出码 10。2026-12-23 对过的 `muse-app-7.16.0.0` 是 46609 字节，那一份还没有退出码 18。一行命令下的仍是已发布那一份，不是 main 上的脚本。更早标签上的脚本仍是发布当时的副本，不因这张表重发。发布清单在排上传前核对本目录的 `Install-Muse.ps1` 和仓库 `scripts/install-windows.ps1`：`ScriptVersion` 或正文对不上就停，不排上传。已经发出去的旧标签不整包重发。latest 上的 `Install-Muse.ps1` 若在换行归一后仍和仓库 `scripts/install-windows.ps1` 不同，同版本探测会只替换这一份脚本，不下载、不替换主包、运行库、校验清单、清单和说明。只差 CRLF 与 LF 时不替换。Windows 10 自带的 curl 7.55.1 不认识 `--retry-all-errors`，会以退出码 2 停在下载前；仓库脚本改用 `--retry-connrefused`。2026-12-26 的 latest `muse-app-7.19.0.0` 仍是旧参数，一行命令拿到的是那一份。
 
 ## 故障时怎么判断、怎么重试
 
@@ -3360,5 +3360,16 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T19:32:19Z`。运行库仍是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`。没有调用安装接口，也没有改已发布资产。
 
 排上传之前会读这一版的 `Install-Muse.ps1`，并和仓库里的 `scripts/install-windows.ps1` 对照。现场这两份都是小文本。一份超过 1 MiB 的安装脚本以前会整段读入再比较。现在这两份先看文件大小。超过 1 MiB 就停，不解码，也不拿它排发布。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
+
+
+## M580（2026-12-29，已发布脚本的退出码 18 已经写出下一步）
+
+只读探测（公开 Display Catalog 与 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未下载官方安装包，未使用凭据）：商店目录主包仍是 `Facebook.Muse_7.17.0.0_neutral_~_8xx8rvfyw5nnt`，比已发布 latest 旧。latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`。`shouldRelease` 沿用 `probe.json` 的 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T19:32:19Z`。没有调用安装接口，也没有改已发布资产。
+
+中英 README、退出码表后的说明，以及下一版说明，仍写已发布的 `Install-Muse.ps1` 停在没有下一步的那句。latest 上这一份现在是 83513 字节、CRLF、`ScriptVersion: 2026-12-28`。换行归一后是 82104 字节，和仓库 `scripts/install-windows.ps1` 逐字节相同。空的 `PROCESSOR_ARCHITECTURE` 仍停在退出码 18，红字已经写出换一台报出 x64 或 arm64 的电脑，再跑同一条命令，不要加 `-Architecture`。
+
+现在这三处改成已发布脚本已经写出这一句。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
