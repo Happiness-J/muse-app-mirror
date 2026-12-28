@@ -3318,3 +3318,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在中英 README 和下一版说明补上同一句下一步，并写明已发布的 `Install-Muse.ps1` 仍停在没有下一步的那句。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M572（2026-12-29，最新 Release 正文超过 1 MiB 不再换成这一版）
+
+只读探测（`python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：商店版本仍是 `7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。探测时间 `2026-12-28T18:47:20Z`。运行库仍是 `Microsoft.WindowsAppRuntime.2` x64 `2.7.2.0`、arm64 `2.7.2.0`。没有调用安装接口，也没有改已发布资产。
+
+下载页读取 `/releases/latest` 之后，用这份 JSON 换成这一版的版本号、主包和校验命令。现场这一份只有几十 KB。成功响应仍交给 `response.json()`。一份超过 1 MiB、前缀仍是 Release 对象的正文会被整段解析，然后把里面的版本写到下载钮上。
+
+现在这一份先按正文长度计。超过 1 MiB 就停，不解析，下载钮改回页面记下的最近一版。探测时间那一页仍是另外的 1 MiB 上限。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。

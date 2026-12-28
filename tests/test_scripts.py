@@ -7221,7 +7221,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=7c9e097de46c"', self.page)
+        self.assertIn('src="./app.js?v=ec34ea280a58"', self.page)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertNotIn("Not enough free disk space", self.page)
         self.assertNotIn("拒绝写入", self.page)
@@ -13315,6 +13315,59 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertNotIn("2099-01-01", loaded[1]["meta"])
         self.assertNotIn("最近一次成功探测", loaded[1]["meta"])
         self.assertNotIn("Last successful probe", loaded[1]["meta"])
+
+    def test_a_latest_release_past_one_mebibyte_keeps_the_saved_version(self):
+        """A latest Release body past 1 MiB is not this version.
+
+        The live page reads /releases/latest and replaces the saved package.
+        That body is a few dozen kilobytes. response.json() still reads a
+        larger body, and a prefix that is a Release object would become the
+        download. A body inside the limit still replaces it. Past the limit,
+        the button returns to the version saved in the page.
+        """
+        newer = {
+            "tag_name": "muse-app-9.9.9.9",
+            "published_at": "2026-12-21T00:00:00Z",
+            "assets": [
+                {
+                    "name": "Facebook.Muse_9.9.9.9_neutral_~_x.msixbundle",
+                    "size": 222633742,
+                    "browser_download_url": "https://example.test/muse-app-9.9.9.9.msixbundle",
+                }
+            ],
+        }
+        huge = (
+            '{"tag_name":"muse-app-8.8.8.8","assets":[{"name":"Facebook.Muse_8.8.8.8.msixbundle",'
+            '"browser_download_url":"https://example.test/huge.msixbundle","size":1}]}'
+            + (" " * (1024 * 1024))
+        )
+        loaded = self.run_page_fetch(
+            [
+                {"status": 200, "body": newer},
+                {"status": 200, "body": {"workflow_runs": []}},
+                {"status": 200, "body": huge, "raw": True},
+            ]
+        )
+        self.assertEqual(loaded[0]["softwareVersion"], "9.9.9.9")
+        self.assertEqual(loaded[0]["href"], "https://example.test/muse-app-9.9.9.9.msixbundle")
+        self.assertIn("9.9.9.9", loaded[0]["meta"])
+        self.assertIn("下载钮改用页面记下的最近一版", loaded[1]["status"])
+        self.assertNotIn("8.8.8.8", loaded[1]["meta"])
+        self.assertNotIn("8.8.8.8", loaded[1]["label"])
+        self.assertNotIn("8.8.8.8", loaded[1]["href"])
+        self.assertIn("7.19.0.0", loaded[1]["meta"])
+        self.assertIn("/releases/download/muse-app-7.19.0.0/", loaded[1]["href"])
+        self.assertIsNone(loaded[1]["softwareVersion"])
+
+    def test_operations_records_the_latest_release_page_cap(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M572（2026-12-29，最新 Release 正文超过 1 MiB 不再换成这一版）", 1)[1]
+        self.assertIn("2026-12-28T18:47:20Z", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("1 MiB", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertNotIn("closes #", section)
 
     def test_a_rate_limit_shows_the_bundled_release_instead_of_an_unread_version(self):
         """GitHub API 403 still shows the version saved in the page.
