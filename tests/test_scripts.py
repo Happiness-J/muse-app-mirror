@@ -13396,6 +13396,22 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("https://happiness-j.github.io/muse-app-mirror/", about)
         self.assertIn("`direct-download`", about)
         self.assertIn("`windows-install`", about)
+        current = (
+            "非官方镜像。不是官方下载。Muse Windows 下载：一条 Windows PowerShell 命令安装官方 .msixbundle，字节不改。"
+            "商店打不开或搜不到时用这一页，也不改系统地区。"
+            "手机、Mac、Linux 装不了。Unofficial mirror. Not an official download. "
+            "One Windows PowerShell command installs it. A phone, Mac, or Linux machine cannot install it."
+        )
+        self.assertEqual(len(current), 253)
+        self.assertLessEqual(len(current), 350)
+        self.assertIn(current, about)
+        card = current[:138]
+        self.assertIn("不是官方下载", card)
+        self.assertIn("Muse Windows 下载", card)
+        self.assertIn("Windows PowerShell", card)
+        self.assertIn("也不改系统地区", card)
+        self.assertNotIn("Windows PowerShell", description[:138])
+        self.assertIn("`2026-12-30` 把安装方法提前到搜索卡片里", about)
 
     def test_distribution_search_ranks_name_the_2026_12_22_recheck(self):
         text = (ROOT / "docs" / "distribution-channels.md").read_text(encoding="utf-8")
@@ -17081,6 +17097,27 @@ class Http408RetryMessageRecordTests(unittest.TestCase):
         retried = script.split("HTTP 500, 502, 503, or 504", 1)[0].rsplit("Stop-Install", 1)[-1]
         self.assertIn("after 6 attempts", retried)
 
+
+
+
+class SearchCardInstallMethodRecordTests(unittest.TestCase):
+    def test_operations_records_the_search_card_install_method(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M641（2026-12-30，仓库搜索卡片在 PowerShell 之前被截断）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("138", section)
+        self.assertIn("241", section)
+        self.assertIn("253", section)
+        self.assertIn("Windows PowerShell", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
 
 
 if __name__ == "__main__":
