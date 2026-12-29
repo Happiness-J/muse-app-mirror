@@ -363,6 +363,11 @@ def release_exists(repo: str, tag: str, token: str | None) -> bool:
     An ``uploading-`` name is the temporary asset used while bytes are still
     being stored. It is not a package a visitor can install. Treating that
     name as a finished asset skips the download. Stop instead.
+
+    ``starter`` is the asset GitHub creates before those bytes are stored.
+    The final name can already be present. Treating that row as uploaded
+    skips the download and never reaches the publish step that refuses a
+    starter. Stop instead.
     """
     if not repo:
         return False
@@ -390,6 +395,13 @@ def release_exists(repo: str, tag: str, token: str | None) -> bool:
         ):
             raise RuntimeError(
                 f"GitHub release {tag} is still uploading, so the public tag is not a finished package"
+            )
+        if any(
+            isinstance(asset, dict) and str(asset.get("state") or "") == "starter"
+            for asset in assets
+        ):
+            raise RuntimeError(
+                f"GitHub release {tag} still has a starter asset, so the public tag is not a finished package"
             )
         return True
     if status == 404:
