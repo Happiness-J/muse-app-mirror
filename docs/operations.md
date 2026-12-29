@@ -3485,3 +3485,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 缺口在英文页。`?lang=en` 会把 `document.title`、description、`og:title`、`twitter:title`、`og:description`、`twitter:description` 和 `og:locale` 改成英文。`og:image:alt` 和 `twitter:image:alt` 仍是「Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。」。现在英文改成不带这句中文的同一句说明，切回中文时把「非官方镜像。」加回去。`web/app.js` 的查询串改成 `e442ec6f3e2d`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M613（2026-12-29，找不到这一页的跳过链接没有把焦点放进正文）
+
+只读探测（公开 Display Catalog `https://displaycatalog.mp.microsoft.com/v7.0/products/9PPFK9B2FP5M?market=US&languages=en-US&fieldsTemplate=Details`，以及公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未下载官方安装包，未使用凭据）：目录包名仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有 `7.20`。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。主包仍是 227714195 字节。`probe.json` 的 `generatedAt` 仍是 `2026-12-28T19:32:19Z`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+下载页的跳过链接会拦住默认跳转，把焦点放进 `#content`，地址改成 `#content`。`web/404.html` 的跳过链接只改文字：英文是 Skip to content，中文是「跳到主内容」。点它时地址会变成 `#content`，焦点仍停在链接上，下一次 Tab 回到页头，没有进正文。
+
+现在这一页的跳过链接也拦住默认跳转。`#content` 已经有 `tabindex="-1"`，没有时补上。然后把焦点放进这一块，地址改成 `#content`，不另加历史记录。英文和中文的文字、品牌链的名称、语言、主题和返回下载页的地址都没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
