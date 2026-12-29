@@ -572,7 +572,7 @@ def close_runtime_change(repo: str, run_url: str, gh=run_gh) -> str:
             repo,
             number,
             "Closed because the store runtime matches the published release again: "
-            f"{run_url}\n",
+            + issue_field(run_url) + "\n",
             gh,
         )
         numbers.append(number)
@@ -595,7 +595,7 @@ def close_schedule_absence(repo: str, run_url: str, gh=run_gh) -> str:
             repo,
             number,
             "Closed because the latest scheduled runs are within "
-            f"{ABSENCE_GAP} again: {run_url}\n",
+            f"{ABSENCE_GAP} again: " + issue_field(run_url) + "\n",
             gh,
         )
         numbers.append(number)
@@ -627,7 +627,7 @@ def close_failure(repo: str, run_url: str, gh=run_gh) -> str:
                 "--repo",
                 repo,
                 "--body",
-                f"Mirror workflow succeeded again.\n\n- Run: {run_url}\n",
+                "Mirror workflow succeeded again.\n\n- Run: " + issue_field(run_url) + "\n",
             ]
         )
         if comment.returncode != 0:
@@ -642,7 +642,7 @@ def close_failure(repo: str, run_url: str, gh=run_gh) -> str:
                 "--reason",
                 "completed",
                 "--comment",
-                f"Closed after a successful mirror run: {run_url}",
+                "Closed after a successful mirror run: " + issue_field(run_url),
             ]
         )
         if closed.returncode != 0:
