@@ -4854,7 +4854,8 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("安装", opening_zh)
         self.assertIn(".msixbundle", opening_zh)
         self.assertIn("非官方", opening_zh)
-        self.assertIn("一条 PowerShell 命令", opening_zh)
+        self.assertIn("一条 Windows PowerShell 命令", opening_zh)
+        self.assertLess(opening_zh.index("一条 Windows PowerShell 命令"), 180)
         self.assertIn("最新版在 [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)", opening_zh)
         self.assertIn("手机、Mac 和 Linux 装不了这一份", opening_zh)
         self.assertIn("platform-Windows%20only-2ea44f", readme_zh)
@@ -4863,7 +4864,8 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn("install", opening_en)
         self.assertIn(".msixbundle", opening_en)
         self.assertIn("unofficial", opening_en)
-        self.assertIn("One PowerShell command", opening_en)
+        self.assertIn("One Windows PowerShell command", opening_en)
+        self.assertLess(opening_en.index("One Windows PowerShell command"), 320)
         self.assertIn("The latest version is the [GitHub Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)", opening_en)
         self.assertIn("A phone, Mac, or Linux machine cannot install it.", opening_en)
         self.assertIn("when the Microsoft Store will not open", opening_en)
@@ -17183,7 +17185,7 @@ def script_before_dns_retry_wording(script: str) -> str:
 class DnsHostRetryMessageRecordTests(unittest.TestCase):
     def test_operations_records_the_dns_host_retry_message(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M644（2026-12-30，DNS 失败不再写成只试了一次）", 1)[1]
+        section = text.split("## M644（2026-12-30，DNS 失败不再写成只试了一次）", 1)[1].split("\n## ", 1)[0]
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
         self.assertIn("false", section)
@@ -17248,6 +17250,33 @@ class ShareCardInstallMethodRecordTests(unittest.TestCase):
         self.assertEqual(card, twitter)
         self.assertIn("一条 Windows PowerShell 命令安装官方包", card)
         self.assertLess(card.index("Windows PowerShell"), 40)
+
+
+
+class ReadmeOpeningInstallMethodRecordTests(unittest.TestCase):
+    def test_operations_records_the_readme_opening_install_method(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M645（2026-12-30，README 首段没写出 Windows PowerShell）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("Windows PowerShell", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        opening = readme.split("[English](README.en.md)", 1)[0]
+        opening_en = readme_en.split("[中文](README.md)", 1)[0]
+        self.assertIn("一条 Windows PowerShell 命令", opening)
+        self.assertLess(opening.index("一条 Windows PowerShell 命令"), 180)
+        self.assertIn("One Windows PowerShell command", opening_en)
+        self.assertLess(opening_en.index("One Windows PowerShell command"), 320)
+
 
 
 if __name__ == "__main__":

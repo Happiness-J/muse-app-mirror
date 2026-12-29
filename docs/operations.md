@@ -3786,3 +3786,16 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在退出码 6 写已经试了 6 次，名字解析不了。退出码 5 和 28 写这一份 curl 把代理名字和整次超时留在一次，并分开这两句。其余未分类的退出码仍写没有重试，不再把退出码 6 说成一次。退出码仍是 30。仓库 `scripts/install-windows.ps1` 改了这三句。已发布的 `Install-Muse.ps1` 没有改，仍是 85756 字节、LF。仓库脚本现在是 86817 字节、LF，CRLF 是 88277 字节。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+
+## M645（2026-12-30，README 首段没写出 Windows PowerShell）
+
+暴露与可发现性只读审计（搜索元数据、README 首屏、sitemap、robots、社交卡片、安装说明）。公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M` 在 `2026-12-29T22:55:14Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布，8 个资产的 `state` 都是 `uploaded`。`probe.json` 的 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+唯一可证明的缺陷：中英 README 第一段只写「一条 PowerShell 命令」和 `One PowerShell command`。「Windows PowerShell」要到下一行的命令标签才出现。仓库搜索卡片、下载页首句、静态说明和分享卡已经写了 Windows PowerShell。GitHub 仓库页首屏摘要取的是这一段，搜到仓库的人在第一段里看不到要打开哪一种 PowerShell。
+
+修法：中文第一段改成「一条 Windows PowerShell 命令」。英文第一段改成 `One Windows PowerShell command`。下一行的命令标签、安装命令、下载页、sitemap、`robots.txt` 和仓库简介都没有改。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
