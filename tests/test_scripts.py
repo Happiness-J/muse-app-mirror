@@ -2613,7 +2613,7 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertIn("Could not download $FileName after 6 attempts", self.script)
         self.assertIn("HTTP 407). This PC's proxy refused the download.", self.script)
         self.assertIn("before any retry", self.script)
-        self.assertIn("already retried this timeout or server response", self.script)
+        self.assertIn("already retried this server response", self.script)
         self.assertNotIn("403 or 429 means GitHub refused or limited it.", self.script)
         self.assertIn("Sign in to this network's proxy, or ask whoever runs it to allow github.com", self.script)
         self.assertIn("The TLS certificate check failed.", self.script)
@@ -16463,7 +16463,7 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("# ScriptVersion: 2026-12-28", script)
-        self.assertEqual(len(script.encode("utf-8")), 84668)
+        self.assertEqual(len(script.encode("utf-8")), 85607)
 
 
 class SignatureErrorPathTests(unittest.TestCase):
@@ -16480,7 +16480,7 @@ class SignatureErrorPathTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", script)
-        self.assertEqual(len(script.encode("utf-8")), 84668)
+        self.assertEqual(len(script.encode("utf-8")), 85607)
 
 
 class ManifestReadErrorPathTests(unittest.TestCase):
@@ -16501,7 +16501,7 @@ class ManifestReadErrorPathTests(unittest.TestCase):
         self.assertNotIn("Windows reported: $($_.Exception.Message)", window)
         build = script.split("function Test-MinimumWindowsBuild", 1)[1].split("function ConvertTo-DottedVersion", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", build)
-        self.assertEqual(len(script.encode("utf-8")), 84668)
+        self.assertEqual(len(script.encode("utf-8")), 85607)
 
 
 class InstallFailurePathTests(unittest.TestCase):
@@ -16523,7 +16523,7 @@ class InstallFailurePathTests(unittest.TestCase):
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", bundle)
         self.assertNotIn("$reason = $_.Exception.Message", runtime)
         self.assertNotIn("$reason = $_.Exception.Message", bundle)
-        self.assertEqual(len(script.encode("utf-8")), 84668)
+        self.assertEqual(len(script.encode("utf-8")), 85607)
 
 
 
@@ -16545,7 +16545,7 @@ class DownloadFailurePathTests(unittest.TestCase):
         window = script.split("Invoke-WebRequest -Uri $Url -OutFile $partPath -UseBasicParsing", 1)[1].split("Get-Item -LiteralPath $partPath", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", window)
         self.assertNotIn("$reason = $_.Exception.Message", window)
-        self.assertEqual(len(script.encode("utf-8")), 84668)
+        self.assertEqual(len(script.encode("utf-8")), 85607)
 
 
 class SaveFailurePathTests(unittest.TestCase):
@@ -16568,7 +16568,7 @@ class SaveFailurePathTests(unittest.TestCase):
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", second)
         self.assertNotIn("$reason = $_.Exception.Message", first)
         self.assertNotIn("$reason = $_.Exception.Message", second)
-        self.assertEqual(len(script.encode("utf-8")), 84668)
+        self.assertEqual(len(script.encode("utf-8")), 85607)
 
 
 
@@ -16587,7 +16587,7 @@ class PublishedInstallScriptNextSizeTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 84668)
+        self.assertEqual(len(script), 85607)
 
 
 class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):
@@ -16618,8 +16618,8 @@ class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         self.assertNotIn("已发布的 `Install-Muse.ps1` 没有改", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 84668)
-        self.assertEqual(len(script), 84668)
+        self.assertEqual(len(script), 85607)
+        self.assertEqual(len(script), 85607)
 
 
 class PublishedInstallScriptSizeTests(unittest.TestCase):
@@ -16637,8 +16637,8 @@ class PublishedInstallScriptSizeTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 84668)
-        self.assertEqual(len(script), 84668)
+        self.assertEqual(len(script), 85607)
+        self.assertEqual(len(script), 85607)
 
 
 class MissingRuntimeWarningTests(unittest.TestCase):
@@ -16954,7 +16954,7 @@ class CurlNativePreferenceRecordTests(unittest.TestCase):
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 84668)
+        self.assertEqual(len(script), 85607)
 
 
 class SitemapLastmodRecordTests(unittest.TestCase):
@@ -17051,7 +17051,7 @@ class DnsRetryMessageRecordTests(unittest.TestCase):
         generic = script.split("curl.exe exit $curlExit", 1)[1].split("Stop-Install", 1)[0]
         self.assertIn("did not retry this failure", generic)
         self.assertNotIn("after 6 attempts", generic)
-        self.assertEqual(len(script.encode("utf-8")), 84668)
+        self.assertEqual(len(script.encode("utf-8")), 85607)
 
 
 class Http408RetryMessageRecordTests(unittest.TestCase):
@@ -17064,6 +17064,8 @@ class Http408RetryMessageRecordTests(unittest.TestCase):
         self.assertIn("muse-app-7.19.0.0", section)
         self.assertIn("curl 7.55.1", section)
         self.assertIn("7.76.0", section)
+        self.assertIn("85607", section)
+        self.assertIn("87061", section)
         self.assertIn("仓库 `scripts/install-windows.ps1` 改了这一句", section)
         self.assertNotIn("安装脚本没有改", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
