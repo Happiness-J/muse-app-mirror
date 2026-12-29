@@ -17185,7 +17185,7 @@ def script_before_dns_retry_wording(script: str) -> str:
 class DnsHostRetryMessageRecordTests(unittest.TestCase):
     def test_operations_records_the_dns_host_retry_message(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M644（2026-12-30，DNS 失败不再写成只试了一次）", 1)[1]
+        section = text.split("## M644（2026-12-30，DNS 失败不再写成只试了一次）", 1)[1].split("\n## ", 1)[0]
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
         self.assertIn("false", section)
