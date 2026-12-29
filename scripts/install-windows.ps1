@@ -713,17 +713,24 @@ function Save-ReleaseFile {
                     $curlDetail = ([System.IO.File]::ReadAllText($curlErrorFile)).Trim()
                 }
                 if ($curlExit -eq 22) {
-                    # --retry already repeats 408, 429, and 500, 502, 503, 504,
-                    # 522, and 524. Exit 22 after that is not one more wait.
-                    # 407 and 403 are not in that retry list.
+                    # Windows 10 curl 7.55.1 --retry repeats 500, 502, 503,
+                    # and 504. 408, 429, 522, and 524 are not in that list.
+                    # 407 and 403 are not either. Exit 22 after a retried
+                    # status is not one more wait.
                     if ($curlDetail -match 'returned error: 403') {
                         Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit 22, HTTP 403). GitHub refused this download before any retry. This is not a rate limit, and it is not a missing release. Wait, then run the same command again. Do not turn certificate checking off, and do not open another window with Run as administrator. The unfinished download was removed. Files that already match are kept. No package was installed."
                     }
                     if ($curlDetail -match 'returned error: 407') {
                         Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit 22, HTTP 407). This PC's proxy refused the download. Sign in to this network's proxy, or ask whoever runs it to allow github.com, then run the same command again in this window. Do not turn certificate checking off, and do not open another window with Run as administrator. The unfinished download was removed. Files that already match are kept. No package was installed."
                     }
-                    if ($curlDetail -match 'returned error: (408|429|500|502|503|504|522|524)') {
-                        Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 22, HTTP 429 or 5xx). curl.exe already retried this timeout or server response. Wait, then run the same command again. This is not a proxy refusal, and it is not a missing release. Do not turn certificate checking off, and do not open another window with Run as administrator. The unfinished download was removed. Files that already match are kept. No package was installed."
+                    # Windows 10 curl 7.55.1 retries 500, 502, 503, and 504.
+                    # 408, 429, 522, and 524 were added in later curl. 7.55.1
+                    # returns those on the first response, so they are not 6 tries.
+                    if ($curlDetail -match 'returned error: (500|502|503|504)') {
+                        Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 22, HTTP 500, 502, 503, or 504). curl.exe already retried this server response. Wait, then run the same command again. This is not a proxy refusal, and it is not a missing release. Do not turn certificate checking off, and do not open another window with Run as administrator. The unfinished download was removed. Files that already match are kept. No package was installed."
+                    }
+                    if ($curlDetail -match 'returned error: (408|429|522|524)') {
+                        Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit 22, HTTP 408, 429, 522, or 524). Windows 10 curl 7.55.1 does not retry this response, so this was one try. Wait, then run the same command again. This is not a proxy refusal, and it is not a missing release. Do not turn certificate checking off, and do not open another window with Run as administrator. The unfinished download was removed. Files that already match are kept. No package was installed."
                     }
                     Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit 22). The lines above from curl.exe name an HTTP status this script does not classify. Check that status, then run the same command again. Do not turn certificate checking off, and do not open another window with Run as administrator. The unfinished download was removed. Files that already match are kept. No package was installed."
                 }
@@ -733,7 +740,7 @@ function Save-ReleaseFile {
                 if ($curlExit -eq 23) {
                     Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 23). The download could not be written because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. The unfinished download was removed. Files that already match are kept. No package was installed."
                 }
-                Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit $curlExit). curl.exe did not retry this failure. Windows 10 curl 7.55.1 retries a timeout, a refused connection, and an HTTP 408, 429, or 5xx response. Exit 6 is a name that could not be resolved, and this curl leaves that at one try. Check the network connection and run the same command again. This is not a proxy refusal, a rate limit, or a full disk. The unfinished download was removed. Files that already match are kept. No package was installed."
+                Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit $curlExit). curl.exe did not retry this failure. Windows 10 curl 7.55.1 retries a timeout, a refused connection, and an HTTP 500, 502, 503, or 504 response. It does not retry HTTP 408, 429, 522, or 524. Exit 6 is a name that could not be resolved, and this curl leaves that at one try. Check the network connection and run the same command again. This is not a proxy refusal, a rate limit, or a full disk. The unfinished download was removed. Files that already match are kept. No package was installed."
             }
         } else {
             try {
