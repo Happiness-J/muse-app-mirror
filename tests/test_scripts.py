@@ -16935,7 +16935,7 @@ class UploadingReleaseAssetRecordTests(unittest.TestCase):
 class CurlNativePreferenceRecordTests(unittest.TestCase):
     def test_operations_records_the_curl_native_preference(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M633（2026-12-30，PowerShell 7 不再把 curl 的失败变成退出码 1）", 1)[1]
+        section = text.split("## M633（2026-12-30，PowerShell 7 不再把 curl 的失败变成退出码 1）", 1)[1].split("## M634", 1)[0]
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
         self.assertIn("false", section)
@@ -16954,7 +16954,7 @@ class CurlNativePreferenceRecordTests(unittest.TestCase):
 class SitemapLastmodRecordTests(unittest.TestCase):
     def test_operations_records_the_sitemap_lastmod(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M634（2026-12-30，站点地图的最后修改日仍停在 12-29）", 1)[1]
+        section = text.split("## M634（2026-12-30，站点地图的最后修改日仍停在 12-29）", 1)[1].split("## M635", 1)[0]
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
         self.assertIn("false", section)
@@ -16973,7 +16973,7 @@ class SitemapLastmodRecordTests(unittest.TestCase):
 class ScriptRefreshUploadGuardRecordTests(unittest.TestCase):
     def test_operations_records_the_script_refresh_upload_guard(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M635（2026-12-30，同版本脚本替换的上传不再接受 http 或 302 正文）", 1)[1]
+        section = text.split("## M635（2026-12-30，同版本脚本替换的上传不再接受 http 或 302 正文）", 1)[1].split("## M636", 1)[0]
         self.assertIn("2026-12-29T20:05:00Z", section)
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
@@ -17007,7 +17007,7 @@ class SearchSnippetInstallMethodTests(unittest.TestCase):
 
     def test_operations_records_the_search_snippet_install_method(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M637（2026-12-30，没有脚本时搜索摘要和 JSON-LD 没写出安装方法）", 1)[1]
+        section = text.split("## M637（2026-12-30，没有脚本时搜索摘要和 JSON-LD 没写出安装方法）", 1)[1].split("## M638", 1)[0]
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
         self.assertIn("false", section)
