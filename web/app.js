@@ -236,6 +236,17 @@
     return host;
   }
 
+  function versionLineName(meta) {
+    var text = "";
+    (meta.childNodes || []).forEach(function (node) {
+      if (node.nodeType === 3) text += node.textContent || "";
+      else if (node !== ensureVersionDigits()) text += node.textContent || "";
+    });
+    var host = byId("version-digits");
+    var digits = host && !host.hidden ? (host.textContent || "") : "";
+    return (text + digits).replace(/\s+/g, " ").trim();
+  }
+
   function writeVersionLine(meta, text) {
     var host = ensureVersionDigits();
     meta.textContent = "";
@@ -248,9 +259,12 @@
     if (!host) return;
     var parts = versionParts(version);
     host.hidden = !parts;
-    host.setAttribute("aria-hidden", parts ? "true" : "true");
+    if (parts) host.removeAttribute("aria-hidden");
+    else host.setAttribute("aria-hidden", "true");
     if (!parts) {
       host.textContent = "";
+      var cleared = byId("release-meta");
+      if (cleared) cleared.removeAttribute("aria-label");
       return;
     }
     var existing = [];
@@ -263,9 +277,14 @@
         if (typeof node.update === "function") node.update(next);
         else node.textContent = parts[index];
       });
+      var meta = byId("release-meta");
+      if (meta) {
+        var name = versionLineName(meta);
+        if (name) meta.setAttribute("aria-label", name);
+      }
       return;
     }
-    host.textContent = "";
+    while (host.firstChild) host.removeChild(host.firstChild);
     parts.forEach(function (part, index) {
       if (index) host.appendChild(document.createTextNode("."));
       var node = document.createElement("number-flow");
@@ -277,6 +296,11 @@
       if (typeof node.update === "function") node.update(Number(part));
       else node.textContent = part;
     });
+    var meta = byId("release-meta");
+    if (meta) {
+      var name = versionLineName(meta);
+      if (name) meta.setAttribute("aria-label", name);
+    }
   }
 
   function inferRepo() {
