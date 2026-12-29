@@ -7495,6 +7495,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("不是微软商店入口", data["description"])
         self.assertNotIn("官方下载", data["description"])
         self.assertIn("非官方镜像", data["description"])
+        self.assertIn("One Windows PowerShell command installs it.", data["description"])
+        self.assertIn("一条 Windows PowerShell 命令安装官方包。", data["description"])
+        self.assertEqual(data["inLanguage"], ["zh-CN", "en"])
         self.assertNotIn("softwareVersion", data)
         self.assertNotIn("fileSize", data)
         self.assertNotIn("6.39.200.0", block)
@@ -7521,6 +7524,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn('data["@type"] !== "SoftwareApplication"', structured)
         self.assertIn("data.softwareVersion = version", structured)
         self.assertIn("data.fileSize = String(byteSize)", structured)
+        self.assertIn('data.inLanguage = ["zh-CN", "en"]', structured)
         self.assertIn("delete data.fileSize", structured)
         self.assertIn("delete data.softwareVersion", structured)
         self.assertLess(structured.index('version === "unknown"'), structured.index("delete data.softwareVersion"))
@@ -7707,7 +7711,7 @@ process.stdout.write(JSON.stringify({
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=1fa3044085c7"', self.page)
+        self.assertIn('src="./app.js?v=7aa397eb2e87"', self.page)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertNotIn("Not enough free disk space", self.page)
         self.assertNotIn("拒绝写入", self.page)
@@ -15996,8 +16000,10 @@ class DownloadPageAboutPhraseTests(unittest.TestCase):
         self.assertIn("when search in the Store finds nothing", english)
         self.assertIn("does not change the Windows region", english)
         self.assertIn("商店里搜不到时也能用，也不改系统地区。一条 Windows PowerShell 命令就能装。", page)
-        self.assertIn("商店里搜不到时用这一页，也不改系统地区。", page)
+        self.assertIn("商店里搜不到时用这一页，也不改系统地区。一条 Windows PowerShell 命令安装官方包，字节不改，带 SHA-256。", page)
         self.assertIn("商店里搜不到时也能用，也不改系统地区。一条 Windows PowerShell 命令就能装。", script)
+        self.assertIn("商店里搜不到时用这一页，也不改系统地区。一条 Windows PowerShell 命令安装官方包，字节不改，带 SHA-256。", script)
+        self.assertIn("One Windows PowerShell command installs the official package.", script)
         self.assertIn("One Windows PowerShell command installs it.", script)
         lead = page.split('id="hero-lead"', 1)[1].split("</p>", 1)[0]
         self.assertLess(lead.index("一条 Windows PowerShell 命令就能装。"), 180)
@@ -16979,6 +16985,37 @@ class ScriptRefreshUploadGuardRecordTests(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
         step = workflow.split("      - name: Refresh published install script\n", 1)[1].split("      - name: Download and verify installers\n", 1)[0]
         self.assertIn("--proto =https --proto-redir =https", step)
+
+
+class SearchSnippetInstallMethodTests(unittest.TestCase):
+    def test_static_search_metadata_names_powershell_and_languages(self):
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        head = page.split("</head>", 1)[0]
+        description = head.split('name="description" content="', 1)[1].split('"', 1)[0]
+        self.assertIn("一条 Windows PowerShell 命令安装官方包", description)
+        self.assertLess(description.index("Windows PowerShell"), 120)
+        data = json.loads(head.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)[0])
+        self.assertEqual(data["inLanguage"], ["zh-CN", "en"])
+        self.assertIn("One Windows PowerShell command installs it.", data["description"])
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        structured = script.split("function setStructuredVersion", 1)[1].split("function applyLanguage", 1)[0]
+        self.assertLess(structured.index("data.inLanguage"), structured.index("JSON.stringify"))
+
+    def test_operations_records_the_search_snippet_install_method(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M637（2026-12-30，没有脚本时搜索摘要和 JSON-LD 没写出安装方法）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("inLanguage", section)
+        self.assertIn("Windows PowerShell", section)
+        self.assertIn("7aa397eb2e87", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
 
 
 if __name__ == "__main__":

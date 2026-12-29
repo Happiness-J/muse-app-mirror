@@ -3697,3 +3697,16 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+
+## M637（2026-12-30，没有脚本时搜索摘要和 JSON-LD 没写出安装方法）
+
+暴露与可发现性只读审计（搜索元数据、README 首屏、sitemap、robots、社交卡片、安装说明）。公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 在 `2026-12-29T20:42:29Z` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。`probe.json` 的 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+唯一可证明的缺陷：没有 JavaScript 时，`<meta name="description">` 和页头 JSON-LD 都不写安装方法。搜索摘要只写「官方包字节不改」，JSON-LD 也没有 `inLanguage`。首屏正文已经写了 Windows PowerShell，爬虫读的是这两段静态元数据。
+
+修法：静态说明和中英切换说明都写上 Windows PowerShell 安装官方包。JSON-LD 的 `description` 同样写上，并加上 `inLanguage`：`zh-CN` 和 `en`。读到版本后重写 JSON-LD 时留下这两项。`app.js` 缓存令牌改为 `7aa397eb2e87`。`robots.txt`、sitemap 地址、`lastmod`、`og` 卡片和 README 首屏都没有改。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。

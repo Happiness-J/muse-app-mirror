@@ -16,7 +16,7 @@
   var copy = {
     zh: {
       pageTitle: "Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）",
-      description: "Muse Windows 下载与安装页。微软商店打不开、或商店里搜不到时用这一页，也不改系统地区。官方包字节不改，带 SHA-256。手机和平板不能装。这是非官方镜像，与 Meta、Microsoft 无关。",
+      description: "Muse Windows 下载与安装页。微软商店打不开、或商店里搜不到时用这一页，也不改系统地区。一条 Windows PowerShell 命令安装官方包，字节不改，带 SHA-256。手机和平板不能装。这是非官方镜像，与 Meta、Microsoft 无关。",
       ogTitle: "Muse for Windows 电脑，直链下载（手机不能装）",
       ogDescription: "非官方镜像，只在 Windows 电脑上安装。手机和平板不能装，把链接转到电脑再打开。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。",
       imageAlt: "Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。",
@@ -111,7 +111,7 @@
     },
     en: {
       pageTitle: "Muse download: Windows install (unofficial mirror, not the Microsoft Store entry)",
-      description: "Muse for Windows download and install. Use this page when the Microsoft Store will not open, or when search in the Store finds nothing. It does not change the Windows region. The official package is unchanged and SHA-256 is published. A phone or tablet cannot install it. Unofficial mirror. Not affiliated with Meta or Microsoft.",
+      description: "Muse for Windows download and install. Use this page when the Microsoft Store will not open, or when search in the Store finds nothing. It does not change the Windows region. One Windows PowerShell command installs the official package. The bytes are unchanged and SHA-256 is published. A phone or tablet cannot install it. Unofficial mirror. Not affiliated with Meta or Microsoft.",
       ogTitle: "Muse for Windows PCs, direct download (a phone cannot install it)",
       ogDescription: "Unofficial mirror. Installs only on a Windows PC. A phone or tablet cannot install it. Send the link to the PC, then open it there. The Microsoft Store package is mirrored as published. Check SHA-256. The signature is unchanged.",
       imageAlt: "Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft.",
@@ -619,6 +619,7 @@
           delete data.fileSize;
         }
       }
+      data.inLanguage = ["zh-CN", "en"];
       block.textContent = JSON.stringify(data, null, 2);
     });
   }
