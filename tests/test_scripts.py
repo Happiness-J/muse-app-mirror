@@ -7538,6 +7538,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertNotIn("<lastmod>2026-12-25</lastmod>", sitemap)
         robots = (ROOT / "web" / "robots.txt").read_text(encoding="utf-8")
         self.assertIn("Sitemap: https://happiness-j.github.io/muse-app-mirror/sitemap.xml", robots)
+        self.assertIn('name="robots" content="index, follow, max-image-preview:large"', self.page)
         self.assertNotIn("noindex", (self.page + robots).lower())
         missing = (ROOT / "web" / "404.html").read_text(encoding="utf-8")
         self.assertIn("<title>找不到这一页 · Muse App Mirror</title>", missing)
