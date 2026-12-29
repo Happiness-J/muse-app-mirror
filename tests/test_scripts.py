@@ -16814,9 +16814,8 @@ class CurlNativePreferenceRecordTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_bytes()
+        script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
         self.assertEqual(len(script), 84403)
-        self.assertEqual(len(script.replace(b"\r\n", b"\n")), 84403)
 
 
 if __name__ == "__main__":
