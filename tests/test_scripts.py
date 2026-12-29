@@ -354,7 +354,10 @@ class ProbeReleaseTests(unittest.TestCase):
         on the previous package. A draft stops. A prerelease is not present,
         so the same tag is published again. A ``starter`` asset keeps the
         final name before its bytes are stored. Counting that name as
-        uploaded skips the download. A starter stops.
+        uploaded skips the download. A starter stops. GitHub's public asset
+        states are ``uploaded`` and ``open``. An ``open`` asset, or an asset
+        with no state, is not uploaded. Counting either as finished skips the
+        download. Only ``uploaded`` is a finished package.
         """
 
         def release_body(tag, **flags):
@@ -442,6 +445,24 @@ class ProbeReleaseTests(unittest.TestCase):
                 )),
             )
             with self.assertRaisesRegex(RuntimeError, "starter asset"):
+                probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
+            open_url.response = (
+                200,
+                json.dumps(release_body(
+                    "muse-app-7.19.0.0",
+                    assets=[{"name": "release-manifest.json", "state": "open"}],
+                )),
+            )
+            with self.assertRaisesRegex(RuntimeError, "not uploaded"):
+                probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
+            open_url.response = (
+                200,
+                json.dumps(release_body(
+                    "muse-app-7.19.0.0",
+                    assets=[{"name": "release-manifest.json"}],
+                )),
+            )
+            with self.assertRaisesRegex(RuntimeError, "not uploaded"):
                 probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
             open_url.response = (
                 200,
@@ -6955,6 +6976,7 @@ class OfflinePipelineTests(unittest.TestCase):
             "assets": [
                 {
                     "name": "release-manifest.json",
+                    "state": "uploaded",
                     "browser_download_url": "https://example.test/release-manifest.json",
                 }
             ]

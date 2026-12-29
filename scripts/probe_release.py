@@ -368,6 +368,11 @@ def release_exists(repo: str, tag: str, token: str | None) -> bool:
     The final name can already be present. Treating that row as uploaded
     skips the download and never reaches the publish step that refuses a
     starter. Stop instead.
+
+    GitHub's release-asset schema names two public states: ``uploaded`` and
+    ``open``. ``open`` is the asset before the upload has finished. A missing
+    state is not uploaded either. Only every asset at ``uploaded`` is a
+    package a visitor can install. Anything else stops.
     """
     if not repo:
         return False
@@ -402,6 +407,13 @@ def release_exists(repo: str, tag: str, token: str | None) -> bool:
         ):
             raise RuntimeError(
                 f"GitHub release {tag} still has a starter asset, so the public tag is not a finished package"
+            )
+        if any(
+            isinstance(asset, dict) and str(asset.get("state") or "") != "uploaded"
+            for asset in assets
+        ):
+            raise RuntimeError(
+                f"GitHub release {tag} has an asset that is not uploaded, so the public tag is not a finished package"
             )
         return True
     if status == 404:
