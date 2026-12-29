@@ -288,21 +288,37 @@ jobs:
             # explicit http URL; --proto-default only fills in a missing scheme.
             # A 3xx response is not a stored asset, so its status is checked
             # before the body is accepted.
+            # Windows runners ship curl 8.x. --retry-all-errors repeats a
+            # dropped connection (exit 56) and an HTTP 5xx. It does not
+            # repeat 401, 403, 404, 409, or 422, and it does not follow a
+            # redirect. Each try uses a new output file, so a failed body
+            # is not the asset that gets renamed.
             if ($uploadRoot -notmatch '^https://uploads\.github\.com/') {
               throw "Release upload URL is not https://uploads.github.com."
             }
             $createdFile = Join-Path $env:RUNNER_TEMP ("muse-created-" + $encodedName + ".json")
-            $uploadStatus = curl.exe --fail-with-body --silent --show-error --request POST `
-              --proto =https --proto-redir =https `
-              --header "Authorization: Bearer $env:GH_TOKEN" `
-              --header "Accept: application/vnd.github+json" `
-              --header "Content-Type: application/octet-stream" `
-              --header "X-GitHub-Api-Version: 2022-11-28" `
-              --output $createdFile `
-              --write-out '%{http_code}' `
-              --data-binary "@$($action.path)" `
-              ($uploadRoot + "?name=" + $encodedName)
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $uploadStatus = ""
+            $uploadExit = 1
+            foreach ($uploadAttempt in 1..3) {
+              if (Test-Path -LiteralPath $createdFile) {
+                Remove-Item -LiteralPath $createdFile -Force
+              }
+              $uploadStatus = curl.exe --fail-with-body --silent --show-error --request POST `
+                --proto =https --proto-redir =https `
+                --retry 5 --retry-all-errors --retry-delay 2 `
+                --header "Authorization: Bearer $env:GH_TOKEN" `
+                --header "Accept: application/vnd.github+json" `
+                --header "Content-Type: application/octet-stream" `
+                --header "X-GitHub-Api-Version: 2022-11-28" `
+                --output $createdFile `
+                --write-out '%{http_code}' `
+                --data-binary "@$($action.path)" `
+                ($uploadRoot + "?name=" + $encodedName)
+              $uploadExit = $LASTEXITCODE
+              if ($uploadExit -eq 0 -and $uploadStatus -match '^2[0-9][0-9]$') { break }
+              if ($uploadAttempt -lt 3) { Start-Sleep -Seconds (5 * $uploadAttempt) }
+            }
+            if ($uploadExit -ne 0) { exit $uploadExit }
             if ($uploadStatus -notmatch '^2[0-9][0-9]$') {
               throw "Release upload returned HTTP $uploadStatus, not a stored asset."
             }
