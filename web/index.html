@@ -55,7 +55,7 @@
   <meta name="twitter:description" content="非官方镜像，只在 Windows 电脑上安装。手机和平板不能装，把链接转到电脑再打开。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。">
   <meta name="twitter:image" content="https://happiness-j.github.io/muse-app-mirror/og.png">
   <meta name="twitter:image:alt" content="Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。">
-  <link rel="stylesheet" href="./styles.css?v=a36215160c58">
+  <link rel="stylesheet" href="./styles.css?v=58cc1e8e97c6">
 </head>
 <body>
   <a class="skip-link" href="#content">跳到主内容</a>
@@ -80,7 +80,7 @@
       <p id="phone-note" class="eyebrow">只在 Windows 电脑上安装。手机和平板不能装。</p>
       <h1 id="hero-title">不用微软商店，装 Muse</h1>
       <p id="hero-lead" class="lead">官方 Windows 安装包原样镜像，非官方。商店里搜不到时也能用，也不改系统地区。</p>
-      <p id="release-meta" class="version-line">版本号要等这一页的脚本读到。没有脚本时，下面这一钮打开最新 Release。</p>
+      <p id="release-meta" class="version-line">版本号要等这一页的脚本读到。没有脚本时，下面这一钮打开最新 Release。 <span id="version-digits" class="version-digits" hidden aria-hidden="true"></span></p>
       <div class="hero-actions">
         <a id="main-download" class="button primary is-pending" href="https://github.com/Happiness-J/muse-app-mirror/releases/latest" aria-describedby="main-download-meta" aria-busy="true">
           <span id="main-download-label">正在读取这一版</span>
@@ -176,7 +176,8 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' | Format
   <span id="copy-name-status" class="visually-hidden" role="status" aria-live="polite"></span>
   <a id="nav-faq" class="visually-hidden" href="#faq-uninstall">常见问题</a>
 
+  <script type="module" src="./vendor/boot.mjs?v=570db5598abd"></script>
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=935d7e8c8489" defer></script>
+  <script src="./app.js?v=fc43b88fe550" defer></script>
 </body>
 </html>

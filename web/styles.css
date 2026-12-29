@@ -407,6 +407,25 @@ code {
   * { scroll-behavior: auto !important; }
 }
 
+.version-digits {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.02em;
+  margin: 0 0 0 0.35em;
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  vertical-align: baseline;
+}
+.version-digits[hidden] { display: none; }
+number-flow { font-variant-numeric: tabular-nums; }
+.hero, .steps { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .hero, .steps { opacity: 1; transform: none; }
+}
+
 .missing-main { padding-top: 48px; }
 .missing-card {
   max-width: 40rem;

@@ -215,6 +215,67 @@
     if (element) element.textContent = value;
   }
 
+  function versionParts(version) {
+    var match = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(String(version || ""));
+    if (!match) return null;
+    return [match[1], match[2], match[3], match[4]];
+  }
+
+  function ensureVersionDigits() {
+    var meta = byId("release-meta");
+    if (!meta) return null;
+    var host = byId("version-digits");
+    if (!host) {
+      host = document.createElement("span");
+      host.id = "version-digits";
+      host.className = "version-digits";
+      host.hidden = true;
+      host.setAttribute("aria-hidden", "true");
+    }
+    if (host.parentNode !== meta) meta.appendChild(host);
+    return host;
+  }
+
+  function writeVersionLine(meta, text) {
+    var host = ensureVersionDigits();
+    meta.textContent = "";
+    meta.appendChild(document.createTextNode(text));
+    if (host) meta.appendChild(host);
+  }
+
+  function paintVersionDigits(version) {
+    var host = ensureVersionDigits();
+    if (!host) return;
+    var parts = versionParts(version);
+    host.hidden = !parts;
+    host.setAttribute("aria-hidden", parts ? "true" : "true");
+    if (!parts) {
+      host.textContent = "";
+      return;
+    }
+    var existing = host.querySelectorAll("number-flow");
+    if (existing.length === 4) {
+      existing.forEach(function (node, index) {
+        var next = Number(parts[index]);
+        if (typeof node.update === "function") node.update(next);
+        else node.textContent = parts[index];
+      });
+      return;
+    }
+    host.textContent = "";
+    parts.forEach(function (part, index) {
+      if (index) host.appendChild(document.createTextNode("."));
+      var node = document.createElement("number-flow");
+      node.setAttribute("data-part", String(index));
+      if (window.MuseNumberFlow && window.MuseNumberFlow.prefersReducedMotion && window.MuseNumberFlow.prefersReducedMotion.matches) {
+        node.animated = false;
+      }
+      host.appendChild(node);
+      if (typeof node.update === "function") node.update(Number(part));
+      else node.textContent = part;
+    });
+  }
+
   function inferRepo() {
     if (typeof config.repo === "string" && config.repo.trim()) {
       return config.repo.trim();
@@ -384,9 +445,10 @@
 
     var meta = byId("release-meta");
     if (meta) {
-      var parts = ["Windows 10/11", t().version + version];
+      var parts = ["Windows 10/11"];
       if (release.published_at) parts.push(formatDay(release.published_at));
-      meta.textContent = parts.join(" · ");
+      writeVersionLine(meta, parts.join(" · ") + " · " + t().version);
+      paintVersionDigits(version);
     }
     var probe = byId("probe-time");
     if (probe) {
@@ -1002,10 +1064,11 @@
     var releaseBase = "https://github.com/" + repo + "/releases/download/muse-app-" + encodeURIComponent(version) + "/";
     var meta = byId("release-meta");
     if (meta) {
-      var parts = ["Windows 10/11", t().version + version];
+      var parts = ["Windows 10/11"];
       if (release.published_at) parts.push(formatDay(release.published_at));
       parts.push(t().bundledNote);
-      meta.textContent = parts.join(" · ");
+      writeVersionLine(meta, parts.join(" · ") + " · " + t().version);
+      paintVersionDigits(version);
     }
     var mainButton = byId("main-download");
     var mainLabel = byId("main-download-label");
@@ -1062,7 +1125,8 @@
     var failedMeta = byId("main-download-meta");
     if (failedMeta) failedMeta.textContent = t().waitingMeta;
     var meta = byId("release-meta");
-    if (meta) meta.textContent = t().loadingFailed;
+    if (meta) writeVersionLine(meta, t().loadingFailed);
+    paintVersionDigits("");
     var probe = byId("probe-time");
     if (probe) probe.textContent = "";
     ["dependencies", "verification-links"].forEach(function (id) {
@@ -1137,7 +1201,7 @@
       return;
     }
     var pending = byId("release-meta");
-    if (pending && !latestRelease) pending.textContent = t().loading;
+    if (pending && !latestRelease) writeVersionLine(pending, t().loading);
 
     setRepoLinks(repo);
 
@@ -1243,4 +1307,43 @@
   bindHashCopy();
   bindLanguage();
   load();
+
+  var motionStarted = false;
+
+  function bootLandingMotion() {
+    if (motionStarted) return;
+    var motion = window.MuseMotion;
+    if (!motion || typeof motion.animate !== "function") return;
+    motionStarted = true;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var hero = document.querySelector(".hero");
+    var steps = document.querySelector(".steps");
+    if (hero) {
+      motion.animate(hero, { opacity: [0, 1], transform: ["translateY(10px)", "translateY(0px)"] }, { duration: 0.45, ease: "easeOut" });
+    }
+    if (steps) {
+      motion.animate(steps, { opacity: [0, 1], transform: ["translateY(8px)", "translateY(0px)"] }, { duration: 0.45, delay: 0.08, ease: "easeOut" });
+    }
+  }
+
+  function replayVersionDigits() {
+    var host = ensureVersionDigits();
+    if (!host) return;
+    var parts = [];
+    host.querySelectorAll("number-flow").forEach(function (node) {
+      parts.push(String(node.textContent || node.value || ""));
+    });
+    if (parts.length !== 4) return;
+    host.textContent = "";
+    paintVersionDigits(parts.join("."));
+  }
+
+  if (window.MuseMotion) {
+    bootLandingMotion();
+  } else {
+    window.addEventListener("muse-motion-ready", function () {
+      replayVersionDigits();
+      bootLandingMotion();
+    });
+  }
 })();
