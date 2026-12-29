@@ -12889,6 +12889,45 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
         self.assertNotIn("--location", curl_line)
         self.assertIn(r"^https://uploads\.github\.com/", step)
         self.assertLess(step.index("Script refresh upload URL is not https://uploads.github.com."), curl_at)
+        self.assertIn("ConvertFrom-Json -NoEnumerate", step)
+        self.assertLess(step.index("ConvertFrom-Json -NoEnumerate"), step.index("$_.action -eq 'upload'"))
+
+    def test_one_item_release_plan_stays_a_list(self):
+        """PowerShell 7 unwraps a one-item JSON array unless -NoEnumerate is set.
+
+        A script refresh is one upload plus a delete and a rename, but a
+        package publish can be a single upload. Without -NoEnumerate that
+        plan becomes one object. The action loops then do not run, and the
+        step still exits 0, so latest keeps the previous file.
+        """
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        for heading in (
+            "      - name: Refresh published install script\n",
+            "      - name: Publish GitHub Release\n",
+        ):
+            step = workflow.split(heading, 1)[1].split("\n      - name:", 1)[0]
+            self.assertIn("$plan = @($planJson | ConvertFrom-Json -NoEnumerate)", step)
+            self.assertNotIn("$plan = $planJson | ConvertFrom-Json\n", step)
+
+        completed = subprocess.run(
+            [
+                "pwsh",
+                "-NoProfile",
+                "-Command",
+                (
+                    "$plan = @('[{\"action\":\"upload\",\"name\":\"Install-Muse.ps1\",\"upload_name\":\"uploading-1\"}]' "
+                    "| ConvertFrom-Json -NoEnumerate); "
+                    "if ($plan -isnot [System.Array]) { exit 2 }; "
+                    "$seen = @($plan | Where-Object { $_.action -eq 'upload' }); "
+                    "if ($seen.Count -ne 1) { exit 3 }; "
+                    "if ([string]$seen[0].name -ne 'Install-Muse.ps1') { exit 4 }"
+                ),
+            ],
+            text=True,
+            capture_output=True,
+            timeout=30,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
 
     def test_script_refresh_curl_refuses_http_and_a_redirect_body(self):
         """The script-only upload must reject http and must not keep a 302 body.

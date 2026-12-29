@@ -117,8 +117,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $planJson = & $python scripts/publish_release_assets.py --assets $assetFile --published-script $published
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $plan = $planJson | ConvertFrom-Json
-          if (@($plan).Count -eq 0) { return }
+          # One JSON object is not an array. PowerShell 7 unwraps a one-item
+          # plan into that object, and the upload loop then never runs. An
+          # empty plan is still an empty array, so a matching script returns.
+          $plan = @($planJson | ConvertFrom-Json -NoEnumerate)
+          if ($plan.Count -eq 0) { return }
           $script = Join-Path 'dist/script-refresh' 'Install-Muse.ps1'
           Copy-Item -LiteralPath 'scripts/install-windows.ps1' -Destination $script
           $uploadedIds = @{}
@@ -261,7 +264,9 @@ jobs:
           $python = if (Get-Command python -ErrorAction SilentlyContinue) { 'python' } else { 'python3' }
           $planJson = & $python scripts/publish_release_assets.py --assets $assetFile --directory 'dist/windows'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $plan = $planJson | ConvertFrom-Json
+          # One JSON object is not an array. PowerShell 7 unwraps a one-item
+          # plan into that object, and the upload loop then never runs.
+          $plan = @($planJson | ConvertFrom-Json -NoEnumerate)
           # A leftover uploading- name stays through the uploads, the old-name
           # deletes, and the renames. It is removed only after those renames.
           # Deleting it earlier drops the only complete copy when a later step stops.
