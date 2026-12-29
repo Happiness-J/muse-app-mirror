@@ -3817,7 +3817,7 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 
 唯一可证明的缺陷：下载页首屏三步的第二步，静态 HTML 和中英文脚本都只写「在 PowerShell 里回车」或 `Press Enter in PowerShell`。首句、命令说明、仓库搜索卡片和 README 首段已经写了 Windows PowerShell。没有脚本时这一步仍留在首屏，搜到这一页的人看不到要打开哪一种 PowerShell。
 
-修法：第二步改成「在 Windows PowerShell 里回车。」英文改成 `Press Enter in Windows PowerShell.` 切语言时用同一句。sitemap 的 `lastmod` 仍是 `2026-12-30`。`robots.txt`、分享卡、README 首段和仓库简介都没有改。
+修法：第二步改成「在 Windows PowerShell 里回车。」英文改成 `Press Enter in Windows PowerShell.` 切语言时用同一句。`app.js` 的地址改成 `53a2772971c2`。sitemap 的 `lastmod` 仍是 `2026-12-30`。`robots.txt`、分享卡、README 首段和仓库简介都没有改。
 
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 

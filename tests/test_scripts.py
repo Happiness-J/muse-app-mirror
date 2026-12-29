@@ -17411,6 +17411,7 @@ class DownloadStepInstallMethodTests(unittest.TestCase):
         self.assertIn("muse-app-7.19.0.0", section)
         self.assertIn("Windows PowerShell", section)
         self.assertIn("2026-12-29T23:31:50Z", section)
+        self.assertIn("53a2772971c2", section)
         self.assertIn("安装脚本没有改", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)
