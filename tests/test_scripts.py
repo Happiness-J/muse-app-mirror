@@ -425,6 +425,15 @@ class ProbeReleaseTests(unittest.TestCase):
                 probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
             open_url.response = (
                 200,
+                json.dumps(release_body(
+                    "muse-app-7.19.0.0",
+                    assets=[{"name": "uploading-deadbeef-Install-Muse.ps1"}],
+                )),
+            )
+            with self.assertRaisesRegex(RuntimeError, "still uploading"):
+                probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
+            open_url.response = (
+                200,
                 json.dumps({
                     "tag_name": "muse-app-7.19.0.0",
                     "draft": False,
@@ -6984,6 +6993,15 @@ class OfflinePipelineTests(unittest.TestCase):
             self.assertTrue(probe_release.release_exists("example/mirror", "muse-app-1", None))
             canned.response = (200, {"assets": []})
             with self.assertRaisesRegex(RuntimeError, "has no assets"):
+                probe_release.release_exists("example/mirror", "muse-app-1", None)
+            canned.response = (
+                200,
+                {"assets": [{"name": "uploading-deadbeef-SHA256SUMS-windows.txt"}]},
+            )
+            with self.assertRaisesRegex(RuntimeError, "still uploading"):
+                probe_release.release_exists("example/mirror", "muse-app-1", None)
+            canned.response = (200, {"assets": ["release-manifest.json"]})
+            with self.assertRaisesRegex(RuntimeError, "still uploading"):
                 probe_release.release_exists("example/mirror", "muse-app-1", None)
             canned.response = (200, published)
             self.assertEqual(
@@ -16633,6 +16651,23 @@ class EmptyReleaseAssetRecordTests(unittest.TestCase):
         self.assertIn("false", section)
         self.assertIn("muse-app-7.19.0.0", section)
         self.assertIn("资产", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+
+
+class UploadingReleaseAssetRecordTests(unittest.TestCase):
+    def test_operations_records_the_uploading_release_stop(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M628（2026-12-30，还在上传的公开标签不再被当成已经发布）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("uploading-", section)
         self.assertIn("安装脚本没有改", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)

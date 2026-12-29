@@ -359,6 +359,10 @@ def release_exists(repo: str, tag: str, token: str | None) -> bool:
 
     A public release with no asset list, or with an empty list, has nothing
     to download. Treating it as finished skips the mirror. Stop instead.
+
+    An ``uploading-`` name is the temporary asset used while bytes are still
+    being stored. It is not a package a visitor can install. Treating that
+    name as a finished asset skips the download. Stop instead.
     """
     if not repo:
         return False
@@ -378,6 +382,14 @@ def release_exists(repo: str, tag: str, token: str | None) -> bool:
         if not isinstance(assets, list) or not assets:
             raise RuntimeError(
                 f"GitHub release {tag} has no assets, so the public tag is not a finished package"
+            )
+        if any(
+            not isinstance(asset, dict)
+            or str(asset.get("name") or "").startswith("uploading-")
+            for asset in assets
+        ):
+            raise RuntimeError(
+                f"GitHub release {tag} is still uploading, so the public tag is not a finished package"
             )
         return True
     if status == 404:
