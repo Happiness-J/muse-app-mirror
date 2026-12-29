@@ -3765,3 +3765,14 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在退出码 60 写这一份 curl 没有重试证书检查，是一次失败，仍请人修好 TLS 证书，并写不要关掉证书检查。退出码 23 写这一份 curl 没有重试磁盘写不下的那一次，是一次失败，仍是腾出主包和运行库的空间再跑。退出码仍是 30。500、502、503 和 504 仍写已经重试过 6 次。仓库 `scripts/install-windows.ps1` 改了这两句。已发布的 `Install-Muse.ps1` 没有改，仍是 85850 字节、CRLF。仓库脚本现在是 85756 字节、LF，CRLF 是 87210 字节。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+## M643（2026-12-30，分享卡说明没写出 PowerShell）
+
+暴露与可发现性只读审计（搜索元数据、README 首屏、sitemap、robots、社交卡片、安装说明）。公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M` 在 `2026-12-29T22:25:09Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布，8 个资产的 `state` 都是 `uploaded`。`probe.json` 的 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。线上首页、`robots.txt`、`sitemap.xml` 与仓库逐字节相同，HTTP 200。没有调用安装接口，也没有改已发布资产。
+
+唯一可证明的缺陷：Open Graph 和 Twitter 的说明都是「非官方镜像，只在 Windows 电脑上安装」，没有安装方法。`web/og.png` 上也没有 PowerShell。仓库搜索卡片、静态 `description` 和 JSON-LD 已经写了 Windows PowerShell。分享出去的卡片仍不写这一句。
+
+修法：中英 `og:description` 和 `twitter:description` 开头都写上一条 Windows PowerShell 命令安装官方包。切语言时用同一句。`app.js` 缓存令牌改为 `c4a4302c08f0`。`og.png`、`robots.txt`、sitemap、`lastmod`、JSON-LD 和 README 首屏没有改。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。

@@ -7727,7 +7727,7 @@ process.stdout.write(JSON.stringify({
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=7aa397eb2e87"', self.page)
+        self.assertIn('src="./app.js?v=c4a4302c08f0"', self.page)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertNotIn("Not enough free disk space", self.page)
         self.assertNotIn("拒绝写入", self.page)
@@ -15574,7 +15574,8 @@ setImmediate(() => {
         self.assertIn("Muse for Windows download and install", seen["english"]["description"])
         self.assertIn("Not affiliated with Meta or Microsoft", seen["english"]["description"])
         self.assertEqual(seen["english"]["ogTitle"], "Muse for Windows PCs, direct download (a phone cannot install it)")
-        self.assertIn("Installs only on a Windows PC", seen["english"]["ogDescription"])
+        self.assertIn("One Windows PowerShell command installs the official package.", seen["english"]["ogDescription"])
+        self.assertLess(seen["english"]["ogDescription"].index("Windows PowerShell"), 80)
         self.assertEqual(seen["english"]["twitterTitle"], seen["english"]["ogTitle"])
         self.assertEqual(seen["english"]["twitterDescription"], seen["english"]["ogDescription"])
         self.assertEqual(seen["english"]["imageAlt"], "Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft.")
@@ -17174,6 +17175,31 @@ class SearchCardInstallMethodRecordTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
+
+
+class ShareCardInstallMethodRecordTests(unittest.TestCase):
+    def test_operations_records_the_share_card_install_method(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M643（2026-12-30，分享卡说明没写出 PowerShell）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("Windows PowerShell", section)
+        self.assertIn("og:description", section)
+        self.assertIn("twitter:description", section)
+        self.assertIn("c4a4302c08f0", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        card = page.split('property="og:description" content="', 1)[1].split('"', 1)[0]
+        twitter = page.split('name="twitter:description" content="', 1)[1].split('"', 1)[0]
+        self.assertEqual(card, twitter)
+        self.assertIn("一条 Windows PowerShell 命令安装官方包", card)
+        self.assertLess(card.index("Windows PowerShell"), 40)
 
 
 if __name__ == "__main__":
