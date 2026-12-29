@@ -7536,6 +7536,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("<loc>https://happiness-j.github.io/muse-app-mirror/</loc>", sitemap)
         self.assertIn("<lastmod>2026-12-30</lastmod>", sitemap)
         self.assertNotIn("<lastmod>2026-12-29</lastmod>", sitemap)
+        self.assertIn("一条 Windows PowerShell 命令就能装。", self.page)
         robots = (ROOT / "web" / "robots.txt").read_text(encoding="utf-8")
         self.assertIn("Sitemap: https://happiness-j.github.io/muse-app-mirror/sitemap.xml", robots)
         self.assertIn('name="robots" content="index, follow, max-image-preview:large"', self.page)
@@ -15955,9 +15956,13 @@ class DownloadPageAboutPhraseTests(unittest.TestCase):
         self.assertIn("也不改系统地区", readme)
         self.assertIn("when search in the Store finds nothing", english)
         self.assertIn("does not change the Windows region", english)
-        self.assertIn("商店里搜不到时也能用，也不改系统地区。", page)
+        self.assertIn("商店里搜不到时也能用，也不改系统地区。一条 Windows PowerShell 命令就能装。", page)
         self.assertIn("商店里搜不到时用这一页，也不改系统地区。", page)
-        self.assertIn("商店里搜不到时也能用，也不改系统地区。", script)
+        self.assertIn("商店里搜不到时也能用，也不改系统地区。一条 Windows PowerShell 命令就能装。", script)
+        self.assertIn("One Windows PowerShell command installs it.", script)
+        lead = page.split('id="hero-lead"', 1)[1].split("</p>", 1)[0]
+        self.assertLess(lead.index("一条 Windows PowerShell 命令就能装。"), 180)
+        self.assertLess(page.index('id="hero-lead"'), page.index('id="install"'))
         self.assertIn("商店里搜不到时用这一页，也不改系统地区。", script)
         self.assertIn(
             "Store search can miss it, and this page does not change the Windows region.",

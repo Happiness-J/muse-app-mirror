@@ -3684,3 +3684,16 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在脚本替换在 POST 前用同一条主机正则停下来，并给这条 `curl.exe` 加上 `--proto =https` 和 `--proto-redir =https`。状态仍要先是 2xx，然后才读上传结果。主包、运行库、校验清单和说明仍不在这一步。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改，仍是 85850 字节、CRLF。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+
+## M636（2026-12-30，下载页首句没写出 PowerShell）
+
+暴露与可发现性只读审计（搜索元数据、README 首屏、sitemap、robots、社交卡片、安装说明）。公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 在 `2026-12-29T20:20:00Z` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。`probe.json` 的 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+唯一可证明的缺陷：下载页首屏标题下面那句只写「官方包、非官方、商店搜不到、不改地区」。没有 JavaScript 时，搜索摘要和首屏都看不到「Windows PowerShell」。安装方法要滚到「一行命令」才出现。README 第一段已经写了这一句。
+
+修法：中文首句补上「一条 Windows PowerShell 命令就能装。」英文切换补上 `One Windows PowerShell command installs it.` 标题、免责声明、安装命令、`og` 卡片、`robots.txt` 和 sitemap 地址都没有改。`lastmod` 仍是今天 `2026-12-30`。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
