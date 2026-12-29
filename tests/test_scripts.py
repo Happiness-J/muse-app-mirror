@@ -4492,6 +4492,12 @@ class JobSummaryTests(unittest.TestCase):
             self.assertEqual(injected.read_text(encoding="utf-8").strip(), "pwned")
             self.assertFalse(marker.exists())
 
+    def test_summary_step_still_runs_when_the_mirror_job_failed(self):
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        step = workflow.split("      - name: Write job summary\n", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("if: always()", step)
+        self.assertLess(step.index("if: always()"), step.index("run:"))
+
 
 class DiscoverabilityTests(unittest.TestCase):
     def test_readme_openings_name_the_windows_package(self):
@@ -13282,6 +13288,18 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("最多三次", section)
         self.assertIn("429 和 404 仍是第一次就停", section)
         self.assertIn("已发布的 `Install-Muse.ps1`", section)
+        self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_summary_after_a_failed_mirror_job(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M616（2026-12-29，失败的镜像任务仍写摘要）", 1)[1]
+        self.assertIn("Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt", section)
+        self.assertNotIn("2026-12-27T19:37:35Z", section)
+        self.assertIn("`shouldRelease` 是 false", section)
+        self.assertIn("if: always()", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
         self.assertNotIn("closes #", section)
 
     def test_operations_records_exit_codes_25_and_46(self):

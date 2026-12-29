@@ -3515,3 +3515,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 中英 README 和退出码表后的说明仍把这份已发布脚本写成 84377 字节。现在这三处改成 84857 字节，归一后 83427 字节。更早段落里的 84377 和 82953 仍是当时的记录。安装脚本没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M616（2026-12-29，失败的镜像任务仍写摘要）
+
+只读探测（公开 Display Catalog `https://displaycatalog.mp.microsoft.com/v7.0/products/9PPFK9B2FP5M?market=US&languages=en-US,en,neutral`，以及公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未下载官方安装包，未使用凭据）：目录包名仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有 `7.20`。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。主包仍是 227714195 字节。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。本机没有 .NET，所以没有跑 `scripts/probe_release.py`。没有调用安装接口，也没有改已发布资产。
+
+镜像任务前面的步骤失败后，GitHub 会跳过后面没有条件的步骤。`Write job summary` 没有 `if:`，所以失败的那一次不写那七行探测结果。成功的那一次才有摘要，看起来像整次任务都正常结束。
+
+现在这一步是 `if: always()`。前面失败、取消或成功，都会把商店探测结果按文本写进摘要，不把失败盖成成功。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。

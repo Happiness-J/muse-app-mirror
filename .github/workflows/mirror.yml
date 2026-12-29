@@ -359,6 +359,7 @@ jobs:
         run: python scripts/report_workflow.py step-failure
 
       - name: Write job summary
+        if: always()
         shell: pwsh
         env:
           # Probe text is store metadata. A double-quoted here-string would
