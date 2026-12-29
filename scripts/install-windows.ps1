@@ -688,7 +688,24 @@ function Save-ReleaseFile {
             # the native command before $LASTEXITCODE is set when that stream
             # is assigned with 2>&1. Write it to a file instead.
             $curlErrorFile = Join-Path ([System.IO.Path]::GetTempPath()) ('muse-app-mirror-curl-' + [System.IO.Path]::GetRandomFileName())
-            & $curl.Source --fail --location --proto-redir =https --progress-bar --show-error --retry 5 --retry-connrefused --retry-delay 2 --output $partPath $Url 2> $curlErrorFile
+            # PowerShell 7 turns a native non-zero exit into a statement-ending
+            # error when this preference is true. curl writes the HTTP status
+            # to stderr and exits 22, 23, 60, or 6. That error used to leave
+            # the window at exit 1 before the red text below could name it.
+            # Windows PowerShell 5.1 has no such preference. The tag check
+            # already turns this off. Put the caller's value back afterward.
+            $nativePreference = $null
+            if (Get-Variable -Name PSNativeCommandUseErrorActionPreference -ErrorAction SilentlyContinue) {
+                $nativePreference = $PSNativeCommandUseErrorActionPreference
+                $PSNativeCommandUseErrorActionPreference = $false
+            }
+            try {
+                & $curl.Source --fail --location --proto-redir =https --progress-bar --show-error --retry 5 --retry-connrefused --retry-delay 2 --output $partPath $Url 2> $curlErrorFile
+            } finally {
+                if ($null -ne $nativePreference) {
+                    $PSNativeCommandUseErrorActionPreference = $nativePreference
+                }
+            }
             if ($LASTEXITCODE -ne 0) {
                 $curlExit = $LASTEXITCODE
                 $curlDetail = ''

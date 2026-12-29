@@ -10490,9 +10490,11 @@ function global:Get-PSDrive {
         self.assertIn("The download could not be written because the disk is full.", save)
         self.assertLess(save.index("if ($curlExit -eq 22)"), save.index("if ($curlExit -eq 60)"))
         self.assertLess(save.index("if ($curlExit -eq 60)"), save.index("if ($curlExit -eq 23)"))
-        finally_at = save.index("} finally {")
-        self.assertLess(save.index("if ($LASTEXITCODE -ne 0)"), finally_at)
+        exit_at = save.index("if ($LASTEXITCODE -ne 0)")
+        finally_at = save.index("} finally {", exit_at)
+        self.assertLess(exit_at, finally_at)
         self.assertIn("Remove-Item -LiteralPath $partPath -Force", save[finally_at:])
+        self.assertLess(save.index("$PSNativeCommandUseErrorActionPreference = $false"), exit_at)
         self.assertIn("muse-app-mirror-part-", save)
         self.assertLess(save.index("muse-app-mirror-part-"), save.index("& $curl.Source"))
         self.assertIn("PowerShell.Exiting", save)
@@ -11100,6 +11102,86 @@ function global:Get-PSDrive {
         self.assertNotIn("proxy refused", output)
         self.assertNotIn("TLS certificate", output)
         self.assertNotIn("Verifying package checksums", output)
+        self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
+
+    def test_powershell_7_native_error_preference_keeps_curl_exit_30(self):
+        """PowerShell 7 must not turn curl's non-zero exit into an uncaught exit 1.
+
+        With PSNativeCommandUseErrorActionPreference, a native command that
+        exits 22 used to stop the statement before the red text. The window
+        then exited 1, which the one-line command already uses for a throw.
+        The preference stays on for the caller. curl still exits 22, and the
+        script still stops at 30 with the HTTP 403 next step.
+        """
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        script_path = self.root.parent / ("curl-pref-" + self.root.name + ".ps1")
+        script_path.write_text(
+            "param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Args)\n"
+            "[Console]::Error.WriteLine('curl: (22) The requested URL returned error: 403')\n"
+            "if ($PSNativeCommandUseErrorActionPreference -eq $true) { exit 91 }\n"
+            "exit 22\n",
+            encoding="utf-8",
+        )
+        stand_in = self.root.parent / ("curl-pref-" + self.root.name + (".cmd" if os.name == "nt" else ""))
+        if os.name == "nt":
+            stand_in.write_text(f'@"{pwsh}" -NoProfile -File "{script_path}" %*\r\n', encoding="utf-8")
+        else:
+            stand_in.write_text(
+                "#!/bin/sh\n"
+                f'exec "{pwsh}" -NoProfile -File "{script_path}" "$@"\n',
+                encoding="utf-8",
+            )
+            stand_in.chmod(0o755)
+        folder = self.root / "curl-pref"
+        folder.mkdir()
+        (folder / "SHA256SUMS-windows.txt").write_text("already here\n", encoding="utf-8")
+        runner = r"""
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-Command {
+    param(
+        [Parameter(Position = 0)]
+        [string]$Name
+    )
+    if ($Name -eq 'curl.exe') {
+        return [pscustomobject]@{ Source = $env:M633_CURL }
+    }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Get-PSDrive {
+    param([string]$Name)
+    return $null
+}
+& $env:M633_SCRIPT -Online -VerifyOnly -Destination $env:M633_ROOT
+if ($PSNativeCommandUseErrorActionPreference -ne $true) {
+    throw 'native preference was not restored'
+}
+"""
+        env = self.windows_env()
+        env["M633_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+        env["M633_ROOT"] = str(folder)
+        env["M633_CURL"] = str(stand_in)
+        try:
+            completed = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+        finally:
+            stand_in.unlink(missing_ok=True)
+            script_path.unlink(missing_ok=True)
+        output = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 30, output)
+        self.assertIn("curl.exe exit 22, HTTP 403", output)
+        self.assertIn("before any retry", output)
+        self.assertNotIn("native preference was not restored", output)
+        self.assertNotIn("ProgramExitedWithNonZeroCode", output)
         self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
 
     def test_curl_exit_6_names_github_unreachable(self):
@@ -16242,7 +16324,7 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("# ScriptVersion: 2026-12-28", script)
-        self.assertEqual(len(script.encode("utf-8")), 83427)
+        self.assertEqual(len(script.encode("utf-8")), 84403)
 
 
 class SignatureErrorPathTests(unittest.TestCase):
@@ -16259,7 +16341,7 @@ class SignatureErrorPathTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", script)
-        self.assertEqual(len(script.encode("utf-8")), 83427)
+        self.assertEqual(len(script.encode("utf-8")), 84403)
 
 
 class ManifestReadErrorPathTests(unittest.TestCase):
@@ -16280,7 +16362,7 @@ class ManifestReadErrorPathTests(unittest.TestCase):
         self.assertNotIn("Windows reported: $($_.Exception.Message)", window)
         build = script.split("function Test-MinimumWindowsBuild", 1)[1].split("function ConvertTo-DottedVersion", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", build)
-        self.assertEqual(len(script.encode("utf-8")), 83427)
+        self.assertEqual(len(script.encode("utf-8")), 84403)
 
 
 class InstallFailurePathTests(unittest.TestCase):
@@ -16302,7 +16384,7 @@ class InstallFailurePathTests(unittest.TestCase):
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", bundle)
         self.assertNotIn("$reason = $_.Exception.Message", runtime)
         self.assertNotIn("$reason = $_.Exception.Message", bundle)
-        self.assertEqual(len(script.encode("utf-8")), 83427)
+        self.assertEqual(len(script.encode("utf-8")), 84403)
 
 
 
@@ -16324,7 +16406,7 @@ class DownloadFailurePathTests(unittest.TestCase):
         window = script.split("Invoke-WebRequest -Uri $Url -OutFile $partPath -UseBasicParsing", 1)[1].split("Get-Item -LiteralPath $partPath", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", window)
         self.assertNotIn("$reason = $_.Exception.Message", window)
-        self.assertEqual(len(script.encode("utf-8")), 83427)
+        self.assertEqual(len(script.encode("utf-8")), 84403)
 
 
 class SaveFailurePathTests(unittest.TestCase):
@@ -16347,7 +16429,7 @@ class SaveFailurePathTests(unittest.TestCase):
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", second)
         self.assertNotIn("$reason = $_.Exception.Message", first)
         self.assertNotIn("$reason = $_.Exception.Message", second)
-        self.assertEqual(len(script.encode("utf-8")), 83427)
+        self.assertEqual(len(script.encode("utf-8")), 84403)
 
 
 
@@ -16366,7 +16448,7 @@ class PublishedInstallScriptNextSizeTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 83427)
+        self.assertEqual(len(script), 84403)
 
 
 class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):
@@ -16397,8 +16479,8 @@ class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         self.assertNotIn("已发布的 `Install-Muse.ps1` 没有改", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 83427)
-        self.assertEqual(len(script), 83427)
+        self.assertEqual(len(script), 84403)
+        self.assertEqual(len(script), 84403)
 
 
 class PublishedInstallScriptSizeTests(unittest.TestCase):
@@ -16416,8 +16498,8 @@ class PublishedInstallScriptSizeTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 83427)
-        self.assertEqual(len(script), 83427)
+        self.assertEqual(len(script), 84403)
+        self.assertEqual(len(script), 84403)
 
 
 class MissingRuntimeWarningTests(unittest.TestCase):
@@ -16714,6 +16796,26 @@ class UploadingReleaseAssetRecordTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
+
+
+
+class CurlNativePreferenceRecordTests(unittest.TestCase):
+    def test_operations_records_the_curl_native_preference(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M633（2026-12-30，PowerShell 7 不再把 curl 的失败变成退出码 1）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("PSNativeCommandUseErrorActionPreference", section)
+        self.assertIn("84403", section)
+        self.assertIn("85850", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
+        self.assertEqual(len(script), 84403)
 
 
 if __name__ == "__main__":
