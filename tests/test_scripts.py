@@ -17027,7 +17027,7 @@ class SearchSnippetInstallMethodTests(unittest.TestCase):
 class DnsRetryMessageRecordTests(unittest.TestCase):
     def test_operations_records_the_dns_retry_message(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M638（2026-12-30，DNS 失败不再写成已经试了 6 次）", 1)[1]
+        section = text.split("## M638（2026-12-30，DNS 失败不再写成已经试了 6 次）", 1)[1].split("\n## ", 1)[0]
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
         self.assertIn("false", section)
