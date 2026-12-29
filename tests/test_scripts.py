@@ -17388,5 +17388,36 @@ class ReleaseUploadRetryRecordTests(unittest.TestCase):
         self.assertNotIn("--retry-all-errors", refresh)
 
 
+
+class DownloadStepInstallMethodTests(unittest.TestCase):
+    def test_first_screen_step_names_windows_powershell(self):
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        step = page.split('id="step-2-body">', 1)[1].split("</span>", 1)[0]
+        self.assertEqual(step, "在 Windows PowerShell 里回车。")
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        chinese = script.split("en: {", 1)[0]
+        english = script.split("en: {", 1)[1].split("function t()", 1)[0]
+        self.assertIn('step2: "在 Windows PowerShell 里回车。"', chinese)
+        self.assertIn('step2: "Press Enter in Windows PowerShell."', english)
+        self.assertNotIn('step2: "在 PowerShell 里回车。"', chinese)
+        self.assertNotIn('step2: "Press Enter in PowerShell."', english)
+
+    def test_operations_records_the_download_step_install_method(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M647（2026-12-30，下载页第二步没写出 Windows PowerShell）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("Windows PowerShell", section)
+        self.assertIn("2026-12-29T23:31:50Z", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+
+
 if __name__ == "__main__":
     unittest.main()

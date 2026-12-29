@@ -3810,3 +3810,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 修法：发布上传的 curl 加上 `--retry 5 --retry-all-errors --retry-delay 2`。GitHub 托管的 Windows runner 自带 curl 8.x，`--retry-all-errors` 会重试退出码 56 和 HTTP 5xx。401、403、404、409、422 和 3xx 仍不重试，也不加 `--location`。同一条临时名外面再试最多 3 次，两次之间等 5 秒、10 秒。每次尝试前删掉上一次的响应文件，失败正文不会被当成已上传资产。脚本刷新那条 curl 没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M647（2026-12-30，下载页第二步没写出 Windows PowerShell）
+
+暴露与可发现性只读审计（搜索元数据、README 首屏、sitemap、robots、社交卡片、安装说明）。公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M` 在 `2026-12-29T23:31:50Z` 的两个 SKU 主包都是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 在 `2026-12-29T23:31:52Z` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。`probe.json` 的 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+唯一可证明的缺陷：下载页首屏三步的第二步，静态 HTML 和中英文脚本都只写「在 PowerShell 里回车」或 `Press Enter in PowerShell`。首句、命令说明、仓库搜索卡片和 README 首段已经写了 Windows PowerShell。没有脚本时这一步仍留在首屏，搜到这一页的人看不到要打开哪一种 PowerShell。
+
+修法：第二步改成「在 Windows PowerShell 里回车。」英文改成 `Press Enter in Windows PowerShell.` 切语言时用同一句。sitemap 的 `lastmod` 仍是 `2026-12-30`。`robots.txt`、分享卡、README 首段和仓库简介都没有改。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
