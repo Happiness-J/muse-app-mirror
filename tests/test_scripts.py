@@ -21,12 +21,28 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import mirror_windows  # noqa: E402
 import probe_release  # noqa: E402
 import publish_release_assets  # noqa: E402
 import report_workflow  # noqa: E402
+
+
+def script_before_tls_and_disk_retry_wording(script: str | bytes) -> str | bytes:
+    """Restore the installer text from before exit 60 and 23 stopped saying six attempts."""
+    if isinstance(script, bytes):
+        return script_before_tls_and_disk_retry_wording(script.decode("utf-8")).encode("utf-8")
+    return script.replace(
+        "Could not download $FileName (curl.exe exit 60). Windows 10 curl 7.55.1 does not retry a TLS certificate check, so this was one try. ",
+        "Could not download $FileName after 6 attempts (curl.exe exit 60). ",
+        1,
+    ).replace(
+        "Could not download $FileName (curl.exe exit 23). Windows 10 curl 7.55.1 does not retry a write that the disk could not finish, so this was one try. ",
+        "Could not download $FileName after 6 attempts (curl.exe exit 23). ",
+        1,
+    )
 
 
 class ProbeReleaseTests(unittest.TestCase):
@@ -11088,10 +11104,13 @@ function global:Get-PSDrive {
             self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
 
     def test_curl_exit_60_names_the_tls_next_step(self):
-        """A failed TLS check stops without telling anyone to free disk space or skip the check."""
+        """A failed TLS check is one try. Windows 10 curl does not retry exit 60."""
         code, output, folder = self.run_curl_download(60)
         self.assertEqual(code, 30, output)
         self.assertIn("curl.exe exit 60", output)
+        self.assertIn("does not retry a TLS certificate check", output)
+        self.assertIn("one try", output)
+        self.assertNotIn("after 6 attempts", output)
         self.assertIn("The TLS certificate check failed.", output)
         self.assertIn("Do not turn certificate checking off", output)
         self.assertIn("do not bypass this network's policy", output)
@@ -11103,10 +11122,13 @@ function global:Get-PSDrive {
         self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
 
     def test_curl_exit_23_names_only_the_full_disk(self):
-        """Exit 23 is the disk. It does not mention a proxy or a TLS certificate."""
+        """Exit 23 is one disk-full try. It does not mention a proxy or a TLS certificate."""
         code, output, folder = self.run_curl_download(23)
         self.assertEqual(code, 30, output)
         self.assertIn("curl.exe exit 23", output)
+        self.assertIn("does not retry a write that the disk could not finish", output)
+        self.assertIn("one try", output)
+        self.assertNotIn("after 6 attempts", output)
         self.assertIn("disk is full", output)
         self.assertIn("Free space for the Muse package", output)
         self.assertNotIn("proxy refused", output)
@@ -16479,7 +16501,7 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("# ScriptVersion: 2026-12-28", script)
-        self.assertEqual(len(script.encode("utf-8")), 85607)
+        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
 
 
 class SignatureErrorPathTests(unittest.TestCase):
@@ -16496,7 +16518,7 @@ class SignatureErrorPathTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", script)
-        self.assertEqual(len(script.encode("utf-8")), 85607)
+        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
 
 
 class ManifestReadErrorPathTests(unittest.TestCase):
@@ -16517,7 +16539,7 @@ class ManifestReadErrorPathTests(unittest.TestCase):
         self.assertNotIn("Windows reported: $($_.Exception.Message)", window)
         build = script.split("function Test-MinimumWindowsBuild", 1)[1].split("function ConvertTo-DottedVersion", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", build)
-        self.assertEqual(len(script.encode("utf-8")), 85607)
+        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
 
 
 class InstallFailurePathTests(unittest.TestCase):
@@ -16539,7 +16561,7 @@ class InstallFailurePathTests(unittest.TestCase):
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", bundle)
         self.assertNotIn("$reason = $_.Exception.Message", runtime)
         self.assertNotIn("$reason = $_.Exception.Message", bundle)
-        self.assertEqual(len(script.encode("utf-8")), 85607)
+        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
 
 
 
@@ -16561,7 +16583,7 @@ class DownloadFailurePathTests(unittest.TestCase):
         window = script.split("Invoke-WebRequest -Uri $Url -OutFile $partPath -UseBasicParsing", 1)[1].split("Get-Item -LiteralPath $partPath", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", window)
         self.assertNotIn("$reason = $_.Exception.Message", window)
-        self.assertEqual(len(script.encode("utf-8")), 85607)
+        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
 
 
 class SaveFailurePathTests(unittest.TestCase):
@@ -16584,7 +16606,7 @@ class SaveFailurePathTests(unittest.TestCase):
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", second)
         self.assertNotIn("$reason = $_.Exception.Message", first)
         self.assertNotIn("$reason = $_.Exception.Message", second)
-        self.assertEqual(len(script.encode("utf-8")), 85607)
+        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
 
 
 
@@ -16603,7 +16625,7 @@ class PublishedInstallScriptNextSizeTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 85607)
+        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script)), 85607)
 
 
 class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):
@@ -16634,8 +16656,8 @@ class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         self.assertNotIn("已发布的 `Install-Muse.ps1` 没有改", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 85607)
-        self.assertEqual(len(script), 85607)
+        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script)), 85607)
+        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script)), 85607)
 
 
 class PublishedInstallScriptSizeTests(unittest.TestCase):
@@ -16653,8 +16675,8 @@ class PublishedInstallScriptSizeTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 85607)
-        self.assertEqual(len(script), 85607)
+        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script)), 85607)
+        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script)), 85607)
 
 
 class MissingRuntimeWarningTests(unittest.TestCase):
@@ -16970,7 +16992,7 @@ class CurlNativePreferenceRecordTests(unittest.TestCase):
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 85607)
+        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script)), 85607)
 
 
 class SitemapLastmodRecordTests(unittest.TestCase):
@@ -17067,7 +17089,7 @@ class DnsRetryMessageRecordTests(unittest.TestCase):
         generic = script.split("curl.exe exit $curlExit", 1)[1].split("Stop-Install", 1)[0]
         self.assertIn("did not retry this failure", generic)
         self.assertNotIn("after 6 attempts", generic)
-        self.assertEqual(len(script.encode("utf-8")), 85607)
+        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
 
 
 class Http408RetryMessageRecordTests(unittest.TestCase):
@@ -17098,6 +17120,40 @@ class Http408RetryMessageRecordTests(unittest.TestCase):
         self.assertIn("after 6 attempts", retried)
 
 
+
+
+
+
+class CurlExit60And23RetryMessageRecordTests(unittest.TestCase):
+    def test_operations_records_the_tls_and_disk_retry_messages(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M642（2026-12-30，证书失败和磁盘写满不再写成已经试了 6 次）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("curl 7.55.1", section)
+        self.assertIn("CURLE_SSL_CACERT", section)
+        self.assertIn("CURLE_WRITE_ERROR", section)
+        self.assertIn("85756", section)
+        self.assertIn("87210", section)
+        self.assertIn("仓库 `scripts/install-windows.ps1` 改了这两句", section)
+        self.assertNotIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        tls = script.split("curl.exe exit 60", 1)[1][:240]
+        disk = script.split("curl.exe exit 23", 1)[1][:280]
+        self.assertIn("does not retry a TLS certificate check", tls)
+        self.assertIn("one try", tls)
+        self.assertNotIn("after 6 attempts", tls)
+        self.assertIn("does not retry a write that the disk could not finish", disk)
+        self.assertIn("one try", disk)
+        self.assertNotIn("after 6 attempts", disk)
+        self.assertEqual(len(script.encode("utf-8")), 85756)
 
 
 class SearchCardInstallMethodRecordTests(unittest.TestCase):
