@@ -122,6 +122,13 @@ jobs:
           $script = Join-Path 'dist/script-refresh' 'Install-Muse.ps1'
           Copy-Item -LiteralPath 'scripts/install-windows.ps1' -Destination $script
           $uploadedIds = @{}
+          # Same host rule as the full publish. --proto =https refuses an
+          # explicit http URL; --proto-default only fills in a missing scheme.
+          # A 3xx response is not a stored script, so its status is checked
+          # before the body is accepted.
+          if ($uploadRoot -notmatch '^https://uploads\.github\.com/') {
+            throw "Script refresh upload URL is not https://uploads.github.com."
+          }
           foreach ($action in @($plan | Where-Object { $_.action -eq 'upload' })) {
             if ($action.name -ne 'Install-Muse.ps1') {
               throw "Script refresh planned $($action.name), not Install-Muse.ps1."
@@ -129,6 +136,7 @@ jobs:
             $encodedName = [Uri]::EscapeDataString([string]$action.upload_name)
             $createdFile = Join-Path $env:RUNNER_TEMP 'muse-script-refresh-created.json'
             $uploadStatus = & curl.exe --fail-with-body --silent --show-error --request POST `
+              --proto =https --proto-redir =https `
               --header "Authorization: Bearer $env:GH_TOKEN" `
               --header "Accept: application/vnd.github+json" `
               --header "Content-Type: application/octet-stream" `
