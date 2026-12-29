@@ -3569,3 +3569,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 修法：删掉 `hreflang="en"` 一行，保留 `zh-CN` 和 `x-default`（都等于 canonical 地址）。`?lang=en` 显示英文的功能不动，`app.js` 仍按 query 切语言并改写 og:url 和 canonical。测试改为断言留下的两个 alternate 都等于 canonical 地址、页面不再出现非 canonical 的 en 标注。
 
 改动在分支 PR，未合并，等用户裁决；合并和重新部署前线上仍是旧标注，不视为通过。
+
+## M625（2026-12-30，缺席间隔不再把取消或失败的定时档当成上一次探测）
+
+只读探测（公开 Display Catalog `https://displaycatalog.mp.microsoft.com/v7.0/products/9PPFK9B2FP5M?market=US&languages=en-US,en,neutral`，以及公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未下载官方安装包，未使用凭据）：目录包名仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+缺席比较取 `gh run list` 里另一条 schedule 里创建时间最新的一条。cancelled 或 failed 的 schedule 没有读商店。它排在一次更早的 success 前面时，间隔被算短，开着的 **Mirror schedule was absent** 会在这一档之后关掉。整页都是这种运行时，比较还会停在这一页，不再往前找真正探测过的那一档。
+
+现在只保留 `status` 为 `completed` 且 `conclusion` 为 `success` 的 schedule。cancelled、failed，或还在排队的运行继续留在翻页里，但不作为上一次探测。满 20 条且其中没有成功时，仍按这一页最旧的一秒再往前翻。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
