@@ -3628,3 +3628,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在任一资产的 `state` 不是 `uploaded`，就停，不写 `shouldRelease=false`。`state` 为 `uploaded` 的正式名字仍按原样跳过。`starter` 仍停。`uploading-` 名字仍停。空资产列表仍停。草稿仍停。预发布仍不算已发布。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M631（2026-12-30，下载页没告诉搜索引擎可以用大图预览）
+
+暴露与可发现性只读审计（搜索元数据、README 首屏、sitemap、robots、社交卡片、安装说明）。公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布，7 个资产的 `state` 都是 `uploaded`。线上首页、`robots.txt`、`sitemap.xml` 与仓库逐字节相同，HTTP 200。`og.png` 是 1200×630。没有调用安装接口，也没有改已发布资产。
+
+唯一可证明的缺陷：首页静态 HTML 没有 `meta name="robots"`。`web/robots.txt` 只写了 `Allow: /`，没有 `max-image-preview`。不写这条时，搜索结果里的社交卡片只能用小预览，1200×630 的 `og:image` 用不上。404 仍是 `noindex`，首页没有 `noindex`。
+
+修法：首页补上 `index, follow, max-image-preview:large`，让搜索结果可以使用现有的大图。`robots.txt`、sitemap、`og:image`、JSON-LD、README 首屏和安装命令都没有改。测试断言首页有这一行，并且首页和 `robots.txt` 仍然没有 `noindex`。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
