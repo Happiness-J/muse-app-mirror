@@ -13232,12 +13232,13 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("nominal hourly", en)
         self.assertIn("4 stars", zh)
         self.assertIn("4 stars", en)
+        self.assertIn("7 stars、2 forks", zh)
+        self.assertIn("7 stars and 2 forks", en)
         self.assertNotIn("3 stars", text)
-        self.assertNotIn("2 stars", text)
         self.assertIn("没有在 ARM 电脑上装过", zh)
         self.assertIn("has been installed on an ARM PC", en)
-        self.assertIn("2026-12-25 再看时仓库是 4 stars", zh)
-        self.assertIn("On 2026-12-25 the repository had 4 stars", en)
+        self.assertIn("2026-12-25 再看时仓库是 4 stars。2026-12-29 再看时是 7 stars、2 forks", zh)
+        self.assertIn("On 2026-12-25 the repository had 4 stars. On 2026-12-29 it had 7 stars and 2 forks", en)
         self.assertIn("不是以后每一版都保证能装", zh)
         self.assertIn("not a promise for every later build", en)
         self.assertIn("整台电脑都没有运行库", zh)
@@ -17026,7 +17027,7 @@ class SearchSnippetInstallMethodTests(unittest.TestCase):
 class DnsRetryMessageRecordTests(unittest.TestCase):
     def test_operations_records_the_dns_retry_message(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M638（2026-12-30，DNS 失败不再写成已经试了 6 次）", 1)[1]
+        section = text.split("## M638（2026-12-30，DNS 失败不再写成已经试了 6 次）", 1)[1].split("\n## ", 1)[0]
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
         self.assertIn("false", section)

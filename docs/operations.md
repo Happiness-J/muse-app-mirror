@@ -3720,3 +3720,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在这一句写 curl 没有重试这次失败，并写退出码 6 是名字解析不了、这一份 curl 只试一次。这不是代理拒绝，也不是限速、证书或磁盘满。退出码仍是 30。已经对得上的文件仍留下。HTTP 429 那一句仍写 6 次。仓库 `scripts/install-windows.ps1` 改了这一句。已发布的 `Install-Muse.ps1` 没有改，仍是 85850 字节、CRLF。仓库脚本现在是 84668 字节、LF，CRLF 是 86115 字节。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M639（2026-12-30，转发短文仍把仓库写成 4 stars）
+
+暴露与可发现性只读审计（搜索元数据、README 首屏、sitemap、robots、社交卡片、安装说明）。公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 `GET /repos/Happiness-J/muse-app-mirror` 在 `2026-12-29T21:22:39Z` 是 7 stars、2 forks。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布，8 个资产的 `state` 都是 `uploaded`。`probe.json` 的 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+唯一可证明的缺陷：`docs/share.md` 给别人整段转发，中英两段结尾仍写 2026-12-25 仓库是 4 stars。公开仓库已是 7 stars、2 forks。转发这段会把仓库规模说成五天前的数字。
+
+修法：两段都留下 2026-12-25 的 4 stars，并补上 2026-12-29 的 7 stars、2 forks。版本号、安装命令、README 首屏、下载页元数据、sitemap 和 `robots.txt` 都没有改。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
