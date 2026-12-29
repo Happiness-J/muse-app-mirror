@@ -17385,7 +17385,7 @@ class ReleaseUploadRetryRecordTests(unittest.TestCase):
         publish = workflow.split("      - name: Publish GitHub Release\n", 1)[1].split("\n      - name:", 1)[0]
         refresh = workflow.split("      - name: Refresh published install script\n", 1)[1].split("      - name: Download and verify installers\n", 1)[0]
         self.assertIn("--retry-all-errors", publish)
-        self.assertNotIn("--retry-all-errors", refresh)
+        self.assertIn("--retry-all-errors", refresh)
 
 
 
@@ -17417,6 +17417,109 @@ class DownloadStepInstallMethodTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+
+
+class ScriptRefreshUploadRetryTests(unittest.TestCase):
+    def test_script_refresh_retries_a_dropped_connection_before_the_rename(self):
+        """One HTTP 500 must not be the only try for the script refresh.
+
+        A same-version probe uploads Install-Muse.ps1 under an uploading-
+        name, then renames it. curl --retry-all-errors repeats that response.
+        The workflow posts to https://uploads.github.com, so this stand-in is
+        cleartext and does not send the install script.
+        """
+        curl = shutil.which("curl")
+        if curl is None:
+            self.skipTest("curl is not installed")
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        step = workflow.split("      - name: Refresh published install script\n", 1)[1].split("      - name: Download and verify installers\n", 1)[0]
+        curl_at = step.index("curl.exe --fail-with-body")
+        command = step[curl_at:step.index("($uploadRoot", curl_at)]
+        self.assertIn("--retry 5 --retry-all-errors --retry-delay 2", command)
+        self.assertNotIn("--location", command)
+        self.assertIn("foreach ($uploadAttempt in 1..3)", step)
+        self.assertLess(step.index("foreach ($uploadAttempt in 1..3)"), curl_at)
+        self.assertLess(curl_at, step.index("if ($uploadExit -ne 0) { exit $uploadExit }"))
+        self.assertLess(
+            step.index("Remove-Item -LiteralPath $createdFile -Force"),
+            curl_at,
+        )
+
+        class RetryHandler(BaseHTTPRequestHandler):
+            calls = 0
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                self.rfile.read(length)
+                RetryHandler.calls += 1
+                if RetryHandler.calls == 1:
+                    self.send_response(500)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                body = b'{"state":"uploaded","size":3}'
+                self.send_response(201)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), RetryHandler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.shutdown)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            payload = Path(temp_dir) / "payload.bin"
+            body = Path(temp_dir) / "body.json"
+            payload.write_bytes(b"abc")
+            completed = subprocess.run(
+                [
+                    curl,
+                    "--fail-with-body",
+                    "--silent",
+                    "--show-error",
+                    "--request",
+                    "POST",
+                    "--retry",
+                    "5",
+                    "--retry-all-errors",
+                    "--retry-delay",
+                    "0",
+                    "--output",
+                    str(body),
+                    "--write-out",
+                    "%{http_code}",
+                    "--data-binary",
+                    f"@{payload}",
+                    f"http://127.0.0.1:{port}/upload?name=uploading-script",
+                ],
+                text=True,
+                capture_output=True,
+                timeout=20,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+            self.assertEqual(completed.stdout, "201")
+            self.assertEqual(body.read_bytes(), b'{"state":"uploaded","size":3}')
+            self.assertGreaterEqual(RetryHandler.calls, 2)
+
+    def test_operations_records_the_script_refresh_upload_retry(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M648（2026-12-30，脚本刷新一次断线就留下 uploading- 名字）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("--retry 5 --retry-all-errors --retry-delay 2", section)
+        self.assertIn("uploading-", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
 
 
