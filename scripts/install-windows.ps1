@@ -747,7 +747,10 @@ function Save-ReleaseFile {
         try {
             Move-Item -LiteralPath $partPath -Destination $TargetPath -Force -ErrorAction Stop
         } catch {
-            $reason = $_.Exception.Message
+            # Move-Item names the destination. That path includes the
+            # account folder. The red text is pasted into issues, so an
+            # account folder is replaced. The Windows error itself stays.
+            $reason = Hide-LocalPath -Text $_.Exception.Message
             if ($reason -match 'denied|拒绝访问|unauthorized|0x80070005') {
                 Stop-Install -Code 33 -Message "Could not save $FileName because this folder refused the write. Run the command again from a folder you can write, or add -Destination and name that folder. No package was installed. Windows reported: $reason"
             }
@@ -805,7 +808,10 @@ function Save-ReleaseFileUnlessCurrent {
         try {
             Move-Item -LiteralPath $incoming -Destination $TargetPath -Force -ErrorAction Stop
         } catch {
-            $reason = $_.Exception.Message
+            # Move-Item names the destination. That path includes the
+            # account folder. The red text is pasted into issues, so an
+            # account folder is replaced. The Windows error itself stays.
+            $reason = Hide-LocalPath -Text $_.Exception.Message
             if ($reason -match 'denied|拒绝访问|unauthorized|0x80070005') {
                 Stop-Install -Code 33 -Message "Could not save $FileName because this folder refused the write. Run the command again from a folder you can write, or add -Destination and name that folder. No package was installed. Windows reported: $reason"
             }
