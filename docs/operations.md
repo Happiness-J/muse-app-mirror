@@ -3799,3 +3799,14 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+
+## M646（2026-12-30，发布上传一次断线就留下 uploading- 名字）
+
+只读核对公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M`（`2026-12-29T23:20:00Z` 左右）：两个 SKU 的主包都是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。8 个资产里 7 个是最终名且 `state` 为 `uploaded`，另有 `uploading-cb2518c36cc941a882cdc9c43d3fbcd3-Install-Muse.ps1` 也是 `uploaded`。`probe.json` 的 `shouldRelease` 仍是 false。没有调用安装接口，也没有改已发布资产。
+
+唯一可证明的缺陷：发布步骤对每个资产只 POST 一次。curl 退出码 56（连接在传完前断掉）或 HTTP 502 会让这一步马上失败。计划先把新字节放到唯一的 `uploading-` 名字，再改成最终名。一次断线留下那个名字。下一轮探测把任何 `uploading-` 资产当成还没发布完，于是不再下载、也不再接着传。
+
+修法：发布上传的 curl 加上 `--retry 5 --retry-all-errors --retry-delay 2`。GitHub 托管的 Windows runner 自带 curl 8.x，`--retry-all-errors` 会重试退出码 56 和 HTTP 5xx。401、403、404、409、422 和 3xx 仍不重试，也不加 `--location`。同一条临时名外面再试最多 3 次，两次之间等 5 秒、10 秒。每次尝试前删掉上一次的响应文件，失败正文不会被当成已上传资产。脚本刷新那条 curl 没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。

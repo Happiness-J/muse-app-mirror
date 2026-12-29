@@ -5338,8 +5338,20 @@ class ReleaseUploadGuardTests(unittest.TestCase):
         self.assertIn("--proto =https", curl_line)
         self.assertNotIn("--proto-default https", curl_line)
         self.assertIn("--proto-redir =https", curl_line)
+        self.assertIn("--retry 5 --retry-all-errors --retry-delay 2", curl_line)
+        self.assertNotIn("--location", curl_line)
         self.assertIn("--write-out '%{http_code}'", curl_line)
         self.assertLess(curl_line.index("--proto =https"), curl_line.index("--header"))
+        self.assertLess(curl_line.index("--retry 5"), curl_line.index("--header"))
+        self.assertIn("foreach ($uploadAttempt in 1..3)", publish)
+        self.assertLess(
+            publish.index("foreach ($uploadAttempt in 1..3)"),
+            publish.index("curl.exe --fail-with-body"),
+        )
+        self.assertLess(
+            publish.index("curl.exe --fail-with-body"),
+            publish.index("if ($uploadExit -ne 0) { exit $uploadExit }"),
+        )
         self.assertIn("^https://uploads\\.github\\.com/", publish)
         self.assertLess(publish.index("Release upload URL is not https://uploads.github.com."), curl_at)
         status_check = publish.index("Release upload returned HTTP $uploadStatus, not a stored asset.")
@@ -5411,6 +5423,79 @@ class ReleaseUploadGuardTests(unittest.TestCase):
             self.assertRegex(output, r'Protocol "http"( is)? disabled')
             self.assertFalse(body.exists())
             self.assertNotIn("away", output)
+
+    def test_release_upload_retries_a_dropped_connection_before_the_next_asset(self):
+        """One HTTP 500 must not be the only try for an uploading- name.
+
+        curl --retry-all-errors repeats that response. The workflow posts to
+        https://uploads.github.com, so this stand-in is cleartext and does
+        not send a package. A 3xx body is still not a stored asset, and an
+        explicit http URL is still refused when --proto =https is set.
+        """
+        curl = shutil.which("curl")
+        if curl is None:
+            self.skipTest("curl is not installed")
+
+        class RetryHandler(BaseHTTPRequestHandler):
+            calls = 0
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                self.rfile.read(length)
+                RetryHandler.calls += 1
+                if RetryHandler.calls == 1:
+                    self.send_response(500)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                body = b'{"state":"uploaded","size":3}'
+                self.send_response(201)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), RetryHandler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.shutdown)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            payload = Path(temp_dir) / "payload.bin"
+            body = Path(temp_dir) / "body.json"
+            payload.write_bytes(b"abc")
+            completed = subprocess.run(
+                [
+                    curl,
+                    "--fail-with-body",
+                    "--silent",
+                    "--show-error",
+                    "--request",
+                    "POST",
+                    "--retry",
+                    "5",
+                    "--retry-all-errors",
+                    "--retry-delay",
+                    "0",
+                    "--output",
+                    str(body),
+                    "--write-out",
+                    "%{http_code}",
+                    "--data-binary",
+                    f"@{payload}",
+                    f"http://127.0.0.1:{port}/upload?name=uploading-1",
+                ],
+                text=True,
+                capture_output=True,
+                timeout=20,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+            self.assertEqual(completed.stdout, "201")
+            self.assertEqual(body.read_bytes(), b'{"state":"uploaded","size":3}')
+            self.assertGreaterEqual(RetryHandler.calls, 2)
 
 class ActionPinTests(unittest.TestCase):
     def test_actions_are_pinned_to_full_shas_with_version_comments(self):
@@ -17277,6 +17362,30 @@ class ReadmeOpeningInstallMethodRecordTests(unittest.TestCase):
         self.assertIn("One Windows PowerShell command", opening_en)
         self.assertLess(opening_en.index("One Windows PowerShell command"), 320)
 
+
+
+
+
+class ReleaseUploadRetryRecordTests(unittest.TestCase):
+    def test_operations_records_the_release_upload_retry(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M646（2026-12-30，发布上传一次断线就留下 uploading- 名字）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("--retry 5 --retry-all-errors --retry-delay 2", section)
+        self.assertIn("uploading-", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        publish = workflow.split("      - name: Publish GitHub Release\n", 1)[1].split("\n      - name:", 1)[0]
+        refresh = workflow.split("      - name: Refresh published install script\n", 1)[1].split("      - name: Download and verify installers\n", 1)[0]
+        self.assertIn("--retry-all-errors", publish)
+        self.assertNotIn("--retry-all-errors", refresh)
 
 
 if __name__ == "__main__":
