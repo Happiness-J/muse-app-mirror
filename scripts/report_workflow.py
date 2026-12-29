@@ -355,11 +355,15 @@ SCHEDULE_RUN_PAGE = 20
 
 
 def previous_scheduled_run(repo: str, current_run_id: str, gh=run_gh) -> dict | None:
-    """Return the newest other schedule run, including one past the first page.
+    """Return the newest other successful schedule run, including one past the first page.
 
     `gh run list --limit 20` is one page. A quiet stretch longer than twenty
     scheduled slots used to look like "no previous run", and the absence issue
-    stayed closed. Page backward until a different schedule run appears.
+    stayed closed. Page backward until a different successful schedule run appears.
+
+    A cancelled or failed schedule run did not probe the store. Counting it
+    as the previous run made the gap look short, so an open absence issue
+    closed after a slot that never checked the catalog.
 
     The next page asks for runs created strictly before the oldest second on
     this page. `<=` that second returns the same full page when every row
@@ -393,7 +397,10 @@ def previous_scheduled_run(repo: str, current_run_id: str, gh=run_gh) -> dict | 
         runs = [
             run
             for run in page
-            if run.get("event") == "schedule" and str(run.get("databaseId")) != str(current_run_id)
+            if run.get("event") == "schedule"
+            and str(run.get("databaseId")) != str(current_run_id)
+            and run.get("status") == "completed"
+            and run.get("conclusion") == "success"
         ]
         for run in runs:
             created = parse_timestamp(str(run.get("createdAt") or ""))

@@ -3335,6 +3335,100 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertIn("Threshold: 12 hours", calls[-1][-1])
         self.assertIn("https://example/runs/1", calls[-1][-1])
 
+    def test_cancelled_schedule_does_not_reset_the_absence_gap(self):
+        """A cancelled slot did not probe, so it cannot close the absence issue.
+
+        The newest other schedule run used to win even when its conclusion
+        was cancelled. That short gap returned ok and the success path closed
+        Mirror schedule was absent. The earlier success is the previous probe.
+        A full page of cancelled runs still pages back to that success.
+        """
+        cancelled = [
+            {
+                "databaseId": 30 + index,
+                "createdAt": "2026-12-21T12:00:00Z",
+                "event": "schedule",
+                "status": "completed",
+                "conclusion": "cancelled",
+                "url": "https://example/runs/%s" % (30 + index),
+            }
+            for index in range(20)
+        ]
+        success = {
+            "databaseId": 1,
+            "createdAt": "2026-12-20T12:00:00Z",
+            "event": "schedule",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://example/runs/1",
+        }
+        calls = []
+
+        def gh(args):
+            calls.append(list(args))
+            if args[:2] == ["issue", "list"]:
+                return subprocess.CompletedProcess(args, 0, "[]\n", "")
+            if "--created" not in args:
+                return subprocess.CompletedProcess(args, 0, json.dumps(cancelled) + "\n", "")
+            created = args[args.index("--created") + 1]
+            if created == "<=2026-12-21T11:59:59Z":
+                return subprocess.CompletedProcess(args, 0, json.dumps([success]) + "\n", "")
+            return subprocess.CompletedProcess(args, 0, "[]\n", "")
+
+        result = report_workflow.report_schedule_absence(
+            "example/repo",
+            "https://example/runs/9",
+            "9",
+            "2026-12-21T12:30:00Z",
+            "schedule",
+            gh,
+        )
+        self.assertTrue(result.startswith("created:"), result)
+        self.assertIn("https://example/runs/1", calls[-1][-1])
+        self.assertNotIn("https://example/runs/30", calls[-1][-1])
+        self.assertIn("<=2026-12-21T11:59:59Z", calls[1])
+
+        failed = {
+            "databaseId": 8,
+            "createdAt": "2026-12-21T12:00:00Z",
+            "event": "schedule",
+            "status": "completed",
+            "conclusion": "failure",
+            "url": "https://example/runs/8",
+        }
+        calls, fake = self.gh(
+            [
+                (json.dumps([failed, success]) + "\n", 0),
+                ("[]\n", 0),
+                ("https://github.com/example/repo/issues/11\n", 0),
+            ]
+        )
+        result = report_workflow.report_schedule_absence(
+            "example/repo",
+            "https://example/runs/9",
+            "9",
+            "2026-12-21T23:00:00Z",
+            "schedule",
+            fake,
+        )
+        self.assertTrue(result.startswith("created:"), result)
+        self.assertIn("https://example/runs/1", calls[-1][-1])
+        self.assertNotIn("https://example/runs/8", calls[-1][-1])
+
+    def test_operations_records_a_cancelled_schedule_is_not_a_probe(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M625（2026-12-30，缺席间隔不再把取消或失败的定时档当成上一次探测）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("cancelled", section)
+        self.assertIn("免责声明原文没有改", section)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn("cancelled 或 failed 的那一档没有探测商店", readme)
+        self.assertIn("a cancelled or failed slot did not probe the store", readme_en)
+        architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        self.assertIn("结论为 success 的 schedule", architecture)
+
     def test_schedule_absence_stays_quiet_inside_ninety_minutes_and_closes(self):
         calls, fake = self.gh(
             [
