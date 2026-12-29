@@ -356,7 +356,12 @@ class ProbeReleaseTests(unittest.TestCase):
         """
 
         def release_body(tag, **flags):
-            body = {"tag_name": tag, "draft": False, "prerelease": False, "assets": []}
+            body = {
+                "tag_name": tag,
+                "draft": False,
+                "prerelease": False,
+                "assets": [{"name": "release-manifest.json", "state": "uploaded"}],
+            }
             body.update(flags)
             return body
 
@@ -410,6 +415,27 @@ class ProbeReleaseTests(unittest.TestCase):
                 json.dumps(release_body("muse-app-7.19.0.0", prerelease=True)),
             )
             self.assertFalse(
+                probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
+            )
+            open_url.response = (
+                200,
+                json.dumps(release_body("muse-app-7.19.0.0", assets=[])),
+            )
+            with self.assertRaisesRegex(RuntimeError, "has no assets"):
+                probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
+            open_url.response = (
+                200,
+                json.dumps({
+                    "tag_name": "muse-app-7.19.0.0",
+                    "draft": False,
+                    "prerelease": False,
+                    "assets": [{
+                        "name": "release-manifest.json",
+                        "state": "uploaded",
+                    }],
+                }),
+            )
+            self.assertTrue(
                 probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
             )
 
@@ -6956,6 +6982,10 @@ class OfflinePipelineTests(unittest.TestCase):
         with mock.patch.object(probe_release.urllib.request, "urlopen", canned):
             canned.response = (200, published)
             self.assertTrue(probe_release.release_exists("example/mirror", "muse-app-1", None))
+            canned.response = (200, {"assets": []})
+            with self.assertRaisesRegex(RuntimeError, "has no assets"):
+                probe_release.release_exists("example/mirror", "muse-app-1", None)
+            canned.response = (200, published)
             self.assertEqual(
                 probe_release.release_manifest_asset("example/mirror", "muse-app-1", None),
                 manifest,
@@ -16590,6 +16620,25 @@ function global:Add-AppxPackage {
         self.assertNotIn(leaked, output)
         self.assertNotIn("alice", output)
         self.assertNotIn("AppData", output)
+
+
+
+
+class EmptyReleaseAssetRecordTests(unittest.TestCase):
+    def test_operations_records_the_empty_release_stop(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M627（2026-12-30，没有资产的公开标签不再被当成已经发布）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("资产", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
 
 
 if __name__ == "__main__":

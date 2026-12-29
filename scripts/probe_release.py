@@ -356,6 +356,9 @@ def release_exists(repo: str, tag: str, token: str | None) -> bool:
     It is not ``/releases/latest``. Treating it as finished leaves that upload
     incomplete. The caller publishes again, and the existing publish step
     resumes the same tag instead of creating another one.
+
+    A public release with no asset list, or with an empty list, has nothing
+    to download. Treating it as finished skips the mirror. Stop instead.
     """
     if not repo:
         return False
@@ -371,6 +374,11 @@ def release_exists(repo: str, tag: str, token: str | None) -> bool:
             )
         if payload.get("prerelease") is True:
             return False
+        assets = payload.get("assets")
+        if not isinstance(assets, list) or not assets:
+            raise RuntimeError(
+                f"GitHub release {tag} has no assets, so the public tag is not a finished package"
+            )
         return True
     if status == 404:
         return False

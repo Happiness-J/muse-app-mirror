@@ -3588,3 +3588,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在 `draft` 为 true 就停，不写 `shouldRelease=false`。`prerelease` 为 true 不算已发布，`shouldRelease=true`，同一标签继续走已有的发布步骤，不另建一个 Release。正式版标签仍按原样跳过。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M627（2026-12-30，没有资产的公开标签不再被当成已经发布）
+
+只读探测（运行 `python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包，未使用凭据）：`2026-12-29T17:56:06Z` 的版本仍是 `7.19.0.0`，包名 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 是 false。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布，资产 7 个。公开 Display Catalog 仍只有 `7.19.0.0`，没有 `7.20`。没有调用安装接口，也没有改已发布资产。
+
+标签查询在不是草稿、也不是预发布时，只要 HTTP 200 就当成这个版本已经发布。资产列表缺失或是空数组时，公开标签上下不到安装包。探测却写出 `shouldRelease=false`，下载和发布都跳过，不完整的标签就留在那里。
+
+现在资产不是列表，或列表是空的，就停，不写 `shouldRelease=false`。已有资产的正式版仍按原样跳过。草稿仍停。预发布仍不算已发布。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
