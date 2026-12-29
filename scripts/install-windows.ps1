@@ -740,7 +740,13 @@ function Save-ReleaseFile {
                 if ($curlExit -eq 23) {
                     Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit 23). Windows 10 curl 7.55.1 does not retry a write that the disk could not finish, so this was one try. The download could not be written because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. The unfinished download was removed. Files that already match are kept. No package was installed."
                 }
-                Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit $curlExit). curl.exe did not retry this failure. Windows 10 curl 7.55.1 retries a timeout, a refused connection, and an HTTP 500, 502, 503, or 504 response. It does not retry HTTP 408, 429, 522, or 524. Exit 6 is a name that could not be resolved, and this curl leaves that at one try. Check the network connection and run the same command again. This is not a proxy refusal, a rate limit, or a full disk. The unfinished download was removed. Files that already match are kept. No package was installed."
+                if ($curlExit -eq 6) {
+                    Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 6). Windows 10 curl 7.55.1 retries a name that could not be resolved. Check the network connection and run the same command again. This is not a proxy refusal, a rate limit, or a full disk. The unfinished download was removed. Files that already match are kept. No package was installed."
+                }
+                if ($curlExit -eq 5 -or $curlExit -eq 28) {
+                    Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit $curlExit). Windows 10 curl 7.55.1 retries a name that could not be resolved and a connection that timed out. Exit 5 means it could not talk to the proxy, and exit 28 means the whole operation timed out. This curl leaves those at one try. Check the network connection and run the same command again. This is not a proxy refusal, a rate limit, or a full disk. The unfinished download was removed. Files that already match are kept. No package was installed."
+                }
+                Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit $curlExit). curl.exe did not retry this failure. Windows 10 curl 7.55.1 retries a name that could not be resolved, a connection that timed out, a refused connection, and an HTTP 500, 502, 503, or 504 response. It does not retry HTTP 408, 429, 522, or 524. Check the network connection and run the same command again. This is not a proxy refusal, a rate limit, or a full disk. The unfinished download was removed. Files that already match are kept. No package was installed."
             }
         } else {
             try {

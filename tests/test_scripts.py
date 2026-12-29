@@ -34,6 +34,7 @@ def script_before_tls_and_disk_retry_wording(script: str | bytes) -> str | bytes
     """Restore the installer text from before exit 60 and 23 stopped saying six attempts."""
     if isinstance(script, bytes):
         return script_before_tls_and_disk_retry_wording(script.decode("utf-8")).encode("utf-8")
+    script = script_before_dns_retry_wording(script)
     return script.replace(
         "Could not download $FileName (curl.exe exit 60). Windows 10 curl 7.55.1 does not retry a TLS certificate check, so this was one try. ",
         "Could not download $FileName after 6 attempts (curl.exe exit 60). ",
@@ -11217,20 +11218,31 @@ if ($PSNativeCommandUseErrorActionPreference -ne $true) {
         self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
 
     def test_curl_exit_6_names_github_unreachable(self):
-        """Exit 6 is one DNS try on Windows 10 curl. It is not six attempts."""
+        """Exit 6 is six DNS tries on Windows 10 curl. Exit 5 and 28 are one try."""
         code, output, folder = self.run_curl_download(6)
         self.assertEqual(code, 30, output)
         self.assertIn("curl.exe exit 6", output)
-        self.assertIn("did not retry this failure", output)
-        self.assertIn("Exit 6 is a name that could not be resolved", output)
-        self.assertIn("leaves that at one try", output)
+        self.assertIn("after 6 attempts", output)
+        self.assertIn("retries a name that could not be resolved", output)
         self.assertIn("Check the network connection and run the same command again.", output)
-        self.assertNotIn("after 6 attempts", output)
+        self.assertNotIn("did not retry this failure", output)
+        self.assertNotIn("one try", output)
         self.assertNotIn("proxy refused", output)
         self.assertNotIn("TLS certificate", output)
         self.assertNotIn("disk is full", output)
         self.assertNotIn("Verifying package checksums", output)
         self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
+        for curl_exit in (5, 28):
+            code, output, folder = self.run_curl_download(curl_exit)
+            self.assertEqual(code, 30, output)
+            self.assertIn(f"curl.exe exit {curl_exit}", output)
+            self.assertIn("leaves those at one try", output)
+            self.assertNotIn("after 6 attempts", output)
+            self.assertNotIn("did not retry this failure", output)
+            self.assertNotIn("proxy refused", output)
+            self.assertNotIn("TLS certificate", output)
+            self.assertNotIn("disk is full", output)
+            self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
 
     def test_webrequest_failure_stops_with_exit_30_and_keeps_matching_files(self):
         """Without curl, a failed download is red text and exit 30, not an uncaught throw.
@@ -17087,9 +17099,12 @@ class DnsRetryMessageRecordTests(unittest.TestCase):
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
-        generic = script.split("curl.exe exit $curlExit", 1)[1].split("Stop-Install", 1)[0]
+        generic = script.split("curl.exe did not retry this failure", 1)[0][-80:] + "curl.exe did not retry this failure"
         self.assertIn("did not retry this failure", generic)
-        self.assertNotIn("after 6 attempts", generic)
+        self.assertNotIn("after 6 attempts", script.split("curl.exe did not retry this failure", 1)[1][:700])
+        self.assertNotIn("Exit 6 is a name that could not be resolved", script)
+        dns = script.split("curl.exe exit 6)", 1)[0][-80:]
+        self.assertIn("after 6 attempts", dns)
         self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
 
 
@@ -17154,7 +17169,40 @@ class CurlExit60And23RetryMessageRecordTests(unittest.TestCase):
         self.assertIn("does not retry a write that the disk could not finish", disk)
         self.assertIn("one try", disk)
         self.assertNotIn("after 6 attempts", disk)
-        self.assertEqual(len(script.encode("utf-8")), 85756)
+        self.assertEqual(len(script_before_dns_retry_wording(script).encode("utf-8")), 85756)
+
+
+def script_before_dns_retry_wording(script: str) -> str:
+    """Restore the installer text from before exit 6 stopped saying one try."""
+    start = script.index('if ($curlExit -eq 6) {')
+    end = script.index('Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit $curlExit). curl.exe did not retry this failure.', start)
+    previous = 'Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit $curlExit). curl.exe did not retry this failure. Windows 10 curl 7.55.1 retries a timeout, a refused connection, and an HTTP 500, 502, 503, or 504 response. It does not retry HTTP 408, 429, 522, or 524. Exit 6 is a name that could not be resolved, and this curl leaves that at one try. Check the network connection and run the same command again. This is not a proxy refusal, a rate limit, or a full disk. The unfinished download was removed. Files that already match are kept. No package was installed."\n'
+    return script[:start] + previous + script[end + len(script[end:script.index('\n', end)+1]):]
+
+
+class DnsHostRetryMessageRecordTests(unittest.TestCase):
+    def test_operations_records_the_dns_host_retry_message(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M644（2026-12-30，DNS 失败不再写成只试了一次）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("curl 7.55.1", section)
+        self.assertIn("CURLE_COULDNT_RESOLVE_HOST", section)
+        self.assertIn("86817", section)
+        self.assertIn("88277", section)
+        self.assertIn("仓库 `scripts/install-windows.ps1` 改了这三句", section)
+        self.assertNotIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        dns = script.split("curl.exe exit 6)", 1)[0][-90:]
+        self.assertIn("after 6 attempts", dns)
+        self.assertEqual(len(script.encode("utf-8")), 86817)
 
 
 class SearchCardInstallMethodRecordTests(unittest.TestCase):
