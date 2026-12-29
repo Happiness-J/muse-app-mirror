@@ -7289,7 +7289,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=580f548799ba"', self.page)
+        self.assertIn('src="./app.js?v=935d7e8c8489"', self.page)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertNotIn("Not enough free disk space", self.page)
         self.assertNotIn("拒绝写入", self.page)
@@ -15724,6 +15724,12 @@ class StepListLabelTests(unittest.TestCase):
         self.assertLess(heading, labelled)
         self.assertLess(labelled, page.index('id="step-1"'))
         self.assertIn(">三步</h2>", page[heading:labelled])
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        english = script.split("en: {", 1)[1].split("function t()", 1)[0]
+        self.assertIn('stepsTitle: "Three steps"', english)
+        self.assertIn('stepsTitle: "三步"', script.split("en: {", 1)[0])
+        apply = script.split("function applyLanguage()", 1)[1]
+        self.assertLess(apply.index('textOf("steps-title", strings.stepsTitle);'), apply.index('textOf("step-1-body"'))
 
     def test_operations_records_the_step_list_label(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")

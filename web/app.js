@@ -38,6 +38,7 @@
       downloadSuffix: "",
       commandLabel: "一行命令",
       commandNote: "贴进 Windows PowerShell，回车。",
+      stepsTitle: "三步",
       step1: "下载，或复制上面这一行。",
       step2: "在 PowerShell 里回车。",
       step3: "从开始菜单打开 Muse。第一次打开会停在欢迎页，要点登录。",
@@ -132,6 +133,7 @@
       downloadSuffix: "",
       commandLabel: "One command",
       commandNote: "Paste into Windows PowerShell and press Enter.",
+      stepsTitle: "Three steps",
       step1: "Download, or copy the line above.",
       step2: "Press Enter in PowerShell.",
       step3: "Open Muse from the Start menu. The first launch stops on a welcome page and asks you to sign in.",
@@ -656,6 +658,7 @@
       else if (owner && owner.dataset.copyState === "failed") live.textContent = strings.copyFailed;
     });
     textOf("command-note", strings.commandNote);
+    textOf("steps-title", strings.stepsTitle);
     textOf("step-1-body", strings.step1);
     textOf("step-2-body", strings.step2);
     textOf("step-3-body", strings.step3);

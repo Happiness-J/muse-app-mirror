@@ -3549,3 +3549,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在这三句先走 `issue_field`。换行折成空格，`<` 写成 `&lt;`。同一句仍用来判断缺席和运行库要不要再写一条。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M619（2026-12-29，英文页的三步列表标题仍是中文）
+
+只读探测（`scripts/probe_release.py`，产品 `9PPFK9B2FP5M`，仓库 `Happiness-J/muse-app-mirror`，未 force，未下载官方安装包，未使用凭据）：`generatedAt` `2026-12-29T03:16:18Z`，版本仍是 `7.19.0.0`，包名 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有 `7.20`。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`。主包仍是 227714195 字节。没有调用安装接口，也没有改已发布资产。
+
+线上首页与仓库 `web/index.html` 的 `app.js` 查询串都是 `580f548799ba`，线上 `app.js` 与仓库当时逐字节相同。`#601` 已部署：英文脚本把 `og:url` 和 canonical 写成 `https://happiness-j.github.io/muse-app-mirror/?lang=en`。
+
+`?lang=en` 会改三步正文，但 `#steps-title` 仍停在 HTML 里的「三步」。深色只换主题色，不改这句。英文现在把这个标题写成 Three steps，中文仍是三步。`web/app.js` 的查询串改成 `935d7e8c8489`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
