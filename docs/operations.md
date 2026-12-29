@@ -3495,3 +3495,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在这一页的跳过链接也拦住默认跳转。`#content` 已经有 `tabindex="-1"`，没有时补上。然后把焦点放进这一块，地址改成 `#content`，不另加历史记录。英文和中文的文字、品牌链的名称、语言、主题和返回下载页的地址都没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M614（2026-12-29，保存下载文件失败的红字不再带上目标路径）
+
+只读探测（公开 Display Catalog `https://displaycatalog.mp.microsoft.com/v7.0/products/9PPFK9B2FP5M?market=US&languages=en-US,en,neutral`，以及公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未下载官方安装包，未使用凭据）：目录包名仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有 `7.20`。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。主包仍是 227714195 字节，SHA-256 `4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3`。`probe.json` 的 `generatedAt` 仍是 `2026-12-28T19:32:19Z`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+`Move-Item` 把下好的文件放进目标文件夹时，失败的红字会附上 Windows 报出的原因。这个原因点名目标路径，路径里有账户名。红字会被贴进 issue。没有 curl 时的下载失败（退出码 30）已经把盘符路径、UNC 和 `/Users/`、`/home/` 换成 `[local path]`，保存这一步的两处还没有。一处是第一次写入，一处是已有文件对不上时再放进去。退出码仍是 33、34、35 或 38。
+
+现在这两处在写出红字前走同一段替换，最长仍是 300 个字符。磁盘满、路径太长、拒绝写入和文件被占用的下一步都没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。

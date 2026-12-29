@@ -15675,7 +15675,7 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("# ScriptVersion: 2026-12-28", script)
-        self.assertEqual(len(script.encode("utf-8")), 82953)
+        self.assertEqual(len(script.encode("utf-8")), 83427)
 
 
 class SignatureErrorPathTests(unittest.TestCase):
@@ -15692,7 +15692,7 @@ class SignatureErrorPathTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", script)
-        self.assertEqual(len(script.encode("utf-8")), 82953)
+        self.assertEqual(len(script.encode("utf-8")), 83427)
 
 
 class ManifestReadErrorPathTests(unittest.TestCase):
@@ -15713,7 +15713,7 @@ class ManifestReadErrorPathTests(unittest.TestCase):
         self.assertNotIn("Windows reported: $($_.Exception.Message)", window)
         build = script.split("function Test-MinimumWindowsBuild", 1)[1].split("function ConvertTo-DottedVersion", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", build)
-        self.assertEqual(len(script.encode("utf-8")), 82953)
+        self.assertEqual(len(script.encode("utf-8")), 83427)
 
 
 class InstallFailurePathTests(unittest.TestCase):
@@ -15735,7 +15735,7 @@ class InstallFailurePathTests(unittest.TestCase):
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", bundle)
         self.assertNotIn("$reason = $_.Exception.Message", runtime)
         self.assertNotIn("$reason = $_.Exception.Message", bundle)
-        self.assertEqual(len(script.encode("utf-8")), 82953)
+        self.assertEqual(len(script.encode("utf-8")), 83427)
 
 
 
@@ -15757,7 +15757,30 @@ class DownloadFailurePathTests(unittest.TestCase):
         window = script.split("Invoke-WebRequest -Uri $Url -OutFile $partPath -UseBasicParsing", 1)[1].split("Get-Item -LiteralPath $partPath", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", window)
         self.assertNotIn("$reason = $_.Exception.Message", window)
-        self.assertEqual(len(script.encode("utf-8")), 82953)
+        self.assertEqual(len(script.encode("utf-8")), 83427)
+
+
+class SaveFailurePathTests(unittest.TestCase):
+    def test_operations_records_the_save_failure_path(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M614（2026-12-29，保存下载文件失败的红字不再带上目标路径）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("4626cfa6673cc005d2449dc93dee7836b5a8e7e79fa556904508c440f32b5ae3", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("[local path]", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        first = script.split("Move-Item -LiteralPath $partPath -Destination $TargetPath", 1)[1].split("function ", 1)[0]
+        second = script.split("Move-Item -LiteralPath $incoming -Destination $TargetPath", 1)[1].split("function ", 1)[0]
+        self.assertIn("Hide-LocalPath -Text $_.Exception.Message", first)
+        self.assertIn("Hide-LocalPath -Text $_.Exception.Message", second)
+        self.assertNotIn("$reason = $_.Exception.Message", first)
+        self.assertNotIn("$reason = $_.Exception.Message", second)
+        self.assertEqual(len(script.encode("utf-8")), 83427)
 
 
 class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):
@@ -15788,8 +15811,8 @@ class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         self.assertNotIn("已发布的 `Install-Muse.ps1` 没有改", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 82953)
-        self.assertEqual(len(script), 82953)
+        self.assertEqual(len(script), 83427)
+        self.assertEqual(len(script), 83427)
 
 
 class PublishedInstallScriptSizeTests(unittest.TestCase):
@@ -15807,8 +15830,8 @@ class PublishedInstallScriptSizeTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script), 82953)
-        self.assertEqual(len(script), 82953)
+        self.assertEqual(len(script), 83427)
+        self.assertEqual(len(script), 83427)
 
 
 class MissingRuntimeWarningTests(unittest.TestCase):
