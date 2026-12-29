@@ -7227,7 +7227,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=23b491b9073e"', self.page)
+        self.assertIn('src="./app.js?v=580f548799ba"', self.page)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertNotIn("Not enough free disk space", self.page)
         self.assertNotIn("拒绝写入", self.page)
@@ -14717,8 +14717,10 @@ function element(tag) {
 }
 const elements = {};
 function make(id, tag) { const node = element(tag || "button"); node.id = id; elements[id] = node; return node; }
-["status","release-meta","main-download","main-download-label","main-download-meta","dependencies","verification-links","release-page-link","hash-value","hash-label","copy-hash","copy-command","copy-status","copy-name-status","install-command","lang-zh","lang-en","nav-faq","hero-title","guide-errors","verify-command","verify-note","faq-3-a","nav-store","meta-description","og-locale","og-title","og-description","twitter-title","twitter-description","og-image-alt","twitter-image-alt"].forEach((id)=>make(id));
+["status","release-meta","main-download","main-download-label","main-download-meta","dependencies","verification-links","release-page-link","hash-value","hash-label","copy-hash","copy-command","copy-status","copy-name-status","install-command","lang-zh","lang-en","nav-faq","hero-title","guide-errors","verify-command","verify-note","faq-3-a","nav-store","meta-description","og-locale","og-url","canonical","og-title","og-description","twitter-title","twitter-description","og-image-alt","twitter-image-alt"].forEach((id)=>make(id));
 elements["og-locale"].setAttribute("content", "zh_CN");
+elements["og-url"].setAttribute("content", "https://happiness-j.github.io/muse-app-mirror/");
+elements["canonical"].setAttribute("href", "https://happiness-j.github.io/muse-app-mirror/");
 elements["verify-command"].textContent = "(Get-FileHash -Algorithm SHA256 -LiteralPath '.\\Facebook.Muse_6.36.100.0_neutral.msixbundle').Hash.ToLowerInvariant()";
 ["feature-row","feature-cards","install-info","notice"].forEach((id)=>make(id, "section"));
 elements["copy-command"].setAttribute("aria-describedby","copy-status");
@@ -14751,6 +14753,8 @@ const document = {
     if (selector === ".notice") return elements["notice"];
     if (selector === 'meta[name="description"]') return elements["meta-description"];
     if (selector === 'meta[property="og:locale"]') return elements["og-locale"];
+    if (selector === 'meta[property="og:url"]') return elements["og-url"];
+    if (selector === 'link[rel="canonical"]') return elements["canonical"];
     if (selector === 'meta[property="og:title"]') return elements["og-title"];
     if (selector === 'meta[property="og:description"]') return elements["og-description"];
     if (selector === 'meta[name="twitter:title"]') return elements["twitter-title"];
@@ -14792,7 +14796,7 @@ setImmediate(() => {
     info: elements["install-info"].getAttribute("aria-label"),
     notice: elements["notice"].getAttribute("aria-label")
   };
-  const english = { lang: document.documentElement.lang, title: document.title, locale: elements["og-locale"].getAttribute("content"), description: elements["meta-description"].getAttribute("content"), ogTitle: elements["og-title"].getAttribute("content"), ogDescription: elements["og-description"].getAttribute("content"), twitterTitle: elements["twitter-title"].getAttribute("content"), twitterDescription: elements["twitter-description"].getAttribute("content"), imageAlt: elements["og-image-alt"].getAttribute("content"), twitterImageAlt: elements["twitter-image-alt"].getAttribute("content"), search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), verify: elements["verify-command"].textContent, note: elements["verify-note"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id, zhCurrent: elements["lang-zh"].getAttribute("aria-current"), enCurrent: elements["lang-en"].getAttribute("aria-current"), zhLabel: elements["lang-zh"].getAttribute("aria-label"), enLabel: elements["lang-en"].getAttribute("aria-label"), open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})) };
+  const english = { lang: document.documentElement.lang, title: document.title, locale: elements["og-locale"].getAttribute("content"), ogUrl: elements["og-url"].getAttribute("content"), canonical: elements["canonical"].getAttribute("href"), description: elements["meta-description"].getAttribute("content"), ogTitle: elements["og-title"].getAttribute("content"), ogDescription: elements["og-description"].getAttribute("content"), twitterTitle: elements["twitter-title"].getAttribute("content"), twitterDescription: elements["twitter-description"].getAttribute("content"), imageAlt: elements["og-image-alt"].getAttribute("content"), twitterImageAlt: elements["twitter-image-alt"].getAttribute("content"), search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), verify: elements["verify-command"].textContent, note: elements["verify-note"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id, zhCurrent: elements["lang-zh"].getAttribute("aria-current"), enCurrent: elements["lang-en"].getAttribute("aria-current"), zhLabel: elements["lang-zh"].getAttribute("aria-label"), enLabel: elements["lang-en"].getAttribute("aria-label"), open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})) };
   const fresh = guide.children.filter((child)=>child.tagName==="details");
   english.open = fresh.filter((row)=>row.open).map((row)=>row.children[0] ? row.children[0].textContent : "");
   document.activeElement = elements["nav-store"];
@@ -14803,7 +14807,7 @@ setImmediate(() => {
     info: elements["install-info"].getAttribute("aria-label"),
     notice: elements["notice"].getAttribute("aria-label")
   };
-  const chinese = { lang: document.documentElement.lang, title: document.title, locale: elements["og-locale"].getAttribute("content"), description: elements["meta-description"].getAttribute("content"), imageAlt: elements["og-image-alt"].getAttribute("content"), twitterImageAlt: elements["twitter-image-alt"].getAttribute("content"), search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, verify: elements["verify-command"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id, zhCurrent: elements["lang-zh"].getAttribute("aria-current"), enCurrent: elements["lang-en"].getAttribute("aria-current"), zhLabel: elements["lang-zh"].getAttribute("aria-label"), enLabel: elements["lang-en"].getAttribute("aria-label") };
+  const chinese = { lang: document.documentElement.lang, title: document.title, locale: elements["og-locale"].getAttribute("content"), ogUrl: elements["og-url"].getAttribute("content"), canonical: elements["canonical"].getAttribute("href"), description: elements["meta-description"].getAttribute("content"), imageAlt: elements["og-image-alt"].getAttribute("content"), twitterImageAlt: elements["twitter-image-alt"].getAttribute("content"), search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, verify: elements["verify-command"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id, zhCurrent: elements["lang-zh"].getAttribute("aria-current"), enCurrent: elements["lang-en"].getAttribute("aria-current"), zhLabel: elements["lang-zh"].getAttribute("aria-label"), enLabel: elements["lang-en"].getAttribute("aria-label") };
   process.stdout.write(JSON.stringify({ failed, live, english, chinese, regions: { en: englishRegions, zh: chineseRegions }, stored: storage["muse-mirror-lang"] || "", rowCount: rows.length }));
 });
 """
@@ -14824,6 +14828,8 @@ setImmediate(() => {
         self.assertEqual(seen["english"]["lang"], "en")
         self.assertEqual(seen["english"]["title"], "Muse download: Windows install (unofficial mirror, not the Microsoft Store entry)")
         self.assertEqual(seen["english"]["locale"], "en_US")
+        self.assertEqual(seen["english"]["ogUrl"], "https://happiness-j.github.io/muse-app-mirror/?lang=en")
+        self.assertEqual(seen["english"]["canonical"], "https://happiness-j.github.io/muse-app-mirror/?lang=en")
         self.assertIn("Muse for Windows download and install", seen["english"]["description"])
         self.assertIn("Not affiliated with Meta or Microsoft", seen["english"]["description"])
         self.assertEqual(seen["english"]["ogTitle"], "Muse for Windows PCs, direct download (a phone cannot install it)")
@@ -14836,6 +14842,8 @@ setImmediate(() => {
         self.assertEqual(seen["chinese"]["imageAlt"], "Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。")
         self.assertEqual(seen["chinese"]["twitterImageAlt"], seen["chinese"]["imageAlt"])
         self.assertEqual(seen["chinese"]["locale"], "zh_CN")
+        self.assertEqual(seen["chinese"]["ogUrl"], "https://happiness-j.github.io/muse-app-mirror/")
+        self.assertEqual(seen["chinese"]["canonical"], "https://happiness-j.github.io/muse-app-mirror/")
         self.assertIn("Muse Windows 下载与安装页", seen["chinese"]["description"])
         self.assertEqual(seen["english"]["faqStore"], "No. This is an unofficial mirror, not the Microsoft Store entry. Use the Microsoft Store when it works.")
         self.assertEqual(seen["english"]["storeHref"], "https://apps.microsoft.com/detail/9PPFK9B2FP5M")
@@ -15504,6 +15512,30 @@ class EnglishImageAltRecordTests(unittest.TestCase):
         english = english.split("\n", 1)[0]
         self.assertIn("Not affiliated with Meta or Microsoft.", english)
         self.assertNotIn("非官方镜像", english)
+
+
+class EnglishShareUrlRecordTests(unittest.TestCase):
+    def test_english_share_url_uses_the_english_page(self):
+        page = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        apply = page.split("function applyLanguage()", 1)[1].split("textOf(\"repo-link\"", 1)[0]
+        self.assertIn('meta[property="og:url"]', apply)
+        self.assertIn('link[rel="canonical"]', apply)
+        self.assertIn("https://happiness-j.github.io/muse-app-mirror/?lang=en", apply)
+        self.assertLess(apply.index('lang === "en"'), apply.index("og:url"))
+
+    def test_operations_records_the_english_share_url(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M617（2026-12-29，英文分享地址仍指向中文页）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("og:url", section)
+        self.assertIn("?lang=en", section)
+        self.assertIn("580f548799ba", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
 
 
 class EyebrowPhoneNoteRecordTests(unittest.TestCase):
