@@ -3651,3 +3651,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M633（2026-12-30，PowerShell 7 不再把 curl 的失败变成退出码 1）
+
+只读探测（公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M`，以及公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未下载官方安装包，未使用凭据）：`2026-12-29T19:25:05Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布，7 个资产的 `state` 都是 `uploaded`。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+在线下载在有 `curl.exe` 时，失败应停在退出码 30，并按 curl 的退出码写出下一步。PowerShell 7 在 `PSNativeCommandUseErrorActionPreference` 为 true 时，会把原生程序的非零退出变成语句错误。curl 把 HTTP 403 写到标准错误后以 22 退出，窗口却停在退出码 1，红字来不及写。查标签那一步已经把这个偏好关掉。下载这一步没有。Windows PowerShell 5.1 没有这个偏好。
+
+现在下载在调用 curl 前关掉它，调用结束后改回调用者原来的值。退出码仍是 30。HTTP 403 仍写拒绝发生在任何重试之前。已发布的 `Install-Muse.ps1` 没有改，仍是 84857 字节、CRLF，换行归一后 83427 字节。仓库脚本现在是 84403 字节、LF，CRLF 是 85850 字节。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
