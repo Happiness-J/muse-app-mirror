@@ -3525,3 +3525,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在这一步是 `if: always()`。前面失败、取消或成功，都会把商店探测结果按文本写进摘要，不把失败盖成成功。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M617（2026-12-29，英文分享地址仍指向中文页）
+
+只读探测（公开 Display Catalog `https://displaycatalog.mp.microsoft.com/v7.0/products/9PPFK9B2FP5M?market=US&languages=en-US,en,neutral`，以及公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未下载官方安装包，未使用凭据）：目录包名仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有 `7.20`。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。主包仍是 227714195 字节。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+线上首页、`robots.txt`、`sitemap.xml`、`styles.css`、`app.js`、`config.js` 和 `404.html` 与仓库当时的字节相同，HTTP 200。仓库 description、homepage 和 topics 仍指向这一页。GitHub 搜索 `muse windows download` 时这一仓库排第 1，7 星，2 个 fork。
+
+`?lang=en` 会把 `og:title`、`og:description`、`og:locale` 和图的说明改成英文。`og:url` 和 canonical 仍停在 `https://happiness-j.github.io/muse-app-mirror/`，没有 `?lang=en`。抓取分享卡片的程序不跑页面脚本，英文链接发出去仍是中文页的地址。
+
+现在英文把这两处改成 `https://happiness-j.github.io/muse-app-mirror/?lang=en`，切回中文时回到不带 `lang` 的首页。hreflang 没有改。`web/app.js` 的查询串改成 `580f548799ba`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
