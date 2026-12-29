@@ -3694,6 +3694,6 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 
 修法：中文首句补上「一条 Windows PowerShell 命令就能装。」英文切换补上 `One Windows PowerShell command installs it.` 标题、免责声明、安装命令、`og` 卡片、`robots.txt` 和 sitemap 地址都没有改。`lastmod` 仍是今天 `2026-12-30`。
 
-安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
