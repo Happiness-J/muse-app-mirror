@@ -347,12 +347,30 @@ def json_object(raw: str) -> dict:
 
 
 def release_exists(repo: str, tag: str, token: str | None) -> bool:
+    """Return whether this tag is a finished public release.
+
+    A draft has no public assets. Treating it as present skips the download
+    and never reaches the publish step that refuses a draft. Stop instead.
+
+    A prerelease is the tag this mirror creates before every asset is stored.
+    It is not ``/releases/latest``. Treating it as finished leaves that upload
+    incomplete. The caller publishes again, and the existing publish step
+    resumes the same tag instead of creating another one.
+    """
     if not repo:
         return False
     encoded_tag = urllib.parse.quote(tag, safe="")
     url = f"https://api.github.com/repos/{repo}/releases/tags/{encoded_tag}"
     status, payload = github_request("GET", url, token)
     if status == 200:
+        if not isinstance(payload, dict):
+            raise RuntimeError(f"GitHub release {tag} is not a JSON object")
+        if payload.get("draft") is True:
+            raise RuntimeError(
+                f"GitHub release {tag} is a draft, so its assets are not on the public tag"
+            )
+        if payload.get("prerelease") is True:
+            return False
         return True
     if status == 404:
         return False
