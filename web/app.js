@@ -655,6 +655,8 @@
       : "https://happiness-j.github.io/muse-app-mirror/";
     var shareUrl = document.querySelector('meta[property="og:url"]');
     if (shareUrl) shareUrl.setAttribute("content", pageUrl);
+    var twitterUrl = document.querySelector('meta[name="twitter:url"]');
+    if (twitterUrl) twitterUrl.setAttribute("content", pageUrl);
     var canonical = document.querySelector('link[rel="canonical"]');
     if (canonical) canonical.setAttribute("href", pageUrl);
     textOf("repo-link", strings.repo);

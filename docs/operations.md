@@ -3640,3 +3640,14 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+## M632（2026-12-30，英文分享卡没有页面地址）
+
+暴露与可发现性只读审计（搜索元数据、README 首屏、sitemap、robots、社交卡片、安装说明）。公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 在 `2026-12-29T19:07:33Z` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布，7 个资产的 `state` 都是 `uploaded`。线上首页、`robots.txt`、`sitemap.xml` 与仓库逐字节相同，HTTP 200。没有调用安装接口，也没有改已发布资产。
+
+唯一可证明的缺陷：Twitter 大图卡没有 `twitter:url`。Open Graph 有 `og:url`，切到英文时会改成带 `?lang=en` 的地址，Twitter 卡却没有对应地址。分享英文页时，卡片仍落到不带语言的地址，抓取端读到的是中文首屏。
+
+修法：静态页补上 `twitter:url`，地址与 `og:url` 相同。切语言时两条一起改：英文是 `https://happiness-j.github.io/muse-app-mirror/?lang=en`，中文回到不带查询的首页。`robots.txt`、sitemap、`og:image`、JSON-LD、README 首屏和安装命令都没有改。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
