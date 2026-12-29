@@ -7534,8 +7534,8 @@ class LandingPageStaticTests(unittest.TestCase):
     def test_sitemap_names_the_download_page_and_its_last_change(self):
         sitemap = (ROOT / "web" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertIn("<loc>https://happiness-j.github.io/muse-app-mirror/</loc>", sitemap)
-        self.assertIn("<lastmod>2026-12-29</lastmod>", sitemap)
-        self.assertNotIn("<lastmod>2026-12-25</lastmod>", sitemap)
+        self.assertIn("<lastmod>2026-12-30</lastmod>", sitemap)
+        self.assertNotIn("<lastmod>2026-12-29</lastmod>", sitemap)
         robots = (ROOT / "web" / "robots.txt").read_text(encoding="utf-8")
         self.assertIn("Sitemap: https://happiness-j.github.io/muse-app-mirror/sitemap.xml", robots)
         self.assertIn('name="robots" content="index, follow, max-image-preview:large"', self.page)
@@ -16816,6 +16816,25 @@ class CurlNativePreferenceRecordTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
         self.assertEqual(len(script), 84403)
+
+
+class SitemapLastmodRecordTests(unittest.TestCase):
+    def test_operations_records_the_sitemap_lastmod(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M634（2026-12-30，站点地图的最后修改日仍停在 12-29）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2026-12-30", section)
+        self.assertIn("2026-12-29", section)
+        self.assertIn("https://happiness-j.github.io/muse-app-mirror/sitemap.xml", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
 
 
 if __name__ == "__main__":
