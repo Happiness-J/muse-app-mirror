@@ -120,7 +120,22 @@
             document.title = "Page not found · Muse App Mirror";
           }
           link.textContent = english ? "Back to the download page" : "回到下载页";
-          if (skip) skip.textContent = english ? "Skip to content" : "跳到主内容";
+          if (skip) {
+            skip.textContent = english ? "Skip to content" : "跳到主内容";
+            if (!skip.dataset || !skip.dataset.bound) {
+              if (skip.dataset) skip.dataset.bound = "1";
+              skip.addEventListener("click", function (event) {
+                var target = document.getElementById("content");
+                if (!target || !event || typeof event.preventDefault !== "function") return;
+                event.preventDefault();
+                if (target.getAttribute("tabindex") === null) target.setAttribute("tabindex", "-1");
+                if (typeof target.focus === "function") target.focus();
+                if (window.history && window.history.replaceState) {
+                  window.history.replaceState(null, "", "#content");
+                }
+              });
+            }
+          }
           if (brand && brand.setAttribute) brand.setAttribute("aria-label", english ? "Back to the download page" : "回到下载页");
         })();
       </script>

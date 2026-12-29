@@ -14509,12 +14509,10 @@ const flipped = {
 };
 const backLink = { href: "./", textContent: "" };
 const brandLink = { href: "./", attributes: {}, setAttribute(name, value) { this.attributes[name] = String(value); }, getAttribute(name) { return this.attributes[name] || null; } };
-const skipLink = { textContent: "跳到主内容" };
+const skipLink = { textContent: "跳到主内容", dataset: {}, listeners: {}, addEventListener(type, fn) { this.listeners[type] = fn; } };
 const missingRoot = { lang: "zh-CN", setAttribute() {} };
 const missingWindow = {};
-const missing = vm.createContext({
-  window: missingWindow,
-  document: {
+const missingDocument = {
     documentElement: missingRoot,
     title: "",
     getElementById(id) {
@@ -14523,7 +14521,10 @@ const missing = vm.createContext({
       if (id === "missing-skip") return skipLink;
       return null;
     }
-  }
+  };
+const missing = vm.createContext({
+  window: missingWindow,
+  document: missingDocument
 });
 missingWindow.location = { search: "?lang=en&theme=dark&extra=1", hash: "#verify" };
 missingWindow.window = missingWindow;
@@ -14531,6 +14532,18 @@ const scriptStart = missingSource.indexOf("<script>");
 const scriptEnd = missingSource.indexOf("</script>", scriptStart);
 const script = missingSource.slice(scriptStart + 8, scriptEnd);
 vm.runInContext(script, missing, { filename: "404.html" });
+const skipEvent = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+let skipFocused = "";
+const skipHistory = [];
+missingWindow.history = { replaceState(state, title, url) { skipHistory.push(String(url)); } };
+missingDocument.getElementById = function (id) {
+  if (id === "content") return { id: "content", getAttribute() { return "-1"; }, setAttribute() {}, focus() { skipFocused = "content"; } };
+  if (id === "back-to-download") return backLink;
+  if (id === "brand-home") return brandLink;
+  if (id === "missing-skip") return skipLink;
+  return null;
+};
+if (skipLink.listeners.click) skipLink.listeners.click(skipEvent);
 const droppedLink = { href: "./" };
 const droppedWindow = {};
 const dropped = vm.createContext({
@@ -14578,6 +14591,10 @@ process.stdout.write(JSON.stringify({
   back: backLink.href,
   brand: brandLink.href,
   skip: skipLink.textContent,
+  skipBound: skipLink.dataset.bound || "",
+  skipFocus: skipFocused,
+  skipHash: skipHistory[0] || "",
+  skipPrevented: skipEvent.defaultPrevented,
   brandLabel: brandLink.getAttribute("aria-label"),
   missingLang: missingRoot.lang,
   dropped: droppedLink.href,
@@ -14615,6 +14632,10 @@ process.stdout.write(JSON.stringify({
         self.assertEqual(seen["back"], "./?lang=en&theme=dark#verify")
         self.assertEqual(seen["brand"], "./?lang=en&theme=dark#verify")
         self.assertEqual(seen["skip"], "Skip to content")
+        self.assertEqual(seen["skipBound"], "1")
+        self.assertEqual(seen["skipFocus"], "content")
+        self.assertEqual(seen["skipHash"], "#content")
+        self.assertTrue(seen["skipPrevented"])
         self.assertEqual(seen["brandLabel"], "Back to the download page")
         self.assertEqual(seen["missingLang"], "en")
         self.assertEqual(seen["dropped"], "./")
@@ -15478,6 +15499,31 @@ class EyebrowPhoneNoteRecordTests(unittest.TestCase):
         self.assertIn("只在 Windows 电脑上安装。手机和平板不能装。", section)
         self.assertIn("Installs on a Windows PC only. Phones and tablets cannot.", section)
         self.assertIn("23b491b9073e", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+
+
+class MissingPageSkipFocusTests(unittest.TestCase):
+    def test_missing_page_skip_link_focuses_content(self):
+        page = (ROOT / "web" / "404.html").read_text(encoding="utf-8")
+        self.assertIn('id="missing-skip"', page)
+        self.assertIn('target.focus()', page)
+        self.assertIn('event.preventDefault()', page)
+        self.assertIn('window.history.replaceState(null, "", "#content")', page)
+        self.assertLess(len(page.encode("utf-8")), 7000)
+
+    def test_operations_records_the_missing_page_skip_focus(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M613（2026-12-29，找不到这一页的跳过链接没有把焦点放进正文）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("Skip to content", section)
+        self.assertIn("#content", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
