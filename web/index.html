@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）</title>
-  <meta name="description" content="Muse Windows 下载与安装页。微软商店打不开、或商店里搜不到时用这一页，也不改系统地区。官方包字节不改，带 SHA-256。手机和平板不能装。这是非官方镜像，与 Meta、Microsoft 无关。">
+  <meta name="description" content="Muse Windows 下载与安装页。微软商店打不开、或商店里搜不到时用这一页，也不改系统地区。一条 Windows PowerShell 命令安装官方包，字节不改，带 SHA-256。手机和平板不能装。这是非官方镜像，与 Meta、Microsoft 无关。">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://happiness-j.github.io/muse-app-mirror/">
   <link rel="alternate" hreflang="zh-CN" href="https://happiness-j.github.io/muse-app-mirror/">
@@ -19,7 +19,8 @@
       "url": "https://happiness-j.github.io/muse-app-mirror/",
       "downloadUrl": "https://github.com/Happiness-J/muse-app-mirror/releases/latest",
       "fileFormat": ".msixbundle",
-      "description": "Unofficial mirror of the official Muse Windows package from the Microsoft Store. Bytes unchanged, SHA-256 published. Not affiliated with Meta or Microsoft. 非官方镜像：Muse Windows 下载与安装。微软商店打不开时用这一页，不是微软商店入口，安装包原样提供。",
+      "description": "Unofficial mirror of the official Muse Windows package from the Microsoft Store. One Windows PowerShell command installs it. Bytes unchanged, SHA-256 published. Not affiliated with Meta or Microsoft. 非官方镜像：Muse Windows 下载与安装。一条 Windows PowerShell 命令安装官方包。微软商店打不开时用这一页，不是微软商店入口，安装包原样提供。",
+      "inLanguage": ["zh-CN", "en"],
       "publisher": {
         "@type": "Organization",
         "name": "muse-app-mirror (unofficial)",
@@ -180,6 +181,6 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' | Format
 
   <script type="module" src="./vendor/boot.mjs?v=570db5598abd"></script>
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=1fa3044085c7" defer></script>
+  <script src="./app.js?v=7aa397eb2e87" defer></script>
 </body>
 </html>
