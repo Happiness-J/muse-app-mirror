@@ -3742,3 +3742,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在 500、502、503 和 504 仍写已经重试过 6 次。408、429、522 和 524 写这一份 curl 没有重试，是一次失败，退出码仍是 30。403 和 407 没有改。仓库 `scripts/install-windows.ps1` 改了这一句。已发布的 `Install-Muse.ps1` 没有改，仍是 85850 字节、CRLF。仓库脚本现在是 85607 字节、LF，CRLF 是 87061 字节。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M641（2026-12-30，仓库搜索卡片在 PowerShell 之前被截断）
+
+暴露与可发现性只读审计（搜索元数据、README 首屏、sitemap、robots、社交卡片、安装说明）。公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M` 在 `2026-12-29T21:58:44Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布，8 个资产的 `state` 都是 `uploaded`。`probe.json` 的 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。本机没有 `dotnet`，没有跑 `scripts/probe_release.py`。
+
+唯一可证明的缺陷：公开仓库简介是 241 个字符。GitHub 仓库搜索卡片只画出前 138 个字符，停在「一条命令安装官方 .msixbundle，字节不改。微软商店打不开、或商店里搜不到」。这 138 个字符里没有「Windows PowerShell」。下载页静态说明和 JSON-LD 已经写了这一句，搜索这一页的人在仓库卡片上看不到安装方法。
+
+修法：简介改成 253 个字符，仍低于 350。前 138 个字符同时有「不是官方下载」「Muse Windows 下载」「Windows PowerShell」和「也不改系统地区」。旧的 241 字简介留在 `docs/distribution-channels.md`。homepage 和 topics 没有改。README 首屏、下载页、sitemap 和 `robots.txt` 没有改。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
