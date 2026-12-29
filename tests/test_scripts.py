@@ -9590,10 +9590,10 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         self.assertIn("An empty `PROCESSOR_ARCHITECTURE` reaches this code", readme_en)
         self.assertNotIn("An empty `PROCESSOR_ARCHITECTURE` continues and reaches exit code 15", readme_en)
         self.assertIn("换一台报出 x64 或 arm64 的电脑，再跑同一条命令。不要加 `-Architecture`", readme)
-        self.assertIn("已发布脚本（ScriptVersion 2026-12-28，84377 字节，CRLF）红字已经写出这一句下一步。", readme)
+        self.assertIn("已发布脚本（ScriptVersion 2026-12-28，84857 字节，CRLF）红字已经写出这一句下一步。", readme)
         self.assertNotIn("已发布脚本仍停在没有下一步的那句", readme)
         self.assertIn("The next step is a PC that reports x64 or arm64, then the same command again. Do not add `-Architecture`.", readme_en)
-        self.assertIn("The published script (ScriptVersion 2026-12-28, 84377 bytes, CRLF) already names that next step.", readme_en)
+        self.assertIn("The published script (ScriptVersion 2026-12-28, 84857 bytes, CRLF) already names that next step.", readme_en)
         self.assertNotIn("still stops on the line that names no next step", readme_en)
         notes = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
         self.assertEqual(notes.count("下一步是换一台报出 x64 或 arm64 的电脑，再跑同一条命令。不要加 `-Architecture`。"), 1)
@@ -15644,9 +15644,9 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertIn("换一台报出 x64 或 arm64 的电脑，再跑同一条命令。不要加 `-Architecture`", table)
         self.assertNotIn("2026-12-20 没有这一码", table)
         self.assertNotIn("不会停在这句", table)
-        self.assertIn("latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 现在是 84377 字节、CRLF、`ScriptVersion: 2026-12-28`", table)
+        self.assertIn("latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 现在是 84857 字节、CRLF、`ScriptVersion: 2026-12-28`", table)
         self.assertNotIn("latest `muse-app-7.16.0.0`", table)
-        self.assertIn("已发布脚本（ScriptVersion 2026-12-28，84377 字节，CRLF，换行归一后 82953 字节）红字已经写出这一句下一步，并和仓库脚本逐字节相同。", table)
+        self.assertIn("已发布脚本（ScriptVersion 2026-12-28，84857 字节，CRLF，换行归一后 83427 字节）红字已经写出这一句下一步，并和仓库脚本逐字节相同。", table)
         self.assertIn("2026-12-29 早些时候的记录是已发布脚本 83652 字节、CRLF，换行归一后 82240 字节", table)
         self.assertIn("2026-12-28 的记录是 82104 字节、LF，换行归一后与当时的已发布脚本逐字节相同。", table)
         self.assertNotIn("没有这句下一步", table)
@@ -15781,6 +15781,25 @@ class SaveFailurePathTests(unittest.TestCase):
         self.assertNotIn("$reason = $_.Exception.Message", first)
         self.assertNotIn("$reason = $_.Exception.Message", second)
         self.assertEqual(len(script.encode("utf-8")), 83427)
+
+
+
+class PublishedInstallScriptNextSizeTests(unittest.TestCase):
+    def test_operations_records_the_next_published_install_script_size(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M615（2026-12-29，已发布安装脚本再换成仓库这一份）", 1)[1]
+        self.assertIn("31a3aedd270d0f2b4fcfa5403f1ad7af7c1de632567b4f5f694182d5809a698a", section)
+        self.assertIn("eafaf689910e484df0dadd99d283ec193520661b2c535605e39a061c719e22a2", section)
+        self.assertIn("84857", section)
+        self.assertIn("83427", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
+        self.assertEqual(len(script), 83427)
 
 
 class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):
