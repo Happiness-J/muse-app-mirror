@@ -7815,7 +7815,7 @@ process.stdout.write(JSON.stringify({
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=c4a4302c08f0"', self.page)
+        self.assertIn('src="./app.js?v=53a2772971c2"', self.page)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertNotIn("Not enough free disk space", self.page)
         self.assertNotIn("拒绝写入", self.page)
@@ -17386,6 +17386,38 @@ class ReleaseUploadRetryRecordTests(unittest.TestCase):
         refresh = workflow.split("      - name: Refresh published install script\n", 1)[1].split("      - name: Download and verify installers\n", 1)[0]
         self.assertIn("--retry-all-errors", publish)
         self.assertNotIn("--retry-all-errors", refresh)
+
+
+
+class DownloadStepInstallMethodTests(unittest.TestCase):
+    def test_first_screen_step_names_windows_powershell(self):
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        step = page.split('id="step-2-body">', 1)[1].split("</span>", 1)[0]
+        self.assertEqual(step, "在 Windows PowerShell 里回车。")
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        chinese = script.split("en: {", 1)[0]
+        english = script.split("en: {", 1)[1].split("function t()", 1)[0]
+        self.assertIn('step2: "在 Windows PowerShell 里回车。"', chinese)
+        self.assertIn('step2: "Press Enter in Windows PowerShell."', english)
+        self.assertNotIn('step2: "在 PowerShell 里回车。"', chinese)
+        self.assertNotIn('step2: "Press Enter in PowerShell."', english)
+
+    def test_operations_records_the_download_step_install_method(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M647（2026-12-30，下载页第二步没写出 Windows PowerShell）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("Windows PowerShell", section)
+        self.assertIn("2026-12-29T23:31:50Z", section)
+        self.assertIn("53a2772971c2", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
 
 
 if __name__ == "__main__":
