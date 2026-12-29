@@ -7233,9 +7233,10 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertTrue(data["isAccessibleForFree"])
         self.assertEqual(data["offers"]["price"], "0")
         self.assertLess(self.page.index("application/ld+json"), self.page.index("<body"))
-        self.assertIn('hreflang="zh-CN"', self.page)
-        self.assertIn('hreflang="en"', self.page)
-        self.assertIn('hreflang="x-default"', self.page)
+        canonical = self.page.split('rel="canonical" href="', 1)[1].split('"', 1)[0]
+        self.assertIn('hreflang="zh-CN" href="' + canonical + '"', self.page)
+        self.assertNotIn('hreflang="en"', self.page)
+        self.assertIn('hreflang="x-default" href="' + canonical + '"', self.page)
         self.assertIn("function languageFromLocation()", self.script)
         self.assertIn('(?:^|[?&])lang=(en|zh)(?:&|$)', self.script)
         bind = self.script.split("function bindLanguage()", 1)[1].split("function showLoadError", 1)[0]

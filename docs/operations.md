@@ -3559,3 +3559,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 `?lang=en` 会改三步正文，但 `#steps-title` 仍停在 HTML 里的「三步」。深色只换主题色，不改这句。英文现在把这个标题写成 Three steps，中文仍是三步。`web/app.js` 的查询串改成 `935d7e8c8489`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M620（2026-12-29，hreflang 的 en 地址不是静态 canonical）
+
+暴露元数据只读审计（JSON-LD、hreflang、og/twitter、canonical、sitemap/robots）。线上与仓库 `web/` 一致：首页、`og.png`、`robots.txt`、`sitemap.xml` 均 HTTP 200，线上 `index.html` 与仓库逐字节相同，`og.png` 1200×630 与 `og:image:width/height` 一致。latest Release 仍是 `muse-app-7.19.0.0`，与 `probe.json` 和页面 `bundledRelease` 一致，没有更新版本。
+
+唯一可证明的缺陷：`hreflang="en"` 指向 `https://happiness-j.github.io/muse-app-mirror/?lang=en`，但这一地址静态 HTML 里的 `rel=canonical` 是 `https://happiness-j.github.io/muse-app-mirror/`，不是它自己。hreflang 要求被标注地址本身是 canonical 地址；#601 的英文脚本改写只覆盖会执行 JS 的抓取器，静态 canonical 仍指向首页，这条 en 标注对不执行 JS 的抓取器不成立。
+
+修法：删掉 `hreflang="en"` 一行，保留 `zh-CN` 和 `x-default`（都等于 canonical 地址）。`?lang=en` 显示英文的功能不动，`app.js` 仍按 query 切语言并改写 og:url 和 canonical。测试改为断言留下的两个 alternate 都等于 canonical 地址、页面不再出现非 canonical 的 en 标注。
+
+改动在分支 PR，未合并，等用户裁决；合并和重新部署前线上仍是旧标注，不视为通过。
