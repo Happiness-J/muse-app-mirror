@@ -253,7 +253,10 @@
       host.textContent = "";
       return;
     }
-    var existing = host.querySelectorAll("number-flow");
+    var existing = [];
+    (host.children || []).forEach(function (node) {
+      if (String(node.tagName || node.nodeName || "").toLowerCase() === "number-flow") existing.push(node);
+    });
     if (existing.length === 4) {
       existing.forEach(function (node, index) {
         var next = Number(parts[index]);
@@ -1330,7 +1333,8 @@
     var host = ensureVersionDigits();
     if (!host) return;
     var parts = [];
-    host.querySelectorAll("number-flow").forEach(function (node) {
+    (host.children || []).forEach(function (node) {
+      if (String(node.tagName || node.nodeName || "").toLowerCase() !== "number-flow") return;
       parts.push(String(node.textContent || node.value || ""));
     });
     if (parts.length !== 4) return;
