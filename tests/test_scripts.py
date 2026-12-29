@@ -12880,6 +12880,85 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
         self.assertIn("https://uploads.github.com/", step)
         self.assertNotIn("mirror_windows.py", step)
         self.assertNotIn("msixbundle", step)
+        curl_at = step.index("curl.exe --fail-with-body")
+        curl_line = step[curl_at:step.index("($uploadRoot", curl_at)]
+        self.assertIn("--proto =https", curl_line)
+        self.assertNotIn("--proto-default https", curl_line)
+        self.assertIn("--proto-redir =https", curl_line)
+        self.assertNotIn("--location", curl_line)
+        self.assertIn(r"^https://uploads\.github\.com/", step)
+        self.assertLess(step.index("Script refresh upload URL is not https://uploads.github.com."), curl_at)
+
+    def test_script_refresh_curl_refuses_http_and_a_redirect_body(self):
+        """The script-only upload must reject http and must not keep a 302 body.
+
+        A same-version probe replaces only Install-Muse.ps1. That curl line
+        used to follow the same flags the full publish had already rejected:
+        an explicit http URL still posted, and a 302 body was not a stored
+        script. The bodies here are not a Muse package.
+        """
+        curl = shutil.which("curl")
+        if curl is None:
+            self.skipTest("curl is not installed")
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        step = workflow.split("      - name: Refresh published install script\n", 1)[1].split("      - name: Download and verify installers\n", 1)[0]
+        curl_at = step.index("curl.exe --fail-with-body")
+        command = step[curl_at:step.index("($uploadRoot", curl_at)]
+        self.assertIn("--proto =https", command)
+        self.assertIn("--output $createdFile", command)
+        self.assertIn("--write-out '%{http_code}'", command)
+        self.assertNotIn("--location", command)
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                self.rfile.read(length)
+                self.send_response(302)
+                self.send_header("Content-Length", "4")
+                self.end_headers()
+                self.wfile.write(b"away")
+
+            def log_message(self, *_args):
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.shutdown)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            payload = Path(temp_dir) / "payload.bin"
+            body = Path(temp_dir) / "body.json"
+            payload.write_bytes(b"abc")
+            completed = subprocess.run(
+                [
+                    curl,
+                    "--fail-with-body",
+                    "--silent",
+                    "--show-error",
+                    "--request",
+                    "POST",
+                    "--proto",
+                    "=https",
+                    "--proto-redir",
+                    "=https",
+                    "--output",
+                    str(body),
+                    "--write-out",
+                    "%{http_code}",
+                    "--data-binary",
+                    f"@{payload}",
+                    f"http://127.0.0.1:{port}/upload?name=Install-Muse.ps1",
+                ],
+                text=True,
+                capture_output=True,
+                timeout=20,
+            )
+            output = completed.stdout + completed.stderr
+            self.assertNotEqual(completed.returncode, 0, output)
+            self.assertRegex(output, r'Protocol "http"( is)? disabled')
+            self.assertFalse(body.exists())
+            self.assertNotIn("away", output)
         operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         self.assertIn("只替换这一份脚本", operations)
         self.assertIn("--retry-connrefused", operations)
@@ -16835,6 +16914,27 @@ class SitemapLastmodRecordTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
+
+
+class ScriptRefreshUploadGuardRecordTests(unittest.TestCase):
+    def test_operations_records_the_script_refresh_upload_guard(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M635（2026-12-30，同版本脚本替换的上传不再接受 http 或 302 正文）", 1)[1]
+        self.assertIn("2026-12-29T20:05:00Z", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("--proto =https", section)
+        self.assertIn("85850", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        step = workflow.split("      - name: Refresh published install script\n", 1)[1].split("      - name: Download and verify installers\n", 1)[0]
+        self.assertIn("--proto =https --proto-redir =https", step)
 
 
 if __name__ == "__main__":
