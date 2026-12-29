@@ -3710,3 +3710,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M638（2026-12-30，DNS 失败不再写成已经试了 6 次）
+
+只读探测（公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M`，以及公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未下载官方安装包，未使用凭据）：`2026-12-30T05:20:00Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布，7 个资产的 `state` 都是 `uploaded`。`probe.json` 的 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+在线下载失败时，不属于 22、23、60 的 `curl.exe` 退出码都写「after 6 attempts」。Windows 10 自带的 curl 7.55.1 对退出码 6（名字解析不了）不重试。本机 curl 8.18.0 会重试，但 `--retry 5` 在 7.55.1 只覆盖超时、连接被拒绝，以及 HTTP 408、429 和 5xx。退出码 6 仍是一次失败。红字写成已经试过 6 次，会让人再空等一轮。
+
+现在这一句写 curl 没有重试这次失败，并写退出码 6 是名字解析不了、这一份 curl 只试一次。这不是代理拒绝，也不是限速、证书或磁盘满。退出码仍是 30。已经对得上的文件仍留下。HTTP 429 那一句仍写 6 次。仓库 `scripts/install-windows.ps1` 改了这一句。已发布的 `Install-Muse.ps1` 没有改，仍是 85850 字节、CRLF。仓库脚本现在是 84668 字节、LF，CRLF 是 86115 字节。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
