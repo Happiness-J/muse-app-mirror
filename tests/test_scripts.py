@@ -11058,13 +11058,18 @@ function global:Get-PSDrive {
             ),
             (
                 "curl: (22) The requested URL returned error: 429",
-                ("after 6 attempts", "already retried", "HTTP 429 or 5xx"),
-                ("proxy refused", "before any retry"),
+                ("HTTP 408, 429, 522, or 524", "does not retry this response", "one try"),
+                ("after 6 attempts", "proxy refused", "before any retry"),
+            ),
+            (
+                "curl: (22) The requested URL returned error: 408",
+                ("does not retry this response", "one try"),
+                ("after 6 attempts", "proxy refused"),
             ),
             (
                 "curl: (22) The requested URL returned error: 502",
-                ("already retried", "not a proxy refusal"),
-                ("HTTP 403", "proxy refused"),
+                ("after 6 attempts", "HTTP 500, 502, 503, or 504", "already retried", "not a proxy refusal"),
+                ("HTTP 403", "proxy refused", "one try"),
             ),
             (
                 "curl: (22) The requested URL returned error: 401",
@@ -17047,6 +17052,33 @@ class DnsRetryMessageRecordTests(unittest.TestCase):
         self.assertIn("did not retry this failure", generic)
         self.assertNotIn("after 6 attempts", generic)
         self.assertEqual(len(script.encode("utf-8")), 84668)
+
+
+class Http408RetryMessageRecordTests(unittest.TestCase):
+    def test_operations_records_the_http_408_retry_message(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M640（2026-12-30，HTTP 408 不再写成已经试了 6 次）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("curl 7.55.1", section)
+        self.assertIn("7.76.0", section)
+        self.assertIn("仓库 `scripts/install-windows.ps1` 改了这一句", section)
+        self.assertNotIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        once = script.split("HTTP 408, 429, 522, or 524", 1)[1][:220]
+        self.assertIn("does not retry this response", once)
+        self.assertIn("one try", once)
+        self.assertNotIn("after 6 attempts", once)
+        retried = script.split("HTTP 500, 502, 503, or 504", 1)[0].rsplit("Stop-Install", 1)[-1]
+        self.assertIn("after 6 attempts", retried)
+
 
 
 if __name__ == "__main__":
