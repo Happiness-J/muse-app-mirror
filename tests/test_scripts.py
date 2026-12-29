@@ -4395,6 +4395,68 @@ class WorkflowReportTests(unittest.TestCase):
         self.assertNotIn("\n- Threshold:", absence.split("- Previous run URL:", 1)[1])
 
 
+    def test_success_close_notes_keep_the_run_url_on_one_line(self):
+        """A success close note cannot turn the run URL into another bullet.
+
+        Failure, runtime, and absence bodies already fold newlines and raw
+        tags. The three notes written when a run succeeds still pasted the
+        URL raw, so a newline started a new list item or heading.
+        """
+        hostile = "https://example.test/runs/9\n- Threshold: forged\n# forged\n<script>"
+        calls, fake = self.gh(
+            [
+                ('[{"number":4,"title":"Mirror workflow failed"}]\n', 0),
+                comment_page(""),
+                comment_page(""),
+            ]
+        )
+        report_workflow.close_failure("example/repo", hostile, fake)
+        notes = [call[-1] for call in calls if call[:2] == ["issue", "comment"] or "--comment" in call]
+        self.assertEqual(len(notes), 2)
+        for note in notes:
+            self.assertNotIn("\n# ", note)
+            self.assertNotIn("<script>", note)
+            self.assertIn("https://example.test/runs/9", note)
+            self.assertIn("&lt;script>", note)
+            tail = note.split("https://example.test/runs/9", 1)[1].rstrip("\n")
+            self.assertNotIn("\n", tail)
+
+        runtime = (
+            "Closed because the store runtime matches the published release again: "
+            + report_workflow.issue_field(hostile)
+            + "\n"
+        )
+        calls, fake = self.gh(
+            [
+                ('[{"number":14,"title":"Mirror runtime version changed"}]\n', 0),
+                comment_page("older\n"),
+                comment_page(""),
+            ]
+        )
+        report_workflow.close_runtime_change("example/repo", hostile, fake)
+        closed = [call for call in calls if call[:2] == ["issue", "close"]]
+        self.assertEqual(closed[0][-1], runtime)
+        self.assertNotIn("\n- ", runtime)
+        self.assertNotIn("<script>", runtime)
+        self.assertIn("&lt;script>", runtime)
+
+        absence = (
+            "Closed because the latest scheduled runs are within "
+            "12 hours again: " + report_workflow.issue_field(hostile) + "\n"
+        )
+        calls, fake = self.gh(
+            [
+                ('[{"number":331,"title":"Mirror schedule was absent"}]\n', 0),
+                comment_page("older\n"),
+                comment_page(""),
+            ]
+        )
+        report_workflow.close_schedule_absence("example/repo", hostile, fake)
+        closed = [call for call in calls if call[:2] == ["issue", "close"]]
+        self.assertEqual(closed[0][-1], absence)
+        self.assertNotIn("\n# ", absence)
+
+
 class JobSummaryTests(unittest.TestCase):
     def test_probe_text_is_not_pasted_into_a_powershell_script(self):
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
@@ -15472,6 +15534,26 @@ class CancelDuringDownloadRecordTests(unittest.TestCase):
 
 
 
+
+
+class SuccessCloseNoteRecordTests(unittest.TestCase):
+    def test_operations_records_the_success_close_note(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M618（2026-12-29，成功关闭说明里的运行链接不再另起一行）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("52428405217", section)
+        self.assertIn("84857", section)
+        self.assertIn("83427", section)
+        self.assertIn("issue_field", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "report_workflow.py").read_text(encoding="utf-8")
+        self.assertNotIn('f"{run_url}', script)
+        self.assertEqual(script.count("+ issue_field(run_url)"), 4)
 
 
 class EnglishOpenGraphLocaleRecordTests(unittest.TestCase):

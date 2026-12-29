@@ -3537,3 +3537,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在英文把这两处改成 `https://happiness-j.github.io/muse-app-mirror/?lang=en`，切回中文时回到不带 `lang` 的首页。hreflang 没有改。`web/app.js` 的查询串改成 `580f548799ba`。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M618（2026-12-29，成功关闭说明里的运行链接不再另起一行）
+
+只读探测（公开 Display Catalog `https://displaycatalog.mp.microsoft.com/v7.0/products/9PPFK9B2FP5M?market=US&languages=en-US,en,neutral`，以及公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未下载官方安装包，未使用凭据）：目录包名仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有 `7.20`。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。主包仍是 227714195 字节。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+最近一次定时运行是 `52428405217`，创建于 `2026-12-29T01:51:13Z`，结论 success。那一次跳过了下载和发布。已发布 `Install-Muse.ps1` 是 84857 字节、CRLF，换行归一后 83427 字节，和仓库 `scripts/install-windows.ps1` 逐字节相同，SHA-256 `eafaf689910e484df0dadd99d283ec193520661b2c535605e39a061c719e22a2`。整份 CRLF 的 SHA-256 是 `31a3aedd270d0f2b4fcfa5403f1ad7af7c1de632567b4f5f694182d5809a698a`。
+
+失败、运行库变化和缺席的 issue 正文会把外部字段折成一行，并转义 `<`。成功时关掉失败 issue、运行库 issue 和缺席 issue 的三句说明仍把运行链接原样拼进去。链接里的换行会另起一条列表或标题。
+
+现在这三句先走 `issue_field`。换行折成空格，`<` 写成 `&lt;`。同一句仍用来判断缺席和运行库要不要再写一条。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
+
+没有 429。本轮没有暂停轮换。
