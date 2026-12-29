@@ -3608,3 +3608,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在任一资产不是对象，或名字以 `uploading-` 开头，就停，不写 `shouldRelease=false`。已有正式名字的标签仍按原样跳过。空资产列表仍停。草稿仍停。预发布仍不算已发布。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M629（2026-12-30，starter 状态的公开资产不再被当成已经发布）
+
+只读探测（运行 `python3 scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包，未使用凭据）：`2026-12-29T18:25:37Z` 的版本仍是 `7.19.0.0`，包名 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布，资产 7 个。公开 Display Catalog 仍只有 `7.19.0.0`，没有更高版本。没有调用安装接口，也没有改已发布资产。
+
+公开标签不是草稿、也不是预发布，资产也有正式名字时，探测就当成这个版本已经发布。GitHub 在字节写入之前会先放一条 `state` 为 `starter` 的资产，名字已经是最终文件名。探测却写出 `shouldRelease=false`，下载和发布都跳过，发布步骤里拒绝 starter 的检查看不到它。
+
+现在任一资产的 `state` 是 `starter`，就停，不写 `shouldRelease=false`。`state` 为 `uploaded` 的正式名字仍按原样跳过。`uploading-` 名字仍停。空资产列表仍停。草稿仍停。预发布仍不算已发布。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。

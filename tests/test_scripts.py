@@ -352,7 +352,9 @@ class ProbeReleaseTests(unittest.TestCase):
         step never saw the draft. A prerelease is the tag created before the
         assets are stored. Counting it as finished left ``/releases/latest``
         on the previous package. A draft stops. A prerelease is not present,
-        so the same tag is published again.
+        so the same tag is published again. A ``starter`` asset keeps the
+        final name before its bytes are stored. Counting that name as
+        uploaded skips the download. A starter stops.
         """
 
         def release_body(tag, **flags):
@@ -431,6 +433,15 @@ class ProbeReleaseTests(unittest.TestCase):
                 )),
             )
             with self.assertRaisesRegex(RuntimeError, "still uploading"):
+                probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
+            open_url.response = (
+                200,
+                json.dumps(release_body(
+                    "muse-app-7.19.0.0",
+                    assets=[{"name": "release-manifest.json", "state": "starter"}],
+                )),
+            )
+            with self.assertRaisesRegex(RuntimeError, "starter asset"):
                 probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
             open_url.response = (
                 200,
