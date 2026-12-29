@@ -733,7 +733,7 @@ function Save-ReleaseFile {
                 if ($curlExit -eq 23) {
                     Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit 23). The download could not be written because the disk is full. Free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. The unfinished download was removed. Files that already match are kept. No package was installed."
                 }
-                Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit $curlExit). Check the network connection and run the same command again. The unfinished download was removed. Files that already match are kept. No package was installed."
+                Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit $curlExit). curl.exe did not retry this failure. Windows 10 curl 7.55.1 retries a timeout, a refused connection, and an HTTP 408, 429, or 5xx response. Exit 6 is a name that could not be resolved, and this curl leaves that at one try. Check the network connection and run the same command again. This is not a proxy refusal, a rate limit, or a full disk. The unfinished download was removed. Files that already match are kept. No package was installed."
             }
         } else {
             try {
