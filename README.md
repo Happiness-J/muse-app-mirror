@@ -101,7 +101,7 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' |
 MIT 只覆盖本仓库代码，不适用本仓库的 MIT License 的是官方安装包。GitHub 仓库页的 License 显示 Other，不覆盖镜像来的官方安装包。
 
 
-定时探测超过 12 小时没有成功的 schedule，会开 `Mirror schedule was absent`。间隔只看结论为 success 的 schedule；cancelled 或 failed 的那一档没有探测商店，不算上一次成功。手动运行和 `push` 运行都不开关这条 issue。失败运行开 `Mirror workflow failed`。看 `docs/operations.md`。
+定时探测超过 12 小时没有成功的 schedule，会开 `Mirror schedule was absent`。间隔只看结论为 success 的 schedule；cancelled 或 failed 的那一档没有探测商店，不算上一次成功。手动运行和 `push` 运行都不开关这条 issue。失败运行开 `Mirror workflow failed`。草稿标签会让探测停下，未完成的预发布不算已经发布。看 `docs/operations.md`。
 
 ## 版本与发布规则
 

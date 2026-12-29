@@ -344,6 +344,104 @@ class ProbeReleaseTests(unittest.TestCase):
                 probe_release.latest_published_version("example/mirror", None)
         self.assertEqual(probe_release.latest_published_version("", None), "")
 
+    def test_draft_release_stops_and_prerelease_is_not_finished(self):
+        """A draft or unfinished prerelease is not a published Muse package.
+
+        ``release_exists`` used to return true for any HTTP 200. A draft then
+        set ``shouldRelease`` false, so the download never ran and the publish
+        step never saw the draft. A prerelease is the tag created before the
+        assets are stored. Counting it as finished left ``/releases/latest``
+        on the previous package. A draft stops. A prerelease is not present,
+        so the same tag is published again.
+        """
+
+        def release_body(tag, **flags):
+            body = {"tag_name": tag, "draft": False, "prerelease": False, "assets": []}
+            body.update(flags)
+            return body
+
+        class Response:
+            def __init__(self, status, body):
+                self.status = status
+                self._body = body.encode("utf-8")
+                self.headers = {}
+
+            def read(self, _size=-1):
+                data = self._body
+                self._body = b""
+                return data
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        def open_url(request, timeout=30):
+            self.assertEqual(timeout, 30)
+            self.assertIn("/releases/tags/muse-app-7.19.0.0", request.full_url)
+            code, body = open_url.response
+            if code != 200:
+                raise urllib.error.HTTPError(
+                    request.full_url,
+                    code,
+                    "error",
+                    hdrs=None,
+                    fp=io.BytesIO(body.encode("utf-8")),
+                )
+            return Response(code, body)
+
+        with mock.patch.object(probe_release.urllib.request, "urlopen", open_url):
+            open_url.response = (
+                200,
+                json.dumps(release_body("muse-app-7.19.0.0")),
+            )
+            self.assertTrue(
+                probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
+            )
+            open_url.response = (
+                200,
+                json.dumps(release_body("muse-app-7.19.0.0", draft=True)),
+            )
+            with self.assertRaisesRegex(RuntimeError, "is a draft"):
+                probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
+            open_url.response = (
+                200,
+                json.dumps(release_body("muse-app-7.19.0.0", prerelease=True)),
+            )
+            self.assertFalse(
+                probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
+            )
+
+        def resolve(*_args, **_kwargs):
+            return {
+                "main": {
+                    "version": "7.19.0.0",
+                    "packageMoniker": "Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt",
+                    "architecture": "neutral",
+                    "bundle": True,
+                }
+            }
+
+        seen = {}
+
+        def lookup(repo, tag, token):
+            seen["tag"] = tag
+            return False
+
+        probe = probe_release.probe_release(
+            product_id="9PPFK9B2FP5M",
+            package_identity="Facebook.Muse",
+            repo="example/mirror",
+            resolve=resolve,
+            release_lookup=lookup,
+            latest_lookup=lambda *_args: "7.19.0.0",
+        )
+        self.assertEqual(seen["tag"], "muse-app-7.19.0.0")
+        self.assertTrue(probe["shouldRelease"])
+        self.assertFalse(probe["releaseExists"])
+        self.assertEqual(probe["skipReason"], "")
+
     def test_probe_stops_when_release_lookup_fails(self):
         def resolve(*_args, **_kwargs):
             return {
