@@ -17015,10 +17015,7 @@ class SearchSnippetInstallMethodTests(unittest.TestCase):
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
-        self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
-
-
 
 
 if __name__ == "__main__":

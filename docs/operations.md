@@ -3707,6 +3707,6 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 
 修法：静态说明和中英切换说明都写上 Windows PowerShell 安装官方包。JSON-LD 的 `description` 同样写上，并加上 `inLanguage`：`zh-CN` 和 `en`。读到版本后重写 JSON-LD 时留下这两项。`app.js` 缓存令牌改为 `7aa397eb2e87`。`robots.txt`、sitemap 地址、`lastmod`、`og` 卡片和 README 首屏都没有改。
 
-安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。
 
 没有 429。本轮没有暂停轮换。
