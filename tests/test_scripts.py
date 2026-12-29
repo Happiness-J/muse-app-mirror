@@ -7281,6 +7281,148 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn(f"./styles.css?v={css_hash}", missing)
         self.assertNotIn("noindex", self.page.lower())
 
+    def test_version_digits_keep_the_version_in_the_accessible_name(self):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node is not on PATH")
+        page = self.script
+        start = page.rfind("  bindTheme();")
+        page = page[:start] + (
+            "  window.__renderRelease = renderRelease;\n"
+            "  bindTheme();\n"
+            "  bindHashCopy();\n"
+            "  bindLanguage();\n"
+            "})();\n"
+        )
+        harness = r"""
+const fs = require("fs");
+const vm = require("vm");
+const pageSource = fs.readFileSync(process.env.M606_PAGE, "utf8");
+function element(id) {
+  const node = {
+    id: id,
+    nodeType: 1,
+    hidden: false,
+    _text: "",
+    children: [],
+    childNodes: [],
+    attributes: {},
+    className: "",
+    dataset: {},
+    listeners: {},
+    set textContent(value) {
+      this._text = String(value);
+      this.children = [];
+      this.childNodes = [{ nodeType: 3, textContent: this._text }];
+    },
+    get textContent() {
+      if (this.childNodes.length) return this.childNodes.map((child) => child.textContent || "").join("");
+      return this._text || "";
+    },
+    appendChild(child) {
+      this.children.push(child);
+      this.childNodes.push(child);
+      this._text = "";
+      return child;
+    },
+    removeChild(child) {
+      this.children = this.children.filter((item) => item !== child);
+      this.childNodes = this.childNodes.filter((item) => item !== child);
+      return child;
+    },
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null; },
+    removeAttribute(name) { delete this.attributes[name]; },
+    addEventListener() {},
+    classList: {
+      add() {},
+      remove() {},
+      contains() { return false; }
+    }
+  };
+  Object.defineProperty(node, "id", {
+    get() { return this._id || ""; },
+    set(value) { this._id = String(value); elements[this._id] = this; }
+  });
+  Object.defineProperty(node, "firstChild", { get() { return node.childNodes[0] || null; } });
+  return node;
+}
+const elements = {};
+function make(id) {
+  elements[id] = element(id);
+  return elements[id];
+}
+["release-meta","status","main-download","main-download-label","main-download-meta","dependencies","verification-links","release-page-link","hash-value","verify-command","copy-hash","lang-zh","lang-en","probe-time","theme-toggle","hero-title","hero-lead","phone-note","command-label","command-note","copy-command","steps-title","step-1-body","step-2-body","step-3-body","fail-line","verify-title","verify-line"].forEach(make);
+const document = {
+  getElementById(id) { return elements[id] || null; },
+  createElement(tag) {
+    const node = element("");
+    node.tagName = String(tag);
+    node.nodeName = String(tag);
+    const original = node.setAttribute.bind(node);
+    node.setAttribute = function (name, value) {
+      original(name, value);
+      if (name === "id") elements[value] = node;
+    };
+    return node;
+  },
+  createTextNode(text) { return { nodeType: 3, textContent: String(text) }; },
+  createDocumentFragment() { return element("fragment"); },
+  documentElement: { lang: "zh-CN", setAttribute() {}, getAttribute() { return null; }, hasAttribute() { return false; }, removeAttribute() {} },
+  querySelector() { return { setAttribute() {}, getAttribute() { return ""; } }; },
+  querySelectorAll() { return []; }
+};
+const windowObject = {
+  MUSE_MIRROR_CONFIG: { repo: "fixture/mirror" },
+  location: { hostname: "example.test", pathname: "/", search: "", hash: "" },
+  localStorage: { getItem() { return ""; }, setItem() {} },
+  navigator: { language: "zh-CN" },
+  matchMedia() { return { matches: false }; },
+  setTimeout() { return 0; },
+  addEventListener() {}
+};
+windowObject.window = windowObject;
+const context = vm.createContext({ window: windowObject, document: document, console: console });
+vm.runInContext(pageSource, context, { filename: "app.js" });
+windowObject.__renderRelease("fixture/mirror", {
+  tag_name: "muse-app-7.19.0.0",
+  published_at: "2026-12-25T03:05:00Z",
+  assets: [{ name: "Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", size: 227714195, browser_download_url: "https://example.test/muse.msixbundle" }]
+});
+const meta = elements["release-meta"];
+const host = elements["version-digits"];
+process.stdout.write(JSON.stringify({
+  label: meta.getAttribute("aria-label"),
+  hidden: host.hidden,
+  ariaHidden: host.getAttribute("aria-hidden"),
+  digits: host.textContent
+}));
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            page_path = root / "app.js"
+            harness_path = root / "harness.js"
+            page_path.write_text(page, encoding="utf-8")
+            harness_path.write_text(harness, encoding="utf-8")
+            env = os.environ.copy()
+            env["M606_PAGE"] = str(page_path)
+            completed = subprocess.run(
+                [node, str(harness_path)],
+                env=env,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                capture_output=True,
+                timeout=30,
+            )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        painted = json.loads(completed.stdout)
+        self.assertEqual(painted["digits"], "7.19.0.0")
+        self.assertFalse(painted["hidden"])
+        self.assertIsNone(painted["ariaHidden"])
+        self.assertIn("7.19.0.0", painted["label"])
+        self.assertIn("版本", painted["label"])
+
     def test_faq_is_readable_without_javascript(self):
         self.assertLess(self.page.index('id="faq"'), self.page.index("app.js?"))
         self.assertEqual(self.page.count("<details"), 6)
@@ -7290,7 +7432,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=dbebae100110"', self.page)
+        self.assertIn('src="./app.js?v=dad2407cd8d5"', self.page)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertNotIn("Not enough free disk space", self.page)
         self.assertNotIn("拒绝写入", self.page)
@@ -7310,6 +7452,12 @@ class LandingPageStaticTests(unittest.TestCase):
         version_line = self.page.split('id="release-meta"', 1)[1].split("</p>", 1)[0]
         self.assertIn("没有脚本时，下面这一钮打开最新 Release。", version_line)
         self.assertNotIn("正在读取版本", version_line)
+        self.assertIn('id="version-digits"', version_line)
+        self.assertIn("aria-hidden", version_line)
+        paint = self.script.split("function paintVersionDigits", 1)[1].split("function inferRepo", 1)[0]
+        self.assertIn('host.removeAttribute("aria-hidden")', paint)
+        self.assertIn('meta.setAttribute("aria-label", name)', paint)
+        self.assertNotIn('setAttribute("aria-hidden", parts ? "true" : "true")', paint)
         for asset_name in ("styles.css", "app.js", "config.js"):
             digest = hashlib.sha256((ROOT / "web" / asset_name).read_bytes()).hexdigest()[:12]
             self.assertIn(f"{asset_name}?v={digest}", self.page)
