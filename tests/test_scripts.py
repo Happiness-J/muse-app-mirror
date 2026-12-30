@@ -11371,7 +11371,7 @@ if ($PSNativeCommandUseErrorActionPreference -ne $true) {
         self.assertEqual((folder / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), "already here\n")
 
     def test_curl_exit_6_names_github_unreachable(self):
-        """Exit 6 is six DNS tries on Windows 10 curl. Exit 5 and 28 are one try."""
+        """Exit 6, 5, and 28 are six tries on Windows 10 curl 7.55.1."""
         code, output, folder = self.run_curl_download(6)
         self.assertEqual(code, 30, output)
         self.assertIn("curl.exe exit 6", output)
@@ -11389,8 +11389,9 @@ if ($PSNativeCommandUseErrorActionPreference -ne $true) {
             code, output, folder = self.run_curl_download(curl_exit)
             self.assertEqual(code, 30, output)
             self.assertIn(f"curl.exe exit {curl_exit}", output)
-            self.assertIn("leaves those at one try", output)
-            self.assertNotIn("after 6 attempts", output)
+            self.assertIn("after 6 attempts", output)
+            self.assertIn("already retried this failure", output)
+            self.assertNotIn("leaves those at one try", output)
             self.assertNotIn("did not retry this failure", output)
             self.assertNotIn("proxy refused", output)
             self.assertNotIn("TLS certificate", output)
@@ -17365,7 +17366,7 @@ class DnsHostRetryMessageRecordTests(unittest.TestCase):
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         dns = script.split("curl.exe exit 6)", 1)[0][-90:]
         self.assertIn("after 6 attempts", dns)
-        self.assertEqual(len(script.encode("utf-8")), 86817)
+        self.assertEqual(len(script_before_proxy_and_timeout_retry_wording(script).encode("utf-8")), 86817)
 
 
 class SearchCardInstallMethodRecordTests(unittest.TestCase):
@@ -17634,6 +17635,58 @@ class ScriptRefreshUploadRetryTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
+
+
+
+def script_before_proxy_and_timeout_retry_wording(script: str) -> str:
+    """Restore the installer text from before exit 5 and 28 stopped saying one try."""
+    old = (
+        'Stop-Install -Code 30 -Message "Could not download $FileName after 6 attempts (curl.exe exit $curlExit). '
+        'Windows 10 curl 7.55.1 retries a proxy name it could not resolve and a transfer that timed out. '
+        'Exit 5 means it could not resolve the proxy name, and exit 28 means the whole operation timed out. '
+        'curl.exe already retried this failure. Check the network connection and run the same command again. '
+        'This is not a proxy refusal, a rate limit, or a full disk. The unfinished download was removed. '
+        'Files that already match are kept. No package was installed."'
+    )
+    previous = (
+        'Stop-Install -Code 30 -Message "Could not download $FileName (curl.exe exit $curlExit). '
+        'Windows 10 curl 7.55.1 retries a name that could not be resolved and a connection that timed out. '
+        'Exit 5 means it could not talk to the proxy, and exit 28 means the whole operation timed out. '
+        'This curl leaves those at one try. Check the network connection and run the same command again. '
+        'This is not a proxy refusal, a rate limit, or a full disk. The unfinished download was removed. '
+        'Files that already match are kept. No package was installed."'
+    )
+    if old not in script:
+        raise AssertionError("current exit 5 and 28 message is missing")
+    return script.replace(old, previous, 1)
+
+
+class ProxyAndTimeoutRetryMessageRecordTests(unittest.TestCase):
+    def test_operations_records_the_proxy_and_timeout_retry_message(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M653（2026-12-30，代理名和整次超时不再写成只试了一次）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("curl 7.55.1", section)
+        self.assertIn("CURLE_COULDNT_RESOLVE_PROXY", section)
+        self.assertIn("CURLE_OPERATION_TIMEDOUT", section)
+        self.assertIn("86841", section)
+        self.assertIn("88301", section)
+        self.assertIn("仓库 `scripts/install-windows.ps1` 改了这一句", section)
+        self.assertNotIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        message = script.split("curl.exe exit $curlExit). Windows 10 curl 7.55.1 retries a proxy name", 1)[0][-80:]
+        self.assertIn("after 6 attempts", message)
+        self.assertIn("already retried this failure", script)
+        self.assertNotIn("leaves those at one try", script)
+        self.assertEqual(len(script.encode("utf-8")), 86841)
 
 
 if __name__ == "__main__":
