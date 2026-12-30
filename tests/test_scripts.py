@@ -15749,9 +15749,9 @@ const missing = vm.createContext({
 });
 missingWindow.location = { search: "?lang=en&theme=dark&extra=1", hash: "#verify" };
 missingWindow.window = missingWindow;
-const scriptStart = missingSource.indexOf("<script>");
+const scriptStart = missingSource.indexOf('<script id="missing-page">');
 const scriptEnd = missingSource.indexOf("</script>", scriptStart);
-const script = missingSource.slice(scriptStart + 8, scriptEnd);
+const script = missingSource.slice(scriptStart + '<script id="missing-page">'.length, scriptEnd);
 vm.runInContext(script, missing, { filename: "404.html" });
 const skipEvent = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
 let skipFocused = "";
@@ -15874,7 +15874,7 @@ process.stdout.write(JSON.stringify({
         self.assertEqual(seen["zhOnly"], "./?theme=dark#install")
         self.assertEqual(seen["zhTitle"], "zh-CN")
         missing_page = (ROOT / "web" / "404.html").read_text(encoding="utf-8")
-        self.assertLess(len(missing_page), 7000)
+        self.assertLess(len(missing_page), 8000)
         self.assertIn('id="missing-copy-zh"', missing_page)
         self.assertIn('id="missing-copy-en"', missing_page)
         self.assertIn("Windows 电脑才能装", missing_page)
@@ -15891,6 +15891,9 @@ process.stdout.write(JSON.stringify({
         self.assertIn('skip.textContent = english ? "Skip to content" : "跳到主内容"', missing_page)
         self.assertIn('html[data-theme="dark"], html:has(#missing-theme-dark:target)', missing_page)
         self.assertIn('html[data-theme="light"], html:has(#missing-theme-light:target)', missing_page)
+        self.assertIn('document.documentElement.lang = lang[1] === "en" ? "en" : "zh-CN"', missing_page)
+        self.assertLess(missing_page.index('document.documentElement.lang = lang[1] === "en" ? "en" : "zh-CN"'), missing_page.index('<body>'))
+        self.assertIn('missing-lang-en', missing_page.split("<body>", 1)[0])
         self.assertIn("root.setAttribute(\"data-theme\", theme[1])", missing_page)
 
 
@@ -16915,7 +16918,7 @@ class MissingPageSkipFocusTests(unittest.TestCase):
         self.assertIn('target.focus()', page)
         self.assertIn('event.preventDefault()', page)
         self.assertIn('window.history.replaceState(null, "", "#content")', page)
-        self.assertLess(len(page.encode("utf-8")), 7000)
+        self.assertLess(len(page.encode("utf-8")), 8000)
 
     def test_operations_records_the_missing_page_skip_focus(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
@@ -16934,6 +16937,73 @@ class MissingPageSkipFocusTests(unittest.TestCase):
 
 
 class MissingPageSkipLabelTests(unittest.TestCase):
+
+    def test_missing_page_sets_english_lang_before_body(self):
+        page = (ROOT / "web" / "404.html").read_text(encoding="utf-8")
+        head, body = page.split("<body>", 1)
+        assignment = 'document.documentElement.lang = lang[1] === "en" ? "en" : "zh-CN"'
+        self.assertIn(assignment, head)
+        self.assertIn("missing-lang-en", head)
+        self.assertIn('lang="zh-CN"', head)
+        self.assertLess(head.index(assignment), head.index("<style>"))
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node is not on PATH")
+        harness = r"""
+const fs = require("fs");
+const vm = require("vm");
+const page = fs.readFileSync(process.env.M700_PAGE, "utf8");
+const start = page.indexOf("<script>");
+const end = page.indexOf("</script>", start);
+const script = page.slice(start + 8, end);
+function run(search, hash) {
+  const root = { lang: "zh-CN" };
+  const context = vm.createContext({
+    location: { search, hash },
+    document: { documentElement: root }
+  });
+  vm.runInContext(script, context, { filename: "404-lang.html" });
+  return root.lang;
+}
+process.stdout.write(JSON.stringify({
+  en: run("?lang=en", ""),
+  zh: run("?lang=zh", ""),
+  fragment: run("", "#missing-lang-en"),
+  plain: run("", ""),
+  theme: run("?theme=dark", "#missing-lang-en")
+}));
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            harness_path = Path(directory) / "harness.js"
+            harness_path.write_text(harness, encoding="utf-8")
+            env = os.environ.copy()
+            env["M700_PAGE"] = str(ROOT / "web" / "404.html")
+            completed = subprocess.run([node, str(harness_path)], env=env, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=30)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        seen = json.loads(completed.stdout)
+        self.assertEqual(seen["en"], "en")
+        self.assertEqual(seen["zh"], "zh-CN")
+        self.assertEqual(seen["fragment"], "en")
+        self.assertEqual(seen["plain"], "zh-CN")
+        self.assertEqual(seen["theme"], "en")
+
+    def test_operations_records_the_missing_page_lang(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M700（2026-12-31，404 的英文地址在画出页面前仍是中文语言）", 1)[1]
+        self.assertIn("2026-12-30T23:36:55Z", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("missing-lang-en", section)
+        self.assertIn("documentElement.lang", section)
+        self.assertIn("本轮没有改 `scripts/install-windows.ps1`", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("`web/styles.css` 没有改", section)
+        self.assertNotIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
+
     def test_operations_records_the_missing_page_skip_label(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         section = text.split("## M586（2026-12-29，英文 404 的跳过链接仍是中文）", 1)[1]

@@ -13,6 +13,26 @@
   <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="./favicon-16.png" type="image/png" sizes="16x16">
   <link rel="stylesheet" href="./styles.css?v=ebcf67e079df">
+  <script>
+    (function () {
+      var search = "";
+      var hash = "";
+      try {
+        search = location.search || "";
+        hash = location.hash || "";
+      } catch (error) {
+        return;
+      }
+      var bare = hash.charAt(0) === "#" ? hash.slice(1) : hash;
+      var cut = bare.search(/[&?]/);
+      var tail = cut === -1 ? "" : bare.slice(cut);
+      var lang = /(?:^|[?&])lang=(en|zh)(?:&|$)/.exec(search);
+      if (!lang) lang = /(?:^|[&?])lang=(en|zh)(?:&|$)/.exec(tail);
+      if (!lang && (cut === -1 ? bare : bare.slice(0, cut)) === "missing-lang-en") lang = ["", "en"];
+      if (!document.documentElement || !lang) return;
+      document.documentElement.lang = lang[1] === "en" ? "en" : "zh-CN";
+    })();
+  </script>
   <style>
     html[data-theme="dark"], html:has(#missing-theme-dark:target) { color-scheme: dark; --mi: #e7eeea; --mb: #12171c; --ml: #2a333b; --mc: #1b232b; --mk: #3dd6a5; --mt: #06281d; }
     html[data-theme="light"], html:has(#missing-theme-light:target) { color-scheme: light; --mi: #17211c; --mb: #f7f8f6; --ml: #e4e7e3; --mc: #ffffff; --mk: #0f6e56; --mt: #f4fbf8; }
@@ -51,7 +71,7 @@
       <p id="missing-copy-zh">这个地址不在下载页上。安装包仍在首页，Windows 电脑才能装，手机和平板不能装。这是非官方镜像，不是微软商店入口。</p>
       <p id="missing-copy-en">This address is not on the download page. The package stays on the home page. Only a Windows PC can install it. Phones and tablets cannot. This is an unofficial mirror, not the Microsoft Store entry.</p>
       <p><a id="back-to-download" class="button" href="./">回到下载页</a></p>
-      <script>
+      <script id="missing-page">
         (function () {
           var link = document.getElementById("back-to-download");
           var brand = document.getElementById("brand-home");
