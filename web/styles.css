@@ -110,6 +110,24 @@ a:hover { text-decoration-thickness: 2px; }
   white-space: nowrap;
   border: 0;
 }
+.visually-hidden:focus,
+.visually-hidden:focus-visible {
+  position: fixed !important;
+  left: 12px;
+  top: var(--header-offset);
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 8px 12px;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  z-index: 6;
+}
 .container {
   width: min(1040px, calc(100% - 48px));
   max-width: 1040px;

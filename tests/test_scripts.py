@@ -8095,6 +8095,23 @@ process.stdout.write(JSON.stringify({
         self.assertNotIn("radial-gradient", css)
         self.assertNotIn("backdrop-filter", css)
 
+    def test_clipped_copy_button_shows_its_keyboard_focus(self):
+        button = self.page.split('id="copy-hash"', 1)[1].split("</button>", 1)[0]
+        self.assertIn('class="visually-hidden"', button)
+        self.assertIn('aria-describedby="copy-name-status"', button)
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        hidden = css.split(".visually-hidden {", 1)[1].split("}", 1)[0]
+        self.assertIn("clip: rect(0, 0, 0, 0)", hidden)
+        self.assertIn("overflow: hidden", hidden)
+        revealed = css.split(".visually-hidden:focus,", 1)[1].split("}", 1)[0]
+        self.assertIn(".visually-hidden:focus-visible", css)
+        self.assertIn("clip: auto", revealed)
+        self.assertIn("overflow: visible", revealed)
+        self.assertIn("width: auto", revealed)
+        self.assertIn("height: auto", revealed)
+        self.assertLess(css.index(".visually-hidden:focus,"), css.index(".visually-hidden:focus-visible"))
+
+
 class RuntimeRegistrationFixtureTests(unittest.TestCase):
     """Offline packages plus stand-in Get-AppxPackage results. Nothing is installed."""
 
