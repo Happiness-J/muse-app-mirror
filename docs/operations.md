@@ -3987,3 +3987,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 修法：同一条 `gh release edit` 最多试 3 次，失败后等待 5 秒、10 秒。三次都失败才退出。前面的完成核对不变。免责声明原文没有改。`number-flow`、`motion`、安装脚本和已发布资产没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M700（2026-12-31，404 的英文地址在画出页面前仍是中文语言）
+
+只读探测（本机 .NET 运行 `scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，输出写到临时文件，未 force，未下载官方安装包）：`2026-12-30T23:36:55Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有高于 `7.19.0.0` 的版本。公开 latest 仍是 `muse-app-7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。没有调用安装接口，也没有改已发布资产。
+
+结构无障碍审计看了下载页 `web/index.html` 和 `web/404.html`。下载页有跳过链接，指向 `#content`，点下去会把焦点放进正文。`header`、`main`、`footer` 都在，标题从 `h1` 到三个 `h2`，没有跳级。切到英文时 `html lang` 改成 `en`，切回中文时是 `zh-CN`。404 也有跳过链接、`header`、`main` 和唯一的 `h1`。带脚本时，`?lang=en` 会把 `html lang` 改成 `en`。
+
+唯一可证明的缺陷：404 的静态根是 `lang="zh-CN"`。没有查询串、只有 `#missing-lang-en` 时，样式会改成英文正文，但语言要等正文末尾的脚本才改。页头已经画出来时，根元素仍是中文。
+
+修法：页头在样式之后同步读地址。`lang=en` 或 `#missing-lang-en` 把 `documentElement.lang` 写成 `en`，`lang=zh` 写成 `zh-CN`。正文里的脚本仍处理标题、说明和返回链接。本轮没有改 `scripts/install-windows.ps1`。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。`web/styles.css` 没有改。`number-flow` 和 `motion` 没有改。
+
+没有 429。本轮没有暂停轮换。
