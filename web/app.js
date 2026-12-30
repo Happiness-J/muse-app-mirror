@@ -109,6 +109,7 @@
       langLabel: "语言",
       langCurrentZh: "中文，当前语言",
       langCurrentEn: "English",
+      langChanged: "语言已切换为中文",
       locale: "zh-CN"
     },
     en: {
@@ -206,6 +207,7 @@
       langLabel: "Language",
       langCurrentZh: "中文",
       langCurrentEn: "English, current language",
+      langChanged: "Language changed to English",
       locale: "en"
     }
   };
@@ -841,6 +843,8 @@
     markNewTab(byId("release-page-link"));
     markNewTab(byId("repo-link-footer"));
     markNewTab(byId("official-link"));
+    var langStatus = byId("lang-status");
+    if (langStatus && langStatus.dataset.announced === "1") langStatus.textContent = strings.langChanged;
     var zh = byId("lang-zh");
     var en = byId("lang-en");
     if (zh) {
@@ -1101,9 +1105,16 @@
       if (!button || button.dataset.bound) return;
       button.dataset.bound = "1";
       button.addEventListener("click", function () {
+        var changed = lang !== code;
         lang = code;
         rememberLanguage(code);
         writeLanguageLocation(code);
+        var live = byId("lang-status");
+        if (live) {
+          if (changed) live.dataset.announced = "1";
+          else delete live.dataset.announced;
+          live.textContent = "";
+        }
         applyLanguage();
       });
     });
