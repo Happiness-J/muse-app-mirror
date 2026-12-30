@@ -8050,6 +8050,11 @@ process.stdout.write(JSON.stringify({
         self.assertNotIn("min-height: 36px", css)
         header = css.split(".lang-switch button, #theme-toggle {", 1)[1].split("}", 1)[0]
         self.assertIn("min-height: 44px", header)
+        narrow = css.split("@media (max-width: 720px)", 1)[1].split("@media print", 1)[0]
+        tools = narrow.split(".header-tools {", 1)[1].split("}", 1)[0]
+        self.assertIn("flex-wrap: wrap", narrow.split(".header-inner {", 1)[1].split("}", 1)[0])
+        self.assertIn("flex-wrap: wrap", tools)
+        self.assertIn("min-width: 0", tools)
         self.assertIn('id="copy-command"', self.page)
         self.assertIn('aria-label="复制安装命令"', self.page)
 
