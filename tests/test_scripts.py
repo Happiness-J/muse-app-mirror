@@ -7818,6 +7818,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("lang=(en|zh)", missing)
         css_hash = hashlib.sha256((ROOT / "web" / "styles.css").read_bytes()).hexdigest()[:12]
         self.assertIn(f"./styles.css?v={css_hash}", missing)
+        self.assertIn(f"./styles.css?v={css_hash}", self.page)
         self.assertNotIn("noindex", self.page.lower())
 
     def test_version_digits_keep_the_version_in_the_accessible_name(self):
@@ -8045,7 +8046,11 @@ process.stdout.write(JSON.stringify({
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
         verify_css = css.split(".verify pre code", 1)[1].split("}", 1)[0]
         self.assertIn("white-space: pre-wrap", verify_css)
+        self.assertIn("overflow-wrap: anywhere", verify_css)
         self.assertNotIn("pre-line", verify_css)
+        command_css = css.split("pre code {", 1)[1].split("}", 1)[0]
+        self.assertIn("white-space: pre-wrap", command_css)
+        self.assertIn("overflow-wrap: anywhere", command_css)
         self.assertEqual(verify.count("Get-AuthenticodeSignature"), 1)
         self.assertIn("| Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate", verify)
         self.assertIn("第二行用 Format-List，Status 应为 Valid，StatusMessage 应为 Signature verified.，签发者 CN 是 Microsoft Marketplace CA（后面是结尾、逗号或空格，CAB 不算）。", self.page)
