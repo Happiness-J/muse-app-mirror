@@ -14,24 +14,21 @@
   <link rel="icon" href="./favicon-16.png" type="image/png" sizes="16x16">
   <link rel="stylesheet" href="./styles.css?v=81a9a41b8180">
   <style>
-    html[data-theme="dark"], html:has(#missing-theme-dark:target) {
-      color-scheme: dark; --mi: #e7eeea; --mb: #12171c; --ml: #2a333b; --mc: #1b232b; --mk: #3dd6a5; --mt: #06281d;
+    html[data-theme="dark"], html:has(#missing-theme-dark:target) { color-scheme: dark; --mi: #e7eeea; --mb: #12171c; --ml: #2a333b; --mc: #1b232b; --mk: #3dd6a5; --mt: #06281d; }
+    html[data-theme="light"], html:has(#missing-theme-light:target) { color-scheme: light; --mi: #17211c; --mb: #f7f8f6; --ml: #e4e7e3; --mc: #ffffff; --mk: #0f6e56; --mt: #f4fbf8; }
+    @scope (html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target))) {
+      :scope :is(body, .brand) { color: var(--mi); }
+      :scope :is(body, .site-header) { background: var(--mb); }
+      :scope :is(.site-header, .missing-card) { border-color: var(--ml); }
+      :scope .site-header { border-bottom-color: var(--ml); }
+      :scope .brand-mark { background: var(--mk); }
+      :scope .missing-card { background: var(--mc); }
+      :scope .button { background: var(--mk); color: var(--mt); }
     }
-    html[data-theme="light"], html:has(#missing-theme-light:target) {
-      color-scheme: light; --mi: #17211c; --mb: #f7f8f6; --ml: #e4e7e3; --mc: #ffffff; --mk: #0f6e56; --mt: #f4fbf8;
-    }
-    html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) body { color: var(--mi); background: var(--mb); }
-    html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) .site-header { background: var(--mb); border-bottom-color: var(--ml); }
-    html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) .brand { color: var(--mi); }
-    html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) .brand-mark { background: var(--mk); }
-    html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) .missing-card { background: var(--mc); border-color: var(--ml); }
-    html[data-theme="dark"] .missing-card, html:has(#missing-theme-dark:target) .missing-card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
-    html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) .button { background: var(--mk); color: var(--mt); }
+    html[data-theme="dark"] .missing-card, html:has(#missing-theme-dark:target) .missing-card { box-shadow: 0 1px 2px rgba(0,0,0,.35); }
     #missing-copy-en { display: none; }
-    html:has(#missing-lang-en:target) #missing-copy-zh,
-    html[lang="en"] #missing-copy-zh { display: none; }
-    html:has(#missing-lang-en:target) #missing-copy-en,
-    html[lang="en"] #missing-copy-en { display: block; }
+    html:is(:has(#missing-lang-en:target), [lang="en"]) #missing-copy-zh { display: none; }
+    html:is(:has(#missing-lang-en:target), [lang="en"]) #missing-copy-en { display: block; }
   </style>
 </head>
 <body>
@@ -90,9 +87,9 @@
           if (english && root) root.lang = "en";
           else if (lang && root) root.lang = "zh-CN";
           if (theme && root && root.setAttribute) root.setAttribute("data-theme", theme[1]);
-          if (english && document.title !== undefined) {
-            document.title = "Page not found · Muse App Mirror";
-          }
+          if (english && document.title !== undefined) document.title = "Page not found · Muse App Mirror";
+          var description = english && document.querySelector && document.querySelector('meta[name="description"]');
+          if (description) description.setAttribute("content", "This address is not on the Muse Windows download page. Go back to the unofficial mirror to install. A phone or tablet cannot.");
           link.textContent = english ? "Back to the download page" : "回到下载页";
           if (skip) {
             skip.textContent = english ? "Skip to content" : "跳到主内容";

@@ -7786,6 +7786,9 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertNotIn("noindex", (self.page + robots).lower())
         missing = (ROOT / "web" / "404.html").read_text(encoding="utf-8")
         self.assertIn("<title>找不到这一页 · Muse App Mirror</title>", missing)
+        self.assertIn('name="description" content="这个地址不在 Muse Windows 下载页上。回到非官方镜像首页再安装。手机和平板不能装。"', missing)
+        self.assertIn("document.querySelector('meta[name=\"description\"]')", missing)
+        self.assertIn("This address is not on the Muse Windows download page. Go back to the unofficial mirror to install. A phone or tablet cannot.", missing)
         self.assertIn('name="robots" content="noindex"', missing)
         self.assertIn('href="./"', missing)
         self.assertIn("回到下载页", missing)
@@ -15648,6 +15651,7 @@ const brandLink = { href: "./", attributes: {}, setAttribute(name, value) { this
 const skipLink = { textContent: "跳到主内容", dataset: {}, listeners: {}, addEventListener(type, fn) { this.listeners[type] = fn; } };
 const missingRoot = { lang: "zh-CN", setAttribute() {} };
 const missingWindow = {};
+const missingDescription = { attributes: { content: "这个地址不在 Muse Windows 下载页上。回到非官方镜像首页再安装。手机和平板不能装。" }, setAttribute(name, value) { this.attributes[name] = String(value); }, getAttribute(name) { return this.attributes[name] || null; } };
 const missingDocument = {
     documentElement: missingRoot,
     title: "",
@@ -15656,7 +15660,8 @@ const missingDocument = {
       if (id === "brand-home") return brandLink;
       if (id === "missing-skip") return skipLink;
       return null;
-    }
+    },
+    querySelector(selector) { return selector === 'meta[name="description"]' ? missingDescription : null; }
   };
 const missing = vm.createContext({
   window: missingWindow,
@@ -15710,12 +15715,14 @@ vm.runInContext(script, queryWins, { filename: "404.html" });
 const zhOnlyLink = { href: "./", textContent: "" };
 const zhOnlyWindow = {};
 const zhOnlyRoot = { lang: "zh-CN", setAttribute() {} };
+const zhDescription = { attributes: { content: "这个地址不在 Muse Windows 下载页上。回到非官方镜像首页再安装。手机和平板不能装。" }, setAttribute(name, value) { this.attributes[name] = String(value); }, getAttribute(name) { return this.attributes[name] || null; } };
 const zhOnly = vm.createContext({
   window: zhOnlyWindow,
   document: {
     getElementById(id) { return id === "back-to-download" ? zhOnlyLink : null; },
     documentElement: zhOnlyRoot,
-    title: ""
+    title: "",
+    querySelector(selector) { return selector === 'meta[name="description"]' ? zhDescription : null; }
   }
 });
 zhOnlyWindow.location = { search: "?lang=zh&theme=dark", hash: "#install" };
@@ -15733,11 +15740,14 @@ process.stdout.write(JSON.stringify({
   skipPrevented: skipEvent.defaultPrevented,
   brandLabel: brandLink.getAttribute("aria-label"),
   missingLang: missingRoot.lang,
+  missingTitle: missingDocument.title,
+  missingDescription: missingDescription.getAttribute("content"),
   dropped: droppedLink.href,
   legacy: legacyLink.href,
   queryWins: queryWinsLink.href,
   zhOnly: zhOnlyLink.href,
-  zhTitle: zhOnlyRoot.lang
+  zhTitle: zhOnlyRoot.lang,
+  zhDescription: zhDescription.getAttribute("content")
 }));
 """
         with tempfile.TemporaryDirectory() as directory:
@@ -15774,6 +15784,10 @@ process.stdout.write(JSON.stringify({
         self.assertTrue(seen["skipPrevented"])
         self.assertEqual(seen["brandLabel"], "Back to the download page")
         self.assertEqual(seen["missingLang"], "en")
+        self.assertEqual(seen["missingTitle"], "Page not found · Muse App Mirror")
+        self.assertEqual(seen["missingDescription"], "This address is not on the Muse Windows download page. Go back to the unofficial mirror to install. A phone or tablet cannot.")
+        self.assertNotIn("非官方镜像", seen["missingDescription"])
+        self.assertEqual(seen["zhDescription"], "这个地址不在 Muse Windows 下载页上。回到非官方镜像首页再安装。手机和平板不能装。")
         self.assertEqual(seen["dropped"], "./")
         self.assertEqual(seen["legacy"], "./?lang=en&theme=dark#faq-uninstall")
         self.assertEqual(seen["queryWins"], "./?theme=light#manual")
@@ -15788,7 +15802,7 @@ process.stdout.write(JSON.stringify({
         self.assertIn("不是微软商店入口", missing_page)
         self.assertIn("not the Microsoft Store entry", missing_page)
         self.assertNotIn("官方下载", missing_page)
-        self.assertEqual(missing_page.count("This address is not on the download page."), 1)
+        self.assertEqual(missing_page.count("This address is not on the Muse Windows download page."), 1)
         self.assertIn('id="missing-skip"', missing_page)
         self.assertIn('<main id="content" class="container missing-main" tabindex="-1">', missing_page)
         self.assertIn('aria-label="回到下载页"', missing_page)
