@@ -3927,6 +3927,6 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 
 修法：中文替代文字补上「一条 Windows PowerShell 命令」，英文补上 `One Windows PowerShell command installs the official package.`。静态页和切语言后的两条替代文字用同一句。英文仍不带中文。`app.js` 的地址改成 `c4e6d1b96a79`。`og.png`、`hreflang`、仓库简介、topics、README 标题、落地页 title、meta description 和 sitemap `lastmod` 没有改。
 
-安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+分享图这一轮没有动安装脚本。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
