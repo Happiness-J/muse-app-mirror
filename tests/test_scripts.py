@@ -13146,6 +13146,14 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
         self.assertLess(step.index("ConvertFrom-Json -NoEnumerate"), step.index("$_.action -eq 'upload'"))
         self.assertIn("$_.action -eq 'delete' -and $_.name.StartsWith('uploading-')", step)
         self.assertLess(step.index('$_.action -eq "rename"'), step.index("$_.name.StartsWith('uploading-')"))
+        # A finished script plus one uploading- leftover is a one-item delete
+        # plan. Count is 1 for that object and also for an empty array, so
+        # returning on Count alone skips the delete and leaves the temp asset.
+        self.assertNotIn("if ($plan.Count -eq 0) { return }", step)
+        self.assertIn("if (@($plan | Where-Object { $_.action }).Count -eq 0) { return }", step)
+        early_return = step.index("if (@($plan | Where-Object { $_.action }).Count -eq 0) { return }")
+        self.assertLess(step.index("ConvertFrom-Json -NoEnumerate"), early_return)
+        self.assertLess(early_return, step.index("$_.name.StartsWith('uploading-')"))
 
     def test_one_item_release_plan_stays_a_list(self):
         """PowerShell 7 unwraps a one-item JSON array unless -NoEnumerate is set.
@@ -13176,6 +13184,35 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
                     "$seen = @($plan | Where-Object { $_.action -eq 'upload' }); "
                     "if ($seen.Count -ne 1) { exit 3 }; "
                     "if ([string]$seen[0].name -ne 'Install-Muse.ps1') { exit 4 }"
+                ),
+            ],
+            text=True,
+            capture_output=True,
+            timeout=30,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+
+    def test_one_delete_refresh_plan_is_not_treated_as_empty(self):
+        """A leftover uploading- name is one delete, not an empty plan.
+
+        PowerShell reports Count 1 both for a single action object and for
+        @($null). Returning on Count alone skips that delete. The workflow
+        must count actions, so this one-item plan still reaches the delete.
+        """
+        completed = subprocess.run(
+            [
+                "pwsh",
+                "-NoProfile",
+                "-Command",
+                (
+                    "$planJson = '[{\"action\":\"delete\",\"name\":\"uploading-cb2518c36cc941a882cdc9c43d3fbcd3-Install-Muse.ps1\"}]'; "
+                    "$plan = @($planJson | ConvertFrom-Json -NoEnumerate); "
+                    "if (@($plan | Where-Object { $_.action }).Count -eq 0) { exit 2 }; "
+                    "$deleted = @($plan | Where-Object { $_.action -eq 'delete' -and $_.name.StartsWith('uploading-') }); "
+                    "if ($deleted.Count -ne 1) { exit 3 }; "
+                    "$empty = @('[]' | ConvertFrom-Json -NoEnumerate); "
+                    "if (@($empty | Where-Object { $_.action }).Count -ne 0) { exit 4 }; "
+                    "if ($empty.Count -eq 0) { exit 5 }"
                 ),
             ],
             text=True,
