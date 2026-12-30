@@ -10010,6 +10010,8 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         code, output, _runner = invoke(f"-VerifyOnly -Destination '{missing}'")
         self.assertEqual(code, 42, output)
         self.assertIn("Missing file listed", output)
+        self.assertIn("Download that file into this same folder", output)
+        self.assertNotIn("same folder as this script", output)
         renamed = missing / "Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle.quarantine"
         renamed.write_text("held aside\n", encoding="utf-8")
         self.assertIn("Facebook.Muse_9.9.9.9_neutral_._fixture.msixbundle", output)
