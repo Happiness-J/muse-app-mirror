@@ -53,7 +53,7 @@ macOS 复核：iOS 记录已从 `20.1` 变为 `21.0`，仍是 iOS 包 `21.0`，�
 & ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online
 ```
 
-手动下载时，把主包、两个运行库、`SHA256SUMS-windows.txt`、`release-manifest.json` 和 `Install-Muse.ps1` 放进同一个文件夹，不要加 `-Online`。
+手动下载时，到最新 Release 的 **Assets** 里下名字以 `Facebook.Muse_` 开头、以 `.msixbundle` 结尾的那一个，不要按下拉列表的第一行。`uploading-` 开头的名字是传了一半留下的临时文件，不是安装包，也不要下。再把两个运行库、`SHA256SUMS-windows.txt`、`release-manifest.json` 和 `Install-Muse.ps1` 放进同一个文件夹，不要加 `-Online`。
 
 失败时脚本会打印原因和下一步。复制没成功时，按钮旁边写着「没复制上。用鼠标选中上面这一整行，再复制。」这一句会留着。复制成功时，旁边写着「已复制。贴进这一扇 PowerShell，回车。」按钮过一会儿回到「复制」，这一句也会收起。
 
