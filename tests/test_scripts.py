@@ -5065,6 +5065,7 @@ class DiscoverabilityTests(unittest.TestCase):
             self.assertEqual(opened.size, (1200, 630))
             self.assertEqual(opened.format, "PNG")
             chip = opened.crop((60, 380, 620, 470))
+            method = opened.crop((600, 380, 1140, 470))
         chip = ImageOps.grayscale(chip.resize((chip.width * 3, chip.height * 3)))
         chip = ImageOps.autocontrast(chip)
         with tempfile.NamedTemporaryFile(suffix=".png") as handle:
@@ -5078,6 +5079,18 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("名义每小时，定时可能迟到", completed.stdout)
         self.assertNotIn("每 3 小时", completed.stdout)
+        method = ImageOps.grayscale(method.resize((method.width * 3, method.height * 3)))
+        method = ImageOps.autocontrast(method)
+        with tempfile.NamedTemporaryFile(suffix=".png") as handle:
+            method.save(handle.name)
+            method_text = subprocess.run(
+                [tesseract, handle.name, "stdout", "-l", "chi_sim", "--psm", "7"],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(method_text.returncode, 0, method_text.stderr)
+        self.assertIn("一条WindowsPowerShell命令", method_text.stdout.replace(" ", ""))
         page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         self.assertIn('property="og:image" content="https://happiness-j.github.io/muse-app-mirror/og.png"', page)
         self.assertIn('property="og:image:width" content="1200"', page)
@@ -17412,6 +17425,25 @@ class DownloadStepInstallMethodTests(unittest.TestCase):
         self.assertIn("Windows PowerShell", section)
         self.assertIn("2026-12-29T23:31:50Z", section)
         self.assertIn("53a2772971c2", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+
+
+class ShareImageInstallMethodTests(unittest.TestCase):
+    def test_operations_records_the_share_image_install_method(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M649（2026-12-30，分享图没写出 Windows PowerShell）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("og.png", section)
+        self.assertIn("一条 Windows PowerShell 命令", section)
+        self.assertIn("2026-12-29T23:52:25Z", section)
         self.assertIn("安装脚本没有改", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)
