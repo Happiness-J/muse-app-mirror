@@ -2435,7 +2435,7 @@ class ManifestAndSignatureTests(unittest.TestCase):
 class InstallScriptStaticTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        cls.script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
 
     def test_script_checks_checksums_before_install(self):
         checksum_at = self.script.index("Get-FileHash")
@@ -13801,7 +13801,7 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("非官方声明没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         self.assertNotIn("M343_", script)
         table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
         self.assertIn("仓库脚本现在是 68546 字节", table)
@@ -13819,7 +13819,7 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("非官方声明没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         self.assertLess(script.index("Those two records are not the same file"), script.index("Add-AppxPackage"))
 
     def test_operations_records_the_upload_host_guard(self):
@@ -16141,7 +16141,7 @@ class ArchitectureHintNextStepTests(unittest.TestCase):
 
     def test_readme_and_notes_match_the_published_architecture_hint(self):
         published = (ROOT / "tests" / "fixtures" / "published-install-muse-7.19.0.0.ps1").read_text(encoding="utf-8")
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         self.assertIn("Do not change -Architecture.", published)
         self.assertIn("Do not add -Architecture x64", published)
         self.assertIn("Do not change -Architecture.", script)
@@ -16168,7 +16168,7 @@ class ArchitectureHintNextStepTests(unittest.TestCase):
 
     def test_readme_names_the_proxy_next_step_for_exit_30(self):
         published = (ROOT / "tests" / "fixtures" / "published-install-muse-7.19.0.0.ps1").read_text(encoding="utf-8")
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         self.assertIn("407 means this PC's proxy refused the download.", published)
         self.assertIn("HTTP 407). This PC's proxy refused the download.", script)
         self.assertIn("Sign in to this network's proxy, or ask whoever runs it to allow github.com", published)
@@ -16674,7 +16674,7 @@ class SameVersionScopeRecordTests(unittest.TestCase):
 
 class ExitCode18NextStepTests(unittest.TestCase):
     def test_exit_code_18_names_the_next_step_and_the_published_script(self):
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         message = (
             "This PC's processor architecture was not recognized. This Muse package "
             "only has x64 and arm64, so it cannot be installed until the architecture "
@@ -16720,7 +16720,7 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         self.assertIn("# ScriptVersion: 2026-12-28", script)
         self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script)).encode("utf-8")), 85607)
 
@@ -16737,7 +16737,7 @@ class SignatureErrorPathTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", script)
         self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script)).encode("utf-8")), 85607)
 
@@ -16754,7 +16754,7 @@ class ManifestReadErrorPathTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         window = script.split("so this script cannot tell which .msixbundle is Muse", 1)[1].split("function ", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", window)
         self.assertNotIn("Windows reported: $($_.Exception.Message)", window)
@@ -16775,7 +16775,7 @@ class InstallFailurePathTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         runtime = script.split("Installing dependency", 1)[1].split("function ", 1)[0]
         bundle = script.split("Installing $($bundle.Name)", 1)[1].split("function ", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", runtime)
@@ -16800,7 +16800,7 @@ class DownloadFailurePathTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         window = script.split("Invoke-WebRequest -Uri $Url -OutFile $partPath -UseBasicParsing", 1)[1].split("Get-Item -LiteralPath $partPath", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", window)
         self.assertNotIn("$reason = $_.Exception.Message", window)
@@ -16820,7 +16820,7 @@ class SaveFailurePathTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         first = script.split("Move-Item -LiteralPath $partPath -Destination $TargetPath", 1)[1].split("function ", 1)[0]
         second = script.split("Move-Item -LiteralPath $incoming -Destination $TargetPath", 1)[1].split("function ", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", first)
@@ -16845,7 +16845,7 @@ class PublishedInstallScriptNextSizeTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n"))
         self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script))), 85607)
 
 
@@ -16876,7 +16876,7 @@ class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
         self.assertNotIn("已发布的 `Install-Muse.ps1` 没有改", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n"))
         self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script))), 85607)
         self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script))), 85607)
 
@@ -16895,7 +16895,7 @@ class PublishedInstallScriptSizeTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n"))
         self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script))), 85607)
         self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script))), 85607)
 
@@ -16911,7 +16911,7 @@ class MissingRuntimeWarningTests(unittest.TestCase):
         self.assertEqual(notes.count(english), 1)
         self.assertNotIn("匹配的运行库（名字里要有 `_x64_` 或 `_arm64_`）", notes)
         self.assertNotIn("matches this PC (`_x64_` or `_arm64_`)", notes)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         warning = script.split("No dependency packages for architecture", 1)[1].split("Write-Warning", 1)[0]
         self.assertIn("_${architectureName}__", warning)
         self.assertNotIn("contains _${architectureName}_ into", warning)
@@ -17212,7 +17212,7 @@ class CurlNativePreferenceRecordTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n"))
         self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script))), 85607)
 
 
@@ -17306,7 +17306,7 @@ class DnsRetryMessageRecordTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         generic = script.split("curl.exe did not retry this failure", 1)[0][-80:] + "curl.exe did not retry this failure"
         self.assertIn("did not retry this failure", generic)
         self.assertNotIn("after 6 attempts", script.split("curl.exe did not retry this failure", 1)[1][:700])
@@ -17335,7 +17335,7 @@ class Http408RetryMessageRecordTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         once = script.split("HTTP 408, 429, 522, or 524", 1)[1][:220]
         self.assertIn("does not retry this response", once)
         self.assertIn("one try", once)
@@ -17368,7 +17368,7 @@ class CurlExit60And23RetryMessageRecordTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         tls = script.split("curl.exe exit 60", 1)[1][:240]
         disk = script.split("curl.exe exit 23", 1)[1][:280]
         self.assertIn("does not retry a TLS certificate check", tls)
@@ -17407,7 +17407,7 @@ class DnsHostRetryMessageRecordTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         dns = script.split("curl.exe exit 6)", 1)[0][-90:]
         self.assertIn("after 6 attempts", dns)
         self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_proxy_and_timeout_retry_wording(script)).encode("utf-8")), 86817)
@@ -17725,7 +17725,7 @@ class ProxyAndTimeoutRetryMessageRecordTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         message = script.split("curl.exe exit $curlExit). Windows 10 curl 7.55.1 retries a proxy name", 1)[0][-80:]
         self.assertIn("after 6 attempts", message)
         self.assertIn("already retried this failure", script)
@@ -17751,7 +17751,7 @@ class ChecksumMismatchRemovesThatFileTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_save_fallback_next_step((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         mismatch = script.split("if ($actualHash -ne $expectedHash)", 1)[1].split("Write-Host \"  OK  $fileName\"", 1)[0]
         self.assertIn("Remove-Item -LiteralPath $filePath -Force", mismatch)
         self.assertIn("That file was removed.", mismatch)
@@ -17759,6 +17759,100 @@ class ChecksumMismatchRemovesThatFileTests(unittest.TestCase):
         self.assertLess(mismatch.index("Remove-Item -LiteralPath $filePath"), mismatch.index("That file was removed."))
         self.assertNotIn("Delete that file, download it again, and run this script again.", mismatch)
         self.assertEqual(len(script.encode("utf-8")), 87557)
+
+
+def script_before_save_fallback_next_step(script: str | bytes) -> str | bytes:
+    """Restore the installer text from before an unclassified save named a folder."""
+    if isinstance(script, bytes):
+        return script_before_save_fallback_next_step(script.decode("utf-8")).encode("utf-8")
+    old = (
+        'Stop-Install -Code 35 -Message "Could not save $FileName into this folder. '
+        'Pick a folder you can write, or add -Destination and name that folder, then run the same command again. '
+        'No package was installed. Windows reported: $reason"'
+    )
+    previous = (
+        'Stop-Install -Code 35 -Message "Could not save $FileName into this folder. '
+        'No package was installed. Windows reported: $reason"'
+    )
+    if script.count(old) != 2:
+        raise AssertionError("current save fallback is missing")
+    return script.replace(old, previous)
+
+
+class SaveFallbackNamesAFolderTests(unittest.TestCase):
+    def test_unclassified_save_names_a_writable_folder(self):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Move-Item {
+    param(
+        [string]$LiteralPath,
+        [string]$Destination,
+        [switch]$Force
+    )
+    throw "Could not move the downloaded file. The device is not ready."
+}
+function global:Get-Command {
+    param([Parameter(Position = 0)][string]$Name)
+    if ($Name -eq 'curl.exe') { return $null }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Invoke-WebRequest {
+    param($Uri, $OutFile)
+    Set-Content -LiteralPath $OutFile -Value 'checksum-new' -Encoding ascii
+}
+function global:Get-PSDrive { param([string]$Name) return $null }
+& $env:M656_SCRIPT -Online -ReleaseTag muse-app-9.9.9.9 -VerifyOnly -Destination $env:M656_ROOT
+"""
+            env = os.environ.copy()
+            env["M656_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+            env["M656_ROOT"] = str(folder)
+            saved = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+            saved_text = saved.stdout + saved.stderr
+            self.assertEqual(saved.returncode, 35, saved_text)
+            self.assertIn("Pick a folder you can write, or add -Destination and name that folder", saved_text)
+            self.assertIn("then run the same command again", saved_text)
+            self.assertIn("The device is not ready.", saved_text)
+            self.assertNotIn("because this folder refused the write", saved_text)
+            self.assertNotIn("because the disk is full", saved_text)
+            self.assertNotIn("path is too long", saved_text)
+            self.assertNotIn("another program has that file open", saved_text)
+            self.assertNotIn("Verifying package checksums", saved_text)
+            self.assertEqual(list(folder.iterdir()), [])
+
+    def test_operations_records_the_save_fallback_next_step(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M656（2026-12-30，保存失败的兜底红字没说下一步）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("87765", section)
+        self.assertIn("89231", section)
+        self.assertIn("仓库 `scripts/install-windows.ps1` 改了这一句", section)
+        self.assertNotIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertEqual(script.count("Pick a folder you can write, or add -Destination and name that folder, then run the same command again."), 2)
+        self.assertEqual(script.count("Could not save $FileName into this folder. No package was installed."), 0)
+        self.assertEqual(len(script.encode("utf-8")), 87765)
+        self.assertEqual(len(script_before_save_fallback_next_step(script).encode("utf-8")), 87557)
 
 
 class ReleaseNotesWildcardParityTests(unittest.TestCase):
