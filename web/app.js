@@ -662,6 +662,12 @@
     if (twitterUrl) twitterUrl.setAttribute("content", pageUrl);
     var canonical = document.querySelector('link[rel="canonical"]');
     if (canonical) canonical.setAttribute("href", pageUrl);
+    var alternates = document.querySelectorAll('link[rel="alternate"][hreflang]');
+    Array.prototype.forEach.call(alternates, function (link) {
+      var code = link.getAttribute("hreflang");
+      if (code === "en") link.setAttribute("href", "https://happiness-j.github.io/muse-app-mirror/?lang=en");
+      else if (code === "zh-CN" || code === "x-default") link.setAttribute("href", "https://happiness-j.github.io/muse-app-mirror/");
+    });
     textOf("repo-link", strings.repo);
     textOf("repo-link-footer", strings.repoFooter);
     textOf("nav-faq", "FAQ");
