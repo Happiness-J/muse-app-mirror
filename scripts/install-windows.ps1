@@ -763,6 +763,9 @@ function Save-ReleaseFile {
             }
         }
 
+        if (-not (Test-Path -LiteralPath $partPath -PathType Leaf)) {
+            Stop-Install -Code 32 -Message "Download for $FileName did not produce a file. The unfinished download was removed. Nothing was installed. Run the same command again. Files that already match are kept."
+        }
         $downloaded = Get-Item -LiteralPath $partPath
         if (-not $downloaded.PSIsContainer -and $downloaded.Length -eq 0) {
             Stop-Install -Code 31 -Message "Downloaded $FileName is 0 bytes, so this copy cannot be installed. The unfinished download was removed. Run the same command again. No package was installed."
