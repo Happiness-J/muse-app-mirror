@@ -5274,6 +5274,11 @@ class ContributorEntryTests(unittest.TestCase):
         feature = (ROOT / ".github" / "ISSUE_TEMPLATE" / "feature_request.yml").read_text(encoding="utf-8")
         pull = (ROOT / ".github" / "PULL_REQUEST_TEMPLATE.md").read_text(encoding="utf-8")
         self.assertIn("python3 -m unittest discover -s tests -v", contributing)
+        self.assertIn("scripts/prove-arm64-checksums.ps1", contributing)
+        self.assertIn(
+            "foreach ($script in @('scripts/install-windows.ps1', 'scripts/prove-arm64-checksums.ps1'))",
+            contributing,
+        )
         self.assertIn("不要提交会改写、重打包或绕过", contributing)
         self.assertIn("这些内容不能进入 Git、Issue、PR 或文档", contributing)
         self.assertIn("桌面约 1440 宽至少一张", contributing)
@@ -5335,6 +5340,11 @@ class ContributorEntryTests(unittest.TestCase):
         self.assertIn("[中文](CONTRIBUTING.md)", english)
         self.assertIn("[English](CONTRIBUTING.en.md)", chinese)
         self.assertIn("python3 -m unittest discover -s tests -v", english)
+        self.assertIn("scripts/prove-arm64-checksums.ps1", english)
+        self.assertIn(
+            "foreach ($script in @('scripts/install-windows.ps1', 'scripts/prove-arm64-checksums.ps1'))",
+            english,
+        )
         self.assertIn("CI 的 `test`、`test-arm64` 与 `test-linux`", chinese)
         self.assertIn("CI `test`, `test-arm64`, and `test-linux`", english)
         self.assertIn("Branch from the latest `main`.", english)

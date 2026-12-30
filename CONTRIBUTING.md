@@ -32,12 +32,14 @@ Python 3.12 或更新版本。单元测试和探测只用标准库。要本地�
 python3 -m unittest discover -s tests -v
 ```
 
-改了 `scripts/install-windows.ps1` 时，在 PowerShell 7 里检查语法：
+改了 `scripts/install-windows.ps1` 或 `scripts/prove-arm64-checksums.ps1` 时，在 PowerShell 7 里检查语法。CI 的 `test` 和 `test-arm64` 会解析这两份脚本：
 
 ```powershell
 $errors = $null
-[System.Management.Automation.Language.Parser]::ParseFile("scripts/install-windows.ps1", [ref]$null, [ref]$errors)
-$errors
+foreach ($script in @('scripts/install-windows.ps1', 'scripts/prove-arm64-checksums.ps1')) {
+  [System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$null, [ref]$errors)
+  $errors
+}
 ```
 
 改了 `scripts/store-link` 时再用 .NET 10 SDK 编译：
