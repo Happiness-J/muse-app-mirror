@@ -121,7 +121,10 @@ jobs:
           # plan into that object, and the upload loop then never runs. An
           # empty plan is still an empty array, so a matching script returns.
           $plan = @($planJson | ConvertFrom-Json -NoEnumerate)
-          if ($plan.Count -eq 0) { return }
+          # A matching script still plans deletes for leftover uploading-
+          # names. Only a plan with no actions returns. Count is not that
+          # check: PowerShell reports 1 for one object and for an empty array.
+          if (@($plan | Where-Object { $_.action }).Count -eq 0) { return }
           $script = Join-Path 'dist/script-refresh' 'Install-Muse.ps1'
           Copy-Item -LiteralPath 'scripts/install-windows.ps1' -Destination $script
           $uploadedIds = @{}
