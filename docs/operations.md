@@ -3975,3 +3975,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 修法：补一条 `details:not([open]) > :not(summary) { display: none; }`。摘要仍是 flex，点按高度仍是 44px。同一页再量，合上后列表高度是 0，两条链接都不能聚焦；展开后可以。只改这一处样式。免责声明原文、`number-flow`、`motion`、安装脚本和 workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M694（2026-12-31，标成 latest 一次失败就停在预发布）
+
+只读探测（本机 .NET 运行 `scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，输出写到临时文件，未 force，未下载官方安装包）：`2026-12-30T21:40:43Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有高于 `7.19.0.0` 的版本。公开 latest 仍是 `muse-app-7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。没有调用安装接口，也没有改已发布资产。
+
+流水线审计看了 `mirror.yml`、`pages.yml`、`ci.yml`、`arm64-install.yml`。`mirror` 的 `permissions` 只有 `contents: write` 和 `issues: write`，`concurrency.group` 是 `muse-app-mirror`，`cancel-in-progress` 是 false，job 的 `timeout-minutes` 是 360。`pages` 的 build 只有 `contents: read`，deploy 只有 `pages: write` 和 `id-token: write`，`concurrency` 不取消进行中的部署，两个 job 的 `timeout-minutes` 都是 10。`ci` 只有 `contents: read`，三个 job 的 `timeout-minutes` 分别是 20、25、15。`arm64-install` 的 `timeout-minutes` 是 45，`permissions` 只有 `contents: read`。上传字节的 `curl` 已有 `--retry 5 --retry-all-errors`，外层再试 3 次。
+
+唯一可证明的缺陷：`Publish GitHub Release` 在 `--require-complete` 通过后，只调用一次 `gh release edit --prerelease=false --latest`。这次调用失败就 `exit`。资产已经是最终名，没有 `uploading-` 残留，但 Release 仍是预发布，`/releases/latest` 留在上一版。这一步不上传、不删除。
+
+修法：同一条 `gh release edit` 最多试 3 次，失败后等待 5 秒、10 秒。三次都失败才退出。前面的完成核对不变。免责声明原文没有改。`number-flow`、`motion`、安装脚本和已发布资产没有改。
+
+没有 429。本轮没有暂停轮换。

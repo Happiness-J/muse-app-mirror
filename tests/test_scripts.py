@@ -17865,6 +17865,39 @@ class ReleaseUploadRetryRecordTests(unittest.TestCase):
 
 
 
+class ReleaseLatestMarkRetryTests(unittest.TestCase):
+    def test_publish_retries_marking_latest_after_assets_are_complete(self):
+        workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
+        publish = workflow.split("      - name: Publish GitHub Release\n", 1)[1].split("\n      - name:", 1)[0]
+        ready = publish.index("--require-complete")
+        loop = publish.index("foreach ($markAttempt in 1..3)", ready)
+        edit = publish.index("gh release edit $env:RELEASE_TAG --prerelease=false --latest", loop)
+        sleep = publish.index("Start-Sleep -Seconds (5 * $markAttempt)", edit)
+        stop = publish.index("if (-not $marked) { exit 1 }", sleep)
+        self.assertLess(ready, loop)
+        self.assertLess(loop, edit)
+        self.assertLess(edit, sleep)
+        self.assertLess(sleep, stop)
+        self.assertEqual(publish.count("gh release edit $env:RELEASE_TAG --prerelease=false --latest"), 1)
+        self.assertIn("if ($markAttempt -lt 3)", publish[edit:stop])
+
+    def test_operations_records_the_latest_mark_retry(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M694（2026-12-31，标成 latest 一次失败就停在预发布）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("gh release edit", section)
+        self.assertIn("3", section)
+        self.assertIn("预发布", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertNotIn("closes #", section)
+        architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        publish = architecture.split("## 发布", 1)[1].split("## 定时与失败", 1)[0]
+        self.assertIn("标成 latest 的 `gh release edit` 最多试 3 次", publish)
+
+
 class DownloadStepInstallMethodTests(unittest.TestCase):
     def test_first_screen_step_names_windows_powershell(self):
         page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
