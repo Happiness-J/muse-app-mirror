@@ -1108,7 +1108,13 @@ try {
         }
         $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $filePath).Hash.ToLowerInvariant()
         if ($actualHash -ne $expectedHash) {
-            Stop-Install -Code 43 -Message "SHA-256 mismatch for $fileName. Expected $expectedHash, got $actualHash. Delete that file, download it again, and run this script again. No package was installed."
+            # A failed copy left in this folder fails the next run the same way.
+            # Remove only this file. The checksum list and the other packages stay.
+            Remove-Item -LiteralPath $filePath -Force -ErrorAction SilentlyContinue
+            if (Test-Path -LiteralPath $filePath) {
+                Stop-Install -Code 43 -Message "SHA-256 mismatch for $fileName. Expected $expectedHash, got $actualHash. That file is still in this folder because it could not be removed. Close Muse, File Explorer preview, and any antivirus scan of this folder, then delete $fileName and run this script again. No package was installed."
+            }
+            Stop-Install -Code 43 -Message "SHA-256 mismatch for $fileName. Expected $expectedHash, got $actualHash. That file was removed. Download it again into this same folder, then run this script again. Files that already match are kept. No package was installed."
         }
 
         Write-Host "  OK  $fileName"

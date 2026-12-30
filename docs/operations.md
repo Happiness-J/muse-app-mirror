@@ -3888,3 +3888,12 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在退出码 5 和 28 写已经试了 6 次。退出码 5 是代理名解析不了，退出码 28 是整次操作超时。其余句子不变。退出码仍是 30。仓库 `scripts/install-windows.ps1` 改了这一句。已发布的 `Install-Muse.ps1` 没有改，仍是 85756 字节、LF。仓库脚本现在是 86841 字节、LF，CRLF 是 88301 字节。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+## M654（2026-12-30，校验对不上的那一份会删掉）
+
+只读探测（公开 Display Catalog，以及仓库 `scripts/probe_release.py`，未 force，未下载官方安装包，未使用凭据）：`2026-12-30T05:17:35Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布。`probe.json` 的 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口。
+
+离线核对时，文件夹里有一份字节对不上 `SHA256SUMS-windows.txt` 的文件。退出码仍是 43。红字原先只写 `Delete that file, download it again`。那一份还留在文件夹里。再跑同一条命令，同一份坏文件会再对不上，第一次安装的人不知道要自己删哪一个。
+
+现在对不上时先删这一份。删掉了就写 `That file was removed`，再写下到同一文件夹后重跑。删不掉才写它还在，下一步是关掉 Muse、这个文件夹的预览和杀毒扫描，再删这个文件名。校验清单、清单和已经对得上的文件留下。不安装。仓库 `scripts/install-windows.ps1` 改了这一句。已发布的 `Install-Muse.ps1` 没有改，仍是 85756 字节、LF。仓库脚本现在是 87557 字节、LF，CRLF 是 89023 字节。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。

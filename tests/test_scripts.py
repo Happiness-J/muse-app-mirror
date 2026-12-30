@@ -30,6 +30,29 @@ import publish_release_assets  # noqa: E402
 import report_workflow  # noqa: E402
 
 
+def script_before_checksum_mismatch_removal(script: str | bytes) -> str | bytes:
+    """Restore the installer text from before a checksum mismatch removed that file."""
+    if isinstance(script, bytes):
+        return script_before_checksum_mismatch_removal(script.decode("utf-8")).encode("utf-8")
+    old = """        if ($actualHash -ne $expectedHash) {
+            # A failed copy left in this folder fails the next run the same way.
+            # Remove only this file. The checksum list and the other packages stay.
+            Remove-Item -LiteralPath $filePath -Force -ErrorAction SilentlyContinue
+            if (Test-Path -LiteralPath $filePath) {
+                Stop-Install -Code 43 -Message "SHA-256 mismatch for $fileName. Expected $expectedHash, got $actualHash. That file is still in this folder because it could not be removed. Close Muse, File Explorer preview, and any antivirus scan of this folder, then delete $fileName and run this script again. No package was installed."
+            }
+            Stop-Install -Code 43 -Message "SHA-256 mismatch for $fileName. Expected $expectedHash, got $actualHash. That file was removed. Download it again into this same folder, then run this script again. Files that already match are kept. No package was installed."
+        }
+"""
+    previous = """        if ($actualHash -ne $expectedHash) {
+            Stop-Install -Code 43 -Message "SHA-256 mismatch for $fileName. Expected $expectedHash, got $actualHash. Delete that file, download it again, and run this script again. No package was installed."
+        }
+"""
+    if old not in script:
+        raise AssertionError("current checksum mismatch removal is missing")
+    return script.replace(old, previous, 1)
+
+
 def script_before_tls_and_disk_retry_wording(script: str | bytes) -> str | bytes:
     """Restore the installer text from before exit 60 and 23 stopped saying six attempts."""
     if isinstance(script, bytes):
@@ -2801,7 +2824,7 @@ class InstallScriptStaticTests(unittest.TestCase):
         self.assertNotIn("Success: this account can now open Muse. Press the Windows key, type Muse, and press Enter.", same_block)
         self.assertNotIn("Test-InstallRunsAsAdministrator", same_block)
         self.assertLess(same_version, self.script.index("return", same_version))
-        self.assertIn("Delete that file, download it again, and run this script again. No package was installed.", self.script)
+        self.assertIn("That file was removed. Download it again into this same folder, then run this script again. Files that already match are kept. No package was installed.", self.script)
         self.assertEqual(self.script.count("Invalid checksum line in SHA256SUMS-windows.txt"), 2)
         receive = self.script[self.script.index("function Receive-ReleasePackages"):self.script.index("Verifying package checksums")]
         verify = self.script[self.script.index("Verifying package checksums"):self.script.index("if ($VerifyOnly)")]
@@ -9972,7 +9995,14 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         code, output, _runner = invoke(f"-VerifyOnly -Destination '{changed}'")
         self.assertEqual(code, 43, output)
         self.assertIn(f"SHA-256 mismatch for {self.names[0]}", output)
+        self.assertIn("That file was removed.", output)
+        self.assertIn("Download it again into this same folder", output)
+        self.assertIn("Files that already match are kept.", output)
         self.assertIn("No package was installed.", output)
+        self.assertFalse(bundle.exists(), output)
+        self.assertTrue((changed / self.names[1]).is_file())
+        self.assertTrue((changed / "SHA256SUMS-windows.txt").is_file())
+        self.assertTrue((changed / "release-manifest.json").is_file())
 
         empty_file = self.root / "empty-file"
         empty_file.mkdir()
@@ -16678,7 +16708,7 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("# ScriptVersion: 2026-12-28", script)
-        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script)).encode("utf-8")), 85607)
 
 
 class SignatureErrorPathTests(unittest.TestCase):
@@ -16695,7 +16725,7 @@ class SignatureErrorPathTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", script)
-        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script)).encode("utf-8")), 85607)
 
 
 class ManifestReadErrorPathTests(unittest.TestCase):
@@ -16716,7 +16746,7 @@ class ManifestReadErrorPathTests(unittest.TestCase):
         self.assertNotIn("Windows reported: $($_.Exception.Message)", window)
         build = script.split("function Test-MinimumWindowsBuild", 1)[1].split("function ConvertTo-DottedVersion", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", build)
-        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script)).encode("utf-8")), 85607)
 
 
 class InstallFailurePathTests(unittest.TestCase):
@@ -16738,7 +16768,7 @@ class InstallFailurePathTests(unittest.TestCase):
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", bundle)
         self.assertNotIn("$reason = $_.Exception.Message", runtime)
         self.assertNotIn("$reason = $_.Exception.Message", bundle)
-        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script)).encode("utf-8")), 85607)
 
 
 
@@ -16760,7 +16790,7 @@ class DownloadFailurePathTests(unittest.TestCase):
         window = script.split("Invoke-WebRequest -Uri $Url -OutFile $partPath -UseBasicParsing", 1)[1].split("Get-Item -LiteralPath $partPath", 1)[0]
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", window)
         self.assertNotIn("$reason = $_.Exception.Message", window)
-        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script)).encode("utf-8")), 85607)
 
 
 class SaveFailurePathTests(unittest.TestCase):
@@ -16783,7 +16813,7 @@ class SaveFailurePathTests(unittest.TestCase):
         self.assertIn("Hide-LocalPath -Text $_.Exception.Message", second)
         self.assertNotIn("$reason = $_.Exception.Message", first)
         self.assertNotIn("$reason = $_.Exception.Message", second)
-        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script)).encode("utf-8")), 85607)
 
 
 
@@ -16802,7 +16832,7 @@ class PublishedInstallScriptNextSizeTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script)), 85607)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script))), 85607)
 
 
 class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):
@@ -16833,8 +16863,8 @@ class PublishedInstallScriptCurrentSizeTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         self.assertNotIn("已发布的 `Install-Muse.ps1` 没有改", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script)), 85607)
-        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script)), 85607)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script))), 85607)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script))), 85607)
 
 
 class PublishedInstallScriptSizeTests(unittest.TestCase):
@@ -16852,8 +16882,8 @@ class PublishedInstallScriptSizeTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script)), 85607)
-        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script)), 85607)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script))), 85607)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script))), 85607)
 
 
 class MissingRuntimeWarningTests(unittest.TestCase):
@@ -17169,7 +17199,7 @@ class CurlNativePreferenceRecordTests(unittest.TestCase):
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_bytes().replace(b"\r\n", b"\n")
-        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script)), 85607)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script))), 85607)
 
 
 class SitemapLastmodRecordTests(unittest.TestCase):
@@ -17269,7 +17299,7 @@ class DnsRetryMessageRecordTests(unittest.TestCase):
         self.assertNotIn("Exit 6 is a name that could not be resolved", script)
         dns = script.split("curl.exe exit 6)", 1)[0][-80:]
         self.assertIn("after 6 attempts", dns)
-        self.assertEqual(len(script_before_tls_and_disk_retry_wording(script).encode("utf-8")), 85607)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_tls_and_disk_retry_wording(script)).encode("utf-8")), 85607)
 
 
 class Http408RetryMessageRecordTests(unittest.TestCase):
@@ -17333,7 +17363,7 @@ class CurlExit60And23RetryMessageRecordTests(unittest.TestCase):
         self.assertIn("does not retry a write that the disk could not finish", disk)
         self.assertIn("one try", disk)
         self.assertNotIn("after 6 attempts", disk)
-        self.assertEqual(len(script_before_dns_retry_wording(script).encode("utf-8")), 85756)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_dns_retry_wording(script)).encode("utf-8")), 85756)
 
 
 def script_before_dns_retry_wording(script: str) -> str:
@@ -17366,7 +17396,7 @@ class DnsHostRetryMessageRecordTests(unittest.TestCase):
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         dns = script.split("curl.exe exit 6)", 1)[0][-90:]
         self.assertIn("after 6 attempts", dns)
-        self.assertEqual(len(script_before_proxy_and_timeout_retry_wording(script).encode("utf-8")), 86817)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script_before_proxy_and_timeout_retry_wording(script)).encode("utf-8")), 86817)
 
 
 class SearchCardInstallMethodRecordTests(unittest.TestCase):
@@ -17686,7 +17716,35 @@ class ProxyAndTimeoutRetryMessageRecordTests(unittest.TestCase):
         self.assertIn("after 6 attempts", message)
         self.assertIn("already retried this failure", script)
         self.assertNotIn("leaves those at one try", script)
-        self.assertEqual(len(script.encode("utf-8")), 86841)
+        self.assertEqual(len(script_before_checksum_mismatch_removal(script).encode("utf-8")), 86841)
+
+
+
+class ChecksumMismatchRemovesThatFileTests(unittest.TestCase):
+    def test_operations_records_the_checksum_mismatch_removal(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M654（2026-12-30，校验对不上的那一份会删掉）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("87557", section)
+        self.assertIn("89023", section)
+        self.assertIn("仓库 `scripts/install-windows.ps1` 改了这一句", section)
+        self.assertNotIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        mismatch = script.split("if ($actualHash -ne $expectedHash)", 1)[1].split("Write-Host \"  OK  $fileName\"", 1)[0]
+        self.assertIn("Remove-Item -LiteralPath $filePath -Force", mismatch)
+        self.assertIn("That file was removed.", mismatch)
+        self.assertIn("That file is still in this folder because it could not be removed.", mismatch)
+        self.assertLess(mismatch.index("Remove-Item -LiteralPath $filePath"), mismatch.index("That file was removed."))
+        self.assertNotIn("Delete that file, download it again, and run this script again.", mismatch)
+        self.assertEqual(len(script.encode("utf-8")), 87557)
 
 
 if __name__ == "__main__":
