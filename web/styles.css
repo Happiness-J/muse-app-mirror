@@ -374,7 +374,13 @@ code {
 .fail-line { margin: 4px 0 0; color: var(--muted); }
 .verify h2, .faq h2 { margin: 0 0 8px; }
 .verify p { margin: 0 0 12px; }
-.fold summary { font-weight: 650; }
+.fold summary {
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 0;
+}
 .faq { background: transparent; border: 0; box-shadow: none; padding: 0; }
 .faq details {
   padding: 0;

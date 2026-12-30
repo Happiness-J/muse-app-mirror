@@ -8101,6 +8101,15 @@ process.stdout.write(JSON.stringify({
         self.assertIn('area.style.left = "0"', copy_fn)
         self.assertNotIn("area.focus()", copy_fn)
 
+    def test_manual_download_summary_meets_the_tap_target(self):
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        marker = ".fold summary {\n  font-weight: 650;\n  display: flex;"
+        self.assertIn(marker, css)
+        summary = css.split(marker, 1)[1].split("}", 1)[0]
+        self.assertIn("min-height: 44px", summary)
+        self.assertIn("display: flex", marker)
+        self.assertIn('id="manual-summary"', self.page)
+
     def test_copy_button_meets_the_same_tap_target_as_the_header(self):
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
         button = css.split(".command-head button {", 1)[1].split("}", 1)[0]
