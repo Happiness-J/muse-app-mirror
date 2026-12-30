@@ -127,10 +127,18 @@ function snapshot() {
     version = "unreadable";
     fileSize = "unreadable";
   }
+  let downloadUrl = null;
+  try {
+    const parsed = JSON.parse(structured.textContent || "");
+    downloadUrl = Object.prototype.hasOwnProperty.call(parsed, "downloadUrl") ? parsed.downloadUrl : null;
+  } catch (error) {
+    downloadUrl = "unreadable";
+  }
   return {
     softwareVersion: version,
     versionPresent: present,
     fileSize: fileSize,
+    downloadUrl: downloadUrl,
     href: button.href || button.getAttribute("href"),
     label: elements["main-download-label"].textContent,
     meta: elements["release-meta"].textContent,

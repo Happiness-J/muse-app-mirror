@@ -616,7 +616,7 @@
     if (!mainAsset || mainBlocked || mainUnlinked) clearPackageIdentity();
   }
 
-  function setStructuredVersion(version, byteSize) {
+  function setStructuredVersion(version, byteSize, packageUrl) {
     var blocks = document.querySelectorAll('script[type="application/ld+json"]');
     Array.prototype.forEach.call(blocks, function (block) {
       var data;
@@ -636,6 +636,7 @@
         } else {
           delete data.fileSize;
         }
+        if (downloadUrl(packageUrl)) data.downloadUrl = packageUrl;
       }
       data.inLanguage = ["zh-CN", "en"];
       block.textContent = JSON.stringify(data, null, 2);
@@ -1155,7 +1156,7 @@
     if (checksum) checksum.href = releaseBase + "SHA256SUMS-windows.txt";
     var manual = byId("manual-release");
     if (manual) manual.href = "https://github.com/" + repo + "/releases/tag/muse-app-" + encodeURIComponent(version);
-    setStructuredVersion("");
+    setStructuredVersion(version, release.size, url);
     return true;
   }
 
@@ -1201,8 +1202,8 @@
     if (!showedAgain) {
       var failedRelease = byId("release-page-link");
       if (failedRelease) failedRelease.href = fallback;
+      setStructuredVersion("");
     }
-    setStructuredVersion("");
     var status = byId("status");
     if (status) {
       status.className = "status error";
