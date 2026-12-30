@@ -24,7 +24,7 @@ Muse Windows 下载与 Muse Windows 安装：不用微软商店装 Muse。官方
 
 **下载：** [打开下载页](https://happiness-j.github.io/muse-app-mirror/) · [最新 Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
 
-A green mirror badge 的中文说明：mirror 徽章是绿，只说明这个 workflow 最近一次运行成功。那一次可以是合并进 `main` 的 `push`，不是定时档。
+A green mirror badge 的中文说明：mirror 徽章是绿，只说明这个 workflow 最近一次运行成功。那一次可以是合并进 `main` 的 `push`，不是定时档。丢掉的定时档也可以让徽章保持绿色。[下载页](https://happiness-j.github.io/muse-app-mirror/)把最近一次成功探测的时间写在页脚，不写在版本行上。
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/ci.yml?label=CI)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/ci.yml)
 [![mirror](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/mirror.yml?label=mirror)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/mirror.yml)
