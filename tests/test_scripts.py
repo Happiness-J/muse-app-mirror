@@ -247,6 +247,24 @@ class ProbeReleaseTests(unittest.TestCase):
         self.assertEqual(empty["runtimeChanges"], [])
         self.assertEqual(probe_release.runtime_versions(None), {})
 
+        def published_not_a_list(*_args):
+            return {
+                "windows": {
+                    "dependencies": {"name": "Microsoft.WindowsAppRuntime.2"},
+                }
+            }
+
+        with self.assertRaisesRegex(RuntimeError, "published manifest dependencies are not a list"):
+            probe_release.probe_release(
+                product_id="9PPFK9B2FP5M",
+                package_identity="Facebook.Muse",
+                repo="example/mirror",
+                resolve=resolve_empty,
+                release_lookup=lambda *_args: True,
+                manifest_lookup=published_not_a_list,
+                catalog=lambda _product: {},
+            )
+
     def test_older_store_version_does_not_publish(self):
         """A store version below GitHub latest is not a missing release.
 

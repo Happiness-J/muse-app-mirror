@@ -650,14 +650,22 @@ def published_runtime_versions(manifest: dict | None) -> dict[str, str]:
     """Runtime versions already written into a release manifest.
 
     An unreadable manifest has no versions. Callers then record the store
-    versions without calling them a change.
+    versions without calling them a change. A dependency value that is not a
+    list is not that empty case. The store probe already stops on that shape,
+    and a published manifest with the same shape must stop too. Treating it as
+    no published runtimes hides the difference and leaves shouldRelease false.
     """
     if not isinstance(manifest, dict):
         return {}
     windows = manifest.get("windows")
     if not isinstance(windows, dict):
         return {}
-    return runtime_versions(windows.get("dependencies"))
+    dependencies = windows.get("dependencies")
+    if dependencies is None:
+        return {}
+    if not isinstance(dependencies, list):
+        raise RuntimeError("published manifest dependencies are not a list.")
+    return runtime_versions(dependencies)
 
 
 def runtime_version_changes(current: dict[str, str], published: dict[str, str]) -> list[str]:
