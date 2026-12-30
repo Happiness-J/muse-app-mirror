@@ -14,45 +14,19 @@
   <link rel="icon" href="./favicon-16.png" type="image/png" sizes="16x16">
   <link rel="stylesheet" href="./styles.css?v=81a9a41b8180">
   <style>
-    html:has(#missing-theme-dark:target) { color-scheme: dark; }
-    html:has(#missing-theme-dark:target) body {
-      color: #e7eeea;
-      background: #12171c;
+    html[data-theme="dark"], html:has(#missing-theme-dark:target) {
+      color-scheme: dark; --mi: #e7eeea; --mb: #12171c; --ml: #2a333b; --mc: #1b232b; --mk: #3dd6a5; --mt: #06281d;
     }
-    html:has(#missing-theme-dark:target) .site-header {
-      background: #12171c;
-      border-bottom-color: #2a333b;
+    html[data-theme="light"], html:has(#missing-theme-light:target) {
+      color-scheme: light; --mi: #17211c; --mb: #f7f8f6; --ml: #e4e7e3; --mc: #ffffff; --mk: #0f6e56; --mt: #f4fbf8;
     }
-    html:has(#missing-theme-dark:target) .brand { color: #e7eeea; }
-    html:has(#missing-theme-dark:target) .brand-mark { background: #3dd6a5; }
-    html:has(#missing-theme-dark:target) .missing-card {
-      background: #1b232b;
-      border-color: #2a333b;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-    }
-    html:has(#missing-theme-dark:target) .button {
-      background: #3dd6a5;
-      color: #06281d;
-    }
-    html:has(#missing-theme-light:target) { color-scheme: light; }
-    html:has(#missing-theme-light:target) body {
-      color: #17211c;
-      background: #f7f8f6;
-    }
-    html:has(#missing-theme-light:target) .site-header {
-      background: #f7f8f6;
-      border-bottom-color: #e4e7e3;
-    }
-    html:has(#missing-theme-light:target) .brand { color: #17211c; }
-    html:has(#missing-theme-light:target) .brand-mark { background: #0f6e56; }
-    html:has(#missing-theme-light:target) .missing-card {
-      background: #ffffff;
-      border-color: #e4e7e3;
-    }
-    html:has(#missing-theme-light:target) .button {
-      background: #0f6e56;
-      color: #f4fbf8;
-    }
+    html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) body { color: var(--mi); background: var(--mb); }
+    html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) .site-header { background: var(--mb); border-bottom-color: var(--ml); }
+    html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) .brand { color: var(--mi); }
+    html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) .brand-mark { background: var(--mk); }
+    html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) .missing-card { background: var(--mc); border-color: var(--ml); }
+    html[data-theme="dark"] .missing-card, html:has(#missing-theme-dark:target) .missing-card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+    html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) .button { background: var(--mk); color: var(--mt); }
     #missing-copy-en { display: none; }
     html:has(#missing-lang-en:target) #missing-copy-zh,
     html[lang="en"] #missing-copy-zh { display: none; }
