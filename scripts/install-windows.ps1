@@ -1096,7 +1096,7 @@ try {
                 Write-Host "  skip  $fileName (not downloaded; this PC is $architectureName)"
                 continue
             }
-            Stop-Install -Code 42 -Message "Missing file listed in SHA256SUMS-windows.txt: $fileName. Download that file into the same folder as this script, then run it again. No package was installed."
+            Stop-Install -Code 42 -Message "Missing file listed in SHA256SUMS-windows.txt: $fileName. Download that file into this same folder, then run it again. No package was installed."
         }
 
         $listedFile = Get-Item -LiteralPath $filePath -Force
