@@ -3916,3 +3916,17 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在这一句接着写：换一个能写的文件夹，或加上 `-Destination` 并写出那个文件夹，再跑同一条命令。两处保存（下载进目标文件夹，以及用新副本替换已有的校验清单）都用这一句。退出码仍是 35。已经分类的那四类不变。仓库 `scripts/install-windows.ps1` 改了这一句。已发布的 `Install-Muse.ps1` 没有改，仍是 85756 字节、LF。仓库脚本现在是 87765 字节、LF，CRLF 是 89231 字节。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M657（2026-12-30，分享图替代文字没写出 Windows PowerShell）
+
+暴露与可发现性只读审计（仓库简介和 topics、README 标题、落地页 title 和 meta description、sitemap lastmod、社交预览图替代文字）。公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M` 在 `2026-12-30T06:25:11Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，`MaxDownloadSizeInBytes` 是 227714195，没有更高版本。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。`probe.json` 的 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+先核对过的当前值：仓库简介 253 个字符，前 138 个字符已有「不是官方下载」「Muse Windows 下载」「Windows PowerShell」和「也不改系统地区」。topics 仍是 12 个，含 `powershell`、`windows-install`、`unofficial`。中英 README 的 `## 下载与安装` 和 `## Download and install` 已写出安装方法。落地页 title 是「Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）」。静态 meta description 已写「一条 Windows PowerShell 命令安装官方包」。sitemap `lastmod` 已是 `2026-12-30`。`hreflang`、`og.png` 和复制钮的点击区域没有改。
+
+唯一可证明的缺陷：`og:image:alt` 和 `twitter:image:alt` 只写「非官方镜像」和与 Meta、Microsoft 无隶属关系。同一张分享卡的 `og:description` 已经写「一条 Windows PowerShell 命令」。读图软件和没有画出图片的分享端只拿到替代文字，看不到安装方法。
+
+修法：中文替代文字补上「一条 Windows PowerShell 命令」，英文补上 `One Windows PowerShell command installs the official package.`。静态页和切语言后的两条替代文字用同一句。英文仍不带中文。`app.js` 的地址改成 `c4e6d1b96a79`。`og.png`、`hreflang`、仓库简介、topics、README 标题、落地页 title、meta description 和 sitemap `lastmod` 没有改。
+
+分享图这一轮没有动安装脚本。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。

@@ -7907,7 +7907,7 @@ process.stdout.write(JSON.stringify({
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=0cea357157dd"', self.page)
+        self.assertIn('src="./app.js?v=c4e6d1b96a79"', self.page)
         self.assertIn("本项目与 Meta、Microsoft 无关联", self.page)
         self.assertNotIn("Not enough free disk space", self.page)
         self.assertNotIn("拒绝写入", self.page)
@@ -15798,10 +15798,10 @@ setImmediate(() => {
         self.assertLess(seen["english"]["ogDescription"].index("Windows PowerShell"), 80)
         self.assertEqual(seen["english"]["twitterTitle"], seen["english"]["ogTitle"])
         self.assertEqual(seen["english"]["twitterDescription"], seen["english"]["ogDescription"])
-        self.assertEqual(seen["english"]["imageAlt"], "Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft.")
+        self.assertEqual(seen["english"]["imageAlt"], "Muse App Mirror, an unofficial mirror. One Windows PowerShell command installs the official package. Not affiliated with Meta or Microsoft.")
         self.assertNotIn("非官方镜像", seen["english"]["imageAlt"])
         self.assertEqual(seen["english"]["twitterImageAlt"], seen["english"]["imageAlt"])
-        self.assertEqual(seen["chinese"]["imageAlt"], "Muse App Mirror, an unofficial mirror. Not affiliated with Meta or Microsoft. 非官方镜像。")
+        self.assertEqual(seen["chinese"]["imageAlt"], "Muse App Mirror, an unofficial mirror. One Windows PowerShell command installs the official package. Not affiliated with Meta or Microsoft. 非官方镜像。一条 Windows PowerShell 命令。")
         self.assertEqual(seen["chinese"]["twitterImageAlt"], seen["chinese"]["imageAlt"])
         self.assertEqual(seen["chinese"]["locale"], "zh_CN")
         self.assertEqual(seen["chinese"]["ogUrl"], "https://happiness-j.github.io/muse-app-mirror/")
@@ -17737,7 +17737,7 @@ class ProxyAndTimeoutRetryMessageRecordTests(unittest.TestCase):
 class ChecksumMismatchRemovesThatFileTests(unittest.TestCase):
     def test_operations_records_the_checksum_mismatch_removal(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M654（2026-12-30，校验对不上的那一份会删掉）", 1)[1]
+        section = text.split("## M654（2026-12-30，校验对不上的那一份会删掉）", 1)[1].split("## M655", 1)[0]
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
         self.assertIn("false", section)
@@ -17834,7 +17834,7 @@ function global:Get-PSDrive { param([string]$Name) return $null }
 
     def test_operations_records_the_save_fallback_next_step(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M656（2026-12-30，保存失败的兜底红字没说下一步）", 1)[1]
+        section = text.split("## M656（2026-12-30，保存失败的兜底红字没说下一步）", 1)[1].split("## M657", 1)[0]
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
         self.assertIn("false", section)
@@ -17874,3 +17874,40 @@ class ReleaseNotesWildcardParityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SocialImageAltInstallMethodTests(unittest.TestCase):
+    def test_social_image_alt_names_windows_powershell(self):
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        alts = [line for line in page.splitlines() if "image:alt" in line]
+        self.assertEqual(len(alts), 2)
+        for line in alts:
+            self.assertIn("One Windows PowerShell command installs the official package.", line)
+            self.assertIn("一条 Windows PowerShell 命令。", line)
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        chinese = script.split("en: {", 1)[0]
+        english = script.split("en: {", 1)[1].split("function t()", 1)[0]
+        self.assertIn("一条 Windows PowerShell 命令。", chinese.split("imageAlt:", 1)[1].split("\n", 1)[0])
+        english_alt = english.split("imageAlt:", 1)[1].split("\n", 1)[0]
+        self.assertIn("One Windows PowerShell command installs the official package.", english_alt)
+        self.assertNotIn("非官方镜像", english_alt)
+
+    def test_operations_records_the_social_image_alt_install_method(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M657（2026-12-30，分享图替代文字没写出 Windows PowerShell）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("og:image:alt", section)
+        self.assertIn("twitter:image:alt", section)
+        self.assertIn("c4e6d1b96a79", section)
+        self.assertIn("2026-12-30T06:25:11Z", section)
+        self.assertIn("分享图这一轮没有动安装脚本", section)
+        self.assertNotIn("安装脚本没有改", section)
+        self.assertNotIn("仓库里的安装脚本这一轮没有动", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
