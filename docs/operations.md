@@ -3903,6 +3903,6 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 
 发布说明开头的核对段，英文写 `Do not use a wildcard. Another package in the same folder would be included.` 中文同一段只写「装好之后用下面两行核对」，没有写不要用通配符。后面的「校验」一节两边都有这句，开头这一段没有。用通配符时，同目录里的旧包也会被算进去。
 
-现在中文开头也写「文件名不要用通配符，否则同目录里的旧包也会被算进去。」英文原句不动。免责声明原文没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。样式没有改。workflow 没有改。
+现在中文开头也写「文件名不要用通配符，否则同目录里的旧包也会被算进去。」英文原句不动。免责声明原文没有改。这一轮没有改安装脚本。已发布的 `Install-Muse.ps1` 没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。

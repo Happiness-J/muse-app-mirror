@@ -17759,7 +17759,7 @@ class ReleaseNotesWildcardParityTests(unittest.TestCase):
         self.assertIn("false", section)
         self.assertIn("muse-app-7.19.0.0", section)
         self.assertIn("227714195", section)
-        self.assertIn("安装脚本没有改", section)
+        self.assertIn("这一轮没有改安装脚本", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
