@@ -793,7 +793,7 @@ function Save-ReleaseFile {
             if ($reason -match 'being used by another process|used by another process|sharing violation|0x80070020') {
                 Stop-Install -Code 38 -Message "Could not save $FileName because another program has that file open. Close Muse, File Explorer preview, and any antivirus scan of this folder, then run the same command again in this window. Do not turn security software off. Files that already match are kept. No package was installed. Windows reported: $reason"
             }
-            Stop-Install -Code 35 -Message "Could not save $FileName into this folder. No package was installed. Windows reported: $reason"
+            Stop-Install -Code 35 -Message "Could not save $FileName into this folder. Pick a folder you can write, or add -Destination and name that folder, then run the same command again. No package was installed. Windows reported: $reason"
         }
     } finally {
         if ($partPath -and (Test-Path -LiteralPath $partPath)) {
@@ -854,7 +854,7 @@ function Save-ReleaseFileUnlessCurrent {
             if ($reason -match 'being used by another process|used by another process|sharing violation|0x80070020') {
                 Stop-Install -Code 38 -Message "Could not save $FileName because another program has that file open. Close Muse, File Explorer preview, and any antivirus scan of this folder, then run the same command again in this window. Do not turn security software off. Files that already match are kept. No package was installed. Windows reported: $reason"
             }
-            Stop-Install -Code 35 -Message "Could not save $FileName into this folder. No package was installed. Windows reported: $reason"
+            Stop-Install -Code 35 -Message "Could not save $FileName into this folder. Pick a folder you can write, or add -Destination and name that folder, then run the same command again. No package was installed. Windows reported: $reason"
         }
     } finally {
         if (Test-Path -LiteralPath $incoming) {
