@@ -7961,7 +7961,7 @@ process.stdout.write(JSON.stringify({
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=67af9e60c4c9"', self.page)
+        self.assertIn('src="./app.js?v=05f091eec8ea"', self.page)
         boot_at = self.page.index('src="./vendor/boot.mjs?')
         boot = self.page[self.page.rfind("<script", 0, boot_at):self.page.index(">", boot_at)]
         self.assertIn(" defer", boot)
@@ -16155,6 +16155,91 @@ Promise.resolve().then(function () { return Promise.resolve(); }).then(function 
         self.assertNotIn("\\n", seen["copied"][0])
         self.assertEqual(seen["live"], "没复制上。用鼠标选中上面这一整行，再复制。")
         self.assertNotIn("删掉中间的换行", seen["live"])
+
+
+class DownloadPageFaqLinkLanguageTests(unittest.TestCase):
+    """The screen-reader FAQ link follows the language both ways."""
+
+    def test_nav_faq_returns_to_chinese_after_english(self):
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        apply = script.split("function applyLanguage()", 1)[1].split("function appendVerifyLine", 1)[0]
+        self.assertIn('textOf("nav-faq", lang === "en" ? strings.faqTitle : copy.zh.faqTitle)', apply)
+        self.assertNotIn('textOf("nav-faq", "FAQ")', apply)
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node is not on PATH")
+        harness = r"""
+const fs = require("fs");
+const vm = require("vm");
+const pageSource = fs.readFileSync(process.env.M689_PAGE, "utf8");
+function element(tag) {
+  return {
+    tagName: tag, id: "", children: [], attributes: {}, dataset: {}, style: {}, listeners: {}, parentNode: null, _text: "", hidden: false,
+    set textContent(value) { this._text = String(value); this.children = []; },
+    get textContent() { return this.children.length ? this.children.map((child) => child.textContent || "").join("") : (this._text || ""); },
+    appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
+    removeChild(child) { this.children = this.children.filter((item) => item !== child); return child; },
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null; },
+    removeAttribute(name) { delete this.attributes[name]; },
+    hasAttribute() { return false; },
+    addEventListener(type, handler) { this.listeners[type] = handler; },
+    click() { if (this.listeners.click) this.listeners.click({ preventDefault() {} }); },
+    focus() {},
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    classList: { add() {}, remove() {}, contains() { return false; }, toggle() {} }
+  };
+}
+const elements = {};
+function make(id, tag) { const node = element(tag || "span"); node.id = id; elements[id] = node; return node; }
+["nav-faq","lang-zh","lang-en","status","release-meta","theme-toggle","main-download","main-download-label","main-download-meta","copy-command","copy-hash"].forEach((id) => make(id, id.indexOf("lang-") === 0 || id === "theme-toggle" || id.indexOf("copy-") === 0 ? "button" : "span"));
+elements["nav-faq"].textContent = "常见问题";
+const storage = {};
+const document = {
+  getElementById(id) { return elements[id] || null; },
+  createElement(tag) { return element(tag || "span"); },
+  createTextNode(text) { return { textContent: String(text) }; },
+  createDocumentFragment() { return element("fragment"); },
+  body: element("body"),
+  activeElement: null,
+  documentElement: { lang: "zh-CN", style: { setProperty() {} }, setAttribute() {}, getAttribute() { return null; }, hasAttribute() { return false; }, removeAttribute() {} },
+  querySelector() { return null; },
+  querySelectorAll() { return []; },
+  title: ""
+};
+const windowObject = {
+  MUSE_MIRROR_CONFIG: { repo: "fixture/mirror" },
+  location: { hostname: "example.test", pathname: "/", search: "", hash: "" },
+  history: { replaceState(_state, _title, url) { if (typeof url === "string") { const query = url.indexOf("?"); windowObject.location.search = query >= 0 ? url.slice(query).split("#")[0] : ""; } } },
+  localStorage: { getItem(key) { return Object.prototype.hasOwnProperty.call(storage, key) ? storage[key] : null; }, setItem(key, value) { storage[key] = String(value); } },
+  navigator: { language: "zh-CN" },
+  matchMedia() { return { matches: false, addEventListener() {}, addListener() {} }; },
+  setTimeout() { return 0; },
+  addEventListener() {},
+  fetch() { return new Promise(function () {}); }
+};
+windowObject.window = windowObject;
+vm.runInContext(pageSource, vm.createContext({ window: windowObject, document: document, navigator: windowObject.navigator, console: console, fetch: windowObject.fetch }), { filename: "app.js" });
+elements["lang-en"].click();
+const english = elements["nav-faq"].textContent;
+elements["lang-zh"].click();
+process.stdout.write(JSON.stringify({ english: english, chinese: elements["nav-faq"].textContent, lang: document.documentElement.lang }));
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            page_path = root / "app.js"
+            harness_path = root / "harness.js"
+            page_path.write_text(script, encoding="utf-8")
+            harness_path.write_text(harness, encoding="utf-8")
+            env = os.environ.copy()
+            env["M689_PAGE"] = str(page_path)
+            completed = subprocess.run([node, str(harness_path)], env=env, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=30)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        seen = json.loads(completed.stdout)
+        self.assertEqual(seen["english"], "FAQ")
+        self.assertEqual(seen["chinese"], "常见问题")
+        self.assertEqual(seen["lang"], "zh-CN")
 
 
 class DownloadPageReturnVisitTests(unittest.TestCase):

@@ -3945,3 +3945,12 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 本轮只改 `ci.yml` 的 `push` 过滤。仓库里的安装脚本、已发布的 `Install-Muse.ps1`、免责声明原文和样式都留在原处。`number-flow` 和 `motion` 没有动。
 
 没有 429。本轮没有暂停轮换。
+## M689（2026-12-31，常见问题链接切回中文后不再留着 FAQ）
+
+只读探测（本机 .NET 运行 `scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，输出写到临时文件，未 force，未下载官方安装包）：`2026-12-30T20:33:50Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有高于 `7.19.0.0` 的版本。公开 latest 仍是 `muse-app-7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。没有调用安装接口，也没有改已发布资产。
+
+下载页语言切换后，可见正文、aria、title 和 meta 会换成当前语言。`#nav-faq` 是给屏幕阅读器的「常见问题」链接，视觉上隐藏。`applyLanguage` 每次都写成固定的 `FAQ`。中文打开再切到英文是对的；再点回中文，`html lang` 回到 `zh-CN`，这条链接仍是英文 FAQ。
+
+修法：英文用 `faqTitle`（FAQ），中文用中文表里的「常见问题」。只改这一处。免责声明原文、样式、`number-flow`、`motion`、安装脚本和 workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
