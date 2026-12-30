@@ -16773,6 +16773,8 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertNotIn("2026-12-20 没有这一码", table)
         self.assertNotIn("不会停在这句", table)
         self.assertIn("latest `muse-app-7.19.0.0` 的 `Install-Muse.ps1` 现在是 85756 字节、LF、`ScriptVersion: 2026-12-28`", table)
+        self.assertIn("仓库脚本现在是 87751 字节、LF，和这一份不同。", table)
+        self.assertNotIn("换行归一后仍是 85756 字节，和仓库脚本不同。", table)
         self.assertNotIn("latest `muse-app-7.16.0.0`", table)
         self.assertIn("已发布脚本（ScriptVersion 2026-12-28，85756 字节，LF，换行归一后仍是 85756 字节）红字已经写出这一句下一步，和仓库脚本不同。", table)
         self.assertIn("2026-12-29 早些时候的记录是已发布脚本 83652 字节、CRLF，换行归一后 82240 字节", table)
