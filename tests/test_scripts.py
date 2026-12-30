@@ -5075,6 +5075,11 @@ class DiscoverabilityTests(unittest.TestCase):
             self.assertLess(opening.index("<picture>"), opening.index(download))
             self.assertLess(opening.index(download), opening.index(note))
             self.assertLess(opening.index(platform), opening.index(download))
+            if path.name == "README.md":
+                self.assertIn("把最近一次成功探测的时间写在页脚，不写在版本行上", opening)
+            else:
+                self.assertIn("puts the last successful probe time in the footer, not on the version line", opening)
+                self.assertNotIn("puts the last successful probe time on the version line", opening)
             self.assertLess(opening.index("> [!IMPORTANT]"), opening.index("<picture>"))
             self.assertNotIn(long_platform, text)
             self.assertNotIn("![Platform](" + short_platform + ")\n", text)

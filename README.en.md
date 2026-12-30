@@ -24,7 +24,7 @@ One command (Windows PowerShell, latest version):
 
 **Download:** [download page](https://happiness-j.github.io/muse-app-mirror/) · [latest Release](https://github.com/Happiness-J/muse-app-mirror/releases/latest)
 
-A green mirror badge only means the latest run of this workflow succeeded. That run can be a `push` to `main`, not a scheduled slot. A dropped scheduled slot can leave the badge green. The [download page](https://happiness-j.github.io/muse-app-mirror/) puts the last successful probe time on the version line.
+A green mirror badge only means the latest run of this workflow succeeded. That run can be a `push` to `main`, not a scheduled slot. A dropped scheduled slot can leave the badge green. The [download page](https://happiness-j.github.io/muse-app-mirror/) puts the last successful probe time in the footer, not on the version line.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/ci.yml?label=CI)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/ci.yml)
 [![mirror](https://img.shields.io/github/actions/workflow/status/Happiness-J/muse-app-mirror/mirror.yml?label=mirror)](https://github.com/Happiness-J/muse-app-mirror/actions/workflows/mirror.yml)
