@@ -192,6 +192,10 @@ jobs:
             gh api --method PATCH "repos/$env:GH_REPO/releases/assets/$assetId" -f name='Install-Muse.ps1' | Out-Null
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+          foreach ($action in @($plan | Where-Object { $_.action -eq 'delete' -and $_.name.StartsWith('uploading-') })) {
+            gh release delete-asset $env:RELEASE_TAG $action.name --yes --repo $env:GH_REPO
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       - name: Download and verify installers
         if: github.ref == 'refs/heads/main' && steps.probe.outputs.should_release == 'true'

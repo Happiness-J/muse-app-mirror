@@ -458,6 +458,53 @@ class ProbeReleaseTests(unittest.TestCase):
                 200,
                 json.dumps(release_body(
                     "muse-app-7.19.0.0",
+                    assets=[
+                        {"name": "Install-Muse.ps1", "state": "uploaded"},
+                        {"name": "release-manifest.json", "state": "uploaded"},
+                        {
+                            "name": "uploading-cb2518c36cc941a882cdc9c43d3fbcd3-Install-Muse.ps1",
+                            "state": "uploaded",
+                        },
+                    ],
+                )),
+            )
+            self.assertTrue(
+                probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
+            )
+            open_url.response = (
+                200,
+                json.dumps(release_body(
+                    "muse-app-7.19.0.0",
+                    assets=[
+                        {"name": "release-manifest.json", "state": "uploaded"},
+                        {
+                            "name": "uploading-cb2518c36cc941a882cdc9c43d3fbcd3-Install-Muse.ps1",
+                            "state": "uploaded",
+                        },
+                    ],
+                )),
+            )
+            with self.assertRaisesRegex(RuntimeError, "still uploading"):
+                probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
+            open_url.response = (
+                200,
+                json.dumps(release_body(
+                    "muse-app-7.19.0.0",
+                    assets=[
+                        {"name": "Install-Muse.ps1", "state": "uploaded"},
+                        {
+                            "name": "uploading-cb2518c36cc941a882cdc9c43d3fbcd3-Install-Muse.ps1",
+                            "state": "starter",
+                        },
+                    ],
+                )),
+            )
+            with self.assertRaisesRegex(RuntimeError, "still uploading"):
+                probe_release.release_exists("example/mirror", "muse-app-7.19.0.0", None)
+            open_url.response = (
+                200,
+                json.dumps(release_body(
+                    "muse-app-7.19.0.0",
                     assets=[{"name": "release-manifest.json", "state": "starter"}],
                 )),
             )
@@ -12612,14 +12659,16 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
         self.assertIn("不相等就停在这一步，不删除同名的旧资产", publish)
         self.assertIn("没有 `digest` 时仍只核 `state` 和字节数", publish)
         workflow = (ROOT / ".github" / "workflows" / "mirror.yml").read_text(encoding="utf-8")
-        checked = workflow.index("publisher.uploaded_asset_matches")
-        same_name_delete = workflow.index(
-            "$_.action -eq 'delete' -and -not $_.name.StartsWith('uploading-')"
+        publish = workflow.split("      - name: Publish GitHub Release\n", 1)[1].split("\n      - name:", 1)[0]
+        checked = publish.index("publisher.uploaded_asset_matches")
+        same_name_delete = publish.index(
+            "$_.action -eq 'delete' -and -not $_.name.StartsWith('uploading-')",
+            checked,
         )
         self.assertLess(checked, same_name_delete)
-        rename_at = workflow.index('$_.action -eq \'rename\'')
+        rename_at = publish.index("$_.action -eq 'rename'")
         self.assertLess(same_name_delete, rename_at)
-        leftover_delete = workflow.index("$_.action -eq 'delete' -and $_.name.StartsWith('uploading-')")
+        leftover_delete = publish.index("$_.action -eq 'delete' -and $_.name.StartsWith('uploading-')")
         self.assertLess(rename_at, leftover_delete)
 
     def test_cli_adds_local_paths_for_each_upload(self):
@@ -12996,6 +13045,12 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
             mirror_windows.install_script_refresh_plan(published, {"release-notes.md"}, lambda filename: filename, repository),
             [],
         )
+        leftover_names = set(names)
+        leftover_names.add("uploading-cb2518c36cc941a882cdc9c43d3fbcd3-Install-Muse.ps1")
+        self.assertEqual(
+            mirror_windows.install_script_refresh_plan(crlf, leftover_names, lambda filename: filename, repository),
+            [{"action": "delete", "name": "uploading-cb2518c36cc941a882cdc9c43d3fbcd3-Install-Muse.ps1"}],
+        )
 
     def test_script_refresh_command_does_not_plan_package_files(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -13038,6 +13093,8 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
         self.assertLess(step.index("Script refresh upload URL is not https://uploads.github.com."), curl_at)
         self.assertIn("ConvertFrom-Json -NoEnumerate", step)
         self.assertLess(step.index("ConvertFrom-Json -NoEnumerate"), step.index("$_.action -eq 'upload'"))
+        self.assertIn("$_.action -eq 'delete' -and $_.name.StartsWith('uploading-')", step)
+        self.assertLess(step.index('$_.action -eq "rename"'), step.index("$_.name.StartsWith('uploading-')"))
 
     def test_one_item_release_plan_stays_a_list(self):
         """PowerShell 7 unwraps a one-item JSON array unless -NoEnumerate is set.
