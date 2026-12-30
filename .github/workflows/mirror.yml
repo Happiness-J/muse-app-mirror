@@ -281,6 +281,12 @@ jobs:
           $uploadRoot = ([string]$release.uploadUrl).Split([char]0x7B)[0]
           $assetRows = @(gh release view $env:RELEASE_TAG --repo $env:GH_REPO --json assets --jq '.assets[] | {name,state}')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # jq prints one object per asset. No line is not an empty release:
+          # a blank or rate-limited body would otherwise become [] and the
+          # plan would upload over final names that are already stored.
+          if (@($assetRows | Where-Object { "$_".Trim() }).Count -eq 0) {
+            throw "GitHub returned no release assets, so this publish cannot tell a new release from an empty response."
+          }
           $assetJson = '[' + ($assetRows -join ',') + ']'
           $assetFile = Join-Path $env:RUNNER_TEMP 'muse-release-assets.json'
           [System.IO.File]::WriteAllText($assetFile, $assetJson)
@@ -371,6 +377,9 @@ jobs:
           # only after the leftover uploading- names are gone.
           $readyRows = @(gh release view $env:RELEASE_TAG --repo $env:GH_REPO --json assets --jq '.assets[] | {name,state}')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (@($readyRows | Where-Object { "$_".Trim() }).Count -eq 0) {
+            throw "GitHub returned no release assets, so this publish cannot tell a finished release from an empty response."
+          }
           $readyJson = '[' + ($readyRows -join ',') + ']'
           $readyFile = Join-Path $env:RUNNER_TEMP 'muse-release-ready.json'
           [System.IO.File]::WriteAllText($readyFile, $readyJson)

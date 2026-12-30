@@ -12813,6 +12813,15 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
         self.assertLess(early, upload)
         self.assertLess(upload, finished_delete)
         self.assertIn("if ($reused.Count -eq 0) { continue }", publish)
+        asset_rows = publish.index("$assetRows = @(gh release view")
+        asset_join = publish.index("$assetJson = '[' + ($assetRows -join ',') + ']'", asset_rows)
+        self.assertLess(asset_rows, publish.index("GitHub returned no release assets, so this publish cannot tell a new release from an empty response.", asset_rows))
+        self.assertLess(publish.index("GitHub returned no release assets, so this publish cannot tell a new release from an empty response.", asset_rows), asset_join)
+        ready_rows = publish.index("$readyRows = @(gh release view")
+        ready_join = publish.index("$readyJson = '[' + ($readyRows -join ',') + ']'", ready_rows)
+        self.assertLess(ready_rows, publish.index("GitHub returned no release assets, so this publish cannot tell a finished release from an empty response.", ready_rows))
+        self.assertLess(publish.index("GitHub returned no release assets, so this publish cannot tell a finished release from an empty response.", ready_rows), ready_join)
+        self.assertLess(ready_join, ready)
 
     def test_architecture_says_digest_stops_before_old_asset_delete(self):
         architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
