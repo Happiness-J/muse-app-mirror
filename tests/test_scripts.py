@@ -7734,8 +7734,8 @@ class LandingPageStaticTests(unittest.TestCase):
     def test_sitemap_names_the_download_page_and_its_last_change(self):
         sitemap = (ROOT / "web" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertIn("<loc>https://happiness-j.github.io/muse-app-mirror/</loc>", sitemap)
-        self.assertIn("<lastmod>2026-12-30</lastmod>", sitemap)
-        self.assertNotIn("<lastmod>2026-12-29</lastmod>", sitemap)
+        self.assertIn("<lastmod>2026-12-31</lastmod>", sitemap)
+        self.assertNotIn("<lastmod>2026-12-30</lastmod>", sitemap)
         self.assertIn("先二选一：点下面的下载钮直接下安装包，或复制那一行 PowerShell 命令，贴进 Windows PowerShell 回车。", self.page)
         robots = (ROOT / "web" / "robots.txt").read_text(encoding="utf-8")
         self.assertIn("Sitemap: https://happiness-j.github.io/muse-app-mirror/sitemap.xml", robots)
