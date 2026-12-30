@@ -3855,3 +3855,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 改了脚本刷新这一步，上传和改名之后才删 `uploading-` 名字。
 
 没有 429。本轮没有暂停轮换。
+
+## M651（2026-12-30，Release 说明把主包说成 Assets 第一行）
+
+第一次安装只读核对。公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M?market=US&languages=en-US` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。`probe.json` 的 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口，也没有改已发布资产。
+
+唯一可证明的缺陷：已发布的 `release-notes.md` 写着展开 **Assets** 后主包在最上面，页顶计数是 9。同一时刻公开资产是 10 个，下拉列表第一行是 `uploading-cb2518c36cc941a882cdc9c43d3fbcd3-Install-Muse.ps1`，主包 `Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle` 不在第一行。README 手动下载只说「把主包放进同一个文件夹」，下载页没有脚本时只说「到 Assets 取主包」，都没说不要下 `uploading-` 开头的名字。
+
+修法：下一版说明改成按文件名下，名字以 `Facebook.Muse_` 开头、以 `.msixbundle` 结尾，不要按下拉列表的第一行。`uploading-` 开头的名字写成传了一半留下的临时文件，不是这 6 个要下的文件。旧标签同样按这个名字下，不再写主包在最上面。README 中英手动下载和下载页首屏、没有 JavaScript 的那一条，用同一句。`app.js` 的地址改成 `0cea357157dd`。已发布的 `release-notes.md` 没有改。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。`og.png` 没有改。
+
+没有 429。本轮没有暂停轮换。

@@ -53,7 +53,7 @@ The same line, with no line break:
 & ([scriptblock]::Create((irm https://github.com/Happiness-J/muse-app-mirror/releases/latest/download/Install-Muse.ps1))) -Online
 ```
 
-For a manual download, put the main package, both runtimes, `SHA256SUMS-windows.txt`, `release-manifest.json`, and `Install-Muse.ps1` in one folder. Do not add `-Online`.
+For a manual download, open **Assets** on the latest Release and download the file whose name starts with `Facebook.Muse_` and ends with `.msixbundle`. Do not take the first row in that list. A name that starts with `uploading-` is a leftover temporary file, not an installer, and not a file to download. Put that package, both runtimes, `SHA256SUMS-windows.txt`, `release-manifest.json`, and `Install-Muse.ps1` in one folder. Do not add `-Online`.
 
 On failure the script prints the reason and the next step. When the copy does not succeed, the line beside the button stays: `Not copied. Select the whole line above and copy it.` When the copy succeeds, the line beside the button says `Copied. Paste it into this PowerShell window and press Enter.` The button returns to `Copy` after a moment, and that success line goes away.
 
