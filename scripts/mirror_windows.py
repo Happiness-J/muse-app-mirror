@@ -1431,7 +1431,7 @@ def render_release_notes(manifest: dict) -> str:
         "",
         f"主包 `{note_code(filename)}`，{size_label}。",
         "",
-        "装好之后用下面两行核对。第一行打出来的是小写，应和这里的 SHA-256 逐字相同。`Get-FileHash` 默认打出的是大写，不转成小写会对不上。第二行用 `Format-List`，要看 `Status : Valid`、`StatusMessage : Signature verified.`，以及 `SignerCertificate` 里 `[Issuer]` 的 CN 是 `Microsoft Marketplace CA`（后面是结尾、逗号或空格，`CAB` 不算）。`TimeStamperCertificate` 应存在。`[Not After]` 早于今天只说明叶子证书过期；有时间戳且 `Status` 仍是 `Valid` 时，签名仍然有效，不要为此关掉证书检查。对不上就不要安装，删掉这一份再下。",
+        "装好之后用下面两行核对。文件名不要用通配符，否则同目录里的旧包也会被算进去。第一行打出来的是小写，应和这里的 SHA-256 逐字相同。`Get-FileHash` 默认打出的是大写，不转成小写会对不上。第二行用 `Format-List`，要看 `Status : Valid`、`StatusMessage : Signature verified.`，以及 `SignerCertificate` 里 `[Issuer]` 的 CN 是 `Microsoft Marketplace CA`（后面是结尾、逗号或空格，`CAB` 不算）。`TimeStamperCertificate` 应存在。`[Not After]` 早于今天只说明叶子证书过期；有时间戳且 `Status` 仍是 `Valid` 时，签名仍然有效，不要为此关掉证书检查。对不上就不要安装，删掉这一份再下。",
         "",
         "```powershell",
         f"(Get-FileHash -Algorithm SHA256 -LiteralPath '.\\{note_code(filename)}').Hash.ToLowerInvariant()",

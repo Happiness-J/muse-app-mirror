@@ -3897,3 +3897,12 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在对不上时先删这一份。删掉了就写 `That file was removed`，再写下到同一文件夹后重跑。删不掉才写它还在，下一步是关掉 Muse、这个文件夹的预览和杀毒扫描，再删这个文件名。校验清单、清单和已经对得上的文件留下。不安装。仓库 `scripts/install-windows.ps1` 改了这一句。已发布的 `Install-Muse.ps1` 没有改，仍是 85756 字节、LF。仓库脚本现在是 87557 字节、LF，CRLF 是 89023 字节。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+## M655（2026-12-30，中文核对段没写不要用通配符）
+
+只读探测（公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M`，以及仓库 `probe.json`，未 force，未下载官方安装包，未使用凭据）：`2026-12-30` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，`MaxDownloadSizeInBytes` 是 227714195，没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布。`probe.json` 的 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口。
+
+发布说明开头的核对段，英文写 `Do not use a wildcard. Another package in the same folder would be included.` 中文同一段只写「装好之后用下面两行核对」，没有写不要用通配符。后面的「校验」一节两边都有这句，开头这一段没有。用通配符时，同目录里的旧包也会被算进去。
+
+现在中文开头也写「文件名不要用通配符，否则同目录里的旧包也会被算进去。」英文原句不动。免责声明原文没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
