@@ -7950,7 +7950,7 @@ process.stdout.write(JSON.stringify({
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=440561f1e4b2"', self.page)
+        self.assertIn('src="./app.js?v=09db579f3ffa"', self.page)
         boot_at = self.page.index('src="./vendor/boot.mjs?')
         boot = self.page[self.page.rfind("<script", 0, boot_at):self.page.index(">", boot_at)]
         self.assertIn(" defer", boot)
@@ -8105,6 +8105,25 @@ process.stdout.write(JSON.stringify({
         self.assertIn("min-width: 0", tools)
         self.assertIn('id="copy-command"', self.page)
         self.assertIn('aria-label="复制安装命令"', self.page)
+
+    def test_new_tab_links_name_the_new_tab(self):
+        """A target=_blank link keeps its visible name and adds a new-tab note."""
+        for link_id in ("release-page-link", "repo-link-footer", "official-link"):
+            link = self.page.split(f'id="{link_id}"', 1)[1].split("</a>", 1)[0]
+            self.assertIn('target="_blank"', link)
+            self.assertIn('class="visually-hidden"', link)
+            self.assertIn("（新标签页）", link)
+        self.assertIn('newTab: "（新标签页）"', self.script)
+        self.assertIn('newTab: " (new tab)"', self.script)
+        marker = self.script.split("function markNewTab", 1)[1].split("function textOf", 1)[0]
+        self.assertIn('className = "visually-hidden new-tab-note"', marker)
+        self.assertIn("t().newTab", marker)
+        apply = self.script.split("function applyLanguage", 1)[1].split("function bundledDownloadUrl", 1)[0]
+        self.assertIn('markNewTab(byId("release-page-link"))', apply)
+        self.assertIn('markNewTab(byId("repo-link-footer"))', apply)
+        self.assertIn('markNewTab(byId("official-link"))', apply)
+        assets = self.script.split("function createAssetLink", 1)[1].split("function positiveSize", 1)[0]
+        self.assertIn("markNewTab(link)", assets)
 
     def test_phone_cannot_install_and_share_preview_says_so(self):
         self.assertIn('id="phone-note"', self.page)
