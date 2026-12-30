@@ -3843,3 +3843,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M650（2026-12-30，已完成的临时名不再挡住同版本探测）
+
+只读核对公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M`（`2026-12-30`）：两个 SKU 的主包都是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。8 个资产里 7 个是最终名且 `state` 为 `uploaded`，另有 `uploading-cb2518c36cc941a882cdc9c43d3fbcd3-Install-Muse.ps1` 也是 `uploaded`。`Install-Muse.ps1` 本身已在。运行 `probe_release.py` 停在 `GitHub release muse-app-7.19.0.0 is still uploading`，写不出 `probe.json`。没有调用安装接口，也没有改已发布资产。
+
+唯一可证明的缺陷：探测把任一 `uploading-` 名字当成还没发布完。脚本刷新只在探测成功且 `shouldRelease` 为 false 之后才跑。最终脚本已经在、临时名也已是 `uploaded` 时，探测停在这一步，刷新删不到那条临时名。下一轮仍停。
+
+修法：公开标签的最终名都已列出、其中有 `Install-Muse.ps1`，并且每条 `uploading-` 资产的 `state` 都是 `uploaded` 时，探测把它当成已发布。缺最终名、临时资产不是 `uploaded`、`starter`、`open` 或缺 `state` 仍停。脚本刷新在脚本字节相同、只剩这种临时名时不重传 `Install-Muse.ps1`，改名之后删掉 `uploading-` 名字。主包、运行库、校验清单和说明不动。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 改了脚本刷新这一步，上传和改名之后才删 `uploading-` 名字。
+
+没有 429。本轮没有暂停轮换。

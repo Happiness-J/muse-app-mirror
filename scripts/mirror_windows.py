@@ -2242,14 +2242,20 @@ def install_script_refresh_plan(published_text: str, existing_names: set[str], t
     A same-version probe does not republish packages. The one-line command
     still downloads this asset from latest, so a script-only change has to
     replace that one file. Package names, checksums, and notes are not in
-    this plan. Equal bytes, or the same text with CRLF, plan nothing. A
-    release that does not already have the script plans nothing too: this
-    path never creates the first copy of a package release.
+    this plan. Equal bytes, or the same text with CRLF, do not upload the
+    script again. An ``uploading-`` name left beside that finished script is
+    not another copy to keep, so the plan deletes only that name. A release
+    that does not already have the script plans nothing too: this path never
+    creates the first copy of a package release.
     """
     if INSTALL_SCRIPT_NAME not in existing_names:
         return []
     if published_install_script_matches_repository(published_text, source_text):
-        return []
+        return [
+            {"action": "delete", "name": name}
+            for name in sorted(existing_names)
+            if name.startswith("uploading-")
+        ]
     return release_asset_actions([INSTALL_SCRIPT_NAME], set(existing_names), temporary_name)
 
 

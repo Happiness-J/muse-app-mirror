@@ -364,6 +364,14 @@ def release_exists(repo: str, tag: str, token: str | None) -> bool:
     being stored. It is not a package a visitor can install. Treating that
     name as a finished asset skips the download. Stop instead.
 
+    One exception is a public release that already stores ``uploaded`` bytes
+    under every final name, including ``Install-Muse.ps1``, and whose only
+    ``uploading-`` rows are also ``uploaded``. That temporary row is a leftover
+    from a script refresh, not the only copy of a package. The final name is
+    what a visitor installs. Stopping here never reaches the refresh step that
+    deletes the leftover, so every later probe stops too. Count that release
+    as present. A missing final name, a starter, or an open upload still stops.
+
     ``starter`` is the asset GitHub creates before those bytes are stored.
     The final name can already be present. Treating that row as uploaded
     skips the download and never reaches the publish step that refuses a
@@ -393,11 +401,21 @@ def release_exists(repo: str, tag: str, token: str | None) -> bool:
             raise RuntimeError(
                 f"GitHub release {tag} has no assets, so the public tag is not a finished package"
             )
-        if any(
-            not isinstance(asset, dict)
-            or str(asset.get("name") or "").startswith("uploading-")
-            for asset in assets
-        ):
+        named = []
+        for asset in assets:
+            if not isinstance(asset, dict):
+                raise RuntimeError(
+                    f"GitHub release {tag} is still uploading, so the public tag is not a finished package"
+                )
+            named.append((str(asset.get("name") or ""), str(asset.get("state") or "")))
+        final_names = {name for name, _state in named if not name.startswith("uploading-")}
+        leftovers = [(name, state) for name, state in named if name.startswith("uploading-")]
+        leftover_only = (
+            "Install-Muse.ps1" in final_names
+            and leftovers
+            and all(state == "uploaded" for _name, state in leftovers)
+        )
+        if leftovers and not leftover_only:
             raise RuntimeError(
                 f"GitHub release {tag} is still uploading, so the public tag is not a finished package"
             )
