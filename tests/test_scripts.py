@@ -7779,12 +7779,17 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn('data.inLanguage = ["zh-CN", "en"]', structured)
         self.assertIn("delete data.fileSize", structured)
         self.assertIn("delete data.softwareVersion", structured)
+        self.assertIn("if (downloadUrl(packageUrl)) data.downloadUrl = packageUrl", structured)
+        self.assertLess(structured.index("data.softwareVersion = version"), structured.index("data.downloadUrl = packageUrl"))
         self.assertLess(structured.index('version === "unknown"'), structured.index("delete data.softwareVersion"))
         self.assertLess(structured.index("delete data.softwareVersion"), structured.index("delete data.fileSize"))
         self.assertIn("setStructuredVersion(version, mainAsset && positiveSize(mainAsset.size) ? mainAsset.size : 0)", self.script.split("function renderRelease", 1)[1].split("function setStructuredVersion", 1)[0])
         failed = self.script.split("function showLoadError", 1)[1].split("function load()", 1)[0]
         self.assertIn('setStructuredVersion("")', failed)
         self.assertLess(failed.index("loadingFailed"), failed.index('setStructuredVersion("")'))
+        self.assertLess(failed.index("if (!showedAgain)"), failed.index('setStructuredVersion("")'))
+        bundled = self.script.split("function showBundledRelease", 1)[1].split("function showLoadError", 1)[0]
+        self.assertIn("setStructuredVersion(version, release.size, url)", bundled)
 
 
     def test_sitemap_names_the_download_page_and_its_last_change(self):
@@ -14675,11 +14680,14 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertIn("9.9.9.9", loaded[0]["meta"])
         self.assertNotIn("最近一次成功探测", loaded[0]["meta"])
         self.assertNotIn("Last successful probe", loaded[0]["meta"])
-        self.assertFalse(loaded[1]["versionPresent"])
-        self.assertIsNone(loaded[1]["softwareVersion"])
-        self.assertIsNone(loaded[1]["fileSize"])
+        self.assertTrue(loaded[1]["versionPresent"])
+        self.assertEqual(loaded[1]["softwareVersion"], "7.19.0.0")
+        self.assertEqual(loaded[1]["fileSize"], "227714195")
         self.assertIn("/releases/download/muse-app-7.19.0.0/", loaded[1]["href"])
         self.assertNotEqual(loaded[1]["href"], "https://github.com/fixture/mirror/releases/latest")
+        self.assertEqual(loaded[1]["softwareVersion"], "7.19.0.0")
+        self.assertEqual(loaded[1]["fileSize"], "227714195")
+        self.assertEqual(loaded[1]["downloadUrl"], loaded[1]["href"])
         self.assertIn("下载钮改用页面记下的最近一版", loaded[1]["status"])
         self.assertNotIn("最新 Release", loaded[1]["status"])
         self.assertNotIn("HTTP 403", loaded[1]["status"])
@@ -14695,8 +14703,8 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertEqual(loaded[1]["verify"].count(saved_name), 2)
         self.assertNotIn("<主包文件名>", loaded[1]["verify"])
 
-        self.assertFalse(loaded[1]["versionPresent"])
-        self.assertIsNone(loaded[1]["softwareVersion"])
+        self.assertTrue(loaded[1]["versionPresent"])
+        self.assertEqual(loaded[1]["softwareVersion"], "7.19.0.0")
         self.assertIn("Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", loaded[1]["fileMeta"])
 
     def test_a_workflow_page_past_one_mebibyte_is_not_a_probe_time(self):
@@ -14779,7 +14787,9 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertNotIn("8.8.8.8", loaded[1]["href"])
         self.assertIn("7.19.0.0", loaded[1]["meta"])
         self.assertIn("/releases/download/muse-app-7.19.0.0/", loaded[1]["href"])
-        self.assertIsNone(loaded[1]["softwareVersion"])
+        self.assertEqual(loaded[1]["softwareVersion"], "7.19.0.0")
+        self.assertEqual(loaded[1]["fileSize"], "227714195")
+        self.assertEqual(loaded[1]["downloadUrl"], loaded[1]["href"])
 
     def test_operations_records_the_latest_release_page_cap(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
@@ -14796,8 +14806,8 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
 
         The live page used to print that the version was not read and point
         the button at /releases/latest. A visitor then never sees a version.
-        The saved package is shown instead. JSON-LD stays without a version,
-        and a successful API response still replaces the saved one.
+        The saved package is shown instead. JSON-LD uses that same saved
+        version and byte size. A successful API response still replaces it.
         """
         saved = self.run_page_fetch(
             [
@@ -14826,9 +14836,14 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertEqual(shown["verify"].count(saved_name), 2)
         self.assertNotIn("<主包文件名>", shown["verify"])
         self.assertNotIn("<package file name>", shown["verify"])
-        self.assertFalse(shown["versionPresent"])
-        self.assertIsNone(shown["softwareVersion"])
-        self.assertIsNone(shown["fileSize"])
+        self.assertTrue(shown["versionPresent"])
+        self.assertEqual(shown["softwareVersion"], "7.19.0.0")
+        self.assertEqual(shown["fileSize"], "227714195")
+        self.assertEqual(
+            shown["downloadUrl"],
+            "https://github.com/fixture/mirror/releases/download/muse-app-7.19.0.0/"
+            "Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle",
+        )
         self.assertEqual(
             shown["releaseHref"],
             "https://github.com/fixture/mirror/releases/tag/muse-app-7.19.0.0",
@@ -15001,8 +15016,9 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertNotIn("https://example.test/sums", str(loaded[1]["links"]))
         self.assertNotIn("https://example.test/manifest", str(loaded[1]["links"]))
         self.assertEqual(loaded[1]["links"][2]["href"], "https://example.test/script")
-        self.assertIsNone(loaded[2]["softwareVersion"])
-        self.assertIsNone(loaded[2]["fileSize"])
+        self.assertEqual(loaded[2]["softwareVersion"], "7.19.0.0")
+        self.assertEqual(loaded[2]["fileSize"], "227714195")
+        self.assertEqual(loaded[2]["downloadUrl"], loaded[2]["href"])
         self.assertIn("下载钮改用页面记下的最近一版", loaded[2]["status"])
         self.assertNotIn("最新 Release", loaded[2]["status"])
         self.assertNotIn("HTTP 500", loaded[2]["status"])
@@ -15109,7 +15125,9 @@ class DownloadPageReleaseFixtureTests(unittest.TestCase):
         self.assertIn("下载钮改用页面记下的最近一版", loaded[5]["status"])
         self.assertNotIn("最新 Release", loaded[5]["status"])
         self.assertNotIn("reading 'assets'", loaded[5]["status"])
-        self.assertIsNone(loaded[5]["softwareVersion"])
+        self.assertEqual(loaded[5]["softwareVersion"], "7.19.0.0")
+        self.assertEqual(loaded[5]["fileSize"], "227714195")
+        self.assertEqual(loaded[5]["downloadUrl"], loaded[5]["href"])
         self.assertIn("/releases/download/muse-app-7.19.0.0/", loaded[5]["href"])
         self.assertEqual(loaded[5]["links"][0]["href"], "")
 
@@ -15410,7 +15428,9 @@ process.stdout.write(JSON.stringify(seen));
         self.assertNotIn(main, failed["fileMeta"])
         self.assertIn("7.19.0.0", failed["meta"])
         self.assertNotIn("7.16.0.0", failed["meta"])
-        self.assertIsNone(failed["softwareVersion"])
+        self.assertEqual(failed["softwareVersion"], "7.19.0.0")
+        self.assertEqual(failed["fileSize"], "227714195")
+        self.assertEqual(failed["downloadUrl"], failed["href"])
         self.assertIn("/releases/download/muse-app-7.19.0.0/", switched["href"])
         self.assertEqual(switched["label"], "Download Muse 7.19.0.0")
         self.assertIn("Facebook.Muse_7.19.0.0_neutral_._8xx8rvfyw5nnt.msixbundle", switched["fileMeta"])
@@ -15419,7 +15439,9 @@ process.stdout.write(JSON.stringify(seen));
         self.assertNotIn(main, switched["fileMeta"])
         self.assertNotIn("7.16.0.0", switched["label"])
         self.assertNotIn("7.16.0.0", switched["meta"])
-        self.assertIsNone(switched["softwareVersion"])
+        self.assertEqual(switched["softwareVersion"], "7.19.0.0")
+        self.assertEqual(switched["fileSize"], "227714195")
+        self.assertEqual(switched["downloadUrl"], switched["href"])
         self.assertIn("The download button uses the last version saved in this page", switched["status"])
         self.assertNotIn("latest Release", switched["status"])
         self.assertNotIn("HTTP 403", switched["status"])
