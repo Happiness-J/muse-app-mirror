@@ -3157,6 +3157,17 @@ class ReleaseManifestSchemaTests(unittest.TestCase):
             mirror_windows.validate_release_manifest(sample)
         self.assertIn("schema validation at windows/minWindowsVersion", str(caught.exception))
 
+    def test_validate_release_manifest_accepts_an_empty_max_version_tested(self):
+        """Appx TargetDeviceFamily may omit MaxVersionTested.
+
+        inspect_bundle writes that omission as an empty string, and the
+        publisher still emits maxVersionTested. A minimum length of 1 used
+        to reject that manifest.
+        """
+        sample = self.valid_manifest_sample()
+        sample["windows"]["maxVersionTested"] = ""
+        mirror_windows.validate_release_manifest(sample)
+
     def test_validate_release_manifest_rejects_a_field_the_publisher_does_not_write(self):
         """A key outside the published manifest used to pass as additionalProperties.
 
