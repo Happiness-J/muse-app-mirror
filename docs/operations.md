@@ -1795,7 +1795,7 @@ cron `47 * * * *` 仍在默认分支生效。到 `2026-12-22T00:39:13Z`，`event
 
 latest `muse-app-6.36.100.0` 不是草稿，发布于 `2026-12-19T01:48:20Z`，7 份资产都是 `uploaded`。到 `2026-12-22T00:41:16Z`，主包 222633742 字节，下载 174。`Install-Muse.ps1` 36900 字节，下载 52。arm64 运行库 49794469 字节，下载 22。x64 运行库 50489205 字节，下载 63。`release-manifest.json` 6211 字节，下载 301。`release-notes.md` 38112 字节，下载 23。`SHA256SUMS-windows.txt` 387 字节，下载 79。已发布资产没有改。
 
-CI 是 `.github/workflows/ci.yml` 里三个并行 job，`push` 和 `pull_request` 都会跑，权限只有 `contents: read`。最近一次 main 上的 CI 是 run `50936403494`（`2026-12-22T00:34:58Z`，push，`f18b9fb`，success，结束 `2026-12-22T00:37:11Z`）。`test` 在 `windows-latest`，`00:35:01Z` 到 `00:36:36Z`，95 秒。`test-arm64` 在 `windows-11-arm`，`00:35:02Z` 到 `00:36:46Z`，104 秒。`test-linux` 在 `ubuntu-latest`，`00:35:18Z` 到 `00:37:10Z`，112 秒。三个 job 都 success。
+CI 是 `.github/workflows/ci.yml` 里三个并行 job。`push` 只在 `main` 上跑，同一分支的 PR 只跑 `pull_request`，权限只有 `contents: read`。最近一次 main 上的 CI 是 run `50936403494`（`2026-12-22T00:34:58Z`，push，`f18b9fb`，success，结束 `2026-12-22T00:37:11Z`）。`test` 在 `windows-latest`，`00:35:01Z` 到 `00:36:36Z`，95 秒。`test-arm64` 在 `windows-11-arm`，`00:35:02Z` 到 `00:36:46Z`，104 秒。`test-linux` 在 `ubuntu-latest`，`00:35:18Z` 到 `00:37:10Z`，112 秒。三个 job 都 success。
 
 `test` 和 `test-arm64` 的步骤几乎一样：checkout、setup-dotnet `10.0.x`、setup-python `3.12`、`pip install -r requirements.txt`、`dotnet build` StoreLink、`compileall`、`unittest discover -s tests -v`、用 PowerShell 解析 `scripts/install-windows.ps1`。`test-arm64` 多一步 Preview offline install on ARM64。`test-linux` 不装 .NET，不编译 StoreLink，不解析 PowerShell。它先 `apt-get install osslsigncode openssl`，再跑同一套 Python 测试。签名相关测试在没有 openssl 时会跳过，所以 Linux 这一侧多出来的是 osslsigncode 和 openssl 都在的路径。Windows 两个 job 没有这套工具。
 
@@ -3928,5 +3928,20 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 修法：中文替代文字补上「一条 Windows PowerShell 命令」，英文补上 `One Windows PowerShell command installs the official package.`。静态页和切语言后的两条替代文字用同一句。英文仍不带中文。`app.js` 的地址改成 `c4e6d1b96a79`。`og.png`、`hreflang`、仓库简介、topics、README 标题、落地页 title、meta description 和 sitemap `lastmod` 没有改。
 
 分享图这一轮没有动安装脚本。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
+
+
+## M685（2026-12-31，同一分支的 CI 不再跑两遍）
+
+只读探测（`DOTNET_EXE` 指向本机 .NET 后运行 `scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载官方安装包）：`2026-12-30T19:47:20Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。没有调用安装接口，也没有改已发布资产。
+
+四个 workflow 都核对过权限、并发、超时、触发、失败重试和 `uploading-` 清理。`mirror.yml` 顶层是 `contents: write` 与 `issues: write`，并发组 `muse-app-mirror` 且 `cancel-in-progress: false`，job 超时 360 分钟。发布和脚本刷新的 curl 都有 `--retry 5 --retry-all-errors --retry-delay 2`，外面再试最多 3 次。`uploading-` 临时名在改名之后才删。`pages.yml` 的 build 只有 `contents: read`，deploy 才有 `pages: write` 与 `id-token: write`，两个 job 都是 10 分钟，并发组 `pages` 不取消正在上传的运行。`arm64-install.yml` 只有 `workflow_dispatch`，`contents: read`，超时 45 分钟。`ci.yml` 三个 job 都有超时，权限是 `contents: read`，没有 `pull_request_target`。
+
+唯一可证明的缺陷：`ci.yml` 的 `push` 没有分支过滤。同一条分支提交会同时开 `push` 和 `pull_request`。PR #660 的分支提交 `934a258e31139eebfbeb8babf93c56676416194e` 在 `2026-12-30T19:39:53Z` 开了 push run `52825543148`，5 秒后又开了 pull_request run `52825555437`，两边都跑 `test`、`test-arm64`、`test-linux`。更早的 `a028204b0ac30e27ce868e2547c95c9d61ff7b86` 同样是一对。`main` 上的合并仍需要 `push`，PR 上仍需要 `pull_request`，两套不是同一件事，但同一提交不需要各跑一遍。
+
+修法：`push` 只留 `branches: [main]`。`pull_request` 仍覆盖打开的 PR，包括尚未合并的分支。`main` 上的合并提交没有对应的 `pull_request` 同步，所以 `push` 留下。权限、三个 job、超时和 checkout 凭据没有改。mirror、Pages 和 ARM64 真装没有改。
+
+本轮只改 `ci.yml` 的 `push` 过滤。仓库里的安装脚本、已发布的 `Install-Muse.ps1`、免责声明原文和样式都留在原处。`number-flow` 和 `motion` 没有动。
 
 没有 429。本轮没有暂停轮换。

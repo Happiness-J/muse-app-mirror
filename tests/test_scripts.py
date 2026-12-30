@@ -2282,6 +2282,14 @@ class ManifestAndSignatureTests(unittest.TestCase):
 
     def test_ci_jobs_stop_if_they_hang(self):
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        triggers, _jobs = workflow.split("jobs:", 1)
+        self.assertIn("pull_request:", triggers)
+        self.assertNotIn("pull_request_target:", triggers)
+        push_at = triggers.index("push:")
+        branch_filter = triggers.index("branches: [main]", push_at)
+        pull_at = triggers.index("pull_request:", branch_filter)
+        self.assertLess(branch_filter, pull_at)
+        self.assertNotIn("branches:", triggers[pull_at:])
         self.assertEqual(workflow.count("timeout-minutes:"), 3)
         self.assertEqual(workflow.count("python -W error::SyntaxWarning -m compileall -q -f scripts tests"), 3)
         self.assertEqual(workflow.count("scripts/prove-arm64-checksums.ps1"), 2)
