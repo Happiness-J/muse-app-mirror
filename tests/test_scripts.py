@@ -8042,6 +8042,17 @@ process.stdout.write(JSON.stringify({
         self.assertIn('area.style.left = "0"', copy_fn)
         self.assertNotIn("area.focus()", copy_fn)
 
+    def test_copy_button_meets_the_same_tap_target_as_the_header(self):
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        button = css.split(".command-head button {", 1)[1].split("}", 1)[0]
+        self.assertIn("min-height: 44px", button)
+        self.assertIn("min-width: 44px", button)
+        self.assertNotIn("min-height: 36px", css)
+        header = css.split(".lang-switch button, #theme-toggle {", 1)[1].split("}", 1)[0]
+        self.assertIn("min-height: 44px", header)
+        self.assertIn('id="copy-command"', self.page)
+        self.assertIn('aria-label="复制安装命令"', self.page)
+
     def test_phone_cannot_install_and_share_preview_says_so(self):
         self.assertIn('id="phone-note"', self.page)
         self.assertLess(self.page.index('id="phone-note"'), self.page.index('id="hero-title"'))
