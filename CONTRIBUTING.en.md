@@ -32,12 +32,14 @@ Python 3.12 or newer. Unit tests and the probe use the standard library only. To
 python3 -m unittest discover -s tests -v
 ```
 
-If you change `scripts/install-windows.ps1`, check the syntax in PowerShell 7:
+If you change `scripts/install-windows.ps1` or `scripts/prove-arm64-checksums.ps1`, check the syntax in PowerShell 7. CI `test` and `test-arm64` parse both scripts:
 
 ```powershell
 $errors = $null
-[System.Management.Automation.Language.Parser]::ParseFile("scripts/install-windows.ps1", [ref]$null, [ref]$errors)
-$errors
+foreach ($script in @('scripts/install-windows.ps1', 'scripts/prove-arm64-checksums.ps1')) {
+  [System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$null, [ref]$errors)
+  $errors
+}
 ```
 
 If you change `scripts/store-link`, also build it with the .NET 10 SDK:
