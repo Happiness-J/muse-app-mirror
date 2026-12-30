@@ -17737,7 +17737,7 @@ class ProxyAndTimeoutRetryMessageRecordTests(unittest.TestCase):
 class ChecksumMismatchRemovesThatFileTests(unittest.TestCase):
     def test_operations_records_the_checksum_mismatch_removal(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M654（2026-12-30，校验对不上的那一份会删掉）", 1)[1]
+        section = text.split("## M654（2026-12-30，校验对不上的那一份会删掉）", 1)[1].split("## M655", 1)[0]
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
         self.assertIn("false", section)
@@ -17834,7 +17834,7 @@ function global:Get-PSDrive { param([string]$Name) return $null }
 
     def test_operations_records_the_save_fallback_next_step(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M656（2026-12-30，保存失败的兜底红字没说下一步）", 1)[1]
+        section = text.split("## M656（2026-12-30，保存失败的兜底红字没说下一步）", 1)[1].split("## M657", 1)[0]
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
         self.assertIn("false", section)
