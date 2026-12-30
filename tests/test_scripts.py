@@ -8109,6 +8109,26 @@ process.stdout.write(JSON.stringify({
         self.assertIn("min-height: 44px", summary)
         self.assertIn("display: flex", marker)
         self.assertIn('id="manual-summary"', self.page)
+        closed = "details:not([open]) > :not(summary) { display: none; }"
+        self.assertEqual(css.count(closed), 1)
+        self.assertLess(css.index(marker), css.index(closed))
+
+    def test_operations_records_the_closed_details_focus(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M690（2026-12-31，合上的详情不再露出里面的链接）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2026-12-30T20:47:06Z", section)
+        self.assertIn("details:not([open]) > :not(summary)", section)
+        self.assertIn("#manual-release", section)
+        self.assertIn("#nav-store", section)
+        self.assertIn("display: flex", section)
+        self.assertIn("免责声明原文", section)
+        self.assertIn("`number-flow`", section)
+        self.assertIn("`motion`", section)
+        self.assertNotIn("closes #", section)
 
     def test_copy_button_meets_the_same_tap_target_as_the_header(self):
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
@@ -18222,3 +18242,4 @@ class SocialImageAltInstallMethodTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
+

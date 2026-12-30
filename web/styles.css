@@ -381,6 +381,7 @@ code {
   min-height: 44px;
   padding: 10px 0;
 }
+details:not([open]) > :not(summary) { display: none; }
 .faq { background: transparent; border: 0; box-shadow: none; padding: 0; }
 .faq details {
   padding: 0;
