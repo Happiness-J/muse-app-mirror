@@ -293,7 +293,8 @@ h1 {
   background: var(--card);
   color: var(--ink);
   border-radius: 2px;
-  min-height: 36px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 0 14px;
 }
 .command-head button.is-copied { background: var(--ok); color: #f4fff8; border-color: var(--ok); }
