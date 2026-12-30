@@ -3954,3 +3954,14 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 修法：英文用 `faqTitle`（FAQ），中文用中文表里的「常见问题」。只改这一处。免责声明原文、样式、`number-flow`、`motion`、安装脚本和 workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+## M690（2026-12-31，合上的详情不再露出里面的链接）
+
+只读探测（本机 .NET 运行 `scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，输出写到临时文件，未 force，未下载官方安装包）：`2026-12-30T20:47:06Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有高于 `7.19.0.0` 的版本。公开 latest 仍是 `muse-app-7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。没有调用安装接口，也没有改已发布资产。
+
+键盘和焦点审计用本机 Chrome 157 打开仓库里的 `web/index.html`。跳过链接聚焦后可见，点下去焦点进 `#content`，地址是 `#content`。`:focus-visible` 仍是 3px 实线。`summary` 展开再合上，焦点留在这条摘要上。`prefers-reduced-motion: reduce` 时 `bootLandingMotion` 在调用 `animate` 前返回，版本数字把 `number-flow` 的 `animated` 设成 false。没有正数 `tabindex`。
+
+唯一可证明的缺陷：合上的 `<details>` 本不该露出内容，Chrome 157 对非 `summary` 子节点用 `content-visibility: auto`。`.fold summary` 写成 `display: flex` 后，这个隐藏失效。`#manual` 合上时高度是 63px，摘要只有 44px，里面的 `#manual-links` 仍是 `display: block`、高 72px，排在摘要下面。`#manual-release` 和合上的 `#faq-store` 里的 `#nav-store` 都不能 `focus()`，所以不是 Tab 顺序本身坏了，而是合上以后链接已经露在版面上。展开后高度变成 147px，链接可以聚焦。
+
+修法：补一条 `details:not([open]) > :not(summary) { display: none; }`。摘要仍是 flex，点按高度仍是 44px。同一页再量，合上后列表高度是 0，两条链接都不能聚焦；展开后可以。只改这一处样式。免责声明原文、`number-flow`、`motion`、安装脚本和 workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
