@@ -686,7 +686,7 @@
     });
     textOf("repo-link", strings.repo);
     textOf("repo-link-footer", strings.repoFooter);
-    textOf("nav-faq", "FAQ");
+    textOf("nav-faq", lang === "en" ? strings.faqTitle : copy.zh.faqTitle);
     var langGroup = document.querySelector(".lang-switch");
     if (langGroup) langGroup.setAttribute("aria-label", strings.langLabel);
     var notice = document.querySelector(".notice");
