@@ -331,8 +331,8 @@ pre {
   border: 0;
   border-left: 3px solid var(--rule);
 }
-pre code { white-space: pre-wrap; overflow-wrap: normal; word-break: normal; }
-.verify pre code { white-space: pre-wrap; overflow-wrap: normal; word-break: normal; }
+pre code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
+.verify pre code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
 code {
   font-family: "Cascadia Code", "Sarasa Mono SC", "Noto Sans Mono CJK SC", "Liberation Mono", ui-monospace, monospace;
   font-size: 0.92rem;
