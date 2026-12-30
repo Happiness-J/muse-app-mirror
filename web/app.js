@@ -105,6 +105,7 @@
       downloadBusy: "正在打开下载…",
       downloadFail: "下载还没准备好。请点 GitHub Release。",
       releasePage: "GitHub Release",
+      newTab: "（新标签页）",
       langLabel: "语言",
       langCurrentZh: "中文，当前语言",
       langCurrentEn: "English",
@@ -201,6 +202,7 @@
       downloadBusy: "Opening the download…",
       downloadFail: "The download is not ready. Open GitHub Release.",
       releasePage: "GitHub Release",
+      newTab: " (new tab)",
       langLabel: "Language",
       langCurrentZh: "中文",
       langCurrentEn: "English, current language",
@@ -210,6 +212,19 @@
 
   function t() {
     return copy[lang] || copy.zh;
+  }
+
+  function markNewTab(link) {
+    if (!link || !link.appendChild || !link.getAttribute) return;
+    if (link.getAttribute("target") !== "_blank") return;
+    var visible = link.textContent || "";
+    var marker = t().newTab;
+    if (visible.slice(-marker.length) === marker) visible = visible.slice(0, -marker.length);
+    link.textContent = visible;
+    var note = document.createElement("span");
+    note.className = "visually-hidden new-tab-note";
+    note.textContent = marker;
+    link.appendChild(note);
   }
 
   function textOf(id, value) {
@@ -369,6 +384,7 @@
     link.target = "_blank";
     link.rel = "noreferrer";
     link.textContent = label || asset.name;
+    markNewTab(link);
     return link;
   }
 
@@ -821,6 +837,9 @@
     textOf("footer-note", strings.footer);
     textOf("sitemap-link", strings.sitemap);
     textOf("official-link", strings.official);
+    markNewTab(byId("release-page-link"));
+    markNewTab(byId("repo-link-footer"));
+    markNewTab(byId("official-link"));
     var zh = byId("lang-zh");
     var en = byId("lang-en");
     if (zh) {

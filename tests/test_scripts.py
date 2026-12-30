@@ -7950,7 +7950,7 @@ process.stdout.write(JSON.stringify({
         self.assertIn("不要卸 Windows App Runtime", self.page)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 Installing，退出码是 0。", self.page)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints Installing, and the exit code is 0.", self.script)
-        self.assertIn('src="./app.js?v=440561f1e4b2"', self.page)
+        self.assertIn('src="./app.js?v=67af9e60c4c9"', self.page)
         boot_at = self.page.index('src="./vendor/boot.mjs?')
         boot = self.page[self.page.rfind("<script", 0, boot_at):self.page.index(">", boot_at)]
         self.assertIn(" defer", boot)
@@ -8105,6 +8105,27 @@ process.stdout.write(JSON.stringify({
         self.assertIn("min-width: 0", tools)
         self.assertIn('id="copy-command"', self.page)
         self.assertIn('aria-label="复制安装命令"', self.page)
+
+    def test_new_tab_links_name_the_new_tab(self):
+        """A target=_blank link keeps its visible name and adds a new-tab note."""
+        for link_id in ("release-page-link", "repo-link-footer", "official-link"):
+            link = self.page.split(f'id="{link_id}"', 1)[1].split("</a>", 1)[0]
+            self.assertIn('target="_blank"', link)
+            self.assertIn('class="visually-hidden"', link)
+            self.assertIn("（新标签页）", link)
+        self.assertIn('newTab: "（新标签页）"', self.script)
+        self.assertIn('newTab: " (new tab)"', self.script)
+        marker = self.script.split("function markNewTab", 1)[1].split("function textOf", 1)[0]
+        self.assertIn('className = "visually-hidden new-tab-note"', marker)
+        self.assertIn('getAttribute("target") !== "_blank"', marker)
+        self.assertIn("link.textContent = visible", marker)
+        self.assertIn("t().newTab", marker)
+        apply = self.script.split("function applyLanguage", 1)[1].split("function bundledDownloadUrl", 1)[0]
+        self.assertIn('markNewTab(byId("release-page-link"))', apply)
+        self.assertIn('markNewTab(byId("repo-link-footer"))', apply)
+        self.assertIn('markNewTab(byId("official-link"))', apply)
+        assets = self.script.split("function createAssetLink", 1)[1].split("function positiveSize", 1)[0]
+        self.assertIn("markNewTab(link)", assets)
 
     def test_phone_cannot_install_and_share_preview_says_so(self):
         self.assertIn('id="phone-note"', self.page)
@@ -15112,25 +15133,47 @@ const pageSource = fs.readFileSync(process.env.M202_PAGE, "utf8");
 const releases = JSON.parse(fs.readFileSync(process.env.M202_RELEASES, "utf8"));
 
 function element(id) {
-  return {
+  const node = {
     id: id,
     _text: "",
     className: "",
     href: "",
     firstChild: null,
+    nextSibling: null,
     dataset: {},
     children: [],
     attributes: {},
-    set textContent(value) { this._text = String(value); this.children = []; this.firstChild = null; },
+    set textContent(value) {
+      this._text = String(value);
+      this.children = [];
+      this.firstChild = { textContent: this._text, nextSibling: null };
+    },
     get textContent() {
+      if (this.firstChild) {
+        const parts = [];
+        let child = this.firstChild;
+        while (child) { parts.push(child.textContent || ""); child = child.nextSibling; }
+        return parts.join("");
+      }
       if (this.children.length) return this.children.map((child) => child.textContent || "").join("");
       return this._text || "";
     },
     set href(value) { this.attributes.href = String(value); },
     get href() { return this.attributes.href || ""; },
     classList: null,
-    appendChild(child) { this.children.push(child); this.firstChild = this.children[0]; this._text = ""; return child; },
-    removeChild(child) { this.children = this.children.filter((item) => item !== child); this.firstChild = this.children[0] || null; return child; },
+    appendChild(child) {
+      this.children.push(child);
+      this.firstChild = this.children[0];
+      this.children.forEach((item, index) => { item.nextSibling = this.children[index + 1] || null; });
+      this._text = "";
+      return child;
+    },
+    removeChild(child) {
+      this.children = this.children.filter((item) => item !== child);
+      this.firstChild = this.children[0] || null;
+      this.children.forEach((item, index) => { item.nextSibling = this.children[index + 1] || null; });
+      return child;
+    },
     setAttribute(name, value) { this.attributes[name] = String(value); },
     getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null; },
     removeAttribute(name) { delete this.attributes[name]; },
@@ -15141,6 +15184,8 @@ function element(id) {
       return event;
     }
   };
+  node.listeners = {};
+  return node;
 }
 
 const elements = {};
@@ -15165,7 +15210,7 @@ const document = {
   getElementById(id) { return elements[id] || null; },
   createElement() { return element(""); },
   createDocumentFragment() { return element("fragment"); },
-  createTextNode(text) { return { textContent: String(text) }; },
+  createTextNode(text) { return { textContent: String(text), nextSibling: null }; },
   documentElement: { getAttribute() { return null; }, hasAttribute() { return false; }, setAttribute() {} },
   querySelector() { return { setAttribute() {}, getAttribute() { return ""; } }; },
   querySelectorAll() { return []; }
@@ -15515,10 +15560,16 @@ const pageSource = fs.readFileSync(process.env.M350_PAGE, "utf8");
 const missingSource = fs.readFileSync(process.env.M350_MISSING, "utf8");
 function element(tag) {
   const node = {
-    tagName: tag, id: "", children: [], attributes: {}, dataset: {}, style: {}, listeners: {}, parentNode: null, _text: "",
-    set textContent(value) { this._text = String(value); this.children = []; },
-    get textContent() { return this._text || ""; },
-    appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
+    tagName: tag, id: "", children: [], attributes: {}, dataset: {}, style: {}, listeners: {}, parentNode: null, _text: "", className: "", firstChild: null, nextSibling: null,
+    set textContent(value) { this._text = String(value); this.children = []; this.firstChild = null; },
+    get textContent() { return this.children.length ? this.children.map((child) => child.textContent || "").join("") : (this._text || ""); },
+    appendChild(child) {
+      child.parentNode = this;
+      this.children.push(child);
+      this.firstChild = this.children[0];
+      this.children.forEach((item, index) => { item.nextSibling = this.children[index + 1] || null; });
+      return child;
+    },
     setAttribute(name, value) { this.attributes[name] = String(value); if (name === "data-theme") this.dataset.theme = String(value); },
     getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null; },
     removeAttribute(name) { delete this.attributes[name]; },
