@@ -385,8 +385,16 @@ jobs:
           [System.IO.File]::WriteAllText($readyFile, $readyJson)
           & $python scripts/publish_release_assets.py --assets $readyFile --directory 'dist/windows' --require-complete
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          gh release edit $env:RELEASE_TAG --prerelease=false --latest
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Assets are already stored. A dropped API call here used to leave
+          # the finished release prerelease, so /releases/latest stayed on the
+          # previous tag. Repeat the same edit. It does not upload or delete.
+          $marked = $false
+          foreach ($markAttempt in 1..3) {
+            gh release edit $env:RELEASE_TAG --prerelease=false --latest
+            if ($LASTEXITCODE -eq 0) { $marked = $true; break }
+            if ($markAttempt -lt 3) { Start-Sleep -Seconds (5 * $markAttempt) }
+          }
+          if (-not $marked) { exit 1 }
 
       - name: Report workflow failure
         id: report_failure
