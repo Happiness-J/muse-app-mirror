@@ -7681,7 +7681,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertLess(self.page.index("application/ld+json"), self.page.index("<body"))
         canonical = self.page.split('rel="canonical" href="', 1)[1].split('"', 1)[0]
         self.assertIn('hreflang="zh-CN" href="' + canonical + '"', self.page)
-        self.assertNotIn('hreflang="en"', self.page)
+        self.assertIn('hreflang="en" href="' + canonical + '?lang=en"', self.page)
         self.assertIn('hreflang="x-default" href="' + canonical + '"', self.page)
         self.assertIn("function languageFromLocation()", self.script)
         self.assertIn('(?:^|[?&])lang=(en|zh)(?:&|$)', self.script)

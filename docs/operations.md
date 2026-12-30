@@ -3867,3 +3867,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。`og.png` 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M652（2026-12-30，下载页没有英文语言版本的地址）
+
+暴露与可发现性只读审计（仓库简介和 topics、README 首屏、落地页 meta、sitemap、robots、社交卡片文字）。公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M` 的两个 SKU 主包都是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest` 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。仓库简介仍是 253 个字符，前 138 个字符已有「不是官方下载」「Muse Windows 下载」「Windows PowerShell」和「也不改系统地区」。topics 仍是 12 个。homepage 仍是下载页。线上首页、`robots.txt`、`sitemap.xml` 与仓库当时逐字节相同，HTTP 200，`Last-Modified` 是 `Wed, 30 Dec 2026 05:02:02 GMT`。没有调用安装接口，也没有改已发布资产。
+
+唯一可证明的缺陷：静态首页只声明 `hreflang="zh-CN"` 和 `hreflang="x-default"`，都指向不带查询的首页。英文页已经是 `https://happiness-j.github.io/muse-app-mirror/?lang=en`，切语言时 canonical、`og:url` 和 `twitter:url` 也会改成这个地址。没有脚本的抓取端看不到英文版本，测试还写着首页不能出现 `hreflang="en"`。
+
+修法：静态首页补上 `hreflang="en"`，地址是带 `?lang=en` 的同一页。中文和 `x-default` 仍是不带查询的首页。sitemap 仍只有这一个地址，`lastmod` 仍是 `2026-12-30`。`robots.txt`、`og.png`、社交卡片文字、JSON-LD、仓库简介和 topics 没有改。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。`og.png` 没有改。
+
+没有 429。本轮没有暂停轮换。
