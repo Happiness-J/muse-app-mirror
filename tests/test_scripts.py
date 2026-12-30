@@ -14125,7 +14125,7 @@ class DocumentLinkTests(unittest.TestCase):
         self.assertIn("列表按文件名排序", section)
         self.assertIn("PR #258", section)
         self.assertIn("合并 `06ee32d`", section)
-        self.assertIn("app.js?v=67af9e60c4c9", section)
+        self.assertIn("app.js?v=710bf4d9eb38", section)
         self.assertIn("2026-12-21T00:47:00Z", section)
         self.assertIn("`00:47Z` 记为丢掉", section)
         self.assertIn("已发布的 Release 资产没有改", section)
