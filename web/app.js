@@ -215,19 +215,16 @@
   }
 
   function markNewTab(link) {
-    if (!link || !link.appendChild) return;
-    var note = null;
-    var child = link.firstChild;
-    while (child) {
-      if (child.className && String(child.className).indexOf("new-tab-note") !== -1) note = child;
-      child = child.nextSibling;
-    }
-    if (!note) {
-      note = document.createElement("span");
-      note.className = "visually-hidden new-tab-note";
-      link.appendChild(note);
-    }
-    note.textContent = t().newTab;
+    if (!link || !link.appendChild || !link.getAttribute) return;
+    if (link.getAttribute("target") !== "_blank") return;
+    var visible = link.textContent || "";
+    var marker = t().newTab;
+    if (visible.slice(-marker.length) === marker) visible = visible.slice(0, -marker.length);
+    link.textContent = visible;
+    var note = document.createElement("span");
+    note.className = "visually-hidden new-tab-note";
+    note.textContent = marker;
+    link.appendChild(note);
   }
 
   function textOf(id, value) {
@@ -743,9 +740,6 @@
     textOf("phone-note", strings.eyebrow);
     textOf("hero-lead", strings.lead);
     textOf("release-page-link", strings.releasePage);
-    markNewTab(byId("release-page-link"));
-    markNewTab(byId("repo-link-footer"));
-    markNewTab(byId("official-link"));
     if (loadError) showLoadError(loadError);
     else if (!latestRelease) {
       textOf("main-download-label", strings.downloadPending);
@@ -843,6 +837,9 @@
     textOf("footer-note", strings.footer);
     textOf("sitemap-link", strings.sitemap);
     textOf("official-link", strings.official);
+    markNewTab(byId("release-page-link"));
+    markNewTab(byId("repo-link-footer"));
+    markNewTab(byId("official-link"));
     var zh = byId("lang-zh");
     var en = byId("lang-en");
     if (zh) {
