@@ -15700,6 +15700,9 @@ process.stdout.write(JSON.stringify({
         self.assertIn("Skip to content", missing_page)
         self.assertIn("跳到主内容", missing_page)
         self.assertIn('skip.textContent = english ? "Skip to content" : "跳到主内容"', missing_page)
+        self.assertIn('html[data-theme="dark"], html:has(#missing-theme-dark:target)', missing_page)
+        self.assertIn('html[data-theme="light"], html:has(#missing-theme-light:target)', missing_page)
+        self.assertIn("root.setAttribute(\"data-theme\", theme[1])", missing_page)
 
 
 class DownloadPageLanguageSwitchTests(unittest.TestCase):
