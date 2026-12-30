@@ -1135,6 +1135,9 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertEqual(notes.count("Get-FileHash -Algorithm SHA256 -LiteralPath"), 4)
         self.assertEqual(notes.count("Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate"), 4)
         self.assertNotIn("Facebook.Muse_*.msixbundle", notes)
+        chinese, english = notes.split("## English", 1)
+        self.assertIn("文件名不要用通配符，否则同目录里的旧包也会被算进去", chinese.split("## 这一版", 1)[0])
+        self.assertIn("Do not use a wildcard. Another package in the same folder would be included", english.split("## This release", 1)[0])
         self.assertIn("不要用通配符", notes)
         self.assertIn("Do not use a wildcard", notes)
         self.assertIn("TimeStamperCertificate", notes)
@@ -17745,6 +17748,23 @@ class ChecksumMismatchRemovesThatFileTests(unittest.TestCase):
         self.assertLess(mismatch.index("Remove-Item -LiteralPath $filePath"), mismatch.index("That file was removed."))
         self.assertNotIn("Delete that file, download it again, and run this script again.", mismatch)
         self.assertEqual(len(script.encode("utf-8")), 87557)
+
+
+class ReleaseNotesWildcardParityTests(unittest.TestCase):
+    def test_operations_records_the_chinese_wildcard_gap(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M655（2026-12-30，中文核对段没写不要用通配符）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("227714195", section)
+        self.assertIn("这一轮没有改安装脚本", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
 
 
 if __name__ == "__main__":
