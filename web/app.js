@@ -215,8 +215,13 @@
   }
 
   function markNewTab(link) {
-    if (!link) return;
-    var note = link.querySelector(".new-tab-note");
+    if (!link || !link.appendChild) return;
+    var note = null;
+    var child = link.firstChild;
+    while (child) {
+      if (child.className && String(child.className).indexOf("new-tab-note") !== -1) note = child;
+      child = child.nextSibling;
+    }
     if (!note) {
       note = document.createElement("span");
       note.className = "visually-hidden new-tab-note";
