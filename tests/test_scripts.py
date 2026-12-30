@@ -5418,6 +5418,10 @@ class PagesPermissionTests(unittest.TestCase):
         self.assertIn("id-token: write", deploy)
         self.assertNotIn("contents: write", deploy)
         self.assertNotIn("enablement:", workflow)
+        self.assertEqual(workflow.count("timeout-minutes:"), 2)
+        self.assertIn("runs-on: ubuntu-latest\n    timeout-minutes: 10\n    permissions:", build)
+        self.assertLess(deploy.index("runs-on: ubuntu-latest"), deploy.index("timeout-minutes: 10"))
+        self.assertLess(deploy.index("timeout-minutes: 10"), deploy.index("steps:"))
 
 
 class ReleaseUploadGuardTests(unittest.TestCase):
