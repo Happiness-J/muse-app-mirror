@@ -17837,6 +17837,11 @@ def script_before_save_fallback_next_step(script: str | bytes) -> str | bytes:
     """Restore the installer text from before an unclassified save named a folder."""
     if isinstance(script, bytes):
         return script_before_save_fallback_next_step(script.decode("utf-8")).encode("utf-8")
+    script = script.replace(
+        "Download that file into this same folder, then run it again. No package was installed.",
+        "Download that file into the same folder as this script, then run it again. No package was installed.",
+        1,
+    )
     old = (
         'Stop-Install -Code 35 -Message "Could not save $FileName into this folder. '
         'Pick a folder you can write, or add -Destination and name that folder, then run the same command again. '
@@ -17923,7 +17928,7 @@ function global:Get-PSDrive { param([string]$Name) return $null }
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertEqual(script.count("Pick a folder you can write, or add -Destination and name that folder, then run the same command again."), 2)
         self.assertEqual(script.count("Could not save $FileName into this folder. No package was installed."), 0)
-        self.assertEqual(len(script.encode("utf-8")), 87765)
+        self.assertEqual(len(script.encode("utf-8")), 87751)
         self.assertEqual(len(script_before_save_fallback_next_step(script).encode("utf-8")), 87557)
 
 
