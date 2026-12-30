@@ -3879,3 +3879,12 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。`og.png` 没有改。
 
 没有 429。本轮没有暂停轮换。
+## M653（2026-12-30，代理名和整次超时不再写成只试了一次）
+
+只读探测（公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M`，以及仓库 `scripts/probe_release.py`，未 force，未下载官方安装包，未使用凭据）：`2026-12-30T05:05:20Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布。`probe.json` 的 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口。
+
+在线下载失败时，退出码 5 和 28 写成这一份 curl 把代理名字和整次超时留在一次。curl 7.55.1 的 `--retry` 对 `CURLE_COULDNT_RESOLVE_PROXY`（退出码 5）、`CURLE_COULDNT_RESOLVE_HOST`（退出码 6）和 `CURLE_OPERATION_TIMEDOUT`（退出码 28）都会再试。`--retry 5` 加上第一次是 6 次。Windows 10 自带的仍是 7.55.1。红字把代理名解析失败和整次超时写成只试了一次，会让人以为这两次失败没有重试。
+
+现在退出码 5 和 28 写已经试了 6 次。退出码 5 是代理名解析不了，退出码 28 是整次操作超时。其余句子不变。退出码仍是 30。仓库 `scripts/install-windows.ps1` 改了这一句。已发布的 `Install-Muse.ps1` 没有改，仍是 85756 字节、LF。仓库脚本现在是 86841 字节、LF，CRLF 是 88301 字节。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
