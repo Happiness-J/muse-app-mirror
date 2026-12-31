@@ -4208,3 +4208,11 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 发布说明中英常见报错仍引用红字 `Repository must look like owner/name`。安装脚本在退出码 12 停住时写的是 `-Repository`、仓库名、然后 `is not owner/name`。窗口里找不到旧句子。模板两处改成脚本现在写出的这句。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M767（2027-01-01，发布说明的退出码 41 补上点开头和点结尾）
+
+只读探测（公开商店包 `9PPFK9B2FP5M` / `Facebook.Muse`，仓库 `scripts/probe_release.py` 带仓库、未 force、未使用凭据，未下载官方安装包）：`2026-12-31T21:24:00Z` 商店解析在第一次就停，原文是 `<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)>`。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。带仓库时按这个公开 Release，`releaseExists` 是 true，`shouldRelease` 是 false。没有新版，不发布。输出写到 `/tmp/probe-m767.json`，未改仓库 `probe.json`。
+
+发布说明模板的中英退出码 41 只写文件名带路径。脚本在校验名以 `.` 开头或以 `.` 结尾时也以退出码 41 停下，红字是 `Checksum entry is not a plain file name`。中英 README 和运维表已经点名这两种名字。模板的退出码一句和红字说明各补上以 `.` 开头、以 `.` 结尾。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
