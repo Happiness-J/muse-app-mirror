@@ -4088,3 +4088,17 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 免责声明原文没有改。安装脚本、workflow 和已发布资产没有改。
 
 没有新的 429 重试。本轮没有暂停轮换。
+
+## M726（2026-12-31，英文 404 锚点的标题和按钮仍是中文）
+
+本地探针（`scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，输出写到临时文件，未 force，未下载官方安装包）被 GitHub 未认证接口拒绝：HTTP 403，`API rate limit exceeded`。没有重试，没有写出探针文件。公开 latest 仍是 `muse-app-7.19.0.0`。没有高于 `7.19.0.0` 的官方包，所以没有新镜像。
+
+真实浏览器测了首页和 `web/404.html`。英文浏览器首访会把首页写成英文，`html lang` 是 `en`，`og:locale` 是 `en_US`，地址带 `?lang=en`，此时不写入 `muse-mirror-lang`。中文浏览器首访保持中文，地址不带 `lang`。点语言按钮后写入 `muse-mirror-lang`，刷新仍是所选语言。`zh`、`zh-TW` 首访是中文，`en`、`en-GB`、`ja-JP` 首访是英文。切到英文后，可见中文只剩语言按钮上的「中文」。复制成功、复制失败和切回中文都会换成对应语言。免责声明中英文原文都还在。
+
+唯一可证明的缺陷：打开 `404.html#missing-lang-en` 时，正文用样式显示英文，`<html lang>` 也是 `en`，但标题仍是「找不到这一页」，按钮、跳过链接和品牌的 `aria-label` 仍是中文。`?lang=en` 没有这个问题。
+
+修法：正文脚本把 `#missing-lang-en` 也当成英文。标题改成 Page not found，说明、按钮、跳过链接和品牌名称一起换成英文。回到首页的链接仍带着这个锚点。
+
+免责声明原文没有改。`web/styles.css` 没有改。`web/app.js` 没有改。安装脚本、workflow 和已发布资产没有改。
+
+没有新的 429 重试。本轮没有暂停轮换。

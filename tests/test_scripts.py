@@ -15840,6 +15840,29 @@ const scriptStart = missingSource.indexOf('<script id="missing-page">');
 const scriptEnd = missingSource.indexOf("</script>", scriptStart);
 const script = missingSource.slice(scriptStart + '<script id="missing-page">'.length, scriptEnd);
 vm.runInContext(script, missing, { filename: "404.html" });
+const fragmentTitle = { textContent: "找不到这一页" };
+const fragmentLink = { href: "./", textContent: "回到下载页" };
+const fragmentBrand = { href: "./", attributes: {}, setAttribute(name, value) { this.attributes[name] = String(value); }, getAttribute(name) { return this.attributes[name] || null; } };
+const fragmentSkip = { textContent: "跳到主内容", dataset: {}, addEventListener() {} };
+const fragmentRoot = { lang: "zh-CN" };
+const fragmentDescription = { attributes: { content: "这个地址不在 Muse Windows 下载页上。回到非官方镜像首页再安装。手机和平板不能装。" }, setAttribute(name, value) { this.attributes[name] = String(value); }, getAttribute(name) { return this.attributes[name] || null; } };
+const fragmentWindow = {};
+const fragmentDocument = {
+  documentElement: fragmentRoot,
+  title: "找不到这一页 · Muse App Mirror",
+  getElementById(id) {
+    if (id === "missing-title") return fragmentTitle;
+    if (id === "back-to-download") return fragmentLink;
+    if (id === "brand-home") return fragmentBrand;
+    if (id === "missing-skip") return fragmentSkip;
+    return null;
+  },
+  querySelector(selector) { return selector === 'meta[name="description"]' ? fragmentDescription : null; }
+};
+const fragment = vm.createContext({ window: fragmentWindow, document: fragmentDocument });
+fragmentWindow.location = { search: "", hash: "#missing-lang-en" };
+fragmentWindow.window = fragmentWindow;
+vm.runInContext(script, fragment, { filename: "404-fragment.html" });
 const skipEvent = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
 let skipFocused = "";
 const skipHistory = [];
@@ -15909,6 +15932,14 @@ process.stdout.write(JSON.stringify({
   missingLang: missingRoot.lang,
   missingTitle: missingDocument.title,
   missingDescription: missingDescription.getAttribute("content"),
+  fragmentLang: fragmentRoot.lang,
+  fragmentTitle: fragmentTitle.textContent,
+  fragmentPageTitle: fragmentDocument.title,
+  fragmentLink: fragmentLink.textContent,
+  fragmentHref: fragmentLink.href,
+  fragmentBrand: fragmentBrand.getAttribute("aria-label"),
+  fragmentSkip: fragmentSkip.textContent,
+  fragmentDescription: fragmentDescription.getAttribute("content"),
   dropped: droppedLink.href,
   legacy: legacyLink.href,
   queryWins: queryWinsLink.href,
@@ -15953,6 +15984,14 @@ process.stdout.write(JSON.stringify({
         self.assertEqual(seen["missingLang"], "en")
         self.assertEqual(seen["missingTitle"], "Page not found · Muse App Mirror")
         self.assertEqual(seen["missingDescription"], "This address is not on the Muse Windows download page. Go back to the unofficial mirror to install. A phone or tablet cannot.")
+        self.assertEqual(seen["fragmentLang"], "en")
+        self.assertEqual(seen["fragmentTitle"], "Page not found")
+        self.assertEqual(seen["fragmentPageTitle"], "Page not found · Muse App Mirror")
+        self.assertEqual(seen["fragmentLink"], "Back to the download page")
+        self.assertEqual(seen["fragmentHref"], "./#missing-lang-en")
+        self.assertEqual(seen["fragmentBrand"], "Back to the download page")
+        self.assertEqual(seen["fragmentSkip"], "Skip to content")
+        self.assertEqual(seen["fragmentDescription"], "This address is not on the Muse Windows download page. Go back to the unofficial mirror to install. A phone or tablet cannot.")
         self.assertNotIn("非官方镜像", seen["missingDescription"])
         self.assertEqual(seen["zhDescription"], "这个地址不在 Muse Windows 下载页上。回到非官方镜像首页再安装。手机和平板不能装。")
         self.assertEqual(seen["dropped"], "./")
@@ -18737,3 +18776,19 @@ class SocialImageAltInstallMethodTests(unittest.TestCase):
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
 
+
+
+class MissingPageFragmentLanguageTests(unittest.TestCase):
+    def test_operations_records_the_missing_page_fragment_language(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M726（2026-12-31，英文 404 锚点的标题和按钮仍是中文）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("HTTP 403", section)
+        self.assertIn("missing-lang-en", section)
+        self.assertIn("Page not found", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("`web/app.js` 没有改", section)
+        self.assertIn("已发布资产没有改", section)
+        self.assertNotIn("closes #", section)
+        page = (ROOT / "web" / "404.html").read_text(encoding="utf-8")
+        self.assertIn('anchorName === "missing-lang-en"', page.split('id="missing-page"', 1)[1])
