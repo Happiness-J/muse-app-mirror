@@ -2307,6 +2307,10 @@ class ManifestAndSignatureTests(unittest.TestCase):
         self.assertEqual(workflow.count("cache: pip\n"), 3)
         self.assertEqual(workflow.count("cache-dependency-path: requirements.txt"), 3)
         self.assertNotIn("cache: true", workflow)
+        concurrency = workflow.split("concurrency:", 1)[1].split("jobs:", 1)[0]
+        self.assertIn("group: ci-${{ github.workflow }}-${{ github.ref }}", concurrency)
+        self.assertIn("cancel-in-progress: false", concurrency)
+        self.assertNotIn("cancel-in-progress: true", workflow)
 
     def test_arm64_real_install_is_manual_only(self):
         workflow = (ROOT / ".github" / "workflows" / "arm64-install.yml").read_text(encoding="utf-8")
@@ -17182,6 +17186,13 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertIn("CRLF", current)
         self.assertIn("逐字节相同", current)
         self.assertNotIn("closes #", current)
+        self.assertIn("## M713（2026-12-31，同一分支的 CI 不再叠跑）", section)
+        current_ci = section.split("## M713（2026-12-31，同一分支的 CI 不再叠跑）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("52810390967", current_ci)
+        self.assertIn("52810416829", current_ci)
+        self.assertIn("cancel-in-progress: false", current_ci)
+        self.assertIn("免责声明原文没有改", current_ci)
+        self.assertNotIn("closes #", current_ci)
         self.assertIn("2026-12-26T19:45:28Z", section)
         self.assertIn("`shouldRelease` 是 false", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
