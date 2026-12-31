@@ -120,7 +120,7 @@ jobs:
           # One JSON object is not an array. -NoEnumerate keeps a one-item
           # plan as an array, but PowerShell 7.4 on the runner still wraps
           # that array once more. Flatten until the items are the actions.
-          $plan = $planJson | ConvertFrom-Json -NoEnumerate
+          $plan = @($planJson | ConvertFrom-Json -NoEnumerate)
           foreach ($unused in 1..3) {
             if ($plan -isnot [System.Array] -or $plan.Length -ne 1) { break }
             if ($plan[0] -isnot [System.Array]) { break }
