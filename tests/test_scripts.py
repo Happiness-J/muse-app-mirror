@@ -19232,3 +19232,29 @@ class ReadmeDownloadParagraphGapTests(unittest.TestCase):
             "The copy already on this PC was left unchanged.\n\n\nA normal window installs for this Windows account only.",
             install_en,
         )
+
+class RepositoryNameErrorPathTests(unittest.TestCase):
+    def test_release_notes_name_the_repository_red_text(self):
+        source = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        notes = source.split("def render_release_notes", 1)[1].split("\ndef ", 1)[0]
+        self.assertIn("-Repository` 加仓库名再加 `is not owner/name", notes)
+        self.assertIn("`-Repository`, the repository name, then `is not owner/name`", notes)
+        self.assertNotIn("Repository must look like owner/name", notes)
+        self.assertEqual(notes.count("-Repository` 加仓库名再加 `is not owner/name"), 1)
+        self.assertEqual(notes.count("the repository name, then `is not owner/name`"), 1)
+
+    def test_operations_records_the_repository_name_error_path(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M765（2027-01-01，发布说明的仓库名红字跟上脚本）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2026-12-31T20:54:52Z", section)
+        self.assertIn("is not owner/name", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)

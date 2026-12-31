@@ -4200,3 +4200,11 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M765（2027-01-01，发布说明的仓库名红字跟上脚本）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，带仓库，未 force，未使用凭据，未下载官方安装包）：`2026-12-31T20:54:52Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，x64/arm64，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`。公开 latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。输出写到 `/tmp/probe-m765.json`，未改仓库 `probe.json`。
+
+发布说明中英常见报错仍引用红字 `Repository must look like owner/name`。安装脚本在退出码 12 停住时写的是 `-Repository`、仓库名、然后 `is not owner/name`。窗口里找不到旧句子。模板两处改成脚本现在写出的这句。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。

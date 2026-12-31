@@ -1514,7 +1514,7 @@ def render_release_notes(manifest: dict) -> str:
 
         "### 常见报错",
         "",
-        "- 红字 `Repository must look like owner/name`：`-Repository` 后面要写成两段，中间只有一个斜杠，像本仓库这样。带空格、写成网址，或多出一截，都不是。脚本会停，还没下载，也没安装。要装这个镜像，再跑时不要带仓库名参数。",
+        "- 红字 `-Repository` 加仓库名再加 `is not owner/name`：`-Repository` 后面要写成两段，中间只有一个斜杠，像本仓库这样。带空格、写成网址，或多出一截，都不是。脚本会停，还没下载，也没安装。要装这个镜像，再跑时不要带仓库名参数。",
         "- `-ReleaseTag` 后面不是发布名称：标签要和 Release 页上的一样，例如 `-ReleaseTag muse-app-6.33.100.0`。带空格、斜杠或问号的不是标签。脚本会停，还没下载，也没安装。要装最新版就去掉 `-ReleaseTag` 再跑。",
         "- `-ReleaseTag` 名字对，但仓库里没有这个标签：红字是 `was not found`，并写还没下载、也没安装。到 Release 页对一下标签，例如 `-ReleaseTag muse-app-6.33.100.0`，或去掉 `-ReleaseTag` 装最新版。红字是 `does not mean the tag is missing` 时，标签不一定不存在。连不上或 GitHub 限速，过一会儿再跑同一条命令。红字是 HTTP 407 时，是这台网络的代理拒绝了，先登录这个代理，或请管理这台网络的人放行 github.com，再在这一扇窗口跑同一条命令。不要关掉证书检查，也不要另开「以管理员身份运行」。",
         "- `Not enough free disk space`：还没开始下载，剩余空间不足 700 MB。腾出至少 700 MB 再跑同一条命令。没有安装。保存或下载时红字写 `disk is full` 是另一句：腾出 Muse 主包（近年大约 220 MB）和运行库的空间再跑。退出码 36 才写至少 700 MB。",
@@ -1663,7 +1663,7 @@ def render_release_notes(manifest: dict) -> str:
 
         "### Common errors",
         "",
-        "- Red text says `Repository must look like owner/name`: `-Repository` has to be two pieces with one slash between them, as this repository is. A space, a web address, or an extra piece is not that form. The script stops. Nothing was downloaded and nothing was installed. To install this mirror, run the same command again and leave the repository parameter off.",
+        "- Red text says `-Repository`, the repository name, then `is not owner/name`: `-Repository` has to be two pieces with one slash between them, as this repository is. A space, a web address, or an extra piece is not that form. The script stops. Nothing was downloaded and nothing was installed. To install this mirror, run the same command again and leave the repository parameter off.",
         "- `-ReleaseTag` is not a release name: the tag has to match the Release page, for example `-ReleaseTag muse-app-6.33.100.0`. A space, slash, or question mark is not a tag. The script stops. Nothing was downloaded and nothing was installed. To install the latest, run the same command again without `-ReleaseTag`.",
         "- `-ReleaseTag` and `was not found`: the name is allowed, but this repository has no release with that tag. Nothing was downloaded and nothing was installed. Use the tag from the Release page, for example `-ReleaseTag muse-app-6.33.100.0`, or run the same command again without `-ReleaseTag`. Red text that says `does not mean the tag is missing` means the tag may still exist. If GitHub could not be reached, or GitHub limited the request, wait, then run the same command again. HTTP 407 means this network's proxy refused it. Sign in to that proxy, or ask whoever runs this network to allow github.com, then run the same command again in this window. Do not turn certificate checking off, and do not open another window with Run as administrator.",
         "- `Not enough free disk space`: the download has not started, and free space is under 700 MB. Free at least 700 MB and run the same command again. Nothing was installed. Red text that says `disk is full` while saving or downloading is the other sentence: free space for the Muse package (about 220 MB in recent releases) and its runtime, then run the same command again. Only exit code 36 says at least 700 MB.",
