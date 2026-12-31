@@ -760,9 +760,13 @@
     if (themeButton && themeButton.dataset.mode !== "busy") {
       var darkNow = document.documentElement.getAttribute("data-theme") === "dark"
         || (!document.documentElement.hasAttribute("data-theme") && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-      themeButton.textContent = darkNow ? strings.themeOn : strings.theme;
+      var themeWord = themeButton.querySelector && themeButton.querySelector(".theme-word-light");
+      var themeName = themeButton.querySelector && themeButton.querySelector(".theme-name-light");
+      if (themeWord) themeWord.textContent = darkNow ? strings.themeOn : strings.theme;
+      else themeButton.textContent = darkNow ? strings.themeOn : strings.theme;
+      if (themeName) themeName.textContent = darkNow ? strings.themeLabelOn : strings.themeLabel;
       themeButton.setAttribute("aria-pressed", darkNow ? "true" : "false");
-      themeButton.setAttribute("aria-label", darkNow ? strings.themeLabelOn : strings.themeLabel);
+      if (!themeName) themeButton.setAttribute("aria-label", darkNow ? strings.themeLabelOn : strings.themeLabel);
     }
     textOf("hero-title", strings.title);
     textOf("phone-note", strings.eyebrow);
@@ -1043,9 +1047,13 @@
       if (!button) return;
       var darkNow = root.getAttribute("data-theme") === "dark"
         || (!root.hasAttribute("data-theme") && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-      button.textContent = darkNow ? t().themeOn : t().theme;
+      var word = button.querySelector && button.querySelector(".theme-word-light");
+      var name = button.querySelector && button.querySelector(".theme-name-light");
+      if (word) word.textContent = darkNow ? t().themeOn : t().theme;
+      else button.textContent = darkNow ? t().themeOn : t().theme;
+      if (name) name.textContent = darkNow ? t().themeLabelOn : t().themeLabel;
       button.setAttribute("aria-pressed", darkNow ? "true" : "false");
-      button.setAttribute("aria-label", darkNow ? t().themeLabelOn : t().themeLabel);
+      if (!name) button.setAttribute("aria-label", darkNow ? t().themeLabelOn : t().themeLabel);
     }
     syncLabel();
     if (!root.hasAttribute("data-theme") && window.matchMedia && !bindTheme.followed) {

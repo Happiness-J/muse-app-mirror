@@ -425,6 +425,25 @@ details:not([open]) > :not(summary) { display: none; }
   .hero-actions { align-items: stretch; }
   .brand { font-size: 0.92rem; }
 }
+.theme-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+html:not([data-theme]) :is(.theme-word-dark, .theme-name-dark) { display: none; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) :is(.theme-word-light, .theme-name-light) { display: none; }
+  html:not([data-theme]) .theme-word-dark { display: inline; }
+  html:not([data-theme]) .theme-name-dark { display: inline; }
+}
+:root[data-theme] :is(.theme-word-dark, .theme-name-dark) { display: none; }
+
 @media print {
   .site-header, .header-tools, #theme-toggle, #copy-command, .skip-link { display: none !important; }
   body { background: white; color: black; }

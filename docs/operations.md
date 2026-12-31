@@ -4076,3 +4076,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 免责声明原文没有改。`web/styles.css` 没有改。安装脚本、workflow 和已发布资产没有改。
 
 没有新的 429 重试。本轮没有暂停轮换。
+
+## M722（2026-12-31，系统深色且脚本未跑时主题按钮不再写深色）
+
+本地探针（`scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，输出写到临时文件，未 force，未下载官方安装包）被 GitHub 未认证接口拒绝：HTTP 403，`API rate limit exceeded`。没有重试。公开 latest 仍是 `muse-app-7.19.0.0`。带 token 的 schedule 探针是 run `52887907421`，`2026-12-31T02:39:18Z` 开始，`2026-12-31T02:40:15Z` 成功。探针写出 `version` 为 `7.19.0.0`，`shouldRelease` 为 false，原因是 `release muse-app-7.19.0.0 already exists`。没有高于 `7.19.0.0` 的官方包，所以没有新镜像。
+
+唯一可证明的缺陷：还没手动选主题、`app.js` 也还没跑时，系统深色已经把页面画成深色，主题按钮仍写「深色」，无障碍名称仍是「切换为深色」。这时按钮说的是当前颜色，不是按下后的颜色。
+
+修法：按钮同时放「深色 / 切换为深色」和「浅色 / 切换为浅色」。未写 `data-theme` 且系统为深色时，样式只显示后一组。已有 `data-theme` 时只留前一组，由脚本改前一组的文字。`web/styles.css` 的查询串改成 `d0fcc8baa407`，`web/app.js` 的查询串改成 `7e79b9d3f48f`。404 共用样式，查询串一起改。
+
+免责声明原文没有改。安装脚本、workflow 和已发布资产没有改。
+
+没有新的 429 重试。本轮没有暂停轮换。
