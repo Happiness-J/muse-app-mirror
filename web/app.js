@@ -738,6 +738,13 @@
           if (narrowQuery.addEventListener) narrowQuery.addEventListener("change", placeSkipLink);
           else if (narrowQuery.addListener) narrowQuery.addListener(placeSkipLink);
         }
+        if (document.fonts && document.fonts.addEventListener) {
+          document.fonts.addEventListener("loadingdone", placeSkipLink);
+        }
+        if (window.ResizeObserver) {
+          var headerWatch = new ResizeObserver(placeSkipLink);
+          headerWatch.observe(document.querySelector(".site-header"));
+        }
         skipLink.addEventListener("click", function (event) {
           var target = document.getElementById("content");
           if (!target || !event || typeof event.preventDefault !== "function") return;

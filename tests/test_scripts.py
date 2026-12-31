@@ -8204,6 +8204,21 @@ process.stdout.write(JSON.stringify({
         self.assertIn("免责声明原文没有改", section)
         self.assertNotIn("closes #", section)
 
+    def test_large_text_remeasures_the_sticky_header_before_anchor_scroll(self):
+        """200% text on a phone wraps the header; scroll padding must follow that height."""
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn("scroll-padding-top: var(--header-offset)", css)
+        self.assertIn("--header-offset: 68px", css)
+        place = self.script.split("var placeSkipLink = placeHeaderOffset = function () {", 1)[1].split("skipLink.addEventListener", 1)[0]
+        self.assertIn('setProperty("--header-offset"', place)
+        self.assertIn("header.getBoundingClientRect().height", place)
+        self.assertIn('addEventListener("resize", placeSkipLink)', place)
+        self.assertIn('document.fonts.addEventListener("loadingdone", placeSkipLink)', place)
+        self.assertIn("new ResizeObserver(placeSkipLink)", place)
+        self.assertIn('headerWatch.observe(document.querySelector(".site-header"))', place)
+        self.assertNotIn("headerWatch.observe(header)", place)
+        self.assertLess(place.index("placeSkipLink();"), place.index("ResizeObserver"))
+
     def test_copy_button_meets_the_same_tap_target_as_the_header(self):
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
         button = css.split(".command-head button {", 1)[1].split("}", 1)[0]
