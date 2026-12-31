@@ -8413,6 +8413,21 @@ process.stdout.write(JSON.stringify({
         self.assertIn("box-shadow: none", forced_ring)
         self.assertIn("forced-color-adjust: auto", forced_ring)
 
+    def test_copied_focus_ring_clears_the_green_button(self):
+        """Focus blue on the copied green is about 1.30:1; use the label color outside the green."""
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        ring = css.split(".command-head button.is-copied:focus-visible {", 1)[1].split("}", 1)[0]
+        self.assertIn("outline: 3px solid var(--accent-ink)", ring)
+        self.assertIn("outline-offset: 6px", ring)
+        self.assertIn("box-shadow: 0 0 0 3px var(--ok)", ring)
+        self.assertNotIn("outline: 3px solid var(--focus)", ring)
+        shared = css.split(".button.primary:focus-visible,", 1)[1].split("}", 1)[0]
+        self.assertNotIn(".command-head button.is-copied:focus-visible", shared)
+        forced = css.split("@media (forced-colors: active)", 1)[1].split("@media print", 1)[0]
+        forced_ring = forced.split(".command-head button.is-copied:focus-visible,", 1)[1].split("}", 1)[0]
+        self.assertIn("outline: 3px solid Highlight", forced_ring)
+        self.assertIn("box-shadow: none", forced_ring)
+
     def test_forced_colors_and_print_keep_controls_readable(self):
         """High contrast keeps buttons and states apart; dark theme still prints black on white."""
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")

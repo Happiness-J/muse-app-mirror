@@ -249,11 +249,15 @@ html.js .no-js-choice { display: none; }
 html:not(.js) #theme-toggle { display: none; }
 html.js .theme-switch { border: 0; background: transparent; }
 .button.primary:focus-visible,
-.command-head button.is-copied:focus-visible,
 .lang-switch button[aria-pressed="true"]:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 6px;
   box-shadow: 0 0 0 3px var(--accent-ink);
+}
+.command-head button.is-copied:focus-visible {
+  outline: 3px solid var(--accent-ink);
+  outline-offset: 6px;
+  box-shadow: 0 0 0 3px var(--ok);
 }
 #theme-toggle {
   border: 1px solid var(--line);
