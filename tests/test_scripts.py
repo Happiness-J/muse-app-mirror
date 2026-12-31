@@ -16980,6 +16980,24 @@ class MissingPageSkipFocusTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
 
 
+class MissingPageEarlyThemeTests(unittest.TestCase):
+    def test_operations_records_the_early_missing_theme(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M715（2026-12-31，404 的深色地址在正文脚本前仍是浅色）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("2026-12-31T04:17:48Z", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("data-theme", section)
+        self.assertIn("rgb(18, 23, 28)", section)
+        self.assertIn("本轮没有改 `scripts/install-windows.ps1`", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("`web/styles.css` 没有改", section)
+        self.assertNotIn("closes #", section)
+
+
 class MissingPageSkipLabelTests(unittest.TestCase):
 
     def test_missing_page_sets_english_lang_before_body(self):
@@ -16990,6 +17008,8 @@ class MissingPageSkipLabelTests(unittest.TestCase):
         self.assertIn("missing-lang-en", head)
         self.assertIn('lang="zh-CN"', head)
         self.assertLess(head.index(assignment), head.index("<style>"))
+        self.assertIn('root.setAttribute("data-theme", theme[1])', head)
+        self.assertLess(head.index('root.setAttribute("data-theme", theme[1])'), head.index("<style>"))
         node = shutil.which("node")
         if node is None:
             self.skipTest("node is not on PATH")
@@ -17016,6 +17036,19 @@ process.stdout.write(JSON.stringify({
   plain: run("", ""),
   theme: run("?theme=dark", "#missing-lang-en")
 }));
+function theme(search, hash) {
+  const root = { lang: "zh-CN", theme: "", setAttribute(name, value) { if (name === "data-theme") this.theme = String(value); } };
+  const context = vm.createContext({ location: { search, hash }, document: { documentElement: root } });
+  vm.runInContext(script, context, { filename: "404-theme.html" });
+  return root.theme;
+}
+process.stdout.write("\n" + JSON.stringify({
+  dark: theme("?theme=dark", ""),
+  light: theme("?lang=en&theme=light", ""),
+  fragment: theme("", "#missing-theme-dark"),
+  queryWins: theme("?theme=light", "#missing-theme-dark&theme=dark"),
+  plain: theme("", "")
+}));
 """
         with tempfile.TemporaryDirectory() as directory:
             harness_path = Path(directory) / "harness.js"
@@ -17024,12 +17057,19 @@ process.stdout.write(JSON.stringify({
             env["M700_PAGE"] = str(ROOT / "web" / "404.html")
             completed = subprocess.run([node, str(harness_path)], env=env, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=30)
         self.assertEqual(completed.returncode, 0, completed.stderr)
-        seen = json.loads(completed.stdout)
+        lines = [line for line in completed.stdout.splitlines() if line.strip()]
+        seen = json.loads(lines[0])
         self.assertEqual(seen["en"], "en")
         self.assertEqual(seen["zh"], "zh-CN")
         self.assertEqual(seen["fragment"], "en")
         self.assertEqual(seen["plain"], "zh-CN")
         self.assertEqual(seen["theme"], "en")
+        themes = json.loads(lines[1])
+        self.assertEqual(themes["dark"], "dark")
+        self.assertEqual(themes["light"], "light")
+        self.assertEqual(themes["fragment"], "dark")
+        self.assertEqual(themes["queryWins"], "light")
+        self.assertEqual(themes["plain"], "")
 
     def test_operations_records_the_missing_page_lang(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")

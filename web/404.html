@@ -26,11 +26,15 @@
       var bare = hash.charAt(0) === "#" ? hash.slice(1) : hash;
       var cut = bare.search(/[&?]/);
       var tail = cut === -1 ? "" : bare.slice(cut);
-      var lang = /(?:^|[?&])lang=(en|zh)(?:&|$)/.exec(search);
-      if (!lang) lang = /(?:^|[&?])lang=(en|zh)(?:&|$)/.exec(tail);
-      if (!lang && (cut === -1 ? bare : bare.slice(0, cut)) === "missing-lang-en") lang = ["", "en"];
-      if (!document.documentElement || !lang) return;
-      document.documentElement.lang = lang[1] === "en" ? "en" : "zh-CN";
+      var lang = /(?:^|[?&])lang=(en|zh)(?:&|$)/.exec(search) || /(?:^|[&?])lang=(en|zh)(?:&|$)/.exec(tail);
+      var anchorName = cut === -1 ? bare : bare.slice(0, cut);
+      if (!lang && anchorName === "missing-lang-en") lang = ["", "en"];
+      var theme = /(?:^|[?&])theme=(dark|light)(?:&|$)/.exec(search) || /(?:^|[&?])theme=(dark|light)(?:&|$)/.exec(tail);
+      if (!theme && anchorName.indexOf("missing-theme-") === 0) theme = ["", anchorName.slice(14)];
+      var root = document.documentElement;
+      if (!root) return;
+      if (lang) document.documentElement.lang = lang[1] === "en" ? "en" : "zh-CN";
+      if (theme && (theme[1] === "dark" || theme[1] === "light") && root.setAttribute) root.setAttribute("data-theme", theme[1]);
     })();
   </script>
   <style>
