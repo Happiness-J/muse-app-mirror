@@ -1048,14 +1048,14 @@
       button.setAttribute("aria-label", darkNow ? t().themeLabelOn : t().themeLabel);
     }
     syncLabel();
-    if (!root.hasAttribute("data-theme") && window.matchMedia && !root.dataset.themeMedia) {
+    if (!root.hasAttribute("data-theme") && window.matchMedia && !bindTheme.followed) {
       var media = window.matchMedia("(prefers-color-scheme: dark)");
       var follow = function () {
         if (!root.hasAttribute("data-theme")) syncLabel();
       };
       if (media.addEventListener) media.addEventListener("change", follow);
       if (media.addListener) media.addListener(follow);
-      root.dataset.themeMedia = "1";
+      bindTheme.followed = true;
     }
     if (button && !button.dataset.bound) {
       button.dataset.bound = "1";

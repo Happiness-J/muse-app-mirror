@@ -4071,7 +4071,7 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 
 唯一可证明的缺陷：没有手动选择时，系统从浅色切到深色，页面颜色跟着变，主题按钮仍写「深色」，`aria-pressed` 仍是 `false`。这时再点按钮会写成浅色。手动选定之后，系统再变不会改掉已选的主题。
 
-修法：未写 `data-theme` 时监听 `prefers-color-scheme` 的变化，只更新按钮文字、`aria-pressed` 和 `aria-label`。已有手动选择时不监听结果。`web/app.js` 的查询串改成 `b81c6512ce68`。
+修法：未写 `data-theme` 时监听 `prefers-color-scheme` 的变化，只更新按钮文字、`aria-pressed` 和 `aria-label`。已有手动选择时不监听结果。`web/app.js` 的查询串改成 `ac5f5cd25004`。
 
 免责声明原文没有改。`web/styles.css` 没有改。安装脚本、workflow 和已发布资产没有改。
 

@@ -8200,7 +8200,7 @@ process.stdout.write(JSON.stringify({
         self.assertIn("1798695111", section)
         self.assertIn("prefers-color-scheme", section)
         self.assertIn("aria-pressed", section)
-        self.assertIn("b81c6512ce68", section)
+        self.assertIn("ac5f5cd25004", section)
         self.assertIn("免责声明原文没有改", section)
         self.assertNotIn("closes #", section)
 
