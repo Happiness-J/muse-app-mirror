@@ -287,7 +287,7 @@
       return;
     }
     var existing = [];
-    (host.children || []).forEach(function (node) {
+    Array.prototype.forEach.call(host.children || [], function (node) {
       if (String(node.tagName || node.nodeName || "").toLowerCase() === "number-flow") existing.push(node);
     });
     if (existing.length === 4) {
@@ -1400,7 +1400,7 @@
     var host = ensureVersionDigits();
     if (!host) return;
     var parts = [];
-    (host.children || []).forEach(function (node) {
+    Array.prototype.forEach.call(host.children || [], function (node) {
       if (String(node.tagName || node.nodeName || "").toLowerCase() !== "number-flow") return;
       parts.push(String(node.textContent || node.value || ""));
     });
