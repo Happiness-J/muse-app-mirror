@@ -16195,12 +16195,13 @@ function element(tag) {
 }
 const elements = {};
 function make(id, tag) { const node = element(tag || "button"); node.id = id; elements[id] = node; return node; }
-["status","release-meta","main-download","main-download-label","main-download-meta","dependencies","verification-links","release-page-link","hash-value","hash-label","copy-hash","copy-command","copy-status","copy-name-status","install-command","lang-zh","lang-en","lang-status","nav-faq","hero-title","guide-errors","verify-command","verify-note","faq-3-a","nav-store","meta-description","og-locale","og-locale-alternate","og-url","canonical","og-title","og-description","twitter-title","twitter-description","twitter-url","og-image-alt","twitter-image-alt","hreflang-zh","hreflang-en","hreflang-x"].forEach((id)=>make(id));
+["status","release-meta","main-download","main-download-label","main-download-meta","dependencies","verification-links","release-page-link","hash-value","hash-label","copy-hash","copy-command","copy-status","copy-name-status","install-command","lang-zh","lang-en","lang-status","nav-faq","hero-title","guide-errors","verify-command","verify-note","faq-3-a","nav-store","meta-description","og-locale","og-locale-alternate","og-url","canonical","og-title","og-description","twitter-title","twitter-description","twitter-url","og-image-alt","twitter-image-alt","structured","hreflang-zh","hreflang-en","hreflang-x"].forEach((id)=>make(id));
 elements["og-locale"].setAttribute("content", "zh_CN");
 elements["og-locale-alternate"].setAttribute("content", "en_US");
 elements["og-url"].setAttribute("content", "https://happiness-j.github.io/muse-app-mirror/");
 elements["twitter-url"].setAttribute("content", "https://happiness-j.github.io/muse-app-mirror/");
 elements["canonical"].setAttribute("href", "https://happiness-j.github.io/muse-app-mirror/");
+elements["structured"].textContent = JSON.stringify({"@context":"https://schema.org","@type":"SoftwareApplication","url":"https://happiness-j.github.io/muse-app-mirror/"});
 elements["hreflang-zh"].setAttribute("hreflang", "zh-CN");
 elements["hreflang-en"].setAttribute("hreflang", "en");
 elements["hreflang-x"].setAttribute("hreflang", "x-default");
@@ -16243,6 +16244,7 @@ const document = {
     if (selector === 'meta[property="og:url"]') return elements["og-url"];
     if (selector === 'meta[name="twitter:url"]') return elements["twitter-url"];
     if (selector === 'link[rel="canonical"]') return elements["canonical"];
+    if (selector === 'script[type="application/ld+json"]') return [elements["structured"]];
     if (selector === 'meta[property="og:title"]') return elements["og-title"];
     if (selector === 'meta[property="og:description"]') return elements["og-description"];
     if (selector === 'meta[name="twitter:title"]') return elements["twitter-title"];
@@ -16253,6 +16255,7 @@ const document = {
   },
   querySelectorAll(selector){
     if (selector === 'link[rel="alternate"][hreflang]') return [elements["hreflang-zh"], elements["hreflang-en"], elements["hreflang-x"]];
+    if (selector === 'script[type="application/ld+json"]') return [elements["structured"]];
     return [];
   },
   execCommand(){ return false; },
@@ -16287,7 +16290,7 @@ setImmediate(() => {
     info: elements["install-info"].getAttribute("aria-label"),
     notice: elements["notice"].getAttribute("aria-label")
   };
-  const english = { lang: document.documentElement.lang, title: document.title, locale: elements["og-locale"].getAttribute("content"), localeAlternate: elements["og-locale-alternate"].getAttribute("content"), ogUrl: elements["og-url"].getAttribute("content"), twitterUrl: elements["twitter-url"].getAttribute("content"), canonical: elements["canonical"].getAttribute("href"), hreflangZh: elements["hreflang-zh"].getAttribute("href"), hreflangEn: elements["hreflang-en"].getAttribute("href"), hreflangX: elements["hreflang-x"].getAttribute("href"), description: elements["meta-description"].getAttribute("content"), ogTitle: elements["og-title"].getAttribute("content"), ogDescription: elements["og-description"].getAttribute("content"), twitterTitle: elements["twitter-title"].getAttribute("content"), twitterDescription: elements["twitter-description"].getAttribute("content"), imageAlt: elements["og-image-alt"].getAttribute("content"), twitterImageAlt: elements["twitter-image-alt"].getAttribute("content"), search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), verify: elements["verify-command"].textContent, note: elements["verify-note"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id, zhCurrent: elements["lang-zh"].getAttribute("aria-current"), enCurrent: elements["lang-en"].getAttribute("aria-current"), zhLabel: elements["lang-zh"].getAttribute("aria-label"), enLabel: elements["lang-en"].getAttribute("aria-label"), open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})), langLive: elements["lang-status"].textContent };
+  const english = { lang: document.documentElement.lang, title: document.title, locale: elements["og-locale"].getAttribute("content"), localeAlternate: elements["og-locale-alternate"].getAttribute("content"), ogUrl: elements["og-url"].getAttribute("content"), twitterUrl: elements["twitter-url"].getAttribute("content"), canonical: elements["canonical"].getAttribute("href"), structuredUrl: JSON.parse(elements["structured"].textContent).url, hreflangZh: elements["hreflang-zh"].getAttribute("href"), hreflangEn: elements["hreflang-en"].getAttribute("href"), hreflangX: elements["hreflang-x"].getAttribute("href"), description: elements["meta-description"].getAttribute("content"), ogTitle: elements["og-title"].getAttribute("content"), ogDescription: elements["og-description"].getAttribute("content"), twitterTitle: elements["twitter-title"].getAttribute("content"), twitterDescription: elements["twitter-description"].getAttribute("content"), imageAlt: elements["og-image-alt"].getAttribute("content"), twitterImageAlt: elements["twitter-image-alt"].getAttribute("content"), search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), verify: elements["verify-command"].textContent, note: elements["verify-note"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id, zhCurrent: elements["lang-zh"].getAttribute("aria-current"), enCurrent: elements["lang-en"].getAttribute("aria-current"), zhLabel: elements["lang-zh"].getAttribute("aria-label"), enLabel: elements["lang-en"].getAttribute("aria-label"), open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})), langLive: elements["lang-status"].textContent };
   const fresh = guide.children.filter((child)=>child.tagName==="details");
   english.open = fresh.filter((row)=>row.open).map((row)=>row.children[0] ? row.children[0].textContent : "");
   document.activeElement = elements["nav-store"];
@@ -16298,7 +16301,7 @@ setImmediate(() => {
     info: elements["install-info"].getAttribute("aria-label"),
     notice: elements["notice"].getAttribute("aria-label")
   };
-  const chinese = { lang: document.documentElement.lang, title: document.title, locale: elements["og-locale"].getAttribute("content"), localeAlternate: elements["og-locale-alternate"].getAttribute("content"), ogUrl: elements["og-url"].getAttribute("content"), twitterUrl: elements["twitter-url"].getAttribute("content"), canonical: elements["canonical"].getAttribute("href"), hreflangZh: elements["hreflang-zh"].getAttribute("href"), hreflangEn: elements["hreflang-en"].getAttribute("href"), hreflangX: elements["hreflang-x"].getAttribute("href"), description: elements["meta-description"].getAttribute("content"), imageAlt: elements["og-image-alt"].getAttribute("content"), twitterImageAlt: elements["twitter-image-alt"].getAttribute("content"), search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, verify: elements["verify-command"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id, zhCurrent: elements["lang-zh"].getAttribute("aria-current"), enCurrent: elements["lang-en"].getAttribute("aria-current"), zhLabel: elements["lang-zh"].getAttribute("aria-label"), enLabel: elements["lang-en"].getAttribute("aria-label"), langLive: elements["lang-status"].textContent };
+  const chinese = { lang: document.documentElement.lang, title: document.title, locale: elements["og-locale"].getAttribute("content"), localeAlternate: elements["og-locale-alternate"].getAttribute("content"), ogUrl: elements["og-url"].getAttribute("content"), twitterUrl: elements["twitter-url"].getAttribute("content"), canonical: elements["canonical"].getAttribute("href"), structuredUrl: JSON.parse(elements["structured"].textContent).url, hreflangZh: elements["hreflang-zh"].getAttribute("href"), hreflangEn: elements["hreflang-en"].getAttribute("href"), hreflangX: elements["hreflang-x"].getAttribute("href"), description: elements["meta-description"].getAttribute("content"), imageAlt: elements["og-image-alt"].getAttribute("content"), twitterImageAlt: elements["twitter-image-alt"].getAttribute("content"), search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, verify: elements["verify-command"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id, zhCurrent: elements["lang-zh"].getAttribute("aria-current"), enCurrent: elements["lang-en"].getAttribute("aria-current"), zhLabel: elements["lang-zh"].getAttribute("aria-label"), enLabel: elements["lang-en"].getAttribute("aria-label"), langLive: elements["lang-status"].textContent };
   process.stdout.write(JSON.stringify({ failed, live, english, chinese, regions: { en: englishRegions, zh: chineseRegions }, stored: storage["muse-mirror-lang"] || "", rowCount: rows.length }));
 });
 """
@@ -16323,6 +16326,9 @@ setImmediate(() => {
         self.assertEqual(seen["english"]["ogUrl"], "https://happiness-j.github.io/muse-app-mirror/?lang=en")
         self.assertEqual(seen["english"]["twitterUrl"], "https://happiness-j.github.io/muse-app-mirror/?lang=en")
         self.assertEqual(seen["english"]["canonical"], "https://happiness-j.github.io/muse-app-mirror/?lang=en")
+        self.assertEqual(seen["english"]["structuredUrl"], "https://happiness-j.github.io/muse-app-mirror/?lang=en")
+        self.assertEqual(seen["english"]["structuredUrl"], seen["english"]["canonical"])
+        self.assertEqual(seen["english"]["structuredUrl"], seen["english"]["ogUrl"])
         self.assertEqual(seen["english"]["hreflangZh"], "https://happiness-j.github.io/muse-app-mirror/")
         self.assertEqual(seen["english"]["hreflangEn"], "https://happiness-j.github.io/muse-app-mirror/?lang=en")
         self.assertEqual(seen["english"]["hreflangX"], "https://happiness-j.github.io/muse-app-mirror/")
@@ -16344,6 +16350,8 @@ setImmediate(() => {
         self.assertEqual(seen["chinese"]["ogUrl"], "https://happiness-j.github.io/muse-app-mirror/")
         self.assertEqual(seen["chinese"]["twitterUrl"], "https://happiness-j.github.io/muse-app-mirror/")
         self.assertEqual(seen["chinese"]["canonical"], "https://happiness-j.github.io/muse-app-mirror/")
+        self.assertEqual(seen["chinese"]["structuredUrl"], "https://happiness-j.github.io/muse-app-mirror/")
+        self.assertEqual(seen["chinese"]["structuredUrl"], seen["chinese"]["canonical"])
         self.assertEqual(seen["chinese"]["hreflangZh"], "https://happiness-j.github.io/muse-app-mirror/")
         self.assertEqual(seen["chinese"]["hreflangEn"], "https://happiness-j.github.io/muse-app-mirror/?lang=en")
         self.assertEqual(seen["chinese"]["hreflangX"], "https://happiness-j.github.io/muse-app-mirror/")
@@ -19090,6 +19098,25 @@ class ReadmeLiveSignerExitTests(unittest.TestCase):
         self.assertIn("muse-app-7.19.0.0", section)
         self.assertIn("2026-12-31T17:57:55Z", section)
         self.assertIn("The Authenticode signer for", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+
+
+
+class StructuredDataLanguageUrlTests(unittest.TestCase):
+    def test_operations_records_the_structured_data_language_url(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M769（2027-01-01，英文 JSON-LD 地址仍指向中文页）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("SoftwareApplication.url", section)
+        self.assertIn("403524aeeef3", section)
         self.assertIn("安装脚本没有改", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)
