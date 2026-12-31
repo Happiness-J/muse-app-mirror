@@ -486,3 +486,107 @@ number-flow { font-variant-numeric: tabular-nums; }
 .missing-card p { margin: 12px 0 0; color: var(--muted); line-height: 1.55; }
 .missing-card .button { margin-top: 16px; background: var(--accent); color: var(--accent-ink); }
 .missing-card .button:hover { background: var(--accent-2); }
+
+@media (forced-colors: active) {
+  .button,
+  .lang-switch button,
+  #theme-toggle,
+  .command-head button,
+  .missing-card .button {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    opacity: 1;
+    forced-color-adjust: none;
+  }
+  .button.primary,
+  .missing-card .button,
+  .lang-switch button[aria-pressed="true"],
+  .command-head button.is-copied {
+    border: 2px solid Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .button.disabled,
+  .button[aria-disabled="true"] {
+    border-style: dashed;
+    opacity: 1;
+  }
+  .button.primary:focus-visible,
+  .command-head button.is-copied:focus-visible,
+  .lang-switch button[aria-pressed="true"]:focus-visible {
+    outline-color: Highlight;
+  }
+  .status.error,
+  .status.ok {
+    border: 1px solid ButtonText;
+    color: ButtonText;
+    background: ButtonFace;
+    forced-color-adjust: none;
+  }
+  .status.error { border-left: 6px solid ButtonText; }
+  .status.ok { border-left: 6px solid Highlight; }
+  .brand-mark { forced-color-adjust: auto; }
+  html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) .missing-card .button {
+    border: 2px solid Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+@media print {
+  :root,
+  :root[data-theme="dark"],
+  :root:not([data-theme="light"]) {
+    --bg: #fff;
+    --bg-2: #fff;
+    --ink: #000;
+    --muted: #222;
+    --line: #000;
+    --card: #fff;
+    --card-line: #000;
+    --accent: #000;
+    --accent-ink: #fff;
+    --accent-2: #000;
+    --code: #000;
+    --code-bg: #fff;
+    --focus: #000;
+    --warn: #000;
+    --ok: #000;
+    --rule: #000;
+  }
+  body, .lead, .eyebrow, .notice, .file-meta, .muted, .fail-line, .faq details p, .site-footer {
+    color: #000;
+  }
+  .button.primary, .missing-card .button {
+    background: #fff;
+    color: #000;
+    border: 2px solid #000;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .button.ghost, .command-head button, #theme-toggle, .lang-switch button {
+    color: #000;
+    border-color: #000;
+  }
+  pre, .status {
+    background: #fff;
+    color: #000;
+    border: 1px solid #000;
+  }
+  a { color: #000; text-decoration: underline; }
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.75em;
+    overflow-wrap: anywhere;
+  }
+  html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) :is(body, .brand, .missing-card, .missing-card p, .site-header) {
+    color: #000;
+    background: #fff;
+  }
+  html:is([data-theme], :has(#missing-theme-dark:target, #missing-theme-light:target)) .missing-card .button {
+    background: #fff;
+    color: #000;
+    border: 2px solid #000;
+  }
+}
