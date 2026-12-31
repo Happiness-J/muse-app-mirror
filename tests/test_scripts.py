@@ -8333,6 +8333,21 @@ process.stdout.write(JSON.stringify({
         self.assertIn("height: auto", revealed)
         self.assertLess(css.index(".visually-hidden:focus,"), css.index(".visually-hidden:focus-visible"))
 
+    def test_primary_focus_ring_clears_the_cinnabar_button(self):
+        """A page-colored ring on the cinnabar button is under 3:1; use card inside ink."""
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        ring = css.split(".button.primary:focus-visible,", 1)[1].split("}", 1)[0]
+        self.assertIn("outline: 3px solid var(--ink)", ring)
+        self.assertIn("outline-offset: 6px", ring)
+        self.assertIn("box-shadow: 0 0 0 3px var(--card)", ring)
+        self.assertNotIn("outline-color: var(--bg)", ring)
+        self.assertLess(css.index("box-shadow: 0 0 0 3px var(--card)"), css.index("@media (forced-colors: active)"))
+        forced = css.split("@media (forced-colors: active)", 1)[1].split("@media print", 1)[0]
+        forced_ring = forced.split(".button.primary:focus-visible,", 1)[1].split("}", 1)[0]
+        self.assertIn("outline: 3px solid Highlight", forced_ring)
+        self.assertIn("box-shadow: none", forced_ring)
+        self.assertIn("forced-color-adjust: auto", forced_ring)
+
     def test_forced_colors_and_print_keep_controls_readable(self):
         """High contrast keeps buttons and states apart; dark theme still prints black on white."""
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
