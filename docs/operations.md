@@ -4129,3 +4129,11 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 现在下载前先看这个名字。是文件夹、链接或联接就停在退出码 39，红字写它原样留下，包括它指向的内容，下一步是把这个名字挪开再跑同一条命令。还没下载，也没安装。普通文件仍按原来的步骤替换。仓库 `scripts/install-windows.ps1` 改了这一处。已发布的 `Install-Muse.ps1` 没有改，仍是 89515 字节、CRLF、`ScriptVersion: 2026-12-28`。仓库脚本现在是 89208 字节、LF，CRLF 是 90700 字节。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M748（2026-12-31，中文下载步骤补上开始菜单能打开的就是这次登记）
+
+只读探测（公开商店包 `9PPFK9B2FP5M` / `Facebook.Muse`，仓库 `scripts/probe_release.py` 未带仓库、未 force、未使用凭据，未下载官方安装包）：`2026-12-31T16:58:42Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`（arm64/x64）。没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。不带仓库的探针文件里 `releaseExists` 是 false、`shouldRelease` 是 true，只因没查 GitHub。没有新版，不发布。未改仓库 `probe.json`。
+
+下载与安装这一节，英文写了开始菜单里能看到的 Muse 就是这次登记能打开的那一份，中文没有对应的一句。安装脚本成功时写从开始菜单打开。中文 README 补上这一句。英文 README 没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
