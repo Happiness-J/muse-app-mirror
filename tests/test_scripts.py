@@ -8127,7 +8127,7 @@ process.stdout.write(JSON.stringify({
 
     def test_print_keeps_the_install_command_and_hides_screen_controls(self):
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
-        self.assertEqual(css.count("@media print"), 1)
+        self.assertEqual(css.count("@media print"), 2)
         printed = css.split("@media print", 1)[1]
         self.assertIn("#copy-command", printed)
         self.assertIn("display: none", printed)
@@ -8313,6 +8313,25 @@ process.stdout.write(JSON.stringify({
         self.assertIn("width: auto", revealed)
         self.assertIn("height: auto", revealed)
         self.assertLess(css.index(".visually-hidden:focus,"), css.index(".visually-hidden:focus-visible"))
+
+    def test_forced_colors_and_print_keep_controls_readable(self):
+        """High contrast keeps buttons and states apart; dark theme still prints black on white."""
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        forced = css.split("@media (forced-colors: active)", 1)[1].split("@media print", 1)[0]
+        self.assertIn("border: 1px solid ButtonText", forced)
+        self.assertIn(".button.primary", forced)
+        self.assertIn("background: Highlight", forced)
+        self.assertIn("color: HighlightText", forced)
+        self.assertIn(".status.error { border-left: 6px solid ButtonText; }", forced)
+        self.assertIn(".status.ok { border-left: 6px solid Highlight; }", forced)
+        self.assertIn("border-style: dashed", forced)
+        printed = css.split("@media print", 2)[2]
+        self.assertIn("--code-bg: #fff", printed)
+        self.assertIn("--ink: #000", printed)
+        self.assertIn("color: #000", printed)
+        self.assertIn('a[href^="http"]::after', printed)
+        self.assertIn('content: " (" attr(href) ")"', printed)
+        self.assertLess(css.index("@media (max-width: 720px)"), css.index("@media (forced-colors: active)"))
 
 
 class RuntimeRegistrationFixtureTests(unittest.TestCase):

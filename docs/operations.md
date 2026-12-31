@@ -4102,3 +4102,18 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 免责声明原文没有改。`web/styles.css` 没有改。`web/app.js` 没有改。安装脚本、workflow 和已发布资产没有改。
 
 没有新的 429 重试。本轮没有暂停轮换。
+
+
+## M729（2026-12-31，高对比按钮和深色打印不可读）
+
+本地探针（`scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，输出写到临时文件，未 force，未下载官方安装包）被 GitHub 未认证接口拒绝：HTTP 403，`API rate limit exceeded`。没有重试，没有写出探针文件。公开 latest 仍是 `muse-app-7.19.0.0`。没有高于 `7.19.0.0` 的官方包，所以没有新镜像。
+
+真实浏览器开了 `forced-colors: active`，并分别用浅色和深色做了打印预览。普通浅色打印是白底黑字，命令没有被裁掉。
+
+可证明的缺陷有两处。Windows 高对比下，主下载钮失去边框，禁用只剩 0.55 透明度，选中语言、已复制、失败和成功都回到同一套前景色，按钮和状态分不开。深色主题打印时正文 `#e7eef6` 落在白纸上，对比约 1.17:1；代码块背景 `#121820` 会整块印黑。404 的深色主题同样把正文印成白字。
+
+修法：`forced-colors` 下按钮用 `ButtonText` 边框，主按钮、选中语言和已复制用 `Highlight`，禁用改成虚线，失败和成功用不同的左边线。打印再写一套黑字白底，盖过深色变量；外链在纸上带出地址。`web/styles.css` 的查询串改成 `b2adab1a325d`。404 共用这份样式，查询串一起改。
+
+免责声明原文没有改。本轮没有改 `web/app.js`。安装脚本、workflow 和已发布的 `Install-Muse.ps1` 没有改。
+
+没有新的 429 重试。本轮没有暂停轮换。
