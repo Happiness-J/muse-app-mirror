@@ -262,7 +262,30 @@
       else if (node !== ensureVersionDigits()) text += node.textContent || "";
     });
     var host = byId("version-digits");
-    var digits = host && !host.hidden ? (host.textContent || "") : "";
+    var digits = "";
+    if (host && !host.hidden) {
+      digits = host.textContent || "";
+      if (!/\d/.test(digits)) {
+        var parts = [];
+        Array.prototype.forEach.call(host.children || [], function (node) {
+          if (String(node.tagName || node.nodeName || "").toLowerCase() !== "number-flow") return;
+          var shown = [];
+          var root = node.shadowRoot;
+          if (root && root.querySelectorAll) {
+            Array.prototype.forEach.call(root.querySelectorAll(".digit__num"), function (digit) {
+              if (!digit.hasAttribute("inert")) shown.push(digit.textContent || "");
+            });
+          }
+          if (!shown.length) {
+            var fallback = node.value;
+            if (fallback === undefined || fallback === null || fallback === "") fallback = node.textContent || "";
+            shown.push(String(fallback));
+          }
+          parts.push(shown.join(""));
+        });
+        if (parts.length) digits = parts.join(".");
+      }
+    }
     return (text + digits).replace(/\s+/g, " ").trim();
   }
 

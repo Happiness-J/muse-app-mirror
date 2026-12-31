@@ -4052,3 +4052,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 修法：`ci.yml` 增加并发组 `ci-${{ github.workflow }}-${{ github.ref }}`，`cancel-in-progress` 是 false。同一 ref 的下一次 CI 排队，不取消已经开始的那一次。权限、超时、触发和三个 job 没有改。mirror、Pages 和 ARM64 真装没有改。免责声明原文没有改。安装脚本和已发布资产没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M719（2026-12-31，版本行的无障碍名称读到可见数字）
+
+探针 `2026-12-31T04:53:19Z`：`Facebook.Muse` `7.19.0.0`，`shouldRelease` 为 `false`，`release muse-app-7.19.0.0 already exists`。没有高于 `7.19.0.0` 的官方包。
+
+四张视口截图在 `shots-m719`：桌面深色与浅色都是 `1280×800`，移动深色与浅色都是 `390×844`。版本行可见 `7.19.0.0`，下载钮在首屏，`scrollWidth` 减去 `clientWidth` 是 0。移动两张与 `shots-m703` 逐像素相同。桌面浅色也逐像素相同。桌面深色只剩抗锯齿上的单通道差，没有遮挡、截断或错位。
+
+可见数字在 `number-flow` 的 Shadow DOM 里。`versionLineName` 只读宿主的 `textContent`，那里是空的，无障碍名称停在 `版本 ...`。现在宿主没有数字时，改读每个 `.digit__num` 里没有 `inert` 的可见数字，再拼成 `7.19.0.0`。隔离 Chrome 里深色桌面和浅色移动的 `aria-label` 都含 `版本 7.19.0.0`。`web/app.js` 的查询串改成 `9e9ebb81a234`。
+
+免责声明原文没有改。`web/styles.css` 没有改。安装脚本、workflow 和已发布资产没有改。
