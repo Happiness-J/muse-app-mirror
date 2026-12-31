@@ -1,6 +1,10 @@
 (function () {
   "use strict";
 
+  if (document.documentElement && document.documentElement.classList) {
+    document.documentElement.classList.add("js");
+  }
+
   var config = window.MUSE_MIRROR_CONFIG || {};
   var reportHref = "https://github.com/Happiness-J/muse-app-mirror/issues/new?template=bug_report.yml";
   var lang = "zh";
@@ -60,7 +64,7 @@
       faq3aBefore: "不是。这是非官方镜像，不是微软商店入口。商店能用时请用 ",
       faq3aAfter: "。",
       faq4q: "没有 JavaScript 呢",
-      faq4a: "上面的命令仍可复制。下载钮打开最新 Release。到 Assets 里下名字以 Facebook.Muse_ 开头、以 .msixbundle 结尾的那一个。不要按下拉列表的第一行。uploading- 开头的名字不是安装包。",
+      faq4a: "上面的命令仍可复制。下载钮打开最新 Release。到 Assets 里下名字以 Facebook.Muse_ 开头、以 .msixbundle 结尾的那一个。不要按下拉列表的第一行。uploading- 开头的名字不是安装包。页首的中文、English、深色、浅色是普通链接，不用脚本。",
       noticeLabel: "声明：",
       notice: "本项目与 Meta、Microsoft 无关联。Muse 的账号、服务地区与功能可用性由 Meta 官方决定；本镜像不绕过账号、地区、授权或组织策略限制。若官方渠道可用，请优先使用 Microsoft Store。",
       footer: "Muse App Mirror · 代码以 MIT 许可开源，安装包版权归其各自权利人所有。",
@@ -158,7 +162,7 @@
       faq3aBefore: "No. This is an unofficial mirror, not the Microsoft Store entry. Use the ",
       faq3aAfter: " when it works.",
       faq4q: "What if JavaScript is off?",
-      faq4a: "The command above can still be copied. The download button opens the latest Release. In Assets, download the file whose name starts with Facebook.Muse_ and ends with .msixbundle. Do not take the first row. A name that starts with uploading- is not an installer.",
+      faq4a: "The command above can still be copied. The download button opens the latest Release. In Assets, download the file whose name starts with Facebook.Muse_ and ends with .msixbundle. Do not take the first row. A name that starts with uploading- is not an installer. At the top, 中文, English, 深色, and 浅色 are ordinary links and need no script.",
       noticeLabel: "Notice:",
       notice: "This project is not affiliated with Meta or Microsoft. Muse accounts, service regions, and feature availability are decided by Meta. This mirror does not bypass account, region, license, or organization policy. If the Microsoft Store is available, use that instead.",
       footer: "Muse App Mirror · Code is MIT licensed. Installer copyrights belong to their respective owners.",
