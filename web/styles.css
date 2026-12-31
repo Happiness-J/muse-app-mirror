@@ -251,9 +251,9 @@ html.js .theme-switch { border: 0; background: transparent; }
 .button.primary:focus-visible,
 .command-head button.is-copied:focus-visible,
 .lang-switch button[aria-pressed="true"]:focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--focus);
   outline-offset: 6px;
-  box-shadow: 0 0 0 3px var(--card);
+  box-shadow: 0 0 0 3px var(--accent-ink);
 }
 #theme-toggle {
   border: 1px solid var(--line);
