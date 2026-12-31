@@ -105,7 +105,7 @@
           var home = "./" + (kept.length ? "?" + kept.join("&") : "") + anchor;
           link.href = home;
           if (brand) brand.href = home;
-          var english = lang && lang[1] === "en";
+          var english = (lang && lang[1] === "en") || anchorName === "missing-lang-en";
           if (title) title.textContent = english ? "Page not found" : "找不到这一页";
           var root = document.documentElement;
           if (english && root) root.lang = "en";
