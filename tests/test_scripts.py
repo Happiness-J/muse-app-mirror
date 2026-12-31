@@ -8193,6 +8193,17 @@ process.stdout.write(JSON.stringify({
         self.assertIn("免责声明原文没有改", section)
         self.assertNotIn("closes #", section)
 
+    def test_operations_records_the_system_theme_label(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M720（2026-12-31，未手动选主题时系统切换会改按钮）", 1)[1]
+        self.assertIn("API rate limit exceeded", section)
+        self.assertIn("1798695111", section)
+        self.assertIn("prefers-color-scheme", section)
+        self.assertIn("aria-pressed", section)
+        self.assertIn("ac5f5cd25004", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertNotIn("closes #", section)
+
     def test_copy_button_meets_the_same_tap_target_as_the_header(self):
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
         button = css.split(".command-head button {", 1)[1].split("}", 1)[0]
@@ -16367,6 +16378,104 @@ process.stdout.write(JSON.stringify({ english: english, chinese: elements["nav-f
         self.assertEqual(seen["english"], "FAQ")
         self.assertEqual(seen["chinese"], "常见问题")
         self.assertEqual(seen["lang"], "zh-CN")
+
+
+class DownloadPageSystemThemeLabelTests(unittest.TestCase):
+    """A system theme change updates the toggle before the visitor picks one."""
+
+    def test_unpinned_theme_follows_a_system_change(self):
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        bind = script.split("  function bindTheme()", 1)[1].split("  function bindHashCopy()", 1)[0]
+        self.assertIn('media.addEventListener("change", follow)', bind)
+        self.assertIn("media.addListener(follow)", bind)
+        self.assertIn('if (!root.hasAttribute("data-theme")) syncLabel();', bind)
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node is not on PATH")
+        page = script
+        cut = page.rfind("  bindTheme();")
+        page = page[:cut] + "  bindTheme();\n})();\n"
+        harness = r"""
+const fs = require("fs");
+const vm = require("vm");
+const pageSource = fs.readFileSync(process.env.M720_PAGE, "utf8");
+function element(tag) {
+  const node = {
+    tagName: tag, id: "", children: [], attributes: {}, dataset: {}, listeners: {}, _text: "",
+    set textContent(value) { this._text = String(value); },
+    get textContent() { return this._text || ""; },
+    setAttribute(name, value) { this.attributes[name] = String(value); if (name === "data-theme") this.dataset.theme = String(value); },
+    getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null; },
+    hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name); },
+    removeAttribute(name) { delete this.attributes[name]; if (name === "data-theme") delete this.dataset.theme; },
+    addEventListener(type, handler) { this.listeners[type] = handler; },
+    click() { if (this.listeners.click) this.listeners.click(); }
+  };
+  return node;
+}
+const button = element("button");
+button.id = "theme-toggle";
+const root = element("html");
+const storage = {};
+let dark = false;
+const media = {
+  get matches() { return dark; },
+  addEventListener(type, handler) { this.change = handler; },
+  addListener(handler) { this.legacy = handler; }
+};
+const locationState = { search: "", hash: "" };
+const document = {
+  documentElement: root,
+  title: "",
+  getElementById(id) { return id === "theme-toggle" ? button : null; },
+  querySelector() { return null; },
+  querySelectorAll() { return []; },
+  createElement() { return element("span"); }
+};
+const windowObject = {
+  location: locationState,
+  navigator: { language: "zh-CN" },
+  localStorage: {
+    getItem(key) { return Object.prototype.hasOwnProperty.call(storage, key) ? storage[key] : null; },
+    setItem(key, value) { storage[key] = String(value); }
+  },
+  history: { replaceState(_s, _t, url) { locationState.search = String(url).split("#")[0]; } },
+  matchMedia() { return media; },
+  setTimeout() { return 0; },
+  addEventListener() {}
+};
+windowObject.window = windowObject;
+vm.runInContext(pageSource, vm.createContext({ window: windowObject, document, navigator: windowObject.navigator, console }), { filename: "app.js" });
+const before = { text: button.textContent, pressed: button.getAttribute("aria-pressed"), label: button.getAttribute("aria-label") };
+dark = true;
+media.change();
+const followed = { text: button.textContent, pressed: button.getAttribute("aria-pressed"), label: button.getAttribute("aria-label"), theme: root.getAttribute("data-theme") };
+button.click();
+const pinned = { text: button.textContent, pressed: button.getAttribute("aria-pressed"), theme: root.getAttribute("data-theme"), search: locationState.search };
+dark = false;
+if (media.change) media.change();
+const stayed = { text: button.textContent, theme: root.getAttribute("data-theme"), search: locationState.search };
+process.stdout.write(JSON.stringify({ before, followed, pinned, stayed, legacy: typeof media.legacy }));
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            page_path = root / "app.js"
+            harness_path = root / "harness.js"
+            page_path.write_text(page, encoding="utf-8")
+            harness_path.write_text(harness, encoding="utf-8")
+            env = os.environ.copy()
+            env["M720_PAGE"] = str(page_path)
+            completed = subprocess.run([node, str(harness_path)], env=env, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=30)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        seen = json.loads(completed.stdout)
+        self.assertEqual(seen["before"], {"text": "深色", "pressed": "false", "label": "切换为深色"})
+        self.assertEqual(seen["followed"], {"text": "浅色", "pressed": "true", "label": "切换为浅色", "theme": None})
+        self.assertEqual(seen["pinned"]["theme"], "light")
+        self.assertIn("theme=light", seen["pinned"]["search"])
+        self.assertEqual(seen["pinned"]["text"], "深色")
+        self.assertEqual(seen["stayed"]["theme"], "light")
+        self.assertEqual(seen["stayed"]["text"], "深色")
+        self.assertEqual(seen["legacy"], "function")
 
 
 class DownloadPageReturnVisitTests(unittest.TestCase):
