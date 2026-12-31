@@ -161,7 +161,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 41 | 校验文件名带了路径 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
 | 42 | 清单点名的文件缺失 | 把点名的文件下到同一文件夹再跑 |
 | 43 | SHA-256 对不上，或校验清单和 release-manifest.json 给同一份文件写下不同的哈希 | 删掉对不上的那一份；两份记录不同就重新下载校验清单和 release-manifest.json，不要加 `-Online` |
-| 46 | 记录的签名不是 Valid 或 Pkcs7Verified，签发者不是 Microsoft Marketplace CA，现场校验没通过，或这台没有 Get-AuthenticodeSignature、这个命令报错 | 不安装。重新下载这一份和 release-manifest.json。不要关掉证书检查。`-VerifyOnly` 仍只核对校验和 |
+| 46 | 记录的签名不是 Valid 或 Pkcs7Verified，签发者不是 Microsoft Marketplace CA，现场 Status 不是 Valid，现场签发者不是 Microsoft Marketplace CA，或这台没有 Get-AuthenticodeSignature、这个命令报错 | 不安装。重新下载这一份和 release-manifest.json。不要关掉证书检查。`-VerifyOnly` 仍只核对校验和 |
 | 44 | 校验清单没有点名 Muse 主包 | 把校验清单、`release-manifest.json` 和主包下到同一文件夹，不要加 `-Online` |
 | 45 | 清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包 | 把 `release-manifest.json` 下到同一文件夹再跑。不要加 `-Online`。电脑上原来的应用不改 |
 | 50 | 运行库没装上 | Muse 也没装。红字写 confirmation was canceled 时，在同一扇窗口再跑并确认。红字写 does not have permission 时，管理员放行后仍在这一扇再跑，不要另开「以管理员身份运行」。红字有 `PackagesInUseClosed` 时先关掉 Muse 再跑 |
@@ -4144,5 +4144,14 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 只读探测（公开商店包 `9PPFK9B2FP5M` / `Facebook.Muse`，仓库 `scripts/probe_release.py` 带仓库、未 force、未使用凭据，未下载官方安装包）：`2026-12-31T17:27:11Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`（arm64/x64）。没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。带仓库时 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。输出写到 `/tmp/probe-m750.json`，未改仓库 `probe.json`。
 
 离线核对时，`SHA256SUMS-windows.txt` 这个名字如果是文件夹，`Get-Content` 会在退出码 40 之前以退出码 1 抛出。下载路径上这个名字是文件夹或链接已经停在退出码 39。这一处只补离线核对：读清单之前先看这个名字。是文件夹就停在退出码 40，红字写把那个文件夹挪开，再把校验文件放进同一文件夹。不要加 `-Online`，除非本来就要下载一份新的。还没读清单，也没安装。文件夹里原有的内容留下。普通文件仍按原来的校验行检查。仓库 `scripts/install-windows.ps1` 改了这一处。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
+
+
+## M752（2026-12-31，退出码 46 补上现场签发者）
+
+只读探测（公开商店包 `9PPFK9B2FP5M` / `Facebook.Muse`，仓库 `scripts/probe_release.py` 带仓库、未 force、未使用凭据，未下载官方安装包）：`2026-12-31T17:57:55Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`（arm64/x64）。没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。带仓库时 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。输出写到 `/tmp/probe-m752.json`，未改仓库 `probe.json`。
+
+`Test-RecordedPackageSignature` 在现场 `Get-AuthenticodeSignature` 的签发者不是 Microsoft Marketplace CA 时以退出码 46 停下，红字是 `The Authenticode signer for` 加上文件名，并写 `is not Microsoft Marketplace CA`。中英 README 的退出码 46 写了现场 Status 不是 Valid，没有写现场签发者。运维表把这一支收成「现场校验没通过」，也没有点名现场签发者。中英 README 和退出码表补上现场签发者不是 Microsoft Marketplace CA。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
