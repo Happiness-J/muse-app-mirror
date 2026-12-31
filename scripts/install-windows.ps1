@@ -641,7 +641,7 @@ function Test-ReleaseTagExists {
     if ($status -eq '403' -or $status -eq '429') {
         Stop-Install -Code 23 -Message "Could not check -ReleaseTag $Tag because GitHub refused or limited the request (HTTP $status). This does not mean the tag is missing. Wait, then run the same command again. Nothing was downloaded and nothing was installed."
     }
-    Stop-Install -Code 24 -Message "Could not check -ReleaseTag $Tag (HTTP $status). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed."
+    Stop-Install -Code 24 -Message "Could not check -ReleaseTag $Tag (HTTP $status). This does not mean the tag is missing. Check the network and run the same command again. Do not turn certificate checking off. Nothing was downloaded and nothing was installed."
 }
 
 function Test-DownloadTargetStaysInFolder {
