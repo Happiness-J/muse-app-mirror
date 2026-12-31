@@ -18544,7 +18544,7 @@ def script_before_proxy_and_timeout_retry_wording(script: str) -> str:
 class ProxyAndTimeoutRetryMessageRecordTests(unittest.TestCase):
     def test_operations_records_the_proxy_and_timeout_retry_message(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M653（2026-12-30，代理名和整次超时不再写成只试了一次）", 1)[1]
+        section = text.split("## M653（2026-12-30，代理名和整次超时不再写成只试了一次）", 1)[1].split("\n## ", 1)[0]
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
         self.assertIn("false", section)
@@ -18930,7 +18930,7 @@ class SocialImageAltInstallMethodTests(unittest.TestCase):
 
     def test_operations_records_the_social_image_alt_install_method(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M657（2026-12-30，分享图替代文字没写出 Windows PowerShell）", 1)[1]
+        section = text.split("## M657（2026-12-30，分享图替代文字没写出 Windows PowerShell）", 1)[1].split("\n## ", 1)[0]
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
         self.assertIn("false", section)
@@ -18964,3 +18964,35 @@ class MissingPageFragmentLanguageTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         page = (ROOT / "web" / "404.html").read_text(encoding="utf-8")
         self.assertIn('anchorName === "missing-lang-en"', page.split('id="missing-page"', 1)[1])
+
+
+class ReadmeStartMenuRegistrationTests(unittest.TestCase):
+    def test_download_steps_name_the_start_menu_copy_from_this_registration(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        install = readme.split("## 下载与安装", 1)[1].split("## 校验安装包", 1)[0]
+        install_en = readme_en.split("## Download and install", 1)[1].split("## Verifying the packages", 1)[0]
+        self.assertIn(
+            "开始菜单里能看到的 Muse，就是这次登记能打开的那一份。",
+            install,
+        )
+        self.assertIn(
+            "Muse in the Start menu is what that registration can see.",
+            install_en,
+        )
+
+    def test_operations_records_the_start_menu_registration_sentence(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M748（2026-12-31，中文下载步骤补上开始菜单能打开的就是这次登记）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("true", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("中文 README 补上这一句", section)
+        self.assertIn("英文 README 没有改", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
