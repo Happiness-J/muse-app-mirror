@@ -95,7 +95,7 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' |
 - 18 是认不出这台电脑的架构。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。空的 `PROCESSOR_ARCHITECTURE` 会走到这一码，红字是 `processor architecture was not recognized`。下一步是换一台报出 x64 或 arm64 的电脑，再跑同一条命令。不要加 `-Architecture`。已发布脚本（ScriptVersion 2026-12-28，89515 字节，CRLF，换行归一后与仓库脚本相同）红字已经写出这一句下一步。
 - 26 是执行策略拦住了下载的 `Install-Muse.ps1`，脚本还没开始。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。下一步是把一行命令贴进已经打开的窗口，或只对这一次用 `powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1`。不要运行 `Set-ExecutionPolicy`，也不要关掉安全软件。浏览器标记了脚本时按 `R`，那不是这一码。
 - 19 是参数没用对。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。`-Help` 不是参数，下一步是改用 `-?`。`-Nope` 这类未知参数要去掉。`-Destination`、`-ReleaseTag` 或 `-Architecture` 后面没写值，要补上值或去掉这个参数。`-Architecture ppc` 只接受 `auto`、`x64` 或 `arm64`。同一个参数写了两次，只留一次。多出来的裸词去掉。缩写 `-On` 不会下载，红字写出全名 `-Online`，下一步是改用 `-Online`。
-- 红字 `-ReleaseTag` 后面不是发布名称。红字 `-ReleaseTag` 并写 `was not found`。
+- 红字 `-ReleaseTag` 后面不是发布名称。红字 `-ReleaseTag` 并写 `was not found`。红字是 HTTP 500 这类其他状态时退出码是 24，检查网络后再跑，不要关掉证书检查。
 - `so that runtime is not downloaded`：这一台不需要那一套架构的运行库。
 - 电脑上已有更新的版本时，脚本会停，退出码是 51，并说不会用旧版本替换。红字没有 `-ReleaseTag` 时，已安装的版本不会被改掉。红字里有 `-ReleaseTag` 和那个旧标签时，先只卸当前账户里的 Muse，再把带同一个 `-ReleaseTag` 的那一行再跑一次。
 

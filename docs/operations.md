@@ -4247,3 +4247,14 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+
+## M773（2027-01-01，查标签的其他 HTTP 状态写出不要关证书检查）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，带仓库，未 force，未使用凭据，未下载官方安装包）：`2026-12-31T22:36:56Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，x64/arm64，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`。公开 latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。输出写到 `/tmp/probe-m773.json`，未改仓库 `probe.json`。
+
+查 `-ReleaseTag` 时，HTTP 404 是退出码 21，403 或 429 是退出码 23，407 是退出码 22。其余状态走退出码 24。红字只写检查网络后再跑，没有写不要关掉证书检查。HTTP 500 会被当成和限速同一句。跟着红字的人可能去关证书检查。现在退出码 24 补上 `Do not turn certificate checking off`。发布说明中英两条把 HTTP 500 和退出码 24 分开：检查网络后再跑，不要关掉证书检查。HTTP 407 仍是登录代理或放行 github.com，并写不要另开「以管理员身份运行」。
+
+已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。

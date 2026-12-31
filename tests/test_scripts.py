@@ -30,10 +30,22 @@ import publish_release_assets  # noqa: E402
 import report_workflow  # noqa: E402
 
 
+def script_before_other_tag_status_certificate(script: str | bytes) -> str | bytes:
+    """Restore the installer text from before exit 24 named certificate checking."""
+    if isinstance(script, bytes):
+        return script_before_other_tag_status_certificate(script.decode("utf-8")).encode("utf-8")
+    current = "Check the network and run the same command again. Do not turn certificate checking off. Nothing was downloaded and nothing was installed."
+    previous = "Check the network and run the same command again. Nothing was downloaded and nothing was installed."
+    if current not in script:
+        return script
+    return script.replace(current, previous, 1)
+
+
 def script_before_checksum_mismatch_removal(script: str | bytes) -> str | bytes:
     """Restore the installer text from before a checksum mismatch removed that file."""
     if isinstance(script, bytes):
         return script_before_checksum_mismatch_removal(script.decode("utf-8")).encode("utf-8")
+    script = script_before_other_tag_status_certificate(script)
     script = script_before_download_target_guard(script)
     old = """        if ($actualHash -ne $expectedHash) {
             # A failed copy left in this folder fails the next run the same way.
@@ -1199,6 +1211,8 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("`-ReleaseTag` and `was not found`", notes)
         self.assertIn("does not mean the tag is missing", notes)
         self.assertIn("HTTP 407 means this network's proxy refused it.", notes)
+        self.assertIn("Another status such as HTTP 500 is exit code 24", notes)
+        self.assertIn("HTTP 500 这类其他状态、退出码 24", notes)
         self.assertIn("红字是 HTTP 407 时", notes)
         self.assertIn("Nothing was downloaded and nothing was installed. To install the latest, run the same command again without `-ReleaseTag`.", notes)
         self.assertIn("Not enough free disk space", notes)
@@ -2775,6 +2789,7 @@ class InstallScriptStaticTests(unittest.TestCase):
         )
         self.assertIn("-ReleaseTag $Tag is not a release name.", self.script)
         self.assertIn("-ReleaseTag $Tag was not found.", self.script)
+        self.assertIn("Stop-Install -Code 24 -Message \"Could not check -ReleaseTag $Tag (HTTP $status). This does not mean the tag is missing. Check the network and run the same command again. Do not turn certificate checking off.", self.script)
         self.assertIn("This does not mean the tag is missing.", self.script)
         self.assertLess(
             self.script.index("-ReleaseTag $Tag is not a release name."),
@@ -10965,6 +10980,23 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
             sorted(self.names + ["SHA256SUMS-windows.txt", "release-manifest.json"]),
         )
 
+    def test_other_http_status_is_not_a_missing_release_tag(self):
+        """HTTP 500 while checking a tag is exit 24, not a missing tag or a rate limit."""
+        code, output = self.run_tag_lookup("muse-app-0.0.0.1", "500")
+        self.assertEqual(code, 24, output)
+        self.assertIn("Could not check -ReleaseTag muse-app-0.0.0.1 (HTTP 500).", output)
+        self.assertIn("This does not mean the tag is missing.", output)
+        self.assertIn("Check the network and run the same command again.", output)
+        self.assertIn("Do not turn certificate checking off.", output)
+        self.assertIn("Nothing was downloaded and nothing was installed.", output)
+        self.assertNotIn("was not found", output)
+        self.assertNotIn("limited the request", output)
+        self.assertNotIn("Downloading release files", output)
+        self.assertEqual(
+            sorted(path.name for path in self.root.iterdir()),
+            sorted(self.names + ["SHA256SUMS-windows.txt", "release-manifest.json"]),
+        )
+
     def test_rate_limit_is_not_a_missing_release_tag(self):
         code, output = self.run_tag_lookup("muse-app-0.0.0.1", "429")
         self.assertNotEqual(code, 0, output)
@@ -18732,6 +18764,7 @@ def script_before_trailing_dot_checksum_name(script: str | bytes) -> str | bytes
     """Restore the installer from before a trailing dot stopped at exit 41."""
     if isinstance(script, bytes):
         return script_before_trailing_dot_checksum_name(script.decode("utf-8")).encode("utf-8")
+    script = script_before_other_tag_status_certificate(script)
     comment = (
         "        # Windows drops a trailing dot before the hash. \"package.\" then names\n"
         "        # \"package\", and a mismatch removes that other file. Stop first.\n"
@@ -19338,6 +19371,36 @@ class RepositoryNameErrorPathTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
+
+
+
+    def test_operations_records_the_other_tag_status(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M773（2027-01-01，查标签的其他 HTTP 状态写出不要关证书检查）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2026-12-31T22:36:56Z", section)
+        self.assertIn("退出码 24", section)
+        self.assertIn("Do not turn certificate checking off", section)
+        self.assertIn("HTTP 500", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        message = script.split("Stop-Install -Code 24 -Message", 1)[1].split("\n", 1)[0]
+        self.assertIn("Do not turn certificate checking off.", message)
+        source = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        notes = source.split("def render_release_notes", 1)[1].split("\ndef ", 1)[0]
+        self.assertEqual(notes.count("HTTP 500 这类其他状态、退出码 24"), 1)
+        self.assertEqual(notes.count("Another status such as HTTP 500 is exit code 24"), 1)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn("退出码是 24", readme)
+        self.assertIn("exit code 24", readme_en)
 
 
 class BlockedDownloadKeyboardTests(unittest.TestCase):
