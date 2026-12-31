@@ -7844,7 +7844,6 @@ function element(id) {
     nodeType: 1,
     hidden: false,
     _text: "",
-    children: [],
     childNodes: [],
     attributes: {},
     className: "",
@@ -7852,7 +7851,6 @@ function element(id) {
     listeners: {},
     set textContent(value) {
       this._text = String(value);
-      this.children = [];
       this.childNodes = [{ nodeType: 3, textContent: this._text }];
     },
     get textContent() {
@@ -7860,13 +7858,11 @@ function element(id) {
       return this._text || "";
     },
     appendChild(child) {
-      this.children.push(child);
       this.childNodes.push(child);
       this._text = "";
       return child;
     },
     removeChild(child) {
-      this.children = this.children.filter((item) => item !== child);
       this.childNodes = this.childNodes.filter((item) => item !== child);
       return child;
     },
@@ -7885,6 +7881,13 @@ function element(id) {
     set(value) { this._id = String(value); elements[this._id] = this; }
   });
   Object.defineProperty(node, "firstChild", { get() { return node.childNodes[0] || null; } });
+  Object.defineProperty(node, "children", {
+    get() {
+      const kids = this.childNodes.filter((child) => child && child.nodeType === 1);
+      kids.item = (index) => kids[index] || null;
+      return kids;
+    }
+  });
   return node;
 }
 const elements = {};
@@ -7962,6 +7965,12 @@ process.stdout.write(JSON.stringify({
         self.assertIsNone(painted["ariaHidden"])
         self.assertIn("7.19.0.0", painted["label"])
         self.assertIn("版本", painted["label"])
+        paint = self.script.split("function paintVersionDigits", 1)[1].split("function inferRepo", 1)[0]
+        replay = self.script.split("function replayVersionDigits", 1)[1].split("if (window.MuseMotion)", 1)[0]
+        self.assertIn("Array.prototype.forEach.call(host.children || []", paint)
+        self.assertIn("Array.prototype.forEach.call(host.children || []", replay)
+        self.assertNotIn("(host.children || []).forEach", paint)
+        self.assertNotIn("(host.children || []).forEach", replay)
 
     def test_faq_is_readable_without_javascript(self):
         self.assertLess(self.page.index('id="faq"'), self.page.index("app.js?"))
@@ -8144,6 +8153,19 @@ process.stdout.write(JSON.stringify({
         self.assertIn("免责声明原文", section)
         self.assertIn("`number-flow`", section)
         self.assertIn("`motion`", section)
+        self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_version_digit_collection(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M703（2026-12-31，版本数字不再因为 HTMLCollection 画不出来）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2026-12-31T02:36:11Z", section)
+        self.assertIn("HTMLCollection", section)
+        self.assertIn("Array.prototype.forEach.call", section)
+        self.assertIn("免责声明原文", section)
         self.assertNotIn("closes #", section)
 
     def test_copy_button_meets_the_same_tap_target_as_the_header(self):

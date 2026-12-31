@@ -3999,3 +3999,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 修法：页头在样式之后同步读地址。`lang=en` 或 `#missing-lang-en` 把 `documentElement.lang` 写成 `en`，`lang=zh` 写成 `zh-CN`。正文里的脚本仍处理标题、说明和返回链接。本轮没有改 `scripts/install-windows.ps1`。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。`web/styles.css` 没有改。`number-flow` 和 `motion` 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M703（2026-12-31，版本数字不再因为 HTMLCollection 画不出来）
+
+只读探测（本机 .NET 运行 `scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，输出写到临时文件，未 force，未下载官方安装包）：`2026-12-31T02:36:11Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有高于 `7.19.0.0` 的版本。公开 latest 仍是 `muse-app-7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。没有调用安装接口，也没有改已发布资产。
+
+落地页截了四张视口图：桌面深色、桌面浅色、390px 深色、390px 浅色。没有横向溢出。下载钮在首屏，高度 48px。页头语言和主题按钮达到 44px。`number-flow` 与 `motion` 由 `web/vendor/boot.mjs` 从本地 `web/vendor/number-flow.bundle.mjs`、`web/vendor/motion-mini.bundle.mjs` 引入，页面没有运行时 CDN。`prefers-reduced-motion: reduce` 时 `bootLandingMotion` 在 `animate` 前返回，版本数字把 `animated` 设成 false。
+
+唯一可证明的缺陷：GitHub latest 读失败后，`showBundledRelease` 调用 `paintVersionDigits`。`host.children` 是 HTMLCollection，没有 `forEach`。`(host.children || []).forEach` 抛出 `TypeError`。异常进 `showLoadError`，再把版本数字清空。版本行停在「版本」后面，没有 `7.19.0.0`。`replayVersionDigits` 用了同一写法。
+
+修法：两处都改成 `Array.prototype.forEach.call(host.children || [], ...)`。测试替身的 `children` 改成只含元素节点、没有 `forEach` 的集合。免责声明原文没有改。安装脚本、workflow 和已发布资产没有改。
+
+没有 429。本轮没有暂停轮换。
