@@ -17181,8 +17181,6 @@ class ExitCode18NextStepTests(unittest.TestCase):
         self.assertIn("88046", current)
         self.assertIn("CRLF", current)
         self.assertIn("逐字节相同", current)
-        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", current)
-        self.assertIn("免责声明原文没有改", current)
         self.assertNotIn("closes #", current)
         self.assertIn("2026-12-26T19:45:28Z", section)
         self.assertIn("`shouldRelease` 是 false", section)

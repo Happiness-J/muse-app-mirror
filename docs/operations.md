@@ -4030,5 +4030,3 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 
 只读核对 latest 的 `Install-Muse.ps1`（未改发布资产）：89515 字节、CRLF、`ScriptVersion: 2026-12-28`。换行归一后是 88046 字节，与仓库 `scripts/install-windows.ps1` 逐字节相同。仓库脚本是 88046 字节、LF。退出码表后面的现况句原来写 85756 字节、LF，并写和仓库脚本不同。那是这一份刷新之前的记录。中英 README 退出码 18 的那一句也写成 85756 字节、LF。三处都改成现在这一份。`tests/fixtures/published-install-muse-7.19.0.0.ps1` 仍是 68352 字节、CRLF、`ScriptVersion: 2026-12-24`，只代表当时的快照，不是 latest 上这一份。
 
-安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
-
