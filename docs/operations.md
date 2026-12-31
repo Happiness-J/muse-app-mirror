@@ -4031,6 +4031,14 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 只读核对 latest 的 `Install-Muse.ps1`（未改发布资产）：89515 字节、CRLF、`ScriptVersion: 2026-12-28`。换行归一后是 88046 字节，与仓库 `scripts/install-windows.ps1` 逐字节相同。仓库脚本是 88046 字节、LF。退出码表后面的现况句原来写 85756 字节、LF，并写和仓库脚本不同。那是这一份刷新之前的记录。中英 README 退出码 18 的那一句也写成 85756 字节、LF。三处都改成现在这一份。`tests/fixtures/published-install-muse-7.19.0.0.ps1` 仍是 68352 字节、CRLF、`ScriptVersion: 2026-12-24`，只代表当时的快照，不是 latest 上这一份。
 
 
+## M715（2026-12-31，404 的深色地址在正文脚本前仍是浅色）
+
+探针 `2026-12-31T04:17:48Z`：`Facebook.Muse` `7.19.0.0`，`shouldRelease` 为 `false`，`release muse-app-7.19.0.0 already exists`。没有新的官方包。
+
+`?theme=dark` 与 `#missing-theme-dark` 原先要等页面下半段脚本才写上 `data-theme`。隔离 Chrome 在那段脚本前暂停时，背景仍是 `rgb(231, 237, 242)`，`color-scheme` 仍是 `light`。现在头部脚本在样式之前就写上 `dark` 或 `light`。同一处暂停再读，深色背景是 `rgb(18, 23, 28)`，浅色背景是 `rgb(247, 248, 246)`。
+
+本轮没有改 `scripts/install-windows.ps1`。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。`web/styles.css` 没有改。
+
 ## M713（2026-12-31，同一分支的 CI 不再叠跑）
 
 官方探测（`generatedAt` `2026-12-31T04:03:01Z`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载安装包）：商店版本仍是 `7.19.0.0`，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。
