@@ -159,7 +159,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 38 | 要保存的文件正被别的程序打开 | 关掉 Muse、这个文件夹的预览，等杀毒扫描结束，再在同一扇窗口重跑。不要关掉安全软件。已经对得上的文件会留下 |
 | 40 | 校验行格式不对，或 `SHA256SUMS-windows.txt` 这个名字是文件夹 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online`。名字是文件夹时先挪开，再把校验文件放进同一文件夹 |
 | 41 | 校验文件名带了路径，或以 `.` 开头、以 `.` 结尾 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
-| 42 | 清单点名的文件缺失 | 把点名的文件下到同一文件夹再跑 |
+| 42 | 清单点名的文件缺失、是 0 字节，或这个名字是文件夹 | 把点名的文件下到同一文件夹再跑。是 0 字节就删掉再下。这个名字是文件夹就先挪开，再把文件放进同一文件夹 |
 | 43 | SHA-256 对不上，或校验清单和 release-manifest.json 给同一份文件写下不同的哈希 | 删掉对不上的那一份；两份记录不同就重新下载校验清单和 release-manifest.json，不要加 `-Online` |
 | 46 | 记录的签名不是 Valid 或 Pkcs7Verified，签发者不是 Microsoft Marketplace CA，现场 Status 不是 Valid，现场签发者不是 Microsoft Marketplace CA，或这台没有 Get-AuthenticodeSignature、这个命令报错 | 不安装。重新下载这一份和 release-manifest.json。不要关掉证书检查。`-VerifyOnly` 仍只核对校验和 |
 | 44 | 校验清单没有点名 Muse 主包 | 把校验清单、`release-manifest.json` 和主包下到同一文件夹，不要加 `-Online` |
@@ -4256,5 +4256,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 查 `-ReleaseTag` 时，HTTP 404 是退出码 21，403 或 429 是退出码 23，407 是退出码 22。其余状态走退出码 24。红字只写检查网络后再跑，没有写不要关掉证书检查。HTTP 500 会被当成和限速同一句。跟着红字的人可能去关证书检查。现在退出码 24 补上 `Do not turn certificate checking off`。发布说明中英两条把 HTTP 500 和退出码 24 分开：检查网络后再跑，不要关掉证书检查。HTTP 407 仍是登录代理或放行 github.com，并写不要另开「以管理员身份运行」。
 
 已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
+
+## M775（2027-01-01，退出码 42 补上 0 字节和同名文件夹）
+
+只读探测（公开商店包 `9PPFK9B2FP5M` / `Facebook.Muse`，仓库 `scripts/probe_release.py` 带仓库、未 force、未使用凭据，未下载官方安装包）：`2026-12-31T23:12:15Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`（arm64/x64）。没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布。带仓库时 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。输出写到 `/tmp/probe-m775.json`，未改仓库 `probe.json`。
+
+校验清单点名的文件缺失、是 0 字节，或这个名字是文件夹时，脚本都停在退出码 42。中英 README 和下一版说明模板已经写上这三种。运维表的退出码 42 仍只写文件缺失。表补上 0 字节和同名文件夹。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。

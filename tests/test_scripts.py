@@ -19407,6 +19407,28 @@ class RepositoryNameErrorPathTests(unittest.TestCase):
         self.assertIn("exit code 24", readme_en)
 
 
+    def test_operations_exit_42_names_zero_bytes_and_a_folder(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M775（2027-01-01，退出码 42 补上 0 字节和同名文件夹）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2026-12-31T23:12:15Z", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
+        self.assertIn("| 42 | 清单点名的文件缺失、是 0 字节，或这个名字是文件夹 |", table)
+        self.assertNotIn("| 42 | 清单点名的文件缺失 |", table)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertEqual(script.count("Stop-Install -Code 42"), 3)
+        self.assertIn("File listed in SHA256SUMS-windows.txt is 0 bytes", script)
+        self.assertIn("that name is a folder in this directory, not the package file", script)
+
 class BlockedDownloadKeyboardTests(unittest.TestCase):
     def test_blocked_download_enter_does_not_follow_hash(self):
         page = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
