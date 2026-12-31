@@ -5363,7 +5363,11 @@ class ContributorEntryTests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         install = readme.split("## 下载与安装", 1)[1].split("## 校验安装包", 1)[0]
         self.assertIn(
-            "同一个文件夹第二扇会写 `Another install is already using this folder.` 打开开始菜单，搜索 `Muse`。",
+            "同一个文件夹第二扇会写 `Another install is already using this folder.`。打开开始菜单，搜索 `Muse`。",
+            install,
+        )
+        self.assertNotIn(
+            "`Another install is already using this folder.` 打开开始菜单",
             install,
         )
         self.assertNotIn(
