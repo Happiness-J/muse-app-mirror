@@ -18590,6 +18590,22 @@ def script_before_missing_download_file(script: str | bytes) -> str | bytes:
     return script[:start] + script[end:]
 
 
+def script_before_download_target_guard(script: str | bytes) -> str | bytes:
+    """Restore the installer from before a link or folder stopped a download."""
+    if isinstance(script, bytes):
+        return script_before_download_target_guard(script.decode("utf-8")).encode("utf-8")
+    start = script.index("\nfunction Test-DownloadTargetStaysInFolder {")
+    end = script.index("function Save-ReleaseFile {", start)
+    script = script[:start] + script[end:]
+    call = "    Test-DownloadTargetStaysInFolder -FileName $FileName -TargetPath $TargetPath\n"
+    comment = (
+        "    # The destination check also runs before the download, so a link is not fetched first.\n"
+    )
+    if script.count(call) != 2 or script.count(comment) != 1:
+        raise AssertionError("current download target guard is missing")
+    return script.replace(comment, "", 1).replace(call, "", 2)
+
+
 def script_before_save_fallback_next_step(script: str | bytes) -> str | bytes:
     """Restore the installer text from before an unclassified save named a folder."""
     if isinstance(script, bytes):
@@ -18682,7 +18698,7 @@ function global:Get-PSDrive { param([string]$Name) return $null }
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
-        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        script = script_before_download_target_guard((ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8"))
         self.assertEqual(script.count("Pick a folder you can write, or add -Destination and name that folder, then run the same command again."), 2)
         self.assertEqual(script.count("Could not save $FileName into this folder. No package was installed."), 0)
         self.assertEqual(len(script_before_missing_download_file(script).encode("utf-8")), 87751)
@@ -18751,8 +18767,107 @@ function global:Get-PSDrive { param([string]$Name) return $null }
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
-        self.assertEqual(len(script.encode("utf-8")), 88046)
-        self.assertEqual(len(script_before_missing_download_file(script).encode("utf-8")), 87751)
+        self.assertEqual(len(script_before_download_target_guard(script).encode("utf-8")), 88046)
+        self.assertEqual(len(script_before_missing_download_file(script_before_download_target_guard(script)).encode("utf-8")), 87751)
+
+
+
+
+class DownloadTargetStaysInFolderTests(unittest.TestCase):
+    def test_link_or_folder_stops_before_download_and_leaves_the_target(self):
+        pwsh = shutil.which("pwsh")
+        if pwsh is None:
+            self.skipTest("pwsh is not on PATH")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            secret = root / "secret.txt"
+            secret.write_text("SECRET-KEEP\n", encoding="utf-8")
+            folder = root / "dest"
+            folder.mkdir()
+            link = folder / "SHA256SUMS-windows.txt"
+            link.symlink_to(secret)
+            runner = r"""
+$ErrorActionPreference = 'Stop'
+Set-Item -Path Env:PROCESSOR_ARCHITECTURE -Value 'AMD64'
+Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
+function global:Get-Command {
+    param([Parameter(Position = 0)][string]$Name)
+    if ($Name -eq 'curl.exe') { return $null }
+    return Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+function global:Invoke-WebRequest {
+    param($Uri, $OutFile)
+    Set-Content -LiteralPath $OutFile -Value 'DOWNLOADED-BODY' -Encoding ascii
+}
+function global:Get-PSDrive { param([string]$Name) return $null }
+& $env:M745_SCRIPT -Online -ReleaseTag muse-app-9.9.9.9 -VerifyOnly -Destination $env:M745_ROOT
+"""
+            env = os.environ.copy()
+            env["M745_SCRIPT"] = str(ROOT / "scripts" / "install-windows.ps1")
+            env["M745_ROOT"] = str(folder)
+            linked = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+            linked_text = linked.stdout + linked.stderr
+            self.assertEqual(linked.returncode, 39, linked_text)
+            self.assertIn("is a folder, link, or junction, not the downloaded file", linked_text)
+            self.assertIn("It was left unchanged, including anything it points at.", linked_text)
+            self.assertIn("Move that name aside, then run the same command again.", linked_text)
+            self.assertIn("Nothing was downloaded over it, and no package was installed.", linked_text)
+            self.assertNotIn("Verifying package checksums", linked_text)
+            self.assertEqual(secret.read_text(encoding="utf-8"), "SECRET-KEEP\n")
+            self.assertTrue(link.is_symlink())
+
+            planted = root / "folder-name"
+            planted.mkdir()
+            planted_name = planted / "SHA256SUMS-windows.txt"
+            planted_name.mkdir()
+            marker = planted_name / "keep.txt"
+            marker.write_text("FOLDER-KEEP\n", encoding="utf-8")
+            env["M745_ROOT"] = str(planted)
+            directory = subprocess.run(
+                [pwsh, "-NoProfile", "-Command", runner],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+            directory_text = directory.stdout + directory.stderr
+            self.assertEqual(directory.returncode, 39, directory_text)
+            self.assertIn("SHA256SUMS-windows.txt in this folder is a folder, link, or junction", directory_text)
+            self.assertEqual(marker.read_text(encoding="utf-8"), "FOLDER-KEEP\n")
+            self.assertTrue(planted_name.is_dir())
+
+    def test_operations_records_the_download_target_guard(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M745（2026-12-31，下载目标是链接或文件夹时先停）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("89208", section)
+        self.assertIn("90700", section)
+        self.assertIn("仓库 `scripts/install-windows.ps1` 改了这一处", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertEqual(script.count("Stop-Install -Code 39"), 1)
+        self.assertEqual(script.count("function Test-DownloadTargetStaysInFolder"), 1)
+        self.assertEqual(len(script.encode("utf-8")), 89208)
+        self.assertEqual(len(script_before_download_target_guard(script).encode("utf-8")), 88046)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
+        self.assertEqual(readme.count("39 是要保存的名字在这个文件夹里是文件夹、链接或联接"), 1)
+        self.assertEqual(readme_en.count("39 is a name in this folder that is a folder, link, or junction"), 1)
+        self.assertIn("| 39 | 要保存的名字是文件夹、链接或联接 |", table)
 
 
 class ReleaseNotesWildcardParityTests(unittest.TestCase):
