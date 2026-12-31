@@ -251,7 +251,9 @@ html.js .theme-switch { border: 0; background: transparent; }
 .button.primary:focus-visible,
 .command-head button.is-copied:focus-visible,
 .lang-switch button[aria-pressed="true"]:focus-visible {
-  outline-color: var(--bg);
+  outline: 3px solid var(--ink);
+  outline-offset: 6px;
+  box-shadow: 0 0 0 3px var(--card);
 }
 #theme-toggle {
   border: 1px solid var(--line);
@@ -572,7 +574,10 @@ number-flow { font-variant-numeric: tabular-nums; }
   .button.primary:focus-visible,
   .command-head button.is-copied:focus-visible,
   .lang-switch button[aria-pressed="true"]:focus-visible {
-    outline-color: Highlight;
+    outline: 3px solid Highlight;
+    outline-offset: 3px;
+    box-shadow: none;
+    forced-color-adjust: auto;
   }
   .status.error,
   .status.ok {
