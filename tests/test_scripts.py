@@ -2719,6 +2719,12 @@ class InstallScriptStaticTests(unittest.TestCase):
         online_guard = receive.index("Checksum entry is not a plain file name")
         self.assertLess(online_guard, receive.index("so that runtime is not downloaded"))
         self.assertLess(online_guard, receive.index(reason))
+        self.assertEqual(self.script.count("$fileName.EndsWith('.')"), 2)
+        self.assertLess(receive.index("$fileName.EndsWith('.')"), online_guard)
+        self.assertLess(
+            self.script.index("$fileName.EndsWith('.')", verify_at),
+            hash_at,
+        )
         self.assertIn("$verifiedNames += $fileName", self.script)
         dependency_at = self.script.index("$verifiedNames |")
         self.assertLess(hash_at, dependency_at)
@@ -10306,6 +10312,26 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         self.assertNotIn("Missing file listed", output)
         self.assertNotIn("Get-FileHash", output)
         self.assertFalse((path_name / "dir").exists(), output)
+
+        dotted = self.root / "trailing-dot"
+        dotted.mkdir()
+        decoy = dotted / "package"
+        decoy.write_bytes(b"DECOY-KEEP\n")
+        (dotted / "package.").write_bytes(b"DOT-FILE\n")
+        (dotted / "SHA256SUMS-windows.txt").write_text(
+            "%s  package.\n" % digest,
+            encoding="utf-8",
+        )
+        code, output, _runner = invoke(f"-VerifyOnly -Destination '{dotted}'")
+        self.assertEqual(code, 41, output)
+        self.assertIn("Checksum entry is not a plain file name: package..", output)
+        self.assertIn("not a path", output)
+        self.assertIn("Nothing is downloaded and nothing is installed.", output)
+        self.assertNotIn("SHA-256 mismatch", output)
+        self.assertNotIn("That file was removed", output)
+        self.assertNotIn("Get-FileHash", output)
+        self.assertEqual(decoy.read_bytes(), b"DECOY-KEEP\n")
+        self.assertTrue((dotted / "package.").is_file())
 
         missing = self.root / "missing-bundle"
         missing.mkdir()
@@ -18649,10 +18675,27 @@ class ChecksumMismatchRemovesThatFileTests(unittest.TestCase):
 
 
 
+def script_before_trailing_dot_checksum_name(script: str | bytes) -> str | bytes:
+    """Restore the installer from before a trailing dot stopped at exit 41."""
+    if isinstance(script, bytes):
+        return script_before_trailing_dot_checksum_name(script.decode("utf-8")).encode("utf-8")
+    comment = (
+        "        # Windows drops a trailing dot before the hash. \"package.\" then names\n"
+        "        # \"package\", and a mismatch removes that other file. Stop first.\n"
+    )
+    guard = " -or $fileName.EndsWith('.')"
+    if script.count(comment) == 0 and script.count(guard) == 0:
+        return script
+    if script.count(comment) != 2 or script.count(guard) != 2:
+        raise AssertionError("current trailing-dot checksum guard is missing")
+    return script.replace(comment, "").replace(guard, "")
+
+
 def script_before_checksum_list_folder_stop(script: str | bytes) -> str | bytes:
     """Restore the installer from before a checksum folder stopped at exit 40."""
     if isinstance(script, bytes):
         return script_before_checksum_list_folder_stop(script.decode("utf-8")).encode("utf-8")
+    script = script_before_trailing_dot_checksum_name(script)
     marker = "\n    # Get-Content throws exit 1 when this name is a directory."
     if marker not in script:
         return script
@@ -18973,7 +19016,7 @@ class ChecksumListFolderStopTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertEqual(script.count("SHA256SUMS-windows.txt in this folder is a folder, not the checksum file."), 1)
-        self.assertEqual(len(script.encode("utf-8")), 89828)
+        self.assertEqual(len(script_before_trailing_dot_checksum_name(script).encode("utf-8")), 89828)
         self.assertEqual(len(script_before_checksum_list_folder_stop(script).encode("utf-8")), 89208)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
@@ -19014,7 +19057,7 @@ class ReadmeLiveSignerExitTests(unittest.TestCase):
         self.assertIn("现场签发者不是 Microsoft Marketplace CA", table.split("| 46 |", 1)[1].split("|", 1)[0])
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertEqual(script.count("The Authenticode signer for"), 1)
-        self.assertEqual(len(script.encode("utf-8")), 89828)
+        self.assertEqual(len(script_before_trailing_dot_checksum_name(script).encode("utf-8")), 89828)
 
     def test_operations_records_the_live_signer_exit(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")

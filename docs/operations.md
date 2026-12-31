@@ -158,7 +158,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 39 | 要保存的名字是文件夹、链接或联接 | 把这个名字挪开，再跑同一条命令。它原样留下，包括它指向的内容。没有盖写，也没有安装 |
 | 38 | 要保存的文件正被别的程序打开 | 关掉 Muse、这个文件夹的预览，等杀毒扫描结束，再在同一扇窗口重跑。不要关掉安全软件。已经对得上的文件会留下 |
 | 40 | 校验行格式不对，或 `SHA256SUMS-windows.txt` 这个名字是文件夹 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online`。名字是文件夹时先挪开，再把校验文件放进同一文件夹 |
-| 41 | 校验文件名带了路径 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
+| 41 | 校验文件名带了路径，或以 `.` 开头、以 `.` 结尾 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
 | 42 | 清单点名的文件缺失 | 把点名的文件下到同一文件夹再跑 |
 | 43 | SHA-256 对不上，或校验清单和 release-manifest.json 给同一份文件写下不同的哈希 | 删掉对不上的那一份；两份记录不同就重新下载校验清单和 release-manifest.json，不要加 `-Online` |
 | 46 | 记录的签名不是 Valid 或 Pkcs7Verified，签发者不是 Microsoft Marketplace CA，现场 Status 不是 Valid，现场签发者不是 Microsoft Marketplace CA，或这台没有 Get-AuthenticodeSignature、这个命令报错 | 不安装。重新下载这一份和 release-manifest.json。不要关掉证书检查。`-VerifyOnly` 仍只核对校验和 |
@@ -4163,5 +4163,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 `number-flow` 仍是 `0.6.2`。`motion` 官方 latest 已是 `15.1.0`（`15.0.4` 于 `2026-12-30`，`15.1.0` 于 `2026-12-31`），仓库钉的是 `15.0.3`。既有流水线只探测 Muse 商店包，不发布前端库，所以本轮不升、不重打包。两个 bundle 仍由 `web/vendor/boot.mjs` 从本地文件引入，页面没有运行时 CDN。
 
 已有四个 `number-flow` 时，`paintVersionDigits` 直接 `update`，没有再读 `prefersReducedMotion`。`muse-motion-ready` 到来后会重放这四个数字，减少动态偏好下仍可能滚动。现在更新已有数字前把 `animated` 设成 false，`bootLandingMotion` 也在 `animate` 前看同一偏好。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。workflow 没有改。官方包没有改。
+
+没有 429。本轮没有暂停轮换。
+
+## M757（2027-01-01，校验名以点结尾时不再哈希旁边的文件）
+
+只读探测（公开商店包 `9PPFK9B2FP5M` / `Facebook.Muse`，仓库 `scripts/probe_release.py` 带仓库、未 force、未使用凭据，未下载官方安装包）：`2026-12-31T18:47:46Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`（arm64/x64）。没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。带仓库时 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。输出写到 `/tmp/probe-m757.json`，未改仓库 `probe.json`。
+
+`SHA256SUMS-windows.txt` 里的文件名如果以 `.` 结尾，Windows 会在 `Get-FileHash` 之前丢掉这个点。`package.` 于是去核对旁边的 `package`。哈希对不上时退出码 43，红字写 `That file was removed`，删掉的是那个没有点的文件。在线和离线都在现有的退出码 41 守卫上补了结尾的点，停在哈希和删除之前。红字仍是 `Checksum entry is not a plain file name`。两个文件都留下。路径和以 `.` 开头的名字仍是这一码。仓库 `scripts/install-windows.ps1` 改了这一处。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
