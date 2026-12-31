@@ -19216,6 +19216,36 @@ class ReleaseNotesLiveSignerExitTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
 
 
+class ReleaseNotesChecksumNameExitTests(unittest.TestCase):
+    def test_exit_41_names_a_checksum_name_that_starts_or_ends_with_a_dot(self):
+        source = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        notes = source.split("def render_release_notes", 1)[1].split("\ndef ", 1)[0]
+        chinese = notes.split("41 是", 1)[1].split("；42", 1)[0]
+        english = notes.split("41 is", 1)[1].split("; 42", 1)[0]
+        self.assertIn("或以 `.` 开头、以 `.` 结尾", chinese)
+        self.assertIn("or a name that starts or ends with `.`", english)
+        self.assertEqual(notes.count("或以 `.` 开头、以 `.` 结尾"), 2)
+        self.assertEqual(notes.count("starts or ends with"), 2)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertEqual(script.count("EndsWith('.')"), 2)
+
+    def test_operations_records_the_checksum_name_exit_in_release_notes(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M767（2027-01-01，发布说明的退出码 41 补上点开头和点结尾）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2026-12-31T21:24:00Z", section)
+        self.assertIn("Checksum entry is not a plain file name", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+
+
 class ReadmeDownloadParagraphGapTests(unittest.TestCase):
     def test_download_steps_keep_one_blank_line_before_account_registration(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
