@@ -7765,6 +7765,7 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("One Windows PowerShell command installs it.", data["description"])
         self.assertIn("一条 Windows PowerShell 命令安装官方包。", data["description"])
         self.assertEqual(data["inLanguage"], ["zh-CN", "en"])
+        self.assertEqual(data["image"], "https://happiness-j.github.io/muse-app-mirror/og.png")
         self.assertNotIn("softwareVersion", data)
         self.assertNotIn("fileSize", data)
         self.assertNotIn("6.39.200.0", block)
@@ -7792,6 +7793,8 @@ class LandingPageStaticTests(unittest.TestCase):
         self.assertIn("data.softwareVersion = version", structured)
         self.assertIn("data.fileSize = String(byteSize)", structured)
         self.assertIn('data.inLanguage = ["zh-CN", "en"]', structured)
+        self.assertIn('data.image = "https://happiness-j.github.io/muse-app-mirror/og.png"', structured)
+        self.assertLess(structured.index("data.inLanguage"), structured.index("data.image"))
         self.assertIn("delete data.fileSize", structured)
         self.assertIn("delete data.softwareVersion", structured)
         self.assertIn("if (downloadUrl(packageUrl)) data.downloadUrl = packageUrl", structured)
@@ -18167,6 +18170,23 @@ class SearchSnippetInstallMethodTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
 
+
+
+class StructuredDataShareImageTests(unittest.TestCase):
+    def test_operations_records_the_structured_data_share_image(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M761（2027-01-01，JSON-LD 没带上分享图）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("og.png", section)
+        self.assertIn("image", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)
 
 
 class DnsRetryMessageRecordTests(unittest.TestCase):

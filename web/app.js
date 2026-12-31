@@ -671,6 +671,7 @@
         if (downloadUrl(packageUrl)) data.downloadUrl = packageUrl;
       }
       data.inLanguage = ["zh-CN", "en"];
+      data.image = "https://happiness-j.github.io/muse-app-mirror/og.png";
       block.textContent = JSON.stringify(data, null, 2);
     });
   }
