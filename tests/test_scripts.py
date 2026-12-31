@@ -8066,6 +8066,20 @@ process.stdout.write(JSON.stringify({
         self.assertIn(".Hash.ToLowerInvariant()", verify)
         self.assertIn("'.\\<主包文件名>.msixbundle'", verify)
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn('id="lang-en-static" class="no-js-choice" href="./?lang=en"', self.page)
+        self.assertIn('id="lang-zh-static" class="no-js-choice" href="./?lang=zh"', self.page)
+        self.assertIn('id="theme-dark-static" class="no-js-choice" href="#theme-dark"', self.page)
+        self.assertIn('id="theme-light-static" class="no-js-choice" href="#theme-light"', self.page)
+        self.assertIn('id="theme-dark" hidden', self.page)
+        self.assertIn('id="theme-light" hidden', self.page)
+        self.assertIn('html:has(#theme-dark:target)', css)
+        self.assertIn('html:has(#theme-light:target)', css)
+        self.assertLess(self.page.index('id="lang-en-static"'), self.page.index('src="./app.js?'))
+        self.assertIn("html.js .no-js-choice { display: none; }", css)
+        self.assertIn("html:not(.js) #theme-toggle { display: none; }", css)
+        self.assertIn('document.documentElement.classList.add("js")', self.script)
+        self.assertIn("页首的中文、English、深色、浅色是普通链接，不用脚本。", self.page)
+        self.assertIn("At the top, 中文, English, 深色, and 浅色 are ordinary links and need no script.", self.script)
         verify_css = css.split(".verify pre code", 1)[1].split("}", 1)[0]
         self.assertIn("white-space: pre-wrap", verify_css)
         self.assertIn("overflow-wrap: anywhere", verify_css)
@@ -8225,7 +8239,7 @@ process.stdout.write(JSON.stringify({
         self.assertIn("min-height: 44px", button)
         self.assertIn("min-width: 44px", button)
         self.assertNotIn("min-height: 36px", css)
-        header = css.split(".lang-switch button, #theme-toggle {", 1)[1].split("}", 1)[0]
+        header = css.split(".lang-switch button, #theme-toggle, .no-js-choice {", 1)[1].split("}", 1)[0]
         self.assertIn("min-height: 44px", header)
         narrow = css.split("@media (max-width: 720px)", 1)[1].split("@media print", 1)[0]
         tools = narrow.split(".header-tools {", 1)[1].split("}", 1)[0]
@@ -14717,7 +14731,10 @@ class DocumentLinkTests(unittest.TestCase):
             if path.suffix == ".html":
                 for href in re.findall(r"(?:href|src)=\"(\./[^\"]+)\"", text):
                     checked += 1
-                    file_path = ROOT / "web" / href[2:].split("?", 1)[0]
+                    file_part = href[2:].split("#", 1)[0].split("?", 1)[0]
+                    if not file_part:
+                        continue
+                    file_path = ROOT / "web" / file_part
                     self.assertTrue(file_path.is_file(), href)
                 for src in re.findall(r"src=\"(\./[^\"?]+\.js)\?v=([0-9a-f]{12})\"", text):
                     digest = hashlib.sha256((ROOT / "web" / src[0][2:]).read_bytes()).hexdigest()

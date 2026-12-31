@@ -59,7 +59,7 @@
   <meta name="twitter:description" content="非官方镜像。一条 Windows PowerShell 命令安装官方包。只在 Windows 电脑上安装。手机和平板不能装，把链接转到电脑再打开。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。">
   <meta name="twitter:image" content="https://happiness-j.github.io/muse-app-mirror/og.png">
   <meta name="twitter:image:alt" content="Muse App Mirror, an unofficial mirror. One Windows PowerShell command installs the official package. Not affiliated with Meta or Microsoft. 非官方镜像。一条 Windows PowerShell 命令。">
-  <link rel="stylesheet" href="./styles.css?v=b2adab1a325d">
+  <link rel="stylesheet" href="./styles.css?v=ec6f5cb15ffa">
 </head>
 <body>
   <a class="skip-link" href="#content">跳到主内容</a>
@@ -73,9 +73,17 @@
         <span class="lang-switch" role="group" aria-label="语言">
           <button id="lang-zh" type="button" aria-pressed="true" aria-current="true" aria-label="中文，当前语言">中文</button>
           <button id="lang-en" type="button" aria-pressed="false" aria-label="English">English</button>
+          <a id="lang-zh-static" class="no-js-choice" href="./?lang=zh" lang="zh-CN">中文</a>
+          <a id="lang-en-static" class="no-js-choice" href="./?lang=en" lang="en" hreflang="en">English</a>
         </span>
         <span id="lang-status" class="visually-hidden" role="status" aria-live="polite"></span>
-        <button id="theme-toggle" type="button" aria-pressed="false"><span class="theme-name theme-name-light">切换为深色</span><span class="theme-name theme-name-dark">切换为浅色</span><span class="theme-word theme-word-light" aria-hidden="true">深色</span><span class="theme-word theme-word-dark" aria-hidden="true">浅色</span></button>
+        <span class="theme-switch">
+          <button id="theme-toggle" type="button" aria-pressed="false"><span class="theme-name theme-name-light">切换为深色</span><span class="theme-name theme-name-dark">切换为浅色</span><span class="theme-word theme-word-light" aria-hidden="true">深色</span><span class="theme-word theme-word-dark" aria-hidden="true">浅色</span></button>
+          <a id="theme-dark-static" class="no-js-choice" href="#theme-dark">深色</a>
+          <a id="theme-light-static" class="no-js-choice" href="#theme-light">浅色</a>
+        </span>
+        <span id="theme-dark" hidden></span>
+        <span id="theme-light" hidden></span>
       </div>
     </div>
   </header>
@@ -152,7 +160,7 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' | Format
       </details>
       <details id="faq-script">
         <summary id="faq-4-q">没有 JavaScript 呢</summary>
-        <p id="faq-4-a">上面的命令仍可复制。下载钮打开最新 Release。到 Assets 里下名字以 Facebook.Muse_ 开头、以 .msixbundle 结尾的那一个。不要按下拉列表的第一行。uploading- 开头的名字不是安装包。</p>
+        <p id="faq-4-a">上面的命令仍可复制。下载钮打开最新 Release。到 Assets 里下名字以 Facebook.Muse_ 开头、以 .msixbundle 结尾的那一个。不要按下拉列表的第一行。uploading- 开头的名字不是安装包。页首的中文、English、深色、浅色是普通链接，不用脚本。</p>
       </details>
     </section>
 
@@ -184,6 +192,6 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' | Format
 
   <script type="module" src="./vendor/boot.mjs?v=570db5598abd" defer></script>
   <script src="./config.js?v=8489f3695d3b" defer></script>
-  <script src="./app.js?v=29d8d6267984" defer></script>
+  <script src="./app.js?v=b04a74363e11" defer></script>
 </body>
 </html>
