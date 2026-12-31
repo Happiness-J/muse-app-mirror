@@ -16240,7 +16240,7 @@ class DownloadPageLanguageSwitchTests(unittest.TestCase):
             self.skipTest("node is not on PATH")
         page = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         cut = page.rfind("  bindTheme();")
-        page = page[:cut] + "  bindTheme();\n  bindHashCopy();\n  bindLanguage();\n  load();\n})();\n"
+        page = page[:cut] + "  bindTheme();\n  bindHashCopy();\n  bindLanguage();\n  load();\n  window.__renderRelease = renderRelease;\n})();\n"
         harness = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -16367,6 +16367,9 @@ setImmediate(() => {
   const english = { lang: document.documentElement.lang, title: document.title, locale: elements["og-locale"].getAttribute("content"), localeAlternate: elements["og-locale-alternate"].getAttribute("content"), ogUrl: elements["og-url"].getAttribute("content"), twitterUrl: elements["twitter-url"].getAttribute("content"), canonical: elements["canonical"].getAttribute("href"), structuredUrl: JSON.parse(elements["structured"].textContent).url, hreflangZh: elements["hreflang-zh"].getAttribute("href"), hreflangEn: elements["hreflang-en"].getAttribute("href"), hreflangX: elements["hreflang-x"].getAttribute("href"), description: elements["meta-description"].getAttribute("content"), ogTitle: elements["og-title"].getAttribute("content"), ogDescription: elements["og-description"].getAttribute("content"), twitterTitle: elements["twitter-title"].getAttribute("content"), twitterDescription: elements["twitter-description"].getAttribute("content"), imageAlt: elements["og-image-alt"].getAttribute("content"), twitterImageAlt: elements["twitter-image-alt"].getAttribute("content"), search: locationState.search, hash: locationState.hash, copy: elements["copy-command"].textContent, live: elements["copy-status"].textContent, nav: elements["nav-faq"].getAttribute("href"), verify: elements["verify-command"].textContent, note: elements["verify-note"].textContent, faqStore: elements["faq-3-a"].textContent, storeHref: elements["nav-store"].getAttribute("href"), storeFocused: document.activeElement && document.activeElement.id, zhCurrent: elements["lang-zh"].getAttribute("aria-current"), enCurrent: elements["lang-en"].getAttribute("aria-current"), zhLabel: elements["lang-zh"].getAttribute("aria-label"), enLabel: elements["lang-en"].getAttribute("aria-label"), open: rows.map((row,index)=>({index, open: guide.children.filter((child)=>child.tagName==="details")[index] ? guide.children.filter((child)=>child.tagName==="details")[index].open : null})), langLive: elements["lang-status"].textContent };
   const fresh = guide.children.filter((child)=>child.tagName==="details");
   english.open = fresh.filter((row)=>row.open).map((row)=>row.children[0] ? row.children[0].textContent : "");
+  windowObject.__renderRelease("Happiness-J/muse-app-mirror", { tag_name: "muse-app-7.19.0.0", assets: [{ name: "Facebook.Muse_7.19.0.0.msixbundle", size: 8, browser_download_url: "https://github.com/Happiness-J/muse-app-mirror/releases/download/muse-app-7.19.0.0/Facebook.Muse_7.19.0.0.msixbundle" }] });
+  english.afterReleaseUrl = JSON.parse(elements["structured"].textContent).url;
+  english.afterReleaseVersion = JSON.parse(elements["structured"].textContent).softwareVersion;
   document.activeElement = elements["nav-store"];
   elements["lang-zh"].click();
   const chineseRegions = {
@@ -16403,6 +16406,8 @@ setImmediate(() => {
         self.assertEqual(seen["english"]["structuredUrl"], "https://happiness-j.github.io/muse-app-mirror/?lang=en")
         self.assertEqual(seen["english"]["structuredUrl"], seen["english"]["canonical"])
         self.assertEqual(seen["english"]["structuredUrl"], seen["english"]["ogUrl"])
+        self.assertEqual(seen["english"]["afterReleaseUrl"], "https://happiness-j.github.io/muse-app-mirror/?lang=en")
+        self.assertEqual(seen["english"]["afterReleaseVersion"], "7.19.0.0")
         self.assertEqual(seen["english"]["hreflangZh"], "https://happiness-j.github.io/muse-app-mirror/")
         self.assertEqual(seen["english"]["hreflangEn"], "https://happiness-j.github.io/muse-app-mirror/?lang=en")
         self.assertEqual(seen["english"]["hreflangX"], "https://happiness-j.github.io/muse-app-mirror/")
@@ -19198,6 +19203,27 @@ class StructuredDataLanguageUrlTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
+
+
+class StructuredVersionKeepsLanguageUrlTests(unittest.TestCase):
+    def test_operations_records_the_structured_version_language_url(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M777（2027-01-01，读到版本后英文 JSON-LD 地址又指回中文页）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("setStructuredVersion", section)
+        self.assertIn("29806c3729dc", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        rewrite = script.split("function setStructuredVersion", 1)[1].split("function applyLanguage", 1)[0]
+        self.assertLess(rewrite.index("data.url = lang === \"en\""), rewrite.index("JSON.stringify"))
 
 
 if __name__ == "__main__":
