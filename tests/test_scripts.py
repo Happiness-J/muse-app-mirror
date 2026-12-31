@@ -30,10 +30,22 @@ import publish_release_assets  # noqa: E402
 import report_workflow  # noqa: E402
 
 
+def script_before_other_tag_status_certificate(script: str | bytes) -> str | bytes:
+    """Restore the installer text from before exit 24 named certificate checking."""
+    if isinstance(script, bytes):
+        return script_before_other_tag_status_certificate(script.decode("utf-8")).encode("utf-8")
+    current = "Check the network and run the same command again. Do not turn certificate checking off. Nothing was downloaded and nothing was installed."
+    previous = "Check the network and run the same command again. Nothing was downloaded and nothing was installed."
+    if current not in script:
+        return script
+    return script.replace(current, previous, 1)
+
+
 def script_before_checksum_mismatch_removal(script: str | bytes) -> str | bytes:
     """Restore the installer text from before a checksum mismatch removed that file."""
     if isinstance(script, bytes):
         return script_before_checksum_mismatch_removal(script.decode("utf-8")).encode("utf-8")
+    script = script_before_other_tag_status_certificate(script)
     script = script_before_download_target_guard(script)
     old = """        if ($actualHash -ne $expectedHash) {
             # A failed copy left in this folder fails the next run the same way.
@@ -18752,6 +18764,7 @@ def script_before_trailing_dot_checksum_name(script: str | bytes) -> str | bytes
     """Restore the installer from before a trailing dot stopped at exit 41."""
     if isinstance(script, bytes):
         return script_before_trailing_dot_checksum_name(script.decode("utf-8")).encode("utf-8")
+    script = script_before_other_tag_status_certificate(script)
     comment = (
         "        # Windows drops a trailing dot before the hash. \"package.\" then names\n"
         "        # \"package\", and a mismatch removes that other file. Stop first.\n"
