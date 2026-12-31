@@ -34,6 +34,7 @@ def script_before_checksum_mismatch_removal(script: str | bytes) -> str | bytes:
     """Restore the installer text from before a checksum mismatch removed that file."""
     if isinstance(script, bytes):
         return script_before_checksum_mismatch_removal(script.decode("utf-8")).encode("utf-8")
+    script = script_before_download_target_guard(script)
     old = """        if ($actualHash -ne $expectedHash) {
             # A failed copy left in this folder fails the next run the same way.
             # Remove only this file. The checksum list and the other packages stay.
@@ -17324,7 +17325,7 @@ process.stdout.write("\n" + JSON.stringify({
 
     def test_operations_records_the_missing_page_lang(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-        section = text.split("## M700（2026-12-31，404 的英文地址在画出页面前仍是中文语言）", 1)[1]
+        section = text.split("## M700（2026-12-31，404 的英文地址在画出页面前仍是中文语言）", 1)[1].split("\n## ", 1)[0]
         self.assertIn("2026-12-30T23:36:55Z", section)
         self.assertIn("7.19.0.0", section)
         self.assertIn("shouldRelease", section)
@@ -18585,6 +18586,7 @@ def script_before_missing_download_file(script: str | bytes) -> str | bytes:
     """Restore the installer from before a vanished download stopped at exit 32."""
     if isinstance(script, bytes):
         return script_before_missing_download_file(script.decode("utf-8")).encode("utf-8")
+    script = script_before_download_target_guard(script)
     start = script.index("        if (-not (Test-Path -LiteralPath $partPath -PathType Leaf))")
     end = script.index("        $downloaded = Get-Item -LiteralPath $partPath", start)
     return script[:start] + script[end:]
@@ -18594,7 +18596,10 @@ def script_before_download_target_guard(script: str | bytes) -> str | bytes:
     """Restore the installer from before a link or folder stopped a download."""
     if isinstance(script, bytes):
         return script_before_download_target_guard(script.decode("utf-8")).encode("utf-8")
-    start = script.index("\nfunction Test-DownloadTargetStaysInFolder {")
+    marker = "\nfunction Test-DownloadTargetStaysInFolder {"
+    if marker not in script:
+        return script
+    start = script.index(marker)
     end = script.index("function Save-ReleaseFile {", start)
     script = script[:start] + script[end:]
     call = "    Test-DownloadTargetStaysInFolder -FileName $FileName -TargetPath $TargetPath\n"
