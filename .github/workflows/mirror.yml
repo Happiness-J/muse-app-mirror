@@ -117,10 +117,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $planJson = & $python scripts/publish_release_assets.py --assets $assetFile --published-script $published
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          # One JSON object is not an array. PowerShell 7 unwraps a one-item
-          # plan into that object, and the upload loop then never runs. An
-          # empty plan is still an empty array, so a matching script returns.
-          $plan = @($planJson | ConvertFrom-Json -NoEnumerate)
+          # One JSON object is not an array. -NoEnumerate keeps a one-item
+          # plan as an array, but PowerShell 7.4 on the runner still wraps
+          # that array once more. Flatten until the items are the actions.
+          $plan = $planJson | ConvertFrom-Json -NoEnumerate
+          foreach ($unused in 1..3) {
+            if ($plan -isnot [System.Array] -or $plan.Length -ne 1) { break }
+            if ($plan[0] -isnot [System.Array]) { break }
+            $plan = $plan[0]
+          }
+          $plan = @($plan)
           # A matching script still plans deletes for leftover uploading-
           # names. Only a plan with no actions returns. Count is not that
           # check: PowerShell reports 1 for one object and for an empty array.
@@ -141,7 +147,12 @@ jobs:
             throw "Script refresh upload URL is not https://uploads.github.com."
           }
           foreach ($action in @($plan | Where-Object { $_.action -eq 'upload' })) {
-            if ($action.name -ne 'Install-Muse.ps1') {
+            # An action is one object. A name string here means the plan was
+            # still wrapped, and indexing it is not an upload name.
+            if ($action -is [string] -or -not $action.PSObject.Properties['action']) {
+              throw "Script refresh upload item is not an action."
+            }
+            if ([string]$action.name -ne 'Install-Muse.ps1') {
               throw "Script refresh planned $($action.name), not Install-Muse.ps1."
             }
             $encodedName = [Uri]::EscapeDataString([string]$action.upload_name)
