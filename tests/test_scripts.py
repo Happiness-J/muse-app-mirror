@@ -13312,6 +13312,20 @@ class ReleaseReplacementSimulationTests(unittest.TestCase):
         early_return = step.index("if (@($plan | Where-Object { $_.action }).Count -eq 0) { return }")
         self.assertLess(step.index("ConvertFrom-Json -NoEnumerate"), early_return)
         self.assertLess(early_return, step.index("$_.name.StartsWith('uploading-')"))
+        # PowerShell 7.4 on the runner wraps a -NoEnumerate one-item array
+        # once more. $action.name then joins every upload name in the plan,
+        # including the uploading- name of a delete, and the throw stops
+        # before that delete runs.
+        self.assertIn("if ($plan[0] -isnot [System.Array]) { break }", step)
+        self.assertLess(
+            step.index("ConvertFrom-Json -NoEnumerate"),
+            step.index("if ($plan[0] -isnot [System.Array]) { break }"),
+        )
+        self.assertLess(
+            step.index("if ($plan[0] -isnot [System.Array]) { break }"),
+            step.index("$_.action -eq 'upload'"),
+        )
+        self.assertIn("Script refresh upload item is not an action.", step)
 
     def test_one_item_release_plan_stays_a_list(self):
         """PowerShell 7 unwraps a one-item JSON array unless -NoEnumerate is set.
