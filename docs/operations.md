@@ -4266,3 +4266,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 校验清单点名的文件缺失、是 0 字节，或这个名字是文件夹时，脚本都停在退出码 42。中英 README 和下一版说明模板已经写上这三种。运维表的退出码 42 仍只写文件缺失。表补上 0 字节和同名文件夹。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M777（2027-01-01，读到版本后英文 JSON-LD 地址又指回中文页）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，带仓库，未 force，未使用凭据，未下载官方安装包）：`2026-12-31T23:44:00Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，x64/arm64，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`。公开 latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。输出写到 `/tmp/probe-m777.json`，未改仓库 `probe.json`。
+
+`?lang=en` 时 `applyLanguage` 把 `SoftwareApplication.url` 写成 `https://happiness-j.github.io/muse-app-mirror/?lang=en`。版本读到之后 `setStructuredVersion` 整段写回 JSON-LD，不写 `url`。英文页的结构化数据又回到不带 `lang` 的首页，和 canonical、`og:url` 不一致。
+
+`setStructuredVersion` 在写回 `inLanguage` 和分享图时，按当前语言写回同一条 `url`。静态 JSON-LD 仍是不带 `lang` 的首页。`app.js` 的地址改成 `29806c3729dc`。`og.png`、`robots.txt`、sitemap 和 README 没有改。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。

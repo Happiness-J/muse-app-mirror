@@ -672,6 +672,9 @@
       }
       data.inLanguage = ["zh-CN", "en"];
       data.image = "https://happiness-j.github.io/muse-app-mirror/og.png";
+      data.url = lang === "en"
+        ? "https://happiness-j.github.io/muse-app-mirror/?lang=en"
+        : "https://happiness-j.github.io/muse-app-mirror/";
       block.textContent = JSON.stringify(data, null, 2);
     });
   }
