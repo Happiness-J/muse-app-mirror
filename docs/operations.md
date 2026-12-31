@@ -155,6 +155,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 35 | 保存或建文件夹的其他失败。红字写 path is too long 时是路径太长。红字写 only spaces 时，`-Destination` 只有空格 | 路径太长就换一个更短的文件夹，或用 `-Destination` 指到短路径。中文和空格本身可以用。只有空格时补一个文件夹，或去掉 `-Destination`。其余失败看红字里的 Windows 说明 |
 | 36 | 剩余空间不足 700 MB | 腾出至少 700 MB 再跑 |
 | 37 | 读不到 `release-manifest.json` | 过一会儿再跑，或手动下到同一文件夹，不要加 `-Online` |
+| 39 | 要保存的名字是文件夹、链接或联接 | 把这个名字挪开，再跑同一条命令。它原样留下，包括它指向的内容。没有盖写，也没有安装 |
 | 38 | 要保存的文件正被别的程序打开 | 关掉 Muse、这个文件夹的预览，等杀毒扫描结束，再在同一扇窗口重跑。不要关掉安全软件。已经对得上的文件会留下 |
 | 40 | 校验行格式不对 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
 | 41 | 校验文件名带了路径 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
@@ -4117,3 +4118,14 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 免责声明原文没有改。本轮没有改 `web/app.js`。安装脚本、workflow 和已发布的 `Install-Muse.ps1` 没有改。
 
 没有新的 429 重试。本轮没有暂停轮换。
+
+
+## M745（2026-12-31，下载目标是链接或文件夹时先停）
+
+只读探测（公开商店包 `9PPFK9B2FP5M` / `Facebook.Muse`，仓库 `scripts/probe_release.py` 未带仓库、未 force、未使用凭据，未下载官方安装包）：`2026-12-31T16:10:19Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。带仓库再查时 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有调用安装接口。
+
+`Move-Item -Force` 会跟着符号链接或联接写进去。下载名如果是文件夹、链接或联接，原先会在落盘时盖到它指向的内容。校验清单和包都走这一步。
+
+现在下载前先看这个名字。是文件夹、链接或联接就停在退出码 39，红字写它原样留下，包括它指向的内容，下一步是把这个名字挪开再跑同一条命令。还没下载，也没安装。普通文件仍按原来的步骤替换。仓库 `scripts/install-windows.ps1` 改了这一处。已发布的 `Install-Muse.ps1` 没有改，仍是 89515 字节、CRLF、`ScriptVersion: 2026-12-28`。仓库脚本现在是 89208 字节、LF，CRLF 是 90700 字节。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。

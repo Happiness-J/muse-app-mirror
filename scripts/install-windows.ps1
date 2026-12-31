@@ -644,6 +644,25 @@ function Test-ReleaseTagExists {
     Stop-Install -Code 24 -Message "Could not check -ReleaseTag $Tag (HTTP $status). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed."
 }
 
+function Test-DownloadTargetStaysInFolder {
+    param(
+        [string]$FileName,
+        [string]$TargetPath
+    )
+
+    # Move-Item -Force follows a symlink or junction and writes the file it
+    # points at. A download name that is not a normal file in this folder is
+    # left untouched. The same check covers the checksum list and a package.
+    if (-not (Test-Path -LiteralPath $TargetPath)) {
+        return
+    }
+    $item = Get-Item -LiteralPath $TargetPath -Force
+    $linked = [bool]($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
+    if ($item.PSIsContainer -or $linked) {
+        Stop-Install -Code 39 -Message "$FileName in this folder is a folder, link, or junction, not the downloaded file. It was left unchanged, including anything it points at. Move that name aside, then run the same command again. Nothing was downloaded over it, and no package was installed."
+    }
+}
+
 function Save-ReleaseFile {
     param(
         [string]$Url,
@@ -651,6 +670,8 @@ function Save-ReleaseFile {
         [string]$TargetPath,
         [long]$ExpectedSize = 0
     )
+
+    Test-DownloadTargetStaysInFolder -FileName $FileName -TargetPath $TargetPath
 
     Test-HttpsUrl -Url $Url
 
@@ -817,6 +838,8 @@ function Save-ReleaseFileUnlessCurrent {
     )
 
     # Download beside a random name. Replace the current file only when it differs.
+    # The destination check also runs before the download, so a link is not fetched first.
+    Test-DownloadTargetStaysInFolder -FileName $FileName -TargetPath $TargetPath
     $incoming = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
     Save-ReleaseFile -Url $Url -FileName $FileName -TargetPath $incoming
     try {
