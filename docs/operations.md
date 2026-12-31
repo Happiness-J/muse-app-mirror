@@ -4224,3 +4224,16 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 主包读不到、空包或没有下载地址时，下载钮的 `href` 仍是 `#`，并带 `aria-disabled="true"`。点击会 `preventDefault`，但键盘在链接上按 Enter 时，浏览器先跟随 `#` 跳到页顶，再触发 click。绑定里在 click 之前拦住 Enter 和空格，只在禁用、`aria-disabled` 或 `href` 为 `#` 时 `preventDefault`。能下载时不拦。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+
+## M769（2027-01-01，英文 JSON-LD 地址仍指向中文页）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，带仓库，未 force，未使用凭据，未下载官方安装包）：`2026-12-31T21:48:58Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，x64/arm64，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`。公开 latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。输出写到 `/tmp/probe-m769.json`，未改仓库 `probe.json`。
+
+`?lang=en` 会把 canonical、`og:url` 和 `twitter:url` 改成带 `?lang=en` 的地址。JSON-LD 的 `SoftwareApplication.url` 仍停在 `https://happiness-j.github.io/muse-app-mirror/`。跑了页面脚本的抓取端读到英文页，结构化数据仍指向中文地址。
+
+`applyLanguage` 在改完 canonical 之后，把同一条地址写回 `SoftwareApplication.url`。静态 JSON-LD 仍是不带 `lang` 的首页。`app.js` 的地址改成 `403524aeeef3`。`og.png`、`robots.txt`、sitemap 和 README 没有改。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。

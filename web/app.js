@@ -714,6 +714,18 @@
     if (twitterUrl) twitterUrl.setAttribute("content", pageUrl);
     var canonical = document.querySelector('link[rel="canonical"]');
     if (canonical) canonical.setAttribute("href", pageUrl);
+    var structuredBlocks = document.querySelectorAll('script[type="application/ld+json"]');
+    Array.prototype.forEach.call(structuredBlocks, function (block) {
+      var data;
+      try {
+        data = JSON.parse(block.textContent || "");
+      } catch (error) {
+        return;
+      }
+      if (!data || data["@type"] !== "SoftwareApplication") return;
+      data.url = pageUrl;
+      block.textContent = JSON.stringify(data, null, 2);
+    });
     var alternates = document.querySelectorAll('link[rel="alternate"][hreflang]');
     Array.prototype.forEach.call(alternates, function (link) {
       var code = link.getAttribute("hreflang");
