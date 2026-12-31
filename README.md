@@ -88,7 +88,8 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' |
 - 31 是下到的字节数和清单不一致。未完成的那一份已经删掉。清单没写这一份的大小时还没有下载，没有未完成的那一份。
 - 42 是清单点名的文件缺失、那个文件是 0 字节，或这个名字在文件夹里是一个文件夹而不是文件。
 - 46 是记录的签名没通过，或现场校验没通过。清单里的状态不是 Valid 或 Pkcs7Verified、签发者不是 Microsoft Marketplace CA、这台没有 Get-AuthenticodeSignature、这个命令报错，或现场 Status 不是 Valid，都会停，不安装。下一步是重新下载这一份和 release-manifest.json。不要关掉证书检查。
-- 39 是要保存的名字在这个文件夹里是文件夹、链接或联接。它原样留下，包括它指向的内容。下一步是把这个名字挪开，再跑同一条命令。没有盖写，也没有安装。\n- 35 是路径太长。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不安装。下一步是换一个更短的文件夹，或用 `-Destination` 指到短路径，例如 `C:\MuseAppMirror`。文件夹名里的中文和空格本身可以用。
+- 39 是要保存的名字在这个文件夹里是文件夹、链接或联接。它原样留下，包括它指向的内容。下一步是把这个名字挪开，再跑同一条命令。没有盖写，也没有安装。
+- 35 是路径太长。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不安装。下一步是换一个更短的文件夹，或用 `-Destination` 指到短路径，例如 `C:\MuseAppMirror`。文件夹名里的中文和空格本身可以用。
 - 10 是 32 位。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。下一步是换一台 64 位电脑，不要加 `-Architecture x64` 在这台再跑。
 - 16 是内部版本低于清单。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，文件已经在文件夹里，但不会安装。下一步是换一台达到那一行的电脑，再跑同一条命令。红字写出 `Do not change -Architecture`，不要改 `-Architecture`。
 - 18 是认不出这台电脑的架构。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。空的 `PROCESSOR_ARCHITECTURE` 会走到这一码，红字是 `processor architecture was not recognized`。下一步是换一台报出 x64 或 arm64 的电脑，再跑同一条命令。不要加 `-Architecture`。已发布脚本（ScriptVersion 2026-12-28，89515 字节，CRLF，换行归一后与仓库脚本相同）红字已经写出这一句下一步。
