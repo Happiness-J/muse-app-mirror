@@ -4062,3 +4062,17 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 可见数字在 `number-flow` 的 Shadow DOM 里。`versionLineName` 只读宿主的 `textContent`，那里是空的，无障碍名称停在 `版本 ...`。现在宿主没有数字时，改读每个 `.digit__num` 里没有 `inert` 的可见数字，再拼成 `7.19.0.0`。隔离 Chrome 里深色桌面和浅色移动的 `aria-label` 都含 `版本 7.19.0.0`。`web/app.js` 的查询串改成 `9e9ebb81a234`。
 
 免责声明原文没有改。`web/styles.css` 没有改。安装脚本、workflow 和已发布资产没有改。
+
+## M720（2026-12-31，未手动选主题时系统切换会改按钮）
+
+官方探测（`scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，未 force，未下载安装包）：GitHub 未认证接口返回 HTTP 403，`API rate limit exceeded`。`/rate_limit` 的 `core.remaining` 是 0，`reset` 是 1798695111。没有读到高于 `7.19.0.0` 的发布标签，也没有新的官方包可镜像。
+
+主题和语言在隔离的 headless Chrome 里核对过，没有用正在运行的用户 Chrome。手动切深色或浅色后刷新，`data-theme` 与 `muse-mirror-theme` 都还在。切英文或中文后刷新，`lang` 与 `muse-mirror-lang` 都还在。首页上 URL 的 `theme` 与 `lang` 压过已保存的值，并写回存储。404 带查询串时也用 URL，不读存储；不带查询串时不跟随已保存的主题或语言。`localStorage` 抛错时首页仍能按 URL 切换，404 仍能打开。没有手动选择时，首页和 404 的颜色都跟随 `prefers-color-scheme`。
+
+唯一可证明的缺陷：没有手动选择时，系统从浅色切到深色，页面颜色跟着变，主题按钮仍写「深色」，`aria-pressed` 仍是 `false`。这时再点按钮会写成浅色。手动选定之后，系统再变不会改掉已选的主题。
+
+修法：未写 `data-theme` 时监听 `prefers-color-scheme` 的变化，只更新按钮文字、`aria-pressed` 和 `aria-label`。已有手动选择时不监听结果。`web/app.js` 的查询串改成 `b81c6512ce68`。
+
+免责声明原文没有改。`web/styles.css` 没有改。安装脚本、workflow 和已发布资产没有改。
+
+没有新的 429 重试。本轮没有暂停轮换。
