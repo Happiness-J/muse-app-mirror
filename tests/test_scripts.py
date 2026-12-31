@@ -8145,8 +8145,10 @@ process.stdout.write(JSON.stringify({
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
         self.assertIn("已经装过时，再贴上面同一条命令，回车。它跟最新版。", readme)
         self.assertIn("If Muse is already installed, paste the same command above and press Enter. It follows the latest release.", readme_en)
-        self.assertEqual(readme.count("下一行和刚装完相同：普通窗口是 `Success: this account can now open Muse. Other accounts on this PC were not installed.`"), 1)
-        self.assertEqual(readme_en.count("The next line is the same as a fresh install: a normal window says `Success: this account can now open Muse. Other accounts on this PC were not installed.`"), 1)
+        self.assertEqual(readme.count("下一行和刚装完相同：普通窗口是 `Success: this account can now open Muse. Other accounts on this PC were not installed. Press the Windows key, type Muse, and press Enter.`"), 1)
+        self.assertEqual(readme_en.count("The next line is the same as a fresh install: a normal window says `Success: this account can now open Muse. Other accounts on this PC were not installed. Press the Windows key, type Muse, and press Enter.`"), 1)
+        self.assertEqual(readme.count("普通窗口成功时有 `Success: this account can now open Muse. Other accounts on this PC were not installed. Press the Windows key, type Muse, and press Enter.`"), 1)
+        self.assertEqual(readme_en.count("A normal window includes `Success: this account can now open Muse. Other accounts on this PC were not installed. Press the Windows key, type Muse, and press Enter.`"), 1)
         self.assertIn("卸完要再装，把上面那一整行再贴一次。脚本发现这个账户没有 Muse，会写出 `Installing`，退出码是 0。", readme)
         self.assertIn("To install it again after that, paste the same whole line again. The script sees that this account has no Muse, prints `Installing`, and the exit code is 0.", readme_en)
         self.assertIn("失败时脚本会打印原因和下一步。", self.page)
@@ -8191,6 +8193,27 @@ process.stdout.write(JSON.stringify({
         closed = "details:not([open]) > :not(summary) { display: none; }"
         self.assertEqual(css.count(closed), 1)
         self.assertLess(css.index(marker), css.index(closed))
+
+    def test_operations_records_the_normal_window_success_line(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M771（2027-01-01，普通用户成功句补上按 Windows 键打开）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("2026-12-31T22:17:09Z", section)
+        self.assertIn("Press the Windows key, type Muse, and press Enter.", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertNotIn("closes #", section)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        full = "Success: this account can now open Muse. Other accounts on this PC were not installed. Press the Windows key, type Muse, and press Enter."
+        admin = "Success: every account on this PC can now open Muse. Press the Windows key, type Muse, and press Enter."
+        self.assertEqual(readme.count(full), 2)
+        self.assertEqual(readme_en.count(full), 2)
+        self.assertEqual(readme.count(admin), 2)
+        self.assertEqual(readme_en.count(admin), 2)
 
     def test_operations_records_the_closed_details_focus(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
