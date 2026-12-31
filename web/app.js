@@ -320,6 +320,9 @@
     if (existing.length === 4) {
       existing.forEach(function (node, index) {
         var next = Number(parts[index]);
+        if (window.MuseNumberFlow && window.MuseNumberFlow.prefersReducedMotion && window.MuseNumberFlow.prefersReducedMotion.matches) {
+          node.animated = false;
+        }
         if (typeof node.update === "function") node.update(next);
         else node.textContent = parts[index];
       });
@@ -1439,6 +1442,7 @@
     if (!motion || typeof motion.animate !== "function") return;
     motionStarted = true;
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.MuseNumberFlow && window.MuseNumberFlow.prefersReducedMotion && window.MuseNumberFlow.prefersReducedMotion.matches) return;
     var hero = document.querySelector(".hero");
     var steps = document.querySelector(".steps");
     if (hero) {

@@ -7989,6 +7989,19 @@ process.stdout.write(JSON.stringify({
         self.assertIn("Array.prototype.forEach.call(host.children || []", replay)
         self.assertNotIn("(host.children || []).forEach", paint)
         self.assertNotIn("(host.children || []).forEach", replay)
+        reduced = "prefersReducedMotion && window.MuseNumberFlow.prefersReducedMotion.matches"
+        self.assertEqual(paint.count(reduced), 2)
+        replay_path = paint.split("if (existing.length === 4)", 1)[1].split("while (host.firstChild)", 1)[0]
+        self.assertIn(reduced, replay_path)
+        self.assertLess(replay_path.index(reduced), replay_path.index("typeof node.update"))
+        create_path = paint.split("while (host.firstChild)", 1)[1]
+        self.assertIn(reduced, create_path)
+        self.assertLess(create_path.index(reduced), create_path.index("typeof node.update"))
+        motion = self.script.split("function bootLandingMotion", 1)[1].split("function replayVersionDigits", 1)[0]
+        self.assertIn('matchMedia("(prefers-reduced-motion: reduce)")', motion)
+        self.assertIn("prefersReducedMotion.matches) return", motion)
+        self.assertLess(motion.index("prefers-reduced-motion: reduce"), motion.index("motion.animate(hero"))
+        self.assertLess(motion.index("prefersReducedMotion.matches) return"), motion.index("motion.animate(hero"))
 
     def test_faq_is_readable_without_javascript(self):
         self.assertLess(self.page.index('id="faq"'), self.page.index("app.js?"))

@@ -4155,3 +4155,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 `Test-RecordedPackageSignature` 在现场 `Get-AuthenticodeSignature` 的签发者不是 Microsoft Marketplace CA 时以退出码 46 停下，红字是 `The Authenticode signer for` 加上文件名，并写 `is not Microsoft Marketplace CA`。中英 README 的退出码 46 写了现场 Status 不是 Valid，没有写现场签发者。运维表把这一支收成「现场校验没通过」，也没有点名现场签发者。中英 README 和退出码表补上现场签发者不是 Microsoft Marketplace CA。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M755（2027-01-01，已有版本数字在减少动态时仍会滚动）
+
+只读探测（公开商店包 `9PPFK9B2FP5M` / `Facebook.Muse`，仓库 `scripts/probe_release.py` 带仓库、未 force、未使用凭据，未下载官方安装包）：主包仍是 `Facebook.Muse_7.19.0.0`。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。带仓库时已有该标签，`shouldRelease` 为 false。没有高于 `7.19.0.0` 的官方包，不发布。输出未改仓库 `probe.json`。
+
+`number-flow` 仍是 `0.6.2`。`motion` 官方 latest 已是 `15.1.0`（`15.0.4` 于 `2026-12-30`，`15.1.0` 于 `2026-12-31`），仓库钉的是 `15.0.3`。既有流水线只探测 Muse 商店包，不发布前端库，所以本轮不升、不重打包。两个 bundle 仍由 `web/vendor/boot.mjs` 从本地文件引入，页面没有运行时 CDN。
+
+已有四个 `number-flow` 时，`paintVersionDigits` 直接 `update`，没有再读 `prefersReducedMotion`。`muse-motion-ready` 到来后会重放这四个数字，减少动态偏好下仍可能滚动。现在更新已有数字前把 `animated` 设成 false，`bootLandingMotion` 也在 `animate` 前看同一偏好。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。workflow 没有改。官方包没有改。
+
+没有 429。本轮没有暂停轮换。
