@@ -10315,9 +10315,10 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
 
         dotted = self.root / "trailing-dot"
         dotted.mkdir()
-        decoy = dotted / "package"
-        decoy.write_bytes(b"DECOY-KEEP\n")
-        (dotted / "package.").write_bytes(b"DOT-FILE\n")
+        # Windows treats "package" and "package." as one file. The old path
+        # hashed that file and removed it. Stopping first leaves it in place.
+        kept = dotted / "package"
+        kept.write_bytes(b"DOT-NAME-KEEP\n")
         (dotted / "SHA256SUMS-windows.txt").write_text(
             "%s  package.\n" % digest,
             encoding="utf-8",
@@ -10330,8 +10331,8 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         self.assertNotIn("SHA-256 mismatch", output)
         self.assertNotIn("That file was removed", output)
         self.assertNotIn("Get-FileHash", output)
-        self.assertEqual(decoy.read_bytes(), b"DECOY-KEEP\n")
-        self.assertTrue((dotted / "package.").is_file())
+        self.assertEqual(kept.read_bytes(), b"DOT-NAME-KEEP\n")
+        self.assertTrue(kept.is_file())
 
         missing = self.root / "missing-bundle"
         missing.mkdir()

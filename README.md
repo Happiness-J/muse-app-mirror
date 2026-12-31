@@ -80,7 +80,7 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' |
 对照时会看到这些红字，意思如下，细节以脚本印出的下一句为准：
 
 - `Invalid checksum line`：校验清单有一行不是「64 位哈希、两个空格、文件名」。40 也是 `SHA256SUMS-windows.txt` 这个名字本身是文件夹。把那个文件夹挪开，再把校验文件放进同一文件夹。不要加 `-Online`，除非本来就要下载一份新的。还没读清单，也没安装。
-- `Checksum entry is not a plain file name`：清单里的名字带了路径，或以 `.` 开头、以 `.` 结尾。Windows 会先去掉结尾的点，再对旁边那个文件做哈希；对不上还会删掉它。现在在哈希之前停住，两个文件都留下。
+- `Checksum entry is not a plain file name`：清单里的名字带了路径，或以 `.` 开头、以 `.` 结尾。Windows 会先去掉结尾的点再做哈希，对不上就删掉那个文件。现在在哈希和删除之前停住，文件留下。
 - `SHA256SUMS-windows.txt does not name a` Facebook.Muse `.msixbundle`：清单没有点名主包。
 - `Could not read release-manifest.json`：清单读不到，不安装。
 - 25 是 `-WhatIf` 和 `-Online` 一起用。预览不下载，还没下载，也没安装。去掉 `-Online` 预览文件夹里已有的文件，或去掉 `-WhatIf` 再下载并安装。这不是下载中断，也不是退出码 30。
