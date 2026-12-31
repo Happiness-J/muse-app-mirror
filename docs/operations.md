@@ -4020,6 +4020,6 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 
 唯一可证明的缺陷：首页静态写着 `og:locale` 为 `zh_CN`、`og:locale:alternate` 为 `en_US`。`applyLanguage` 只改主语言。切到英文后主语言变成 `en_US`，备用语言仍是 `en_US`，和当前页重复，中文不再作为备用语言。
 
-修法：英文把备用语言写成 `zh_CN`，切回中文写成 `en_US`。语言切换测试先放好这两条，再断言英文和切回后的值。`web/app.js` 的查询串改成 `6c7aaeed023a`。免责声明原文没有改。样式没有改。安装脚本、workflow 和已发布资产没有改。
+修法：英文把备用语言写成 `zh_CN`，切回中文写成 `en_US`。语言切换测试先放好这两条，再断言英文和切回后的值。`web/app.js` 的查询串改成 `6c7aaeed023a`。免责声明原文没有改。`web/styles.css` 没有改。安装脚本、workflow 和已发布资产没有改。
 
 没有 429。本轮没有暂停轮换。
