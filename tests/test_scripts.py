@@ -18972,6 +18972,39 @@ class ReleaseNotesWildcardParityTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
 
 
+
+class ReadmeLiveSignerExitTests(unittest.TestCase):
+    def test_exit_46_names_a_live_signer_that_is_not_marketplace_ca(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        chinese = readme.split("- 46 是", 1)[1].split("\n- ", 1)[0]
+        english = readme_en.split("- 46 is", 1)[1].split("\n- ", 1)[0]
+        self.assertIn("现场签发者不是 Microsoft Marketplace CA", chinese)
+        self.assertIn("a live signer that is not Microsoft Marketplace CA", english)
+        operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        table = operations.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
+        self.assertIn("现场签发者不是 Microsoft Marketplace CA", table.split("| 46 |", 1)[1].split("|", 1)[0])
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertEqual(script.count("The Authenticode signer for"), 1)
+        self.assertEqual(len(script.encode("utf-8")), 89828)
+
+    def test_operations_records_the_live_signer_exit(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M752（2026-12-31，退出码 46 补上现场签发者）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2026-12-31T17:57:55Z", section)
+        self.assertIn("The Authenticode signer for", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+
+
 if __name__ == "__main__":
     unittest.main()
 

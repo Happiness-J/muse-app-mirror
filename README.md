@@ -87,7 +87,7 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' |
 - 30 是安装包下载中断。未完成的那一份已经删掉。已经对得上的文件会留下。没有 curl.exe 时也是这一码，红字写 Could not download。红字写 `proxy refused` 时，下一步是先登录这台网络的代理，或请管理这台网络的人放行 github.com，再在这一扇窗口跑同一条命令。不要关掉证书检查，也不要另开「以管理员身份运行」。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停在这句。查标签时的 HTTP 407 是退出码 22，不是这一码。
 - 31 是下到的字节数和清单不一致。未完成的那一份已经删掉。清单没写这一份的大小时还没有下载，没有未完成的那一份。
 - 42 是清单点名的文件缺失、那个文件是 0 字节，或这个名字在文件夹里是一个文件夹而不是文件。
-- 46 是记录的签名没通过，或现场校验没通过。清单里的状态不是 Valid 或 Pkcs7Verified、签发者不是 Microsoft Marketplace CA、这台没有 Get-AuthenticodeSignature、这个命令报错，或现场 Status 不是 Valid，都会停，不安装。下一步是重新下载这一份和 release-manifest.json。不要关掉证书检查。
+- 46 是记录的签名没通过，或现场校验没通过。清单里的状态不是 Valid 或 Pkcs7Verified、签发者不是 Microsoft Marketplace CA、这台没有 Get-AuthenticodeSignature、这个命令报错，现场 Status 不是 Valid，或现场签发者不是 Microsoft Marketplace CA，都会停，不安装。下一步是重新下载这一份和 release-manifest.json。不要关掉证书检查。
 - 39 是要保存的名字在这个文件夹里是文件夹、链接或联接。它原样留下，包括它指向的内容。下一步是把这个名字挪开，再跑同一条命令。没有盖写，也没有安装。
 - 35 是路径太长。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不安装。下一步是换一个更短的文件夹，或用 `-Destination` 指到短路径，例如 `C:\MuseAppMirror`。文件夹名里的中文和空格本身可以用。
 - 10 是 32 位。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。下一步是换一台 64 位电脑，不要加 `-Architecture x64` 在这台再跑。
