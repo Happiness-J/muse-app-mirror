@@ -1096,6 +1096,14 @@ try {
         Stop-Install -Code 15 -Message 'SHA256SUMS-windows.txt was not found next to this script. Put the checksum file in the same folder as the packages, or run the command again with -Online. No package was installed.'
     }
 
+    # Get-Content throws exit 1 when this name is a directory. A download that
+    # lands on a folder or link already stops at 39. This is the offline path,
+    # before any line is read and before Get-FileHash.
+    $checksumItem = Get-Item -LiteralPath $checksumFile -Force
+    if ($checksumItem.PSIsContainer) {
+        Stop-Install -Code 40 -Message 'SHA256SUMS-windows.txt in this folder is a folder, not the checksum file. Move that folder aside, download the checksum file into this same folder, and run the script again. Do not add -Online unless you meant to download a new copy. Nothing was installed.'
+    }
+
     Write-Host 'Verifying package checksums...' -ForegroundColor Cyan
     $verifiedFiles = 0
     $verifiedNames = @()

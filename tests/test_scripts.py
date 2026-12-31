@@ -10241,6 +10241,24 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         self.assertEqual(code, 40, output)
         self.assertIn("Invalid checksum line", output)
 
+        checksum_dir = self.root / "checksum-is-a-folder"
+        checksum_dir.mkdir()
+        planted = checksum_dir / "SHA256SUMS-windows.txt"
+        planted.mkdir()
+        marker = planted / "keep.txt"
+        marker.write_text("CHECKSUM-FOLDER-KEEP\n", encoding="utf-8")
+        code, output, _runner = invoke(f"-VerifyOnly -Destination '{checksum_dir}'")
+        self.assertEqual(code, 40, output)
+        self.assertIn("SHA256SUMS-windows.txt in this folder is a folder, not the checksum file.", output)
+        self.assertIn("Move that folder aside", output)
+        self.assertIn("Do not add -Online unless you meant to download a new copy.", output)
+        self.assertIn("Nothing was installed.", output)
+        self.assertNotIn("Invalid checksum line", output)
+        self.assertNotIn("Verifying package checksums", output)
+        self.assertNotIn("Unable to get content because it is a directory", output)
+        self.assertEqual(marker.read_text(encoding="utf-8"), "CHECKSUM-FOLDER-KEEP\n")
+        self.assertTrue(planted.is_dir())
+
         path_name = self.root / "path-name"
         path_name.mkdir()
         digest = "ab" * 32
@@ -18598,6 +18616,19 @@ class ChecksumMismatchRemovesThatFileTests(unittest.TestCase):
 
 
 
+
+def script_before_checksum_list_folder_stop(script: str | bytes) -> str | bytes:
+    """Restore the installer from before a checksum folder stopped at exit 40."""
+    if isinstance(script, bytes):
+        return script_before_checksum_list_folder_stop(script.decode("utf-8")).encode("utf-8")
+    marker = "\n    # Get-Content throws exit 1 when this name is a directory."
+    if marker not in script:
+        return script
+    start = script.index(marker)
+    end = script.index("\n    Write-Host 'Verifying package checksums...' -ForegroundColor Cyan\n", start)
+    return script[:start] + script[end:]
+
+
 def script_before_missing_download_file(script: str | bytes) -> str | bytes:
     """Restore the installer from before a vanished download stopped at exit 32."""
     if isinstance(script, bytes):
@@ -18612,6 +18643,7 @@ def script_before_download_target_guard(script: str | bytes) -> str | bytes:
     """Restore the installer from before a link or folder stopped a download."""
     if isinstance(script, bytes):
         return script_before_download_target_guard(script.decode("utf-8")).encode("utf-8")
+    script = script_before_checksum_list_folder_stop(script)
     marker = "\nfunction Test-DownloadTargetStaysInFolder {"
     if marker not in script:
         return script
@@ -18881,7 +18913,7 @@ function global:Get-PSDrive { param([string]$Name) return $null }
         script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
         self.assertEqual(script.count("Stop-Install -Code 39"), 1)
         self.assertEqual(script.count("function Test-DownloadTargetStaysInFolder"), 1)
-        self.assertEqual(len(script.encode("utf-8")), 89208)
+        self.assertEqual(len(script_before_checksum_list_folder_stop(script).encode("utf-8")), 89208)
         self.assertEqual(len(script_before_download_target_guard(script).encode("utf-8")), 88046)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
@@ -18889,6 +18921,34 @@ function global:Get-PSDrive { param([string]$Name) return $null }
         self.assertEqual(readme.count("39 是要保存的名字在这个文件夹里是文件夹、链接或联接"), 1)
         self.assertEqual(readme_en.count("39 is a name in this folder that is a folder, link, or junction"), 1)
         self.assertIn("| 39 | 要保存的名字是文件夹、链接或联接 |", table)
+
+
+
+class ChecksumListFolderStopTests(unittest.TestCase):
+    def test_operations_records_the_checksum_list_folder_stop(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M750（2026-12-31，校验清单这个名字是文件夹时先停）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2026-12-31T17:27:11Z", section)
+        self.assertIn("仓库 `scripts/install-windows.ps1` 改了这一处", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertEqual(script.count("SHA256SUMS-windows.txt in this folder is a folder, not the checksum file."), 1)
+        self.assertEqual(len(script.encode("utf-8")), 89828)
+        self.assertEqual(len(script_before_checksum_list_folder_stop(script).encode("utf-8")), 89208)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
+        self.assertEqual(readme.count("40 也是 `SHA256SUMS-windows.txt` 这个名字本身是文件夹"), 1)
+        self.assertEqual(readme_en.count("40 is also `SHA256SUMS-windows.txt` when that name is a folder"), 1)
+        self.assertIn("| 40 | 校验行格式不对，或 `SHA256SUMS-windows.txt` 这个名字是文件夹 |", table)
 
 
 class ReleaseNotesWildcardParityTests(unittest.TestCase):
