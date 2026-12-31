@@ -10241,6 +10241,22 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value ''
         self.assertEqual(code, 40, output)
         self.assertIn("Invalid checksum line", output)
 
+        path_name = self.root / "path-name"
+        path_name.mkdir()
+        digest = "ab" * 32
+        (path_name / "SHA256SUMS-windows.txt").write_text(
+            "%s  dir/package.appx\n" % digest,
+            encoding="utf-8",
+        )
+        code, output, _runner = invoke(f"-VerifyOnly -Destination '{path_name}'")
+        self.assertEqual(code, 41, output)
+        self.assertIn("Checksum entry is not a plain file name: dir/package.appx", output)
+        self.assertIn("not a path", output)
+        self.assertIn("Nothing is downloaded and nothing is installed.", output)
+        self.assertNotIn("Missing file listed", output)
+        self.assertNotIn("Get-FileHash", output)
+        self.assertFalse((path_name / "dir").exists(), output)
+
         missing = self.root / "missing-bundle"
         missing.mkdir()
         (missing / "SHA256SUMS-windows.txt").write_text((self.root / "SHA256SUMS-windows.txt").read_text(encoding="utf-8"), encoding="utf-8")
