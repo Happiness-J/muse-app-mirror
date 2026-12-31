@@ -19288,3 +19288,28 @@ class RepositoryNameErrorPathTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
+
+
+class BlockedDownloadKeyboardTests(unittest.TestCase):
+    def test_blocked_download_enter_does_not_follow_hash(self):
+        page = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        bind = page.split('mainButton.dataset.bound = "1";', 1)[1].split('var command = byId("install-command");', 1)[0]
+        keydown = bind.split('addEventListener("keydown"', 1)[1].split('addEventListener("click"', 1)[0]
+        self.assertIn('key !== "Enter" && key !== " "', keydown)
+        self.assertIn('mainButton.getAttribute("href") === "#"', keydown)
+        self.assertIn("event.preventDefault()", keydown)
+        self.assertLess(bind.index('addEventListener("keydown"'), bind.index('addEventListener("click"'))
+
+    def test_operations_records_the_blocked_download_keyboard(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M768（2027-01-01，禁用下载钮的回车不再跳到页顶）", 1)[1]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("aria-disabled", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertNotIn("closes #", section)

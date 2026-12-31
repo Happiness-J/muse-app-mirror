@@ -4216,3 +4216,11 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 发布说明模板的中英退出码 41 只写文件名带路径。脚本在校验名以 `.` 开头或以 `.` 结尾时也以退出码 41 停下，红字是 `Checksum entry is not a plain file name`。中英 README 和运维表已经点名这两种名字。模板的退出码一句和红字说明各补上以 `.` 开头、以 `.` 结尾。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M768（2027-01-01，禁用下载钮的回车不再跳到页顶）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，带仓库，未 force，未使用凭据，未下载官方安装包）：`2026-12-31T21:33:18Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，x64/arm64，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`。公开 latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。输出写到 `/tmp/probe-m768.json`，未改仓库 `probe.json`。
+
+主包读不到、空包或没有下载地址时，下载钮的 `href` 仍是 `#`，并带 `aria-disabled="true"`。点击会 `preventDefault`，但键盘在链接上按 Enter 时，浏览器先跟随 `#` 跳到页顶，再触发 click。绑定里在 click 之前拦住 Enter 和空格，只在禁用、`aria-disabled` 或 `href` 为 `#` 时 `preventDefault`。能下载时不拦。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。

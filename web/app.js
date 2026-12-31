@@ -1344,6 +1344,12 @@
     }
     if (mainButton && !mainButton.dataset.bound) {
       mainButton.dataset.bound = "1";
+      mainButton.addEventListener("keydown", function (event) {
+        var key = event.key || "";
+        if (key !== "Enter" && key !== " ") return;
+        if (!(mainButton.classList.contains("disabled") || mainButton.getAttribute("aria-disabled") === "true" || mainButton.getAttribute("href") === "#")) return;
+        event.preventDefault();
+      });
       mainButton.addEventListener("click", function (event) {
         if (mainButton.classList.contains("is-pending")) {
           mainButton.classList.remove("is-pending");
