@@ -7969,6 +7969,15 @@ process.stdout.write(JSON.stringify({
         self.assertIsNone(painted["ariaHidden"])
         self.assertIn("7.19.0.0", painted["label"])
         self.assertIn("版本", painted["label"])
+
+    def test_version_line_reads_number_flow_values_when_text_is_empty(self):
+        naming = self.script.split("function versionLineName", 1)[1].split("function writeVersionLine", 1)[0]
+        self.assertIn("shadowRoot", naming)
+        self.assertIn(".digit__num", naming)
+        self.assertIn("node.value", naming)
+        self.assertIn('!== "number-flow"', naming)
+        self.assertIn("Array.prototype.forEach.call(host.children || []", naming)
+        self.assertLess(naming.index("host.textContent"), naming.index("node.value"))
         paint = self.script.split("function paintVersionDigits", 1)[1].split("function inferRepo", 1)[0]
         replay = self.script.split("function replayVersionDigits", 1)[1].split("if (window.MuseMotion)", 1)[0]
         self.assertIn("Array.prototype.forEach.call(host.children || []", paint)
@@ -8170,6 +8179,18 @@ process.stdout.write(JSON.stringify({
         self.assertIn("HTMLCollection", section)
         self.assertIn("Array.prototype.forEach.call", section)
         self.assertIn("免责声明原文", section)
+        self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_visible_version_name(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M719（2026-12-31，版本行的无障碍名称读到可见数字）", 1)[1]
+        self.assertIn("2026-12-31T04:53:19Z", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("digit__num", section)
+        self.assertIn("9e9ebb81a234", section)
+        self.assertIn("免责声明原文没有改", section)
         self.assertNotIn("closes #", section)
 
     def test_copy_button_meets_the_same_tap_target_as_the_header(self):
