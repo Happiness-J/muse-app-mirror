@@ -8353,14 +8353,15 @@ process.stdout.write(JSON.stringify({
         self.assertLess(css.index(".visually-hidden:focus,"), css.index(".visually-hidden:focus-visible"))
 
     def test_primary_focus_ring_clears_the_cinnabar_button(self):
-        """A page-colored ring on the cinnabar button is under 3:1; use card inside ink."""
+        """An ink ring on the cinnabar button is about 3.07:1; use the label color inside focus blue."""
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
         ring = css.split(".button.primary:focus-visible,", 1)[1].split("}", 1)[0]
-        self.assertIn("outline: 3px solid var(--ink)", ring)
+        self.assertIn("outline: 3px solid var(--focus)", ring)
         self.assertIn("outline-offset: 6px", ring)
-        self.assertIn("box-shadow: 0 0 0 3px var(--card)", ring)
+        self.assertIn("box-shadow: 0 0 0 3px var(--accent-ink)", ring)
+        self.assertNotIn("outline: 3px solid var(--ink)", ring)
         self.assertNotIn("outline-color: var(--bg)", ring)
-        self.assertLess(css.index("box-shadow: 0 0 0 3px var(--card)"), css.index("@media (forced-colors: active)"))
+        self.assertLess(css.index("box-shadow: 0 0 0 3px var(--accent-ink)"), css.index("@media (forced-colors: active)"))
         forced = css.split("@media (forced-colors: active)", 1)[1].split("@media print", 1)[0]
         forced_ring = forced.split(".button.primary:focus-visible,", 1)[1].split("}", 1)[0]
         self.assertIn("outline: 3px solid Highlight", forced_ring)
