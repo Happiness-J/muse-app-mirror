@@ -4188,3 +4188,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 发布说明模板的中英退出码 46 写到现场状态不是 Valid 就停了，没有写现场签发者不是 Microsoft Marketplace CA。脚本在这一支以退出码 46 停下，红字是 `The Authenticode signer for`。中英 README 和运维表在 M752 已经点名现场签发者。模板两处补上同一句。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M761（2027-01-01，JSON-LD 没带上分享图）
+
+只读探测（公开 Display Catalog `GET /v7.0/products/9PPFK9B2FP5M?market=US&languages=en-US&fieldsTemplate=InstallAgent`，以及公开 `GET /repos/Happiness-J/muse-app-mirror/releases/latest`，未 force，未使用凭据，未下载官方安装包）：`2027-01-01` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，`PackageFormat` 是 `MsixBundle`，x64/arm64，没有 `7.20`。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。未改仓库 `probe.json`。
+
+首页 Open Graph 和 Twitter 卡片已经指向 `https://happiness-j.github.io/muse-app-mirror/og.png`，尺寸是 1200×630。JSON-LD 的 `SoftwareApplication` 没有 `image`。搜索摘要用结构化数据时拿不到这张分享图。
+
+静态 JSON-LD 补上同一张 `og.png`。读到版本后，`setStructuredVersion` 仍写回 `image`，避免重写脚本时丢掉。`app.js` 缓存令牌改为 `1e744f5f1ffd`。`og.png`、`robots.txt`、sitemap 和 README 没有改。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
