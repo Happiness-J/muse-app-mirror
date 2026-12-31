@@ -4011,3 +4011,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 修法：两处都改成 `Array.prototype.forEach.call(host.children || [], ...)`。测试替身的 `children` 改成只含元素节点、没有 `forEach` 的集合。免责声明原文没有改。安装脚本、workflow 和已发布资产没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M708（2026-12-31，英文页的备用 Open Graph 语言仍写着中文）
+
+只读探测（本机 .NET 运行 `scripts/probe_release.py --repo Happiness-J/muse-app-mirror`，输出写到临时文件，未 force，未下载官方安装包）：`2026-12-31T03:15:43Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，没有高于 `7.19.0.0` 的版本。公开 latest 仍是 `muse-app-7.19.0.0`，`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。`runtimeChanged` 为 false。没有调用安装接口，也没有改已发布资产。
+
+可发现性审计对过首页、`robots.txt`、`sitemap.xml` 和 404。中文 title、description、canonical、`og:*`、`twitter:*` 与 `web/app.js` 的中文文案一致；切到英文后这些字段跟英文文案。hreflang 的 `zh-CN`、`en`、`x-default` 指向 Pages 上的真实地址。JSON-LD 是合法 JSON，静态页不写 `softwareVersion` 和 `fileSize`；读到版本后写入 `7.19.0.0` 和 `227714195`，与 latest 主包字节数相同。sitemap 的 `lastmod` 是 `2026-12-31`，不超前。线上首页、`app.js`、`robots.txt`、`sitemap.xml`、`og.png` 和 404 与仓库逐字节相同。
+
+唯一可证明的缺陷：首页静态写着 `og:locale` 为 `zh_CN`、`og:locale:alternate` 为 `en_US`。`applyLanguage` 只改主语言。切到英文后主语言变成 `en_US`，备用语言仍是 `en_US`，和当前页重复，中文不再作为备用语言。
+
+修法：英文把备用语言写成 `zh_CN`，切回中文写成 `en_US`。语言切换测试先放好这两条，再断言英文和切回后的值。`web/app.js` 的查询串改成 `6c7aaeed023a`。免责声明原文没有改。`web/styles.css` 没有改。安装脚本、workflow 和已发布资产没有改。
+
+没有 429。本轮没有暂停轮换。

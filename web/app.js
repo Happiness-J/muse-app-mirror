@@ -672,6 +672,8 @@
     });
     var locale = document.querySelector('meta[property="og:locale"]');
     if (locale) locale.setAttribute("content", lang === "en" ? "en_US" : "zh_CN");
+    var localeAlternate = document.querySelector('meta[property="og:locale:alternate"]');
+    if (localeAlternate) localeAlternate.setAttribute("content", lang === "en" ? "zh_CN" : "en_US");
     var pageUrl = lang === "en"
       ? "https://happiness-j.github.io/muse-app-mirror/?lang=en"
       : "https://happiness-j.github.io/muse-app-mirror/";
