@@ -19167,6 +19167,34 @@ class ReadmeStartMenuRegistrationTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
 
 
+class ReleaseNotesLiveSignerExitTests(unittest.TestCase):
+    def test_exit_46_names_a_live_signer_in_release_notes(self):
+        source = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        notes = source.split("def render_release_notes", 1)[1].split("\ndef ", 1)[0]
+        chinese = notes.split("46 是", 1)[1].split("；44", 1)[0]
+        english = notes.split("46 is", 1)[1].split("; 44", 1)[0]
+        self.assertIn("现场签发者不是 Microsoft Marketplace CA", chinese)
+        self.assertIn("a live signer that is not Microsoft Marketplace CA", english)
+        self.assertEqual(notes.count("现场签发者不是 Microsoft Marketplace CA"), 1)
+        self.assertEqual(notes.count("a live signer that is not Microsoft Marketplace CA"), 1)
+
+    def test_operations_records_the_release_notes_live_signer(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M759（2027-01-01，发布说明的退出码 46 补上现场签发者）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2026-12-31T19:40:00Z", section)
+        self.assertIn("The Authenticode signer for", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+
+
 class ReadmeDownloadParagraphGapTests(unittest.TestCase):
     def test_download_steps_keep_one_blank_line_before_account_registration(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
