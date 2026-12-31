@@ -4181,3 +4181,10 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 英文 README「Download and install」在「已装副本不动」和「只登记当前账户」之间多了一行空行，中文同一处只有一行。英文收成一行。中文 README 没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+## M759（2027-01-01，发布说明的退出码 46 补上现场签发者）
+
+只读探测（公开商店包 `9PPFK9B2FP5M` / `Facebook.Muse`，仓库 `scripts/probe_release.py` 因本机没有 dotnet 未跑成，改查公开 Display Catalog，未 force、未使用凭据，未下载官方安装包）：`2026-12-31T19:40:00Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，x64/arm64，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`。没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。公开 latest 已存在，`shouldRelease` 为 false。没有新版，不发布。未改仓库 `probe.json`。
+
+发布说明模板的中英退出码 46 写到现场状态不是 Valid 就停了，没有写现场签发者不是 Microsoft Marketplace CA。脚本在这一支以退出码 46 停下，红字是 `The Authenticode signer for`。中英 README 和运维表在 M752 已经点名现场签发者。模板两处补上同一句。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
