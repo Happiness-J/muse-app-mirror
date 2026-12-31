@@ -4030,3 +4030,17 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 
 只读核对 latest 的 `Install-Muse.ps1`（未改发布资产）：89515 字节、CRLF、`ScriptVersion: 2026-12-28`。换行归一后是 88046 字节，与仓库 `scripts/install-windows.ps1` 逐字节相同。仓库脚本是 88046 字节、LF。退出码表后面的现况句原来写 85756 字节、LF，并写和仓库脚本不同。那是这一份刷新之前的记录。中英 README 退出码 18 的那一句也写成 85756 字节、LF。三处都改成现在这一份。`tests/fixtures/published-install-muse-7.19.0.0.ps1` 仍是 68352 字节、CRLF、`ScriptVersion: 2026-12-24`，只代表当时的快照，不是 latest 上这一份。
 
+
+## M713（2026-12-31，同一分支的 CI 不再叠跑）
+
+官方探测（`generatedAt` `2026-12-31T04:03:01Z`，`--repo Happiness-J/muse-app-mirror`，未 force，未下载安装包）：商店版本仍是 `7.19.0.0`，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。
+
+四个 workflow 都核对过。`mirror.yml` 有 `workflow_dispatch` 和两条 cron（`17 * * * *`、`47 * * * *`），`permissions` 只有 `contents: write` 与 `issues: write`，并发组 `muse-app-mirror` 且 `cancel-in-progress: false`，job 超时 360 分钟。action 都钉在完整 SHA。失败步骤走 `scripts/report_workflow.py failure`，成功步骤关闭 **Mirror workflow failed**，schedule 成功再比较上一次成功 schedule。`pages.yml` 有 `workflow_dispatch`，并发组 `pages` 且不取消进行中的部署；build 只有 `contents: read`，deploy 只有 `pages: write` 与 `id-token: write`，两个 job 都是 10 分钟。`arm64-install.yml` 只有 `workflow_dispatch`，`contents: read`，job 超时 45 分钟。`ci.yml` 三个 job 超时分别是 20、25、15 分钟，`contents: read`，action 都钉在完整 SHA。
+
+编号 675 的上一次成功 schedule 是 `2026-12-29T17:57:45Z`（52580318923），这一次是 `2026-12-31T02:39:18Z`（52887907421），间隔 32.69 小时。公开 schedule 列表里这两次之间有 9 条 `event=schedule` 且结论为 failure 的 run，最近的是 `2026-12-31T00:08:39Z`（52867861754）。cron 仍是每小时两档，不是 32 小时一档。空档是失败档不算成功探测，再加上 GitHub 丢掉的档，不是表达式写错。没有改 cron，也没有改 12 小时间隔。
+
+唯一可证明的缺陷：`ci.yml` 没有 `concurrency`。同一分支的下一次提交会再开一整套 `test`、`test-arm64`、`test-linux`，前一次还占着 runner。分支 `fix/m677-published-runtime-list` 的 push run `52810390967` 在 `2026-12-30T18:12:34Z` 开始，`2026-12-30T18:16:26Z` 才结束；同一分支的 pull_request run `52810416829` 在 `2026-12-30T18:12:42Z` 已经开始。最近 100 条 Actions 里 CI 有 13 次这样重叠。mirror 与 Pages 在同一页里是 0 次。
+
+修法：`ci.yml` 增加并发组 `ci-${{ github.workflow }}-${{ github.ref }}`，`cancel-in-progress` 是 false。同一 ref 的下一次 CI 排队，不取消已经开始的那一次。权限、超时、触发和三个 job 没有改。mirror、Pages 和 ARM64 真装没有改。免责声明原文没有改。安装脚本和已发布资产没有改。
+
+没有 429。本轮没有暂停轮换。

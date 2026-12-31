@@ -8,6 +8,13 @@ on:
 permissions:
   contents: read
 
+# One CI run per ref. A follow-up push used to start a second full
+# test/test-arm64/test-linux set while the first was still on a runner.
+# Do not cancel the older run: its checks still belong to that commit.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   test:
     runs-on: windows-latest
