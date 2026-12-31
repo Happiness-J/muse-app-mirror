@@ -1260,7 +1260,7 @@ class MirrorHelperTests(unittest.TestCase):
             chinese_upgrade,
         )
         self.assertIn(
-            "管理员窗口改成 `for every account on this PC` 和 `Success: every account on this PC can now open Muse.`",
+            "管理员窗口改成 `for every account on this PC` 和 `Success: every account on this PC can now open Muse. Press the Windows key, type Muse, and press Enter.`",
             chinese_upgrade,
         )
         self.assertIn("这一段不是叫人先卸掉", chinese_upgrade)
@@ -1309,7 +1309,7 @@ class MirrorHelperTests(unittest.TestCase):
             english_upgrade,
         )
         self.assertIn(
-            "An administrator window instead says `for every account on this PC` and `Success: every account on this PC can now open Muse.`",
+            "An administrator window instead says `for every account on this PC` and `Success: every account on this PC can now open Muse. Press the Windows key, type Muse, and press Enter.`",
             english_upgrade,
         )
         self.assertIn("This paragraph is not that step.", english_upgrade)
