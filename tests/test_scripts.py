@@ -19165,3 +19165,21 @@ class ReadmeStartMenuRegistrationTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertNotIn("closes #", section)
+
+
+class ReadmeDownloadParagraphGapTests(unittest.TestCase):
+    def test_download_steps_keep_one_blank_line_before_account_registration(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        install = readme.split("## 下载与安装", 1)[1].split("## 校验安装包", 1)[0]
+        install_en = readme_en.split("## Download and install", 1)[1].split("## Verifying the packages", 1)[0]
+        self.assertIn("这台电脑上已经装好的那一份不会改。\n\n普通窗口只登记当前 Windows 账户", install)
+        self.assertNotIn("这台电脑上已经装好的那一份不会改。\n\n\n普通窗口只登记当前 Windows 账户", install)
+        self.assertIn(
+            "The copy already on this PC was left unchanged.\n\nA normal window installs for this Windows account only.",
+            install_en,
+        )
+        self.assertNotIn(
+            "The copy already on this PC was left unchanged.\n\n\nA normal window installs for this Windows account only.",
+            install_en,
+        )

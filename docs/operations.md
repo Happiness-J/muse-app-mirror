@@ -4173,3 +4173,11 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 `SHA256SUMS-windows.txt` 里的文件名如果以 `.` 结尾，Windows 会在 `Get-FileHash` 之前丢掉这个点。`package.` 于是去核对旁边的 `package`。哈希对不上时退出码 43，红字写 `That file was removed`，删掉的是那个没有点的文件。在线和离线都在现有的退出码 41 守卫上补了结尾的点，停在哈希和删除之前。红字仍是 `Checksum entry is not a plain file name`。那个文件留下。Windows 上 `package` 和 `package.` 是同一个文件。路径和以 `.` 开头的名字仍是这一码。仓库 `scripts/install-windows.ps1` 改了这一处。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M758（2027-01-01，英文下载步骤多出的空行收掉）
+
+只读探测（公开商店包 `9PPFK9B2FP5M` / `Facebook.Muse`，仓库 `scripts/probe_release.py` 带仓库、未 force、未使用凭据，未下载官方安装包）：`2026-12-31T19:14:36Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`（arm64/x64）。没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。带仓库时 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。输出写到 `/tmp/probe-m758.json`，未改仓库 `probe.json`。
+
+英文 README「Download and install」在「已装副本不动」和「只登记当前账户」之间多了一行空行，中文同一处只有一行。英文收成一行。中文 README 没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
