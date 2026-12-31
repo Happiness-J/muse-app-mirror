@@ -157,7 +157,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 37 | 读不到 `release-manifest.json` | 过一会儿再跑，或手动下到同一文件夹，不要加 `-Online` |
 | 39 | 要保存的名字是文件夹、链接或联接 | 把这个名字挪开，再跑同一条命令。它原样留下，包括它指向的内容。没有盖写，也没有安装 |
 | 38 | 要保存的文件正被别的程序打开 | 关掉 Muse、这个文件夹的预览，等杀毒扫描结束，再在同一扇窗口重跑。不要关掉安全软件。已经对得上的文件会留下 |
-| 40 | 校验行格式不对 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
+| 40 | 校验行格式不对，或 `SHA256SUMS-windows.txt` 这个名字是文件夹 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online`。名字是文件夹时先挪开，再把校验文件放进同一文件夹 |
 | 41 | 校验文件名带了路径 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
 | 42 | 清单点名的文件缺失 | 把点名的文件下到同一文件夹再跑 |
 | 43 | SHA-256 对不上，或校验清单和 release-manifest.json 给同一份文件写下不同的哈希 | 删掉对不上的那一份；两份记录不同就重新下载校验清单和 release-manifest.json，不要加 `-Online` |
@@ -4135,5 +4135,14 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 只读探测（公开商店包 `9PPFK9B2FP5M` / `Facebook.Muse`，仓库 `scripts/probe_release.py` 未带仓库、未 force、未使用凭据，未下载官方安装包）：`2026-12-31T16:58:42Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`（arm64/x64）。没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。不带仓库的探针文件里 `releaseExists` 是 false、`shouldRelease` 是 true，只因没查 GitHub。没有新版，不发布。未改仓库 `probe.json`。
 
 下载与安装这一节，英文写了开始菜单里能看到的 Muse 就是这次登记能打开的那一份，中文没有对应的一句。安装脚本成功时写从开始菜单打开。中文 README 补上这一句。英文 README 没有改。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
+
+没有 429。本轮没有暂停轮换。
+
+
+## M750（2026-12-31，校验清单这个名字是文件夹时先停）
+
+只读探测（公开商店包 `9PPFK9B2FP5M` / `Facebook.Muse`，仓库 `scripts/probe_release.py` 带仓库、未 force、未使用凭据，未下载官方安装包）：`2026-12-31T17:27:11Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`（arm64/x64）。没有更高版本。公开 latest 仍是 `muse-app-7.19.0.0`，发布于 `2026-12-25T03:05:00Z`，非草稿、非预发布。带仓库时 `releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。输出写到 `/tmp/probe-m750.json`，未改仓库 `probe.json`。
+
+离线核对时，`SHA256SUMS-windows.txt` 这个名字如果是文件夹，`Get-Content` 会在退出码 40 之前以退出码 1 抛出。下载路径上这个名字是文件夹或链接已经停在退出码 39。这一处只补离线核对：读清单之前先看这个名字。是文件夹就停在退出码 40，红字写把那个文件夹挪开，再把校验文件放进同一文件夹。不要加 `-Online`，除非本来就要下载一份新的。还没读清单，也没安装。文件夹里原有的内容留下。普通文件仍按原来的校验行检查。仓库 `scripts/install-windows.ps1` 改了这一处。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。

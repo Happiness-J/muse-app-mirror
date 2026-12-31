@@ -80,7 +80,7 @@ The printed hash is lowercase. It must match the line for that file in `SHA256SU
 
 These red lines are the short names. The script prints the next step:
 
-- `Invalid checksum line`: a checksum line is not a 64-character hash, two spaces, and a file name.
+- `Invalid checksum line`: a checksum line is not a 64-character hash, two spaces, and a file name. 40 is also `SHA256SUMS-windows.txt` when that name is a folder. Move that folder aside, then put the checksum file in this same folder. Do not add `-Online` unless you meant to download a new copy. The list was not read, and nothing was installed.
 - `Checksum entry is not a plain file name`: the name in the list contains a path.
 - `SHA256SUMS-windows.txt does not name a` Facebook.Muse `.msixbundle`.
 - `Could not read release-manifest.json`: the manifest did not load, so nothing is installed.
