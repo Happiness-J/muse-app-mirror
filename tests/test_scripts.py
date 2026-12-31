@@ -16478,6 +16478,37 @@ process.stdout.write(JSON.stringify({ before, followed, pinned, stayed, legacy: 
         self.assertEqual(seen["legacy"], "function")
 
 
+class DownloadPageUnscriptedSystemThemeTests(unittest.TestCase):
+    """Before script, a dark system theme shows the light-theme action."""
+
+    def test_dark_system_shows_the_light_action_before_script(self):
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        button = page.split('id="theme-toggle"', 1)[1].split("</button>", 1)[0]
+        self.assertIn("theme-word-light", button)
+        self.assertIn(">深色</span>", button)
+        self.assertIn("theme-word-dark", button)
+        self.assertIn(">浅色</span>", button)
+        self.assertIn("theme-name-light", button)
+        self.assertIn("切换为深色", button)
+        self.assertIn("theme-name-dark", button)
+        self.assertIn("切换为浅色", button)
+        self.assertNotIn('aria-label="切换为深色"', page.split('id="theme-toggle"', 1)[0] + page.split('id="theme-toggle"', 1)[1].split(">", 1)[0])
+        rule = css.split("html:not([data-theme]) :is(.theme-word-dark, .theme-name-dark)", 1)[1].split(":root[data-theme]", 1)[0]
+        self.assertIn("prefers-color-scheme: dark", rule)
+        self.assertIn(".theme-word-light", rule)
+        self.assertIn(".theme-name-light", rule)
+        self.assertIn("display: none", rule)
+        self.assertIn(".theme-word-dark { display: inline; }", rule)
+        self.assertIn(".theme-name-dark { display: inline; }", rule)
+        pinned = css.split(":root[data-theme] :is(.theme-word-dark, .theme-name-dark)", 1)[1].split("#theme-toggle", 1)[0]
+        self.assertIn("display: none", pinned)
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        self.assertIn('button.querySelector(".theme-word-light")', script)
+        self.assertIn('button.querySelector(".theme-name-light")', script)
+        self.assertIn('themeButton.querySelector(".theme-word-light")', script)
+
+
 class DownloadPageReturnVisitTests(unittest.TestCase):
     """A return visit keeps the remembered theme in the address, the same way English is kept."""
 
