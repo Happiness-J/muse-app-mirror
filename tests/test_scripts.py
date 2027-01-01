@@ -16507,7 +16507,8 @@ setImmediate(() => {
         self.assertEqual(seen["english"]["hreflangEn"], "https://happiness-j.github.io/muse-app-mirror/?lang=en")
         self.assertEqual(seen["english"]["hreflangX"], "https://happiness-j.github.io/muse-app-mirror/")
         self.assertNotEqual(seen["english"]["hreflangZh"], seen["english"]["canonical"])
-        self.assertIn("Muse for Windows download and install", seen["english"]["description"])
+        self.assertIn("One Windows PowerShell command installs the official package.", seen["english"]["description"])
+        self.assertLess(seen["english"]["description"].index("Windows PowerShell"), 160)
         self.assertIn("Not affiliated with Meta or Microsoft", seen["english"]["description"])
         self.assertEqual(seen["english"]["ogTitle"], "Muse for Windows PCs, direct download (a phone cannot install it)")
         self.assertIn("One Windows PowerShell command installs the official package.", seen["english"]["ogDescription"])
@@ -19750,7 +19751,6 @@ class NormalWindowInstallStepTests(unittest.TestCase):
         self.assertNotIn('step2: "Press Enter in Windows PowerShell."', english)
         digest = hashlib.sha256((ROOT / "web" / "app.js").read_bytes()).hexdigest()[:12]
         self.assertIn(f'src="./app.js?v={digest}"', page)
-        self.assertEqual(digest, "835a101fd036")
 
     def test_operations_records_the_normal_window_step(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
@@ -19794,7 +19794,6 @@ class ChineseShareCardSignatureTests(unittest.TestCase):
         self.assertIn("strings.ogDescription", apply)
         digest = hashlib.sha256((ROOT / "web" / "app.js").read_bytes()).hexdigest()[:12]
         self.assertIn(f'src="./app.js?v={digest}"', page)
-        self.assertEqual(digest, "835a101fd036")
 
     def test_operations_records_the_chinese_share_card_signature(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
@@ -19806,6 +19805,44 @@ class ChineseShareCardSignatureTests(unittest.TestCase):
         self.assertIn("2027-01-01T16:20:15Z", section)
         self.assertIn("不改签名", section)
         self.assertIn("835a101fd036", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertIn("`web/vendor/` 没有改", section)
+        self.assertIn("number-flow", section)
+        self.assertIn("0.6.2", section)
+        self.assertIn("15.0.3", section)
+        self.assertNotIn("closes #", section)
+
+
+class EnglishSearchSnippetTests(unittest.TestCase):
+    def test_english_search_snippet_names_powershell_before_the_cut(self):
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        english = script.split("en: {", 1)[1].split("function t()", 1)[0]
+        description = english.split('description: "', 1)[1].split('"', 1)[0]
+        self.assertIn("One Windows PowerShell command installs the official package.", description)
+        self.assertLess(description.index("Windows PowerShell"), 160)
+        self.assertLess(description.index("Windows PowerShell"), description.index("Microsoft Store"))
+        self.assertIn("It does not change the Windows region.", description)
+        self.assertIn("Unofficial mirror. Not affiliated with Meta or Microsoft.", description)
+        apply = script.split("function applyLanguage", 1)[1].split("function textOf", 1)[0]
+        self.assertLess(apply.index('meta[name="description"]'), apply.index("strings.description"))
+        digest = hashlib.sha256((ROOT / "web" / "app.js").read_bytes()).hexdigest()[:12]
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        self.assertIn(f'src="./app.js?v={digest}"', page)
+        self.assertEqual(digest, "fa096a8496ac")
+
+    def test_operations_records_the_english_search_snippet(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M801（2027-01-02，英文搜索摘要在截断前写出 PowerShell）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2027-01-01T18:16:55Z", section)
+        self.assertIn("Windows PowerShell", section)
+        self.assertIn("fa096a8496ac", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)

@@ -4425,3 +4425,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。本轮未重截图，不称高级。
 
 没有 429。本轮没有暂停轮换。
+
+## M801（2027-01-02，英文搜索摘要在截断前写出 PowerShell）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，`GITHUB_REPOSITORY=Happiness-J/muse-app-mirror`，未 force，未使用凭据，未下载官方安装包）：`generatedAt` 是 `2027-01-01T18:16:55Z`。商店版本仍是 `7.19.0.0`，包名 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。运行库 x64 与 arm64 仍是 `2.7.2.0`。`runtimeChanged` 为 false。没有新版，不发布。
+
+英文切语言后的 `meta name="description"` 原先共 381 个字符。`One Windows PowerShell command` 从第 187 个字符开始，落在常见 160 字符搜索摘要的后面。前 160 个字符只写商店打不开、商店搜不到，以及不改系统地区。现在这一句提前到第 22 个字符，整段 360 个字符。后面仍是字节不改、SHA-256、商店打不开或搜不到、不改系统地区、手机和平板不能装，以及非官方镜像、与 Meta、Microsoft 无关。静态中文摘要、JSON-LD、`og:description`、`twitter:description` 和 `og.png` 没有改。`app.js` 的地址改成 `fa096a8496ac`。
+
+已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。官方包没有改。`web/vendor/` 没有改。
+
+落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。本轮未重截图，不称高级。
+
+没有 429。本轮没有暂停轮换。
