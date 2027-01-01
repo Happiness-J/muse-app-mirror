@@ -4382,7 +4382,7 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 
 ## M795（2027-01-02，普通用户走查补上退出码 50 和 52）
 
-只读探测（`DOTNET_EXE=$HOME/.dotnet/dotnet`，`GITHUB_REPOSITORY=Happiness-J/muse-app-mirror`，未 force，未下载官方安装包，未使用凭据）：`generatedAt` 是 `2027-01-01T16:41:57Z`。商店版本仍是 `7.19.0.0`，包名 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`。公开 latest 仍是 `muse-app-7.19.0.0`。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。运行库 x64 与 arm64 仍是 `2.7.2.0`。`runtimeChanged` 为 false。没有新版，不发布。
+只读探测（`scripts/probe_release.py`，未 force，未下载官方安装包，未使用凭据）：`generatedAt` 是 `2027-01-01T16:41:57Z`。商店版本仍是 `7.19.0.0`，包名 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`。公开 latest 仍是 `muse-app-7.19.0.0`。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。运行库 x64 与 arm64 仍是 `2.7.2.0`。`runtimeChanged` 为 false。没有新版，不发布。
 
 普通用户照 README 红字对照往下做时，运行库或主包没装上会停在退出码 50 或 52。脚本按红字分开下一步：`confirmation was canceled` 是在这一扇窗口再跑并确认；`does not have permission` 是请管理员放行商店外的应用，再在这一扇窗口跑，不要另开「以管理员身份运行」；`PackagesInUseClosed` 是先关掉 Muse 再跑。中英 README 的红字对照原先没有这两码，普通用户在成功句附近看不到这些下一步。退出码表里已有这两行，本轮不改表。
 
