@@ -141,7 +141,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 18 | 认不出这台电脑是 x64 还是 arm64。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装 | 换一台报出 x64 或 arm64 的电脑，再跑同一条命令。不要加 `-Architecture` |
 | 19 | 参数没用对。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装 | `-Help` 改用 `-?`。未知参数去掉。缺值就补上或去掉这个参数。`-Architecture` 只留 `auto`、`x64` 或 `arm64`。同一个参数只留一次。裸词去掉。缩写 `-On` 红字写出全名 `-Online`，下一步是改用 `-Online` |
 | 26 | 执行策略拦住了这个脚本文件，脚本还没开始。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装 | 把一行命令贴进已经打开的窗口，或只对这一次用 `powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1`。不要运行 `Set-ExecutionPolicy`，也不要关掉安全软件。下载脚本只是带了标记时按 `R`，那不是这一码 |
-| 20 | 查标签时连不上 GitHub | 不是没有这个标签。检查网络后再跑同一条命令 |
+| 20 | 查标签时连不上 GitHub，或读到的状态不是三位数字 | 不是没有这个标签。检查网络后再跑同一条命令。红字不写本机路径 |
 | 21 | 没有这个标签 | 用 Release 页上的标签，或去掉 `-ReleaseTag` |
 | 22 | 代理拒绝（HTTP 407） | 不是没有这个标签。先登录这台网络的代理，或请管理这台网络的人放行 github.com，再在这一扇窗口跑。不要关掉证书检查，也不要另开「以管理员身份运行」 |
 | 23 | GitHub 拒绝或限速（HTTP 403 或 429） | 不是没有这个标签。等一会儿再跑同一条命令 |
@@ -4292,3 +4292,14 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。官方包没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M780（2027-01-01，退出码 20 读失败时不再写出本机路径）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，带仓库，未 force，未使用凭据，未下载官方安装包）：`2027-01-01T02:33:51Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，x64/arm64，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`。公开 latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。输出写到 `/tmp/probe-m780.json`，未改仓库 `probe.json`。
+
+查 `-ReleaseTag` 时，curl.exe 退出码不是 0 仍是退出码 20，红字写 `Could not reach GitHub`，本机路径会先藏起来。curl.exe 退出码是 0，但状态不是三位数字时，也是退出码 20，红字写 `Could not read the GitHub response`。这一句原来把 curl 读到的原文直接接在 `curl.exe reported` 后面。原文里的用户目录会进红字，贴到 issue 里就是本机路径。现在这一句也先走 `Hide-LocalPath`。发布说明中英两条把这一句和连不上分开：检查网络后再跑，不写本机路径。
+
+已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。官方包没有改。
+
+没有 429。本轮没有暂停轮换。
+

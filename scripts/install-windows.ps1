@@ -607,6 +607,9 @@ function Get-CurlHttpStatus {
         Stop-Install -Code 20 -Message "Could not reach GitHub to check -ReleaseTag (curl.exe exit $exitCode). This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: $detail"
     }
     if ($status -notmatch '^[0-9]{3}$') {
+        # curl can print a local temp path when the status is not three digits.
+        # The red text is pasted into issues, so hide that path before exit 20.
+        $status = Hide-LocalPath -Text $status
         Stop-Install -Code 20 -Message "Could not read the GitHub response for -ReleaseTag. This does not mean the tag is missing. Check the network and run the same command again. Nothing was downloaded and nothing was installed. curl.exe reported: $status"
     }
     return $status
