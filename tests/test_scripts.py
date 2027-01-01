@@ -19862,3 +19862,65 @@ class ReducedMotionVersionDigitsTests(unittest.TestCase):
         self.assertIn("workflow 没有改", section)
         self.assertIn("`web/vendor/` 没有改", section)
         self.assertNotIn("closes #", section)
+
+
+class NormalUserInstallFailureReadmeTests(unittest.TestCase):
+    def test_readme_names_the_normal_user_next_step_for_exit_50_and_52(self):
+        chinese = (ROOT / "README.md").read_text(encoding="utf-8")
+        english = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        chinese_50 = [line for line in chinese.splitlines() if line.startswith("- 50 是")]
+        chinese_52 = [line for line in chinese.splitlines() if line.startswith("- 52 是")]
+        english_50 = [line for line in english.splitlines() if line.startswith("- 50 is")]
+        english_52 = [line for line in english.splitlines() if line.startswith("- 52 is")]
+        self.assertEqual(len(chinese_50), 1)
+        self.assertEqual(len(chinese_52), 1)
+        self.assertEqual(len(english_50), 1)
+        self.assertEqual(len(english_52), 1)
+        for line in (chinese_50[0], chinese_52[0]):
+            self.assertIn("`confirmation was canceled`", line)
+            self.assertIn("在这一扇窗口再跑并确认", line)
+            self.assertIn("`does not have permission`", line)
+            self.assertIn("不要另开「以管理员身份运行」", line)
+            self.assertIn("`PackagesInUseClosed`", line)
+            self.assertIn("先关掉 Muse", line)
+        self.assertIn("所以 Muse 也没装", chinese_50[0])
+        self.assertIn("已经在这台电脑上的那一份不改", chinese_52[0])
+        self.assertIn("先装和这台电脑匹配的运行库", chinese_52[0])
+        for line in (english_50[0], english_52[0]):
+            self.assertIn("`confirmation was canceled`", line)
+            self.assertIn("run the same command again in this window and confirm", line)
+            self.assertIn("`does not have permission`", line)
+            self.assertIn("Do not open another window with Run as administrator", line)
+            self.assertIn("`PackagesInUseClosed`", line)
+            self.assertIn("close Muse", line)
+        self.assertIn("so Muse was not installed either", english_50[0])
+        self.assertIn("the copy already on this PC was left unchanged", english_52[0])
+        self.assertIn("install the matching runtime .appx first", english_52[0])
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertEqual(script.count("Stop-Install -Code 50"), 5)
+        self.assertEqual(script.count("Stop-Install -Code 52"), 4)
+        self.assertIn("Run the same command again and confirm that prompt. Do not open another window with Run as administrator.", script)
+        self.assertIn("then run the same command again in this window. Do not open another window with Run as administrator.", script)
+
+    def test_operations_records_the_normal_user_exit_50_and_52(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M795（2027-01-02，普通用户走查补上退出码 50 和 52）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2027-01-01T16:41:57Z", section)
+        self.assertIn("Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt", section)
+        self.assertIn("confirmation was canceled", section)
+        self.assertIn("does not have permission", section)
+        self.assertIn("PackagesInUseClosed", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertIn("`web/vendor/` 没有改", section)
+        self.assertIn("number-flow", section)
+        self.assertIn("0.6.2", section)
+        self.assertIn("15.0.3", section)
+        self.assertNotIn("closes #", section)
