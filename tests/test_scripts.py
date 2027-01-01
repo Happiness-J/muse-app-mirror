@@ -8031,6 +8031,17 @@ process.stdout.write(JSON.stringify({
         self.assertLess(motion.index("prefers-reduced-motion: reduce"), motion.index("motion.animate(hero"))
         self.assertLess(motion.index("prefersReducedMotion.matches) return"), motion.index("motion.animate(hero"))
 
+    def test_replay_reads_number_flow_value_before_clearing_digits(self):
+        replay = self.script.split("function replayVersionDigits", 1)[1].split("if (window.MuseMotion)", 1)[0]
+        reader = self.script.split("function numberFlowPart", 1)[1].split("function replayVersionDigits", 1)[0]
+        self.assertIn("shadowRoot", reader)
+        self.assertIn(".digit__num", reader)
+        self.assertIn("node.value", reader)
+        self.assertLess(reader.index("shadowRoot"), reader.index("node.value"))
+        self.assertIn("numberFlowPart(node)", replay)
+        self.assertNotIn("node.textContent || node.value", replay)
+        self.assertLess(replay.index('/^(\\d+)\\.(\\d+)\\.(\\d+)\\.(\\d+)$/'), replay.index('host.textContent = ""'))
+
     def test_faq_is_readable_without_javascript(self):
         self.assertLess(self.page.index('id="faq"'), self.page.index("app.js?"))
         self.assertEqual(self.page.count("<details"), 6)
@@ -19224,6 +19235,20 @@ class StructuredVersionKeepsLanguageUrlTests(unittest.TestCase):
         script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         rewrite = script.split("function setStructuredVersion", 1)[1].split("function applyLanguage", 1)[0]
         self.assertLess(rewrite.index("data.url = lang === \"en\""), rewrite.index("JSON.stringify"))
+
+    def test_operations_records_the_reduced_motion_replay_read(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M778（2027-01-01，减少动态时版本重放不再读空宿主）", 1)[1]
+        self.assertIn("2027-01-01T00:01:23Z", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("digit__num", section)
+        self.assertIn("de68bf9cf046", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertNotIn("closes #", section)
 
 
 if __name__ == "__main__":
