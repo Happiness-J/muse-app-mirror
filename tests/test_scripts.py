@@ -1210,6 +1210,9 @@ class MirrorHelperTests(unittest.TestCase):
         self.assertIn("`-ReleaseTag` 名字对，但仓库里没有这个标签", notes)
         self.assertIn("`-ReleaseTag` and `was not found`", notes)
         self.assertIn("does not mean the tag is missing", notes)
+        self.assertIn("Could not read the GitHub response", notes)
+        self.assertEqual(notes.count("这一句不写本机路径。"), 1)
+        self.assertEqual(notes.count("That line does not include a local path."), 1)
         self.assertIn("HTTP 407 means this network's proxy refused it.", notes)
         self.assertIn("Another status such as HTTP 500 is exit code 24", notes)
         self.assertIn("HTTP 500 这类其他状态、退出码 24", notes)
@@ -11088,6 +11091,29 @@ Set-Item -Path Env:PROCESSOR_ARCHITEW6432 -Value $env:M344_WOW
         self.assertNotIn("was not found", output)
         self.assertNotIn("Downloading release files", output)
 
+    def test_unreadable_tag_status_does_not_share_a_local_path(self):
+        """A status that is not three digits is still exit 20, without a local path.
+
+        curl can exit 0 and write a temp path instead of an HTTP status. That
+        line used to paste the path after curl.exe reported. The red text now
+        says the response could not be read, and the account path stays off it.
+        """
+        leaked = r"C:\Users\alice\AppData\Local\Temp\muse-app-mirror-curl-secret.tmp"
+        code, output = self.run_tag_lookup(
+            "muse-app-0.0.0.1",
+            "not-a-code see " + leaked,
+        )
+        self.assertEqual(code, 20, output)
+        self.assertIn("Could not read the GitHub response for -ReleaseTag", output)
+        self.assertIn("This does not mean the tag is missing.", output)
+        self.assertIn("not-a-code see [local path]", output)
+        self.assertNotIn(leaked, output)
+        self.assertNotIn("alice", output)
+        self.assertNotIn("AppData", output)
+        self.assertNotIn("Could not reach GitHub to check -ReleaseTag", output)
+        self.assertNotIn("was not found", output)
+        self.assertNotIn("Downloading release files", output)
+
     def test_download_that_is_not_a_file_names_the_next_step(self):
         """A download that lands as a directory stops in red and says what to do next."""
         pwsh = shutil.which("pwsh")
@@ -19518,3 +19544,31 @@ class BlockedDownloadKeyboardTests(unittest.TestCase):
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("样式没有改", section)
         self.assertNotIn("closes #", section)
+
+
+class UnreadableTagStatusPathTests(unittest.TestCase):
+    def test_operations_records_the_unreadable_tag_status_path(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M780（2027-01-01，退出码 20 读失败时不再写出本机路径）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2027-01-01T02:33:51Z", section)
+        self.assertIn("Could not read the GitHub response", section)
+        self.assertIn("Hide-LocalPath", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
+        self.assertIn("| 20 | 查标签时连不上 GitHub，或读到的状态不是三位数字 |", table)
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        message = script.split("Could not read the GitHub response for -ReleaseTag", 1)[0]
+        self.assertIn("$status = Hide-LocalPath -Text $status", message.split("if ($status -notmatch")[1])
+        source = (ROOT / "scripts" / "mirror_windows.py").read_text(encoding="utf-8")
+        notes = source.split("def render_release_notes", 1)[1].split("\ndef ", 1)[0]
+        self.assertEqual(notes.count("Could not read the GitHub response"), 2)
+        self.assertEqual(notes.count("这一句不写本机路径。"), 1)
+        self.assertEqual(notes.count("That line does not include a local path."), 1)
