@@ -8435,7 +8435,7 @@ process.stdout.write(JSON.stringify({
     def test_primary_focus_ring_clears_the_cinnabar_button(self):
         """An ink ring on the cinnabar button is about 3.07:1; use the label color inside focus blue."""
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
-        ring = css.split(".button.primary:focus-visible,", 1)[1].split("}", 1)[0]
+        ring = css.split(".button.primary:focus-visible {", 1)[1].split("}", 1)[0]
         self.assertIn("outline: 3px solid var(--focus)", ring)
         self.assertIn("outline-offset: 6px", ring)
         self.assertIn("box-shadow: 0 0 0 3px var(--accent-ink)", ring)
@@ -8448,6 +8448,22 @@ process.stdout.write(JSON.stringify({
         self.assertIn("box-shadow: none", forced_ring)
         self.assertIn("forced-color-adjust: auto", forced_ring)
 
+    def test_selected_language_focus_ring_clears_the_ink_fill(self):
+        """Focus blue on the selected language ink is about 1.94:1; use the page color outside that ink."""
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        ring = css.split('.lang-switch button[aria-pressed="true"]:focus-visible {', 1)[1].split("}", 1)[0]
+        self.assertIn("outline: 3px solid var(--bg)", ring)
+        self.assertIn("outline-offset: 6px", ring)
+        self.assertIn("box-shadow: 0 0 0 3px var(--ink)", ring)
+        self.assertNotIn("outline: 3px solid var(--focus)", ring)
+        shared = css.split(".button.primary:focus-visible {", 1)[1].split("}", 1)[0]
+        self.assertNotIn(".lang-switch button", shared)
+        forced = css.split("@media (forced-colors: active)", 1)[1].split("@media print", 1)[0]
+        forced_ring = forced.split('.lang-switch button[aria-pressed="true"]:focus-visible {', 1)[1].split("}", 1)[0]
+        self.assertIn("outline: 3px solid Canvas", forced_ring)
+        self.assertIn("box-shadow: none", forced_ring)
+        self.assertNotIn("outline: 3px solid Highlight", forced_ring)
+
     def test_copied_focus_ring_clears_the_green_button(self):
         """Focus blue on the copied green is about 1.30:1; use the label color outside the green."""
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
@@ -8456,10 +8472,10 @@ process.stdout.write(JSON.stringify({
         self.assertIn("outline-offset: 6px", ring)
         self.assertIn("box-shadow: 0 0 0 3px var(--ok)", ring)
         self.assertNotIn("outline: 3px solid var(--focus)", ring)
-        shared = css.split(".button.primary:focus-visible,", 1)[1].split("}", 1)[0]
+        shared = css.split(".button.primary:focus-visible {", 1)[1].split("}", 1)[0]
         self.assertNotIn(".command-head button.is-copied:focus-visible", shared)
         forced = css.split("@media (forced-colors: active)", 1)[1].split("@media print", 1)[0]
-        forced_ring = forced.split(".command-head button.is-copied:focus-visible,", 1)[1].split("}", 1)[0]
+        forced_ring = forced.split(".command-head button.is-copied:focus-visible {", 1)[1].split("}", 1)[0]
         self.assertIn("outline: 3px solid Highlight", forced_ring)
         self.assertIn("box-shadow: none", forced_ring)
 

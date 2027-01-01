@@ -248,11 +248,15 @@ html.js .no-js-choice { display: none; }
 }
 html:not(.js) #theme-toggle { display: none; }
 html.js .theme-switch { border: 0; background: transparent; }
-.button.primary:focus-visible,
-.lang-switch button[aria-pressed="true"]:focus-visible {
+.button.primary:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 6px;
   box-shadow: 0 0 0 3px var(--accent-ink);
+}
+.lang-switch button[aria-pressed="true"]:focus-visible {
+  outline: 3px solid var(--bg);
+  outline-offset: 6px;
+  box-shadow: 0 0 0 3px var(--ink);
 }
 .command-head button.is-copied:focus-visible {
   outline: 3px solid var(--accent-ink);
@@ -576,9 +580,14 @@ number-flow { font-variant-numeric: tabular-nums; }
     opacity: 1;
   }
   .button.primary:focus-visible,
-  .command-head button.is-copied:focus-visible,
-  .lang-switch button[aria-pressed="true"]:focus-visible {
+  .command-head button.is-copied:focus-visible {
     outline: 3px solid Highlight;
+    outline-offset: 3px;
+    box-shadow: none;
+    forced-color-adjust: auto;
+  }
+  .lang-switch button[aria-pressed="true"]:focus-visible {
+    outline: 3px solid Canvas;
     outline-offset: 3px;
     box-shadow: none;
     forced-color-adjust: auto;
