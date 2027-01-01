@@ -1475,17 +1475,32 @@
     }
   }
 
+  function numberFlowPart(node) {
+    var shown = [];
+    var root = node.shadowRoot;
+    if (root && root.querySelectorAll) {
+      Array.prototype.forEach.call(root.querySelectorAll(".digit__num"), function (digit) {
+        if (!digit.hasAttribute("inert")) shown.push(digit.textContent || "");
+      });
+    }
+    if (shown.length && /\d/.test(shown.join(""))) return shown.join("");
+    var fallback = node.value;
+    if (fallback === undefined || fallback === null || fallback === "") fallback = node.textContent || "";
+    return String(fallback);
+  }
+
   function replayVersionDigits() {
     var host = ensureVersionDigits();
     if (!host) return;
     var parts = [];
     Array.prototype.forEach.call(host.children || [], function (node) {
       if (String(node.tagName || node.nodeName || "").toLowerCase() !== "number-flow") return;
-      parts.push(String(node.textContent || node.value || ""));
+      parts.push(numberFlowPart(node));
     });
-    if (parts.length !== 4) return;
+    var version = parts.join(".");
+    if (!/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.test(version)) return;
     host.textContent = "";
-    paintVersionDigits(parts.join("."));
+    paintVersionDigits(version);
   }
 
   if (window.MuseMotion) {

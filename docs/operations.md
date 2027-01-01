@@ -4278,3 +4278,17 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M778（2027-01-01，减少动态时版本重放不再读空宿主）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，带仓库，未 force，未使用凭据，未下载官方安装包）：`2027-01-01T00:01:23Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，x64/arm64，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`。公开 latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。输出写到 `/tmp/probe-m778.json`，未改仓库 `probe.json`。
+
+`number-flow` 仍是 `0.6.2`，`motion` 仍是 `15.0.3`。两个 bundle 仍由 `web/vendor/boot.mjs` 从本地文件引入，页面没有运行时 CDN。`prefers-reduced-motion: reduce` 时新建和更新已有数字都先把 `animated` 设成 false，`bootLandingMotion` 在 `animate` 前返回。
+
+`muse-motion-ready` 到来后 `replayVersionDigits` 只读 `textContent` 和 `value`。真实 `number-flow` 把数字放在 shadow DOM，宿主 `textContent` 是空的，`value` 也读不到。四段拼出来不是版本，函数仍执行 `host.textContent = ""`，已经画好的 `7.19.0.0` 被清掉。现在先读没有 `inert` 的 `.digit__num`，再退回 `value` 和 `textContent`。拼不成四段数字就不清空。`app.js` 的地址改成 `de68bf9cf046`。
+
+隔离 Chrome 开 `prefers-reduced-motion: reduce`，公开 latest 用本地假响应。四个 `number-flow` 的值是 7、19、0、0，`animated` 都是 false，无障碍名称含 `版本 7.19.0.0`。首屏标题和步骤没有被 `animate`。除本地预览和被拦住的 GitHub API 外没有其它请求。截图只作复核，不称高级。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。官方包没有改。
+
+没有 429。本轮没有暂停轮换。
