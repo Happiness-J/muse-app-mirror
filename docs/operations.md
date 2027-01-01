@@ -4437,3 +4437,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。本轮未重截图，不称高级。
 
 没有 429。本轮没有暂停轮换。
+
+## M803（2027-01-02，普通用户走查补上退出码 53）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，`GITHUB_REPOSITORY=Happiness-J/muse-app-mirror`，未 force，未使用凭据，未下载官方安装包）：`generatedAt` 是 `2027-01-01T18:49:52Z`。商店版本仍是 `7.19.0.0`，包名 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。运行库 x64 与 arm64 仍是 `2.7.2.0`。`runtimeChanged` 为 false。没有新版，不发布。
+
+本轮核对普通用户跟着 README 红字对照安装。退出码 50 和 52 已经写了确认取消、没有权限和 `PackagesInUseClosed`。主包交给 Windows 之后，当前账户仍没有 Status 为 Ok 的登记时，仓库脚本停在退出码 53。红字写 `Muse was not registered for this account`，并写出 Windows 报回的 Status。下一步是用装的时候那个 Windows 账户再登录，再在这一扇窗口跑同一条命令。红字说管理员拦住时，请管理员放行商店外的应用，再在这一扇窗口跑同一条命令，不要另开「以管理员身份运行」。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）已经有这一句。中英 README 原先没有这一行。退出码表里已有 53，本轮不改表。
+
+中英 README 现在各补一行。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。官方包没有改。`web/vendor/` 没有改。
+
+落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。本轮未重截图，不称高级。
+
+没有 429。本轮没有暂停轮换。

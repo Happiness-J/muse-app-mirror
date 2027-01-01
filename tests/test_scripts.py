@@ -19986,6 +19986,28 @@ class NormalUserInstallFailureReadmeTests(unittest.TestCase):
         self.assertIn("Run the same command again and confirm that prompt. Do not open another window with Run as administrator.", script)
         self.assertIn("then run the same command again in this window. Do not open another window with Run as administrator.", script)
 
+    def test_readme_names_the_normal_user_next_step_for_exit_53(self):
+        chinese = (ROOT / "README.md").read_text(encoding="utf-8")
+        english = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        chinese_53 = [line for line in chinese.splitlines() if line.startswith("- 53 是")]
+        english_53 = [line for line in english.splitlines() if line.startswith("- 53 is")]
+        self.assertEqual(len(chinese_53), 1)
+        self.assertEqual(len(english_53), 1)
+        self.assertIn("`Muse was not registered for this account`", chinese_53[0])
+        self.assertIn("用装的时候那个 Windows 账户再登录", chinese_53[0])
+        self.assertIn("在这一扇窗口跑同一条命令", chinese_53[0])
+        self.assertIn("不要另开「以管理员身份运行」", chinese_53[0])
+        self.assertIn("`Muse was not registered for this account`", english_53[0])
+        self.assertIn("sign in with the same Windows account used for this install", english_53[0])
+        self.assertIn("run the same command again in this window", english_53[0])
+        self.assertIn("Do not open another window with Run as administrator", english_53[0])
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertEqual(script.count("Stop-Install -Code 53"), 1)
+        self.assertIn(
+            "Muse was not registered for this account. Windows reported Status $reportedStatus. Sign in with the same Windows account you used for this install, then run the command again.",
+            script,
+        )
+
     def test_readme_names_the_other_architecture_next_step_for_exit_11(self):
         chinese = (ROOT / "README.md").read_text(encoding="utf-8")
         english = (ROOT / "README.en.md").read_text(encoding="utf-8")
@@ -20020,6 +20042,27 @@ class NormalUserInstallFailureReadmeTests(unittest.TestCase):
         self.assertIn("confirmation was canceled", section)
         self.assertIn("does not have permission", section)
         self.assertIn("PackagesInUseClosed", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertIn("`web/vendor/` 没有改", section)
+        self.assertIn("number-flow", section)
+        self.assertIn("0.6.2", section)
+        self.assertIn("15.0.3", section)
+        self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_normal_user_exit_53(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M803（2027-01-02，普通用户走查补上退出码 53）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2027-01-01T18:49:52Z", section)
+        self.assertIn("Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt", section)
+        self.assertIn("Muse was not registered for this account", section)
         self.assertIn("安装脚本没有改", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)
