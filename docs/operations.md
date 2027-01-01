@@ -4367,3 +4367,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。本轮未重截图，不称高级。
 
 没有 429。本轮没有暂停轮换。
+
+## M793（2027-01-02，中文分享卡在截断前写出不改签名）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，带仓库，未 force，未使用凭据，未下载官方安装包）：`2027-01-01T16:20:15Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle。`releaseExists` 为 true，`shouldRelease` 为 false，原因是 `release muse-app-7.19.0.0 already exists`。运行时 `Microsoft.WindowsAppRuntime.2` 的 x64 和 arm64 仍是 `2.7.2.0`，`runtimeChanged` 为 false。无新版，不发布。
+
+中文 `og:description` 和 `twitter:description` 是同一句，共 116 个字符。「不改签名」原先排在 SHA-256 之后，从第 111 个字符开始，落在常见 110 字符截断的后面。现在这一句紧跟在一条 Windows PowerShell 命令安装官方包之后，从第 36 个字符开始。后面仍是只在 Windows 电脑上安装、手机和平板不能装、把链接转到电脑，以及按 Microsoft Store 原样提供并可核对 SHA-256。切语言时 `og:description` 和 `twitter:description` 仍写这一句。`app.js` 的地址改成 `835a101fd036`。英文分享卡、静态搜索摘要、JSON-LD 和 `og.png` 没有改。
+
+已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。官方包没有改。`web/vendor/` 没有改。
+
+落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。本轮未重截图，不称高级。
+
+没有 429。本轮没有暂停轮换。

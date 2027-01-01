@@ -22,7 +22,7 @@
       pageTitle: "Muse 下载：Windows 安装（非官方镜像，不是微软商店入口）",
       description: "Muse Windows 下载与安装页。微软商店打不开、或商店里搜不到时用这一页，也不改系统地区。一条 Windows PowerShell 命令安装官方包，字节不改，带 SHA-256。手机和平板不能装。这是非官方镜像，与 Meta、Microsoft 无关。",
       ogTitle: "Muse for Windows 电脑，直链下载（手机不能装）",
-      ogDescription: "非官方镜像。一条 Windows PowerShell 命令安装官方包。只在 Windows 电脑上安装。手机和平板不能装，把链接转到电脑再打开。安装包按 Microsoft Store 原样提供，可核对 SHA-256，不改签名。",
+      ogDescription: "非官方镜像。一条 Windows PowerShell 命令安装官方包。不改签名。只在 Windows 电脑上安装。手机和平板不能装，把链接转到电脑再打开。安装包按 Microsoft Store 原样提供，可核对 SHA-256。",
       imageAlt: "Muse App Mirror, an unofficial mirror. One Windows PowerShell command installs the official package. Not affiliated with Meta or Microsoft. 非官方镜像。一条 Windows PowerShell 命令。",
       theme: "深色",
       themeOn: "浅色",
