@@ -4343,3 +4343,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。官方包没有改。`web/vendor/` 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M786（2027-01-01，普通用户安装第二步写明不必用管理员）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，带仓库，未 force，未使用凭据，未下载官方安装包）：`2027-01-01T03:51:12Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle，x64/arm64，运行时仍是 `Microsoft.WindowsAppRuntime.2` `2.7.2.0`。公开 latest 仍是 `muse-app-7.19.0.0`，非草稿、非预发布。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。没有新版，不发布。输出写到 `/tmp/probe-m786.json`，未改仓库 `probe.json`。
+
+普通用户跟着落地页一条命令安装。发布说明第 1 步写打开蓝色的 Windows PowerShell，并写不必用管理员。仓库脚本的普通窗口只登记当前账户，管理员窗口才登记这台电脑上的每个账户。落地页第二步只写在 Windows PowerShell 里回车，没有写普通窗口就够。跟着这一页的人会去右键「以管理员身份运行」。现在中英第二步都写已经打开的窗口，并写普通窗口就够、不必用管理员。静态中文第二步同一句。`app.js` 查询串 `1f24c71a78a6`。
+
+落地页仍由 `web/vendor/boot.mjs?v=570db5598abd` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。本轮未重截图，不称高级。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。官方包没有改。`web/vendor/` 没有改。
+
+没有 429。本轮没有暂停轮换。

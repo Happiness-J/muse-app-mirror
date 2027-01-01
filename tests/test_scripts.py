@@ -18614,12 +18614,18 @@ class DownloadStepInstallMethodTests(unittest.TestCase):
     def test_first_screen_step_names_windows_powershell(self):
         page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         step = page.split('id="step-2-body">', 1)[1].split("</span>", 1)[0]
-        self.assertEqual(step, "在 Windows PowerShell 里回车。")
+        self.assertEqual(step, "在已经打开的 Windows PowerShell 里回车。普通窗口就够，不必用管理员。")
         script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         chinese = script.split("en: {", 1)[0]
         english = script.split("en: {", 1)[1].split("function t()", 1)[0]
-        self.assertIn('step2: "在 Windows PowerShell 里回车。"', chinese)
-        self.assertIn('step2: "Press Enter in Windows PowerShell."', english)
+        self.assertIn(
+            'step2: "在已经打开的 Windows PowerShell 里回车。普通窗口就够，不必用管理员。"',
+            chinese,
+        )
+        self.assertIn(
+            'step2: "Press Enter in the Windows PowerShell window that is already open. A normal window is enough. Administrator is not required."',
+            english,
+        )
         self.assertNotIn('step2: "在 PowerShell 里回车。"', chinese)
         self.assertNotIn('step2: "Press Enter in PowerShell."', english)
 
@@ -19685,6 +19691,51 @@ class Exit46NextStepTests(unittest.TestCase):
         self.assertIn("没有这条命令时改在 Windows PowerShell 里跑", row[0])
         self.assertIn("命令报错时再跑同一条命令", row[0])
         self.assertNotIn("不安装。重新下载这一份和 release-manifest.json。", row[0])
+
+
+class NormalWindowInstallStepTests(unittest.TestCase):
+    def test_download_step_says_a_normal_window_is_enough(self):
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        step = page.split('id="step-2-body">', 1)[1].split("</span>", 1)[0]
+        self.assertEqual(step, "在已经打开的 Windows PowerShell 里回车。普通窗口就够，不必用管理员。")
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        chinese = script.split("en: {", 1)[0]
+        english = script.split("en: {", 1)[1].split("function t()", 1)[0]
+        self.assertIn(
+            'step2: "在已经打开的 Windows PowerShell 里回车。普通窗口就够，不必用管理员。"',
+            chinese,
+        )
+        self.assertIn(
+            'step2: "Press Enter in the Windows PowerShell window that is already open. A normal window is enough. Administrator is not required."',
+            english,
+        )
+        self.assertNotIn('step2: "在 Windows PowerShell 里回车。"', chinese)
+        self.assertNotIn('step2: "Press Enter in Windows PowerShell."', english)
+        digest = hashlib.sha256((ROOT / "web" / "app.js").read_bytes()).hexdigest()[:12]
+        self.assertIn(f'src="./app.js?v={digest}"', page)
+        self.assertEqual(digest, "1f24c71a78a6")
+
+    def test_operations_records_the_normal_window_step(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M786（2027-01-01，普通用户安装第二步写明不必用管理员）", 1)[1].split("## M", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2027-01-01T03:51:12Z", section)
+        self.assertIn("不必用管理员", section)
+        self.assertIn("1f24c71a78a6", section)
+        self.assertIn("570db5598abd", section)
+        self.assertIn("number-flow", section)
+        self.assertIn("0.6.2", section)
+        self.assertIn("15.0.3", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertIn("`web/vendor/` 没有改", section)
+        self.assertNotIn("closes #", section)
 
 
 class ReducedMotionVersionDigitsTests(unittest.TestCase):
