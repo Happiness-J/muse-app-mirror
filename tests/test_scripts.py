@@ -8049,6 +8049,11 @@ process.stdout.write(JSON.stringify({
         create_path = paint.split("while (host.firstChild)", 1)[1]
         self.assertIn(reduced, create_path)
         self.assertLess(create_path.index(reduced), create_path.index("typeof node.update"))
+        self.assertEqual(paint.count("node.respectMotionPreference = true;"), 2)
+        self.assertLess(replay_path.index("node.respectMotionPreference = true;"), replay_path.index("typeof node.update"))
+        self.assertLess(create_path.index("node.respectMotionPreference = true;"), create_path.index("typeof node.update"))
+        self.assertLess(replay_path.index("node.animated = false;"), replay_path.index("node.respectMotionPreference = true;"))
+        self.assertLess(create_path.index("node.animated = false;"), create_path.index("node.respectMotionPreference = true;"))
         motion = self.script.split("function bootLandingMotion", 1)[1].split("function replayVersionDigits", 1)[0]
         self.assertIn('matchMedia("(prefers-reduced-motion: reduce)")', motion)
         self.assertIn("prefersReducedMotion.matches) return", motion)
@@ -19680,3 +19685,50 @@ class Exit46NextStepTests(unittest.TestCase):
         self.assertIn("没有这条命令时改在 Windows PowerShell 里跑", row[0])
         self.assertIn("命令报错时再跑同一条命令", row[0])
         self.assertNotIn("不安装。重新下载这一份和 release-manifest.json。", row[0])
+
+
+class ReducedMotionVersionDigitsTests(unittest.TestCase):
+    def test_reduced_motion_keeps_number_flow_from_redrawing(self):
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        paint = script.split("function paintVersionDigits", 1)[1].split("function inferRepo", 1)[0]
+        reduced = "prefersReducedMotion && window.MuseNumberFlow.prefersReducedMotion.matches"
+        self.assertEqual(paint.count(reduced), 2)
+        self.assertEqual(paint.count("node.animated = false;"), 2)
+        self.assertEqual(paint.count("node.respectMotionPreference = true;"), 2)
+        for part in (
+            paint.split("if (existing.length === 4)", 1)[1].split("while (host.firstChild)", 1)[0],
+            paint.split("while (host.firstChild)", 1)[1],
+        ):
+            self.assertLess(part.index(reduced), part.index("node.animated = false;"))
+            self.assertLess(part.index("node.animated = false;"), part.index("node.respectMotionPreference = true;"))
+            self.assertLess(part.index("node.respectMotionPreference = true;"), part.index("typeof node.update"))
+        motion = script.split("function bootLandingMotion", 1)[1].split("function numberFlowPart", 1)[0]
+        self.assertLess(motion.index('matchMedia("(prefers-reduced-motion: reduce)")'), motion.index("motion.animate(hero"))
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        digest = hashlib.sha256((ROOT / "web" / "app.js").read_bytes()).hexdigest()[:12]
+        self.assertIn(f'src="./app.js?v={digest}"', page)
+        self.assertIn('src="./vendor/boot.mjs?', page)
+        self.assertNotIn("cdn.jsdelivr.net", page)
+        self.assertNotIn("unpkg.com", page)
+        vendor = (ROOT / "web" / "vendor" / "number-flow.bundle.mjs").read_text(encoding="utf-8")
+        self.assertIn("respectMotionPreference", vendor)
+        self.assertIn("prefers-reduced-motion: reduce", vendor)
+
+    def test_operations_records_reduced_motion_version_digits(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M785（2027-01-01，减少动态时版本数字不再滚动）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2027-01-01T03:38:55Z", section)
+        self.assertIn("respectMotionPreference", section)
+        self.assertIn("771d2e54d77e", section)
+        self.assertIn("15.1.0", section)
+        self.assertIn("0.6.2", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertIn("`web/vendor/` 没有改", section)
+        self.assertNotIn("closes #", section)
