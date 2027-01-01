@@ -4313,3 +4313,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。官方包没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M783（2027-01-01，选中语言钮的焦点环不再贴住深色底）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，带仓库，未 force，未使用凭据，未下载官方安装包）：`2027-01-01T03:17:57Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle。`releaseExists` 为 true，`shouldRelease` 为 false，原因是 `release muse-app-7.19.0.0 already exists`。运行时 `Microsoft.WindowsAppRuntime.2` 的 x64 和 arm64 仍是 `2.7.2.0`，`runtimeChanged` 为 false。无新版，不发布。
+
+当前语言钮的底是 `--ink`，键盘焦点环却和主按钮共用 `--focus`。浅色下 `#1d4e89` 对 `#172033` 大约 1.94:1，深色下 `#8eb7e8` 对 `#e7eef6` 大约 1.78:1，环贴在字底上看不清。现在这条钮单独用页面色 `--bg` 做外圈，再用字底色 `--ink` 做内圈。浅色外圈对深底大约 13.8:1，深色外圈对浅底大约 14.9:1。主按钮和已复制钮的焦点环没有改。强制颜色下这条钮的外圈改用 `Canvas`，不再和选中底的 `Highlight` 用同一种系统色。样式查询串换成 `52cb8242aa22`。
+
+已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。workflow 没有改。官方包没有改。
+
+没有 429。本轮没有暂停轮换。
