@@ -4402,3 +4402,14 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。`web/app.js` 没有改。workflow 没有改。官方包没有改。`web/vendor/` 没有改。
 
 没有 429。本轮没有暂停轮换。
+## M798（2027-01-02，中英 README 补上退出码 11）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，`GITHUB_REPOSITORY=Happiness-J/muse-app-mirror`，未 force，未使用凭据，未下载官方安装包）：`generatedAt` 是 `2027-01-01T17:52:23Z`。商店版本仍是 `7.19.0.0`，包名 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。运行库 x64 与 arm64 仍是 `2.7.2.0`。`runtimeChanged` 为 false。没有新版，不发布。
+
+本轮核对中英 README 的下载与安装步骤。一条命令、手动下载的文件名、成功句、同版再跑和卸载行两边一致。红字对照原先没有退出码 11。x64 电脑加 `-Architecture arm64`，或 arm64 电脑加 `-Architecture x64` 时，仓库脚本在选包和下载前停在这一码。红字写这台电脑的架构，并写所要的 `-Architecture` 不能装。下一步是去掉 `-Architecture`，再跑同一条命令。不要改成另一套架构再试。退出码表里已有这一行，本轮不改表。
+
+中英 README 现在各补一行，写已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。官方包没有改。`web/vendor/` 没有改。
+
+落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。本轮未重截图，不称高级。
+
+没有 429。本轮没有暂停轮换。

@@ -19928,6 +19928,28 @@ class NormalUserInstallFailureReadmeTests(unittest.TestCase):
         self.assertIn("Run the same command again and confirm that prompt. Do not open another window with Run as administrator.", script)
         self.assertIn("then run the same command again in this window. Do not open another window with Run as administrator.", script)
 
+    def test_readme_names_the_other_architecture_next_step_for_exit_11(self):
+        chinese = (ROOT / "README.md").read_text(encoding="utf-8")
+        english = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        chinese_11 = [line for line in chinese.splitlines() if line.startswith("- 11 是")]
+        english_11 = [line for line in english.splitlines() if line.startswith("- 11 is")]
+        self.assertEqual(len(chinese_11), 1)
+        self.assertEqual(len(english_11), 1)
+        self.assertIn("另一套架构", chinese_11[0])
+        self.assertIn("不下载也不安装", chinese_11[0])
+        self.assertIn("去掉 `-Architecture`", chinese_11[0])
+        self.assertIn("不要改成另一套架构再试", chinese_11[0])
+        self.assertIn("the other architecture", english_11[0])
+        self.assertIn("nothing is downloaded or installed", english_11[0])
+        self.assertIn("drop `-Architecture`", english_11[0])
+        self.assertIn("Do not switch to the other architecture", english_11[0])
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertEqual(script.count("Stop-Install -Code 11"), 1)
+        self.assertIn(
+            "This PC is $native, so -Architecture $Requested cannot be installed. Run the command again without -Architecture.",
+            script,
+        )
+
     def test_operations_records_the_normal_user_exit_50_and_52(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
         section = text.split("## M795（2027-01-02，普通用户走查补上退出码 50 和 52）", 1)[1].split("\n## ", 1)[0]
@@ -19940,6 +19962,30 @@ class NormalUserInstallFailureReadmeTests(unittest.TestCase):
         self.assertIn("confirmation was canceled", section)
         self.assertIn("does not have permission", section)
         self.assertIn("PackagesInUseClosed", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertIn("`web/vendor/` 没有改", section)
+        self.assertIn("number-flow", section)
+        self.assertIn("0.6.2", section)
+        self.assertIn("15.0.3", section)
+        self.assertNotIn("closes #", section)
+
+
+class OtherArchitectureReadmeTests(unittest.TestCase):
+    def test_operations_records_the_other_architecture_exit_11(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M798（2027-01-02，中英 README 补上退出码 11）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2027-01-01T17:52:23Z", section)
+        self.assertIn("Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt", section)
+        self.assertIn("2.7.2.0", section)
+        self.assertIn("去掉 `-Architecture`", section)
         self.assertIn("安装脚本没有改", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)

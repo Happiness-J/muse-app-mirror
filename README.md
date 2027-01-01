@@ -91,6 +91,7 @@ Get-AuthenticodeSignature -LiteralPath '.\<主包文件名>.msixbundle' |
 - 39 是要保存的名字在这个文件夹里是文件夹、链接或联接。它原样留下，包括它指向的内容。下一步是把这个名字挪开，再跑同一条命令。没有盖写，也没有安装。
 - 35 是路径太长。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不安装。下一步是换一个更短的文件夹，或用 `-Destination` 指到短路径，例如 `C:\MuseAppMirror`。文件夹名里的中文和空格本身可以用。
 - 10 是 32 位。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。下一步是换一台 64 位电脑，不要加 `-Architecture x64` 在这台再跑。
+- 11 是指定了另一套架构。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。红字写这台电脑的架构，并写所要的 `-Architecture` 不能装。下一步是去掉 `-Architecture`，再跑同一条命令。不要改成另一套架构再试。
 - 16 是内部版本低于清单。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，文件已经在文件夹里，但不会安装。下一步是换一台达到那一行的电脑，再跑同一条命令。红字写出 `Do not change -Architecture`，不要改 `-Architecture`。
 - 18 是认不出这台电脑的架构。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。空的 `PROCESSOR_ARCHITECTURE` 会走到这一码，红字是 `processor architecture was not recognized`。下一步是换一台报出 x64 或 arm64 的电脑，再跑同一条命令。不要加 `-Architecture`。已发布脚本（ScriptVersion 2026-12-28，89515 字节，CRLF，换行归一后与仓库脚本相同）红字已经写出这一句下一步。
 - 26 是执行策略拦住了下载的 `Install-Muse.ps1`，脚本还没开始。已发布的 Install-Muse.ps1（ScriptVersion 2026-12-24）会停，不下载也不安装。下一步是把一行命令贴进已经打开的窗口，或只对这一次用 `powershell -ExecutionPolicy Bypass -File .\Install-Muse.ps1`。不要运行 `Set-ExecutionPolicy`，也不要关掉安全软件。浏览器标记了脚本时按 `R`，那不是这一码。
