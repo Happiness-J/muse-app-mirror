@@ -322,6 +322,7 @@
         var next = Number(parts[index]);
         if (window.MuseNumberFlow && window.MuseNumberFlow.prefersReducedMotion && window.MuseNumberFlow.prefersReducedMotion.matches) {
           node.animated = false;
+          node.respectMotionPreference = true;
         }
         if (typeof node.update === "function") node.update(next);
         else node.textContent = parts[index];
@@ -340,6 +341,7 @@
       node.setAttribute("data-part", String(index));
       if (window.MuseNumberFlow && window.MuseNumberFlow.prefersReducedMotion && window.MuseNumberFlow.prefersReducedMotion.matches) {
         node.animated = false;
+        node.respectMotionPreference = true;
       }
       host.appendChild(node);
       if (typeof node.update === "function") node.update(Number(part));

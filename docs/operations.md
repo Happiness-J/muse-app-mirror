@@ -4333,3 +4333,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。官方包没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M785（2027-01-01，减少动态时版本数字不再滚动）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，带仓库，未 force，未使用凭据，未下载官方安装包）：`2027-01-01T03:38:55Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle。`releaseExists` 为 true，`shouldRelease` 为 false，原因是 `release muse-app-7.19.0.0 already exists`。运行时 `Microsoft.WindowsAppRuntime.2` 的 x64 和 arm64 仍是 `2.7.2.0`，`runtimeChanged` 为 false。无新版，不发布。npm 上 `number-flow` 仍是 `0.6.2`，`motion` 已有 `15.1.0`。仓库仍用 vendored 的 `number-flow` `0.6.2` 和 `motion` `15.0.3`，没有自行换包。
+
+落地页由 `web/vendor/boot.mjs` 引入本地 `number-flow.bundle.mjs` 和 `motion-mini.bundle.mjs`，没有 CDN。版本四段是真实 `number-flow` 自定义元素。`prefers-reduced-motion: reduce` 时，页面只把 `animated` 设成 false。官方包里这个赋值只结束已经在跑的动画，随后 `update` 仍按默认 `animated: true` 把 `computedAnimated` 算成滚动。现在减少动态时同时把 `respectMotionPreference` 设成 true，并且仍在 `update` 之前。包内公式在这个偏好匹配时不再滚动。没有这个偏好时不改这两项，仍用包的默认滚动。`motion.animate` 仍在同一偏好下、调用之前返回。`app.js` 的地址改成 `771d2e54d77e`。
+
+已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。官方包没有改。`web/vendor/` 没有改。
+
+没有 429。本轮没有暂停轮换。
