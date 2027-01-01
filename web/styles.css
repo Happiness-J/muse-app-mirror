@@ -249,9 +249,9 @@ html.js .no-js-choice { display: none; }
 html:not(.js) #theme-toggle { display: none; }
 html.js .theme-switch { border: 0; background: transparent; }
 .button.primary:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--accent-ink);
   outline-offset: 6px;
-  box-shadow: 0 0 0 3px var(--accent-ink);
+  box-shadow: 0 0 0 3px var(--accent);
 }
 .lang-switch button[aria-pressed="true"]:focus-visible {
   outline: 3px solid var(--bg);

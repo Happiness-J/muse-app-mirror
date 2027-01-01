@@ -4413,3 +4413,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。本轮未重截图，不称高级。
 
 没有 429。本轮没有暂停轮换。
+
+## M800（2027-01-02，主按钮焦点外圈不再贴住朱红）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，`GITHUB_REPOSITORY=Happiness-J/muse-app-mirror`，未 force，未使用凭据，未下载官方安装包）：`generatedAt` 是 `2027-01-01T18:07:36Z`。商店版本仍是 `7.19.0.0`，包名 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。运行库 x64 与 arm64 仍是 `2.7.2.0`。`runtimeChanged` 为 false。没有新版，不发布。
+
+主按钮焦点是双环。内圈是浅色字色 `--accent-ink`，外圈是焦点蓝 `--focus`。浅色下外圈 `#1d4e89` 贴着按钮朱红 `#c23b2e`，大约 1.58:1。悬停后按钮变成 `#9d2b22`，外圈对它大约 1.12:1。深色下外圈 `#8eb7e8` 对 `#e07a62` 大约 1.42:1。现在外圈改用字色 `--accent-ink`，内圈改用按钮色 `--accent`。浅色外圈 `#fff8f6` 对朱红大约 5.05:1，对悬停 `#9d2b22` 大约 7.14:1。深色外圈 `#2a100c` 对 `#e07a62` 大约 6.05:1。内圈仍把外圈和按钮底分开。选中语言钮和已复制钮的焦点环没有改。强制颜色下这条钮仍用 `Highlight` 外圈，并去掉阴影。样式查询串换成 `634e59eea2a0`。
+
+已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。workflow 没有改。官方包没有改。`web/vendor/` 没有改。
+
+落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。本轮未重截图，不称高级。
+
+没有 429。本轮没有暂停轮换。
