@@ -161,7 +161,7 @@ arm64 依赖在 Release 里，脚本会按 `PROCESSOR_ARCHITECTURE` 选择它。
 | 41 | 校验文件名带了路径，或以 `.` 开头、以 `.` 结尾 | 重新下载 `SHA256SUMS-windows.txt`，不要加 `-Online` |
 | 42 | 清单点名的文件缺失、是 0 字节，或这个名字是文件夹 | 把点名的文件下到同一文件夹再跑。是 0 字节就删掉再下。这个名字是文件夹就先挪开，再把文件放进同一文件夹 |
 | 43 | SHA-256 对不上，或校验清单和 release-manifest.json 给同一份文件写下不同的哈希 | 删掉对不上的那一份；两份记录不同就重新下载校验清单和 release-manifest.json，不要加 `-Online` |
-| 46 | 记录的签名不是 Valid 或 Pkcs7Verified，签发者不是 Microsoft Marketplace CA，现场 Status 不是 Valid，现场签发者不是 Microsoft Marketplace CA，或这台没有 Get-AuthenticodeSignature、这个命令报错 | 不安装。重新下载这一份和 release-manifest.json。不要关掉证书检查。`-VerifyOnly` 仍只核对校验和 |
+| 46 | 记录的签名不是 Valid 或 Pkcs7Verified，签发者不是 Microsoft Marketplace CA，现场 Status 不是 Valid，现场签发者不是 Microsoft Marketplace CA，或这台没有 Get-AuthenticodeSignature、这个命令报错 | 不安装。记录没通过、签发者不对、现场 Status 不是 Valid，或现场签发者不对时，重新下载这一份和 release-manifest.json。没有这条命令时改在 Windows PowerShell 里跑。命令报错时再跑同一条命令。不要关掉证书检查。`-VerifyOnly` 仍只核对校验和 |
 | 44 | 校验清单没有点名 Muse 主包 | 把校验清单、`release-manifest.json` 和主包下到同一文件夹，不要加 `-Online` |
 | 45 | 清单缺失、读不了，或没有可用的包名，所以分不出哪个是 Muse 主包 | 把 `release-manifest.json` 下到同一文件夹再跑。不要加 `-Online`。电脑上原来的应用不改 |
 | 50 | 运行库没装上 | Muse 也没装。红字写 confirmation was canceled 时，在同一扇窗口再跑并确认。红字写 does not have permission 时，管理员放行后仍在这一扇再跑，不要另开「以管理员身份运行」。红字有 `PackagesInUseClosed` 时先关掉 Muse 再跑 |
@@ -4303,3 +4303,13 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 
 没有 429。本轮没有暂停轮换。
 
+
+## M782（2027-01-01，退出码 46 的下一步按红字分开）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，带仓库，未 force，未使用凭据，未下载官方安装包）：`2027-01-01T03:00:39Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle。`releaseExists` 为 true，`shouldRelease` 为 false，原因是 `release muse-app-7.19.0.0 already exists`。运行时 `Microsoft.WindowsAppRuntime.2` 的 x64 和 arm64 仍是 `2.7.2.0`，`runtimeChanged` 为 false。无新版，不发布。
+
+中英 README 和退出码表原来把退出码 46 的下一步一律写成重新下载这一份和 `release-manifest.json`。脚本不是这样。记录的签名没通过、记录的签发者不是 Microsoft Marketplace CA、现场 Status 不是 Valid，或现场签发者不是 Microsoft Marketplace CA 时，红字才是重新下载。没有 `Get-AuthenticodeSignature` 时，红字写改在 Windows PowerShell 里跑。这个命令报错时，红字写再跑同一条命令。这三处现在按这三句分开，并仍写不要关掉证书检查。
+
+已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。官方包没有改。
+
+没有 429。本轮没有暂停轮换。
