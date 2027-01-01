@@ -4391,3 +4391,14 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。本轮未重截图，不称高级。
 
 没有 429。本轮没有暂停轮换。
+## M796（2027-01-02，落地页桌面与移动截图复核）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，带仓库，未 force，未使用凭据，未下载官方安装包）：`2027-01-01T17:02:46Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle。`releaseExists` 为 true，`shouldRelease` 为 false，原因是 `release muse-app-7.19.0.0 already exists`。运行时 `Microsoft.WindowsAppRuntime.2` 的 x64 和 arm64 仍是 `2.7.2.0`，`runtimeChanged` 为 false。无新版，不发布。
+
+隔离 headless Chrome 通过本地 `http://127.0.0.1` 打开当前落地页，没有用正在运行的用户 Chrome。中文四张视口图在 `/tmp/shots-m796`：桌面深色与浅色都是 `1280×800`，移动深色与浅色都是 `390×844`。四张的 `scrollWidth` 减去 `clientWidth` 都是 0，没有裁切出视口的标题、按钮或版本行。版本行可见 `7.19.0.0`，无障碍名称是 `Windows 10/11 · 2026-12-25 · 版本 7.19.0.0`。下载钮「下载 Muse 7.19.0.0」高 48px，桌面底边约 409px，移动底边约 422px，都在首屏。桌面三步号在首屏内：浅色 `rgb(157, 43, 34)`，深色 `rgb(224, 122, 98)`。移动三步号在首屏之下，没有被挡住。英文浅色桌面与深色 390 宽另量过：下载钮仍在首屏，命令在卡片内换行，`#install-command` 的 `scrollWidth` 减去 `clientWidth` 是 0。
+
+这四段是真实 `number-flow` 自定义元素，值是 7、19、0、0，`respectMotionPreference` 都是 true。没有减少动态时 `animated` 是 true，`motion.animate` 被调用 2 次。`prefers-reduced-motion: reduce` 时 `animated` 是 false，`motion.animate` 调用 0 次。资源里没有 CDN。`boot.mjs` 仍从本地 `number-flow.bundle.mjs`（`0.6.2`）和 `motion-mini.bundle.mjs`（`15.0.3`）引入。截图只作复核，不称高级。没有遮挡、截断或横向溢出，不开 PR。
+
+安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。样式没有改。`web/app.js` 没有改。workflow 没有改。官方包没有改。`web/vendor/` 没有改。
+
+没有 429。本轮没有暂停轮换。
