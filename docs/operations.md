@@ -4355,3 +4355,15 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 安装脚本没有改。已发布的 `Install-Muse.ps1` 没有改。已发布的 `release-notes.md` 没有改。免责声明原文没有改。样式没有改。workflow 没有改。官方包没有改。`web/vendor/` 没有改。
 
 没有 429。本轮没有暂停轮换。
+
+## M792（2027-01-02，浅色步骤号不再贴着 4.5:1）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，带仓库，未 force，未使用凭据，未下载官方安装包）：`2027-01-01T16:11:15Z` 的主包仍是 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`，bundle。`releaseExists` 为 true，`shouldRelease` 为 false，原因是 `release muse-app-7.19.0.0 already exists`。运行时 `Microsoft.WindowsAppRuntime.2` 的 x64 和 arm64 仍是 `2.7.2.0`，`runtimeChanged` 为 false。无新版，不发布。
+
+三步的数字是 `--accent`。浅色 `#c23b2e` 对页面底 `#e7edf2` 大约 4.49:1，对渐变上沿 `#d5e0ea` 大约 3.96:1，0.95rem 的正文数字不够。数字本身改成警告红 `#9d2b22`。对页面底大约 6.35:1，对渐变上沿大约 5.60:1。深色、系统深色和 `#theme-dark` 仍用原来的 `--accent`，那一档对深底大约 5.93:1。主按钮底色仍是 `--accent`，没有改。样式查询串换成 `cad8875d6511`。
+
+已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。workflow 没有改。官方包没有改。`web/vendor/` 没有改。
+
+落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。本轮未重截图，不称高级。
+
+没有 429。本轮没有暂停轮换。

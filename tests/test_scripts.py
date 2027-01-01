@@ -8469,6 +8469,22 @@ process.stdout.write(JSON.stringify({
         self.assertIn("box-shadow: none", forced_ring)
         self.assertNotIn("outline: 3px solid Highlight", forced_ring)
 
+    def test_step_number_clears_the_light_page(self):
+        """Cinnabar on the light page is about 4.49:1; the step number uses the darker warning red."""
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        rule = css.split(".step-no {", 1)[1].split("}", 1)[0]
+        self.assertIn("color: #9d2b22", rule)
+        self.assertNotIn("color: var(--accent)", rule)
+        self.assertLess(css.index("color: #9d2b22"), css.index("@media (forced-colors: active)"))
+        dark = css.split(':root[data-theme="dark"] .step-no {', 1)[1].split("}", 1)[0]
+        self.assertIn("color: var(--accent)", dark)
+        scheme = css.split('@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) .step-no {', 1)[1].split("}", 1)[0]
+        self.assertIn("color: var(--accent)", scheme)
+        target = css.split("html:has(#theme-dark:target) .step-no {", 1)[1].split("}", 1)[0]
+        self.assertIn("color: var(--accent)", target)
+        button = css.split(".button.primary {", 1)[1].split("}", 1)[0]
+        self.assertIn("background: var(--accent)", button)
+
     def test_copied_focus_ring_clears_the_green_button(self):
         """Focus blue on the copied green is about 1.30:1; use the label color outside the green."""
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
@@ -19735,6 +19751,27 @@ class NormalWindowInstallStepTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertIn("`web/vendor/` 没有改", section)
+        self.assertNotIn("closes #", section)
+
+
+class StepNumberContrastTests(unittest.TestCase):
+    def test_operations_records_the_step_number_contrast(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M792（2027-01-02，浅色步骤号不再贴着 4.5:1）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2027-01-01T16:11:15Z", section)
+        self.assertIn("#9d2b22", section)
+        self.assertIn("cad8875d6511", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertIn("`web/vendor/` 没有改", section)
+        self.assertIn("number-flow", section)
+        self.assertIn("0.6.2", section)
+        self.assertIn("15.0.3", section)
         self.assertNotIn("closes #", section)
 
 
