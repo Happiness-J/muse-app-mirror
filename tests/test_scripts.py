@@ -30,10 +30,31 @@ import publish_release_assets  # noqa: E402
 import report_workflow  # noqa: E402
 
 
+def script_before_unreadable_tag_status_path(script: str | bytes) -> str | bytes:
+    """Restore the installer from before exit 20 hid a non-numeric status path."""
+    if isinstance(script, bytes):
+        return script_before_unreadable_tag_status_path(script.decode("utf-8")).encode("utf-8")
+    current = (
+        "    if ($status -notmatch '^[0-9]{3}$') {\n"
+        "        # curl can print a local temp path when the status is not three digits.\n"
+        "        # The red text is pasted into issues, so hide that path before exit 20.\n"
+        "        $status = Hide-LocalPath -Text $status\n"
+        "        Stop-Install -Code 20 -Message \"Could not read the GitHub response for -ReleaseTag."
+    )
+    previous = (
+        "    if ($status -notmatch '^[0-9]{3}$') {\n"
+        "        Stop-Install -Code 20 -Message \"Could not read the GitHub response for -ReleaseTag."
+    )
+    if current not in script:
+        return script
+    return script.replace(current, previous, 1)
+
+
 def script_before_other_tag_status_certificate(script: str | bytes) -> str | bytes:
     """Restore the installer text from before exit 24 named certificate checking."""
     if isinstance(script, bytes):
         return script_before_other_tag_status_certificate(script.decode("utf-8")).encode("utf-8")
+    script = script_before_unreadable_tag_status_path(script)
     current = "Check the network and run the same command again. Do not turn certificate checking off. Nothing was downloaded and nothing was installed."
     previous = "Check the network and run the same command again. Nothing was downloaded and nothing was installed."
     if current not in script:
