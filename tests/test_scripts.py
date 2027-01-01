@@ -19729,7 +19729,7 @@ class NormalWindowInstallStepTests(unittest.TestCase):
         self.assertNotIn('step2: "Press Enter in Windows PowerShell."', english)
         digest = hashlib.sha256((ROOT / "web" / "app.js").read_bytes()).hexdigest()[:12]
         self.assertIn(f'src="./app.js?v={digest}"', page)
-        self.assertEqual(digest, "1f24c71a78a6")
+        self.assertEqual(digest, "835a101fd036")
 
     def test_operations_records_the_normal_window_step(self):
         text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
@@ -19751,6 +19751,48 @@ class NormalWindowInstallStepTests(unittest.TestCase):
         self.assertIn("样式没有改", section)
         self.assertIn("workflow 没有改", section)
         self.assertIn("`web/vendor/` 没有改", section)
+        self.assertNotIn("closes #", section)
+
+
+class ChineseShareCardSignatureTests(unittest.TestCase):
+    def test_chinese_share_card_keeps_the_signature_sentence_visible(self):
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        card = page.split('property="og:description" content="', 1)[1].split('"', 1)[0]
+        twitter = page.split('name="twitter:description" content="', 1)[1].split('"', 1)[0]
+        self.assertEqual(card, twitter)
+        self.assertIn("一条 Windows PowerShell 命令安装官方包。", card)
+        self.assertIn("不改签名。", card)
+        self.assertLess(card.index("不改签名"), 110)
+        self.assertLess(card.index("不改签名"), card.index("SHA-256"))
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        chinese = script.split("en: {", 1)[0]
+        script_card = chinese.split('ogDescription: "', 1)[1].split('"', 1)[0]
+        self.assertEqual(script_card, card)
+        apply = script.split("function applyLanguage", 1)[1].split('textOf("repo-link"', 1)[0]
+        self.assertIn('["og:description", "twitter:description"]', apply)
+        self.assertIn("strings.ogDescription", apply)
+        digest = hashlib.sha256((ROOT / "web" / "app.js").read_bytes()).hexdigest()[:12]
+        self.assertIn(f'src="./app.js?v={digest}"', page)
+        self.assertEqual(digest, "835a101fd036")
+
+    def test_operations_records_the_chinese_share_card_signature(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M793（2027-01-02，中文分享卡在截断前写出不改签名）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2027-01-01T16:20:15Z", section)
+        self.assertIn("不改签名", section)
+        self.assertIn("835a101fd036", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertIn("`web/vendor/` 没有改", section)
+        self.assertIn("number-flow", section)
+        self.assertIn("0.6.2", section)
+        self.assertIn("15.0.3", section)
         self.assertNotIn("closes #", section)
 
 
