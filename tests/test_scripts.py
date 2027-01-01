@@ -19593,3 +19593,44 @@ class UnreadableTagStatusPathTests(unittest.TestCase):
         self.assertEqual(notes.count("Could not read the GitHub response"), 2)
         self.assertEqual(notes.count("这一句不写本机路径。"), 1)
         self.assertEqual(notes.count("That line does not include a local path."), 1)
+
+
+class Exit46NextStepTests(unittest.TestCase):
+    def test_readme_splits_exit_46_next_steps(self):
+        chinese = (ROOT / "README.md").read_text(encoding="utf-8")
+        english = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        chinese_line = [line for line in chinese.splitlines() if line.startswith("- 46 是")]
+        english_line = [line for line in english.splitlines() if line.startswith("- 46 is")]
+        self.assertEqual(len(chinese_line), 1)
+        self.assertEqual(len(english_line), 1)
+        self.assertIn("没有 Get-AuthenticodeSignature 时，下一步是改在 Windows PowerShell 里跑", chinese_line[0])
+        self.assertIn("这个命令报错时，下一步是再跑同一条命令", chinese_line[0])
+        self.assertIn("No Get-AuthenticodeSignature means run the same command in Windows PowerShell", english_line[0])
+        self.assertIn("That command failing means run the same command again", english_line[0])
+        self.assertNotIn("都会停，不安装。下一步是重新下载这一份和 release-manifest.json。", chinese_line[0])
+        self.assertNotIn("The next step is to download that file and release-manifest.json again.", english_line[0])
+        script = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
+        self.assertIn("Run this command in Windows PowerShell, where that command exists.", script)
+        self.assertIn("Run the same command again. Do not turn certificate checking off.", script)
+        self.assertIn("Download that file and release-manifest.json again", script)
+
+    def test_operations_records_the_exit_46_next_steps(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M782（2027-01-01，退出码 46 的下一步按红字分开）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2027-01-01T03:00:39Z", section)
+        self.assertIn("脚本不是这样", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+        table = text.split("## 安装脚本退出码", 1)[1].split("## ", 1)[0]
+        row = [line for line in table.splitlines() if line.startswith("| 46 |")]
+        self.assertEqual(len(row), 1)
+        self.assertIn("没有这条命令时改在 Windows PowerShell 里跑", row[0])
+        self.assertIn("命令报错时再跑同一条命令", row[0])
+        self.assertNotIn("不安装。重新下载这一份和 release-manifest.json。", row[0])
