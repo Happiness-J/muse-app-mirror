@@ -19864,6 +19864,32 @@ class ReducedMotionVersionDigitsTests(unittest.TestCase):
         self.assertNotIn("closes #", section)
 
 
+
+class LandingViewportRecheckTests(unittest.TestCase):
+    def test_operations_records_the_landing_viewport_recheck(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M796（2027-01-02，落地页桌面与移动截图复核）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2027-01-01T17:02:46Z", section)
+        self.assertIn("Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt", section)
+        self.assertIn("1280×800", section)
+        self.assertIn("390×844", section)
+        self.assertIn("number-flow", section)
+        self.assertIn("0.6.2", section)
+        self.assertIn("15.0.3", section)
+        self.assertIn("motion.animate", section)
+        self.assertIn("prefers-reduced-motion: reduce", section)
+        self.assertIn("不称高级", section)
+        self.assertIn("没有 CDN", section)
+        self.assertIn("安装脚本没有改", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("`web/vendor/` 没有改", section)
+        self.assertNotIn("closes #", section)
+
 class NormalUserInstallFailureReadmeTests(unittest.TestCase):
     def test_readme_names_the_normal_user_next_step_for_exit_50_and_52(self):
         chinese = (ROOT / "README.md").read_text(encoding="utf-8")
