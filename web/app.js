@@ -120,7 +120,7 @@
       pageTitle: "Muse download: Windows install (unofficial mirror, not the Microsoft Store entry)",
       description: "Muse for Windows download and install. Use this page when the Microsoft Store will not open, or when search in the Store finds nothing. It does not change the Windows region. One Windows PowerShell command installs the official package. The bytes are unchanged and SHA-256 is published. A phone or tablet cannot install it. Unofficial mirror. Not affiliated with Meta or Microsoft.",
       ogTitle: "Muse for Windows PCs, direct download (a phone cannot install it)",
-      ogDescription: "Unofficial mirror. One Windows PowerShell command installs the official package. Windows PC only. A phone or tablet cannot. Send the link to the PC, then open it there. The Store package is mirrored as published. Check SHA-256. The signature is unchanged.",
+      ogDescription: "Unofficial mirror. One Windows PowerShell command installs the official package. The signature is unchanged. Windows PC only. A phone or tablet cannot. Send the link to the PC, then open it there. The Store package is mirrored as published. Check SHA-256.",
       imageAlt: "Muse App Mirror, an unofficial mirror. One Windows PowerShell command installs the official package. Not affiliated with Meta or Microsoft.",
       theme: "Dark",
       themeOn: "Light",

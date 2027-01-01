@@ -19611,6 +19611,36 @@ class UnreadableTagStatusPathTests(unittest.TestCase):
         self.assertEqual(notes.count("That line does not include a local path."), 1)
 
 
+class EnglishShareCardSignatureTests(unittest.TestCase):
+    def test_english_share_card_keeps_the_signature_sentence_visible(self):
+        script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        block = script.split("en: {", 1)[1]
+        card = block.split('ogDescription: "', 1)[1].split('"', 1)[0]
+        self.assertIn("One Windows PowerShell command installs the official package.", card)
+        self.assertIn("The signature is unchanged.", card)
+        self.assertLess(card.index("The signature is unchanged."), 200)
+        self.assertLess(len(card), 256)
+        apply = script.split("function applyLanguage", 1)[1].split("function textOf", 1)[0]
+        self.assertIn('["og:description", "twitter:description"]', apply)
+        self.assertIn("strings.ogDescription", apply)
+
+    def test_operations_records_the_english_share_card_signature(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M784（2027-01-01，英文分享卡在截断前写出签名未改）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2027-01-01T03:28:03Z", section)
+        self.assertIn("The signature is unchanged.", section)
+        self.assertIn("b992ea825007", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("样式没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertNotIn("closes #", section)
+
+
 class Exit46NextStepTests(unittest.TestCase):
     def test_readme_splits_exit_46_next_steps(self):
         chinese = (ROOT / "README.md").read_text(encoding="utf-8")
