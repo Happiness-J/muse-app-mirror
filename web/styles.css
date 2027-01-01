@@ -432,12 +432,17 @@ code {
   display: block;
   border-radius: 0;
   background: transparent;
-  color: var(--accent);
+  color: #9d2b22;
   font-size: 0.95rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
 }
+:root[data-theme="dark"] .step-no { color: var(--accent); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .step-no { color: var(--accent); }
+}
+html:has(#theme-dark:target) .step-no { color: var(--accent); }
 .fail-line { margin: 4px 0 0; color: var(--muted); }
 .verify h2, .faq h2 { margin: 0 0 8px; }
 .verify p { margin: 0 0 12px; }
