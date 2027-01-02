@@ -20118,3 +20118,35 @@ class OtherArchitectureReadmeTests(unittest.TestCase):
         self.assertIn("0.6.2", section)
         self.assertIn("15.0.3", section)
         self.assertNotIn("closes #", section)
+
+
+class LandingMobileNoJsHeaderTests(unittest.TestCase):
+    def test_nojs_language_buttons_are_hidden(self):
+        css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn("html.js .no-js-choice { display: none; }", css)
+        self.assertIn("html:not(.js) #theme-toggle { display: none; }", css)
+        self.assertIn("html:not(.js) .lang-switch button { display: none; }", css)
+        page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="lang-zh-static" class="no-js-choice" href="./?lang=zh"', page)
+        self.assertIn('id="lang-en-static" class="no-js-choice" href="./?lang=en"', page)
+
+    def test_operations_records_the_nojs_mobile_header(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M809（2027-01-02，移动端无脚本页头去掉重复语言按钮）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2027-01-02T11:55:26Z", section)
+        self.assertIn("8e8d16195722", section)
+        self.assertIn("130", section)
+        self.assertIn("76px", section)
+        self.assertIn("html:not(.js) .lang-switch button", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertIn("`web/vendor/` 没有改", section)
+        self.assertIn("number-flow", section)
+        self.assertIn("0.6.2", section)
+        self.assertIn("15.0.3", section)
+        self.assertNotIn("closes #", section)
