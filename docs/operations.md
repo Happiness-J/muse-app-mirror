@@ -4449,3 +4449,17 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。本轮未重截图，不称高级。
 
 没有 429。本轮没有暂停轮换。
+
+## M806（2027-01-02，填充控件焦点外圈改用页面背景对比）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，`GITHUB_REPOSITORY=Happiness-J/muse-app-mirror`，未 force，未使用凭据，未下载官方安装包）：`generatedAt` 是 `2027-01-02T10:53:59Z`。商店版本仍是 `7.19.0.0`，包名 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。运行库 x64 与 arm64 仍是 `2.7.2.0`。`runtimeChanged` 为 false。没有新版，不发布。
+
+主按钮、已复制钮和选中的语言钮焦点都是双环。外圈 `outline` 偏移 6px，实际落在页面或卡片背景上，不是按钮底色上。此前外圈颜色按按钮底色挑选：主按钮和已复制钮用 `--accent-ink`，对页面背景浅色约 1.12:1、深色约 1.02:1；选中语言钮用 `--bg`，对卡片背景浅色约 1.13:1、深色约 1.13:1。外圈在背景上几乎看不见，焦点只剩内圈把按钮撑大 3px。现在三条规则的外圈都改用 `--focus`：浅色对页面 `#e7edf2` 约 7.11:1、对渐层 `#d5e0ea` 约 6.26:1、对卡片 `#f7fafc` 约 8.00:1；深色对页面 `#141a24` 约 8.39:1、对渐层 `#10151d` 约 8.80:1、对卡片 `#1c2532` 约 7.42:1。内圈改用和按钮底色对比的颜色：主按钮和已复制钮用 `--accent-ink`（浅色对朱红约 5.05:1、对悬停 `#9d2b22` 约 7.14:1、对绿色约 6.14:1；深色对 `#e07a62` 约 6.05:1、对悬停 `#f0a090` 约 8.61:1、对绿色 `#8dceb0` 约 9.84:1），选中语言钮用 `--bg`（浅色对墨色约 13.78:1，深色约 14.93:1）。强制颜色下仍是 `Highlight` 和 `Canvas` 外圈，阴影去掉。样式查询串 `9b59be4bebdb`。
+
+隔离 headless Chrome + 本地 HTTP 重拍 8 张视口截图（桌面 `1280×800`、移动 `390×844`，浅/深，中/英），未见遮挡、截断或横向溢出，`scrollWidth-clientWidth=0`。版本行是 `7.19.0.0`，number-flow 四段是 7/19/0/0，`respectMotionPreference=true`；资源只走本地 `web/vendor/`，没有 CDN。截图只作复核，不称高级。
+
+已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。workflow 没有改。官方包没有改。`web/vendor/` 没有改。
+
+落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。
+
+没有 429。本轮没有暂停轮换。
