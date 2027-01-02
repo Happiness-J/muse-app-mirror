@@ -8438,15 +8438,16 @@ process.stdout.write(JSON.stringify({
         self.assertLess(css.index(".visually-hidden:focus,"), css.index(".visually-hidden:focus-visible"))
 
     def test_primary_focus_ring_clears_the_cinnabar_button(self):
-        """Focus blue outside the cinnabar button is about 1.58:1; use the label color outside that red."""
+        """The outer ring sits on the page, so use focus blue; the inner ring clears the cinnabar fill."""
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
         ring = css.split(".button.primary:focus-visible {", 1)[1].split("}", 1)[0]
-        self.assertIn("outline: 3px solid var(--accent-ink)", ring)
+        self.assertIn("outline: 3px solid var(--focus)", ring)
         self.assertIn("outline-offset: 6px", ring)
-        self.assertIn("box-shadow: 0 0 0 3px var(--accent)", ring)
-        self.assertNotIn("outline: 3px solid var(--focus)", ring)
+        self.assertIn("box-shadow: 0 0 0 3px var(--accent-ink)", ring)
+        self.assertNotIn("outline: 3px solid var(--accent-ink)", ring)
+        self.assertNotIn("box-shadow: 0 0 0 3px var(--accent)", ring)
         self.assertNotIn("outline: 3px solid var(--ink)", ring)
-        self.assertLess(css.index("box-shadow: 0 0 0 3px var(--accent)"), css.index("@media (forced-colors: active)"))
+        self.assertLess(css.index("box-shadow: 0 0 0 3px var(--accent-ink)"), css.index("@media (forced-colors: active)"))
         forced = css.split("@media (forced-colors: active)", 1)[1].split("@media print", 1)[0]
         forced_ring = forced.split(".button.primary:focus-visible,", 1)[1].split("}", 1)[0]
         self.assertIn("outline: 3px solid Highlight", forced_ring)
@@ -8454,13 +8455,14 @@ process.stdout.write(JSON.stringify({
         self.assertIn("forced-color-adjust: auto", forced_ring)
 
     def test_selected_language_focus_ring_clears_the_ink_fill(self):
-        """Focus blue on the selected language ink is about 1.94:1; use the page color outside that ink."""
+        """The outer ring sits on the card, so use focus blue; the inner ring uses the page color outside the ink."""
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
         ring = css.split('.lang-switch button[aria-pressed="true"]:focus-visible {', 1)[1].split("}", 1)[0]
-        self.assertIn("outline: 3px solid var(--bg)", ring)
+        self.assertIn("outline: 3px solid var(--focus)", ring)
         self.assertIn("outline-offset: 6px", ring)
-        self.assertIn("box-shadow: 0 0 0 3px var(--ink)", ring)
-        self.assertNotIn("outline: 3px solid var(--focus)", ring)
+        self.assertIn("box-shadow: 0 0 0 3px var(--bg)", ring)
+        self.assertNotIn("outline: 3px solid var(--bg)", ring)
+        self.assertNotIn("box-shadow: 0 0 0 3px var(--ink)", ring)
         shared = css.split(".button.primary:focus-visible {", 1)[1].split("}", 1)[0]
         self.assertNotIn(".lang-switch button", shared)
         forced = css.split("@media (forced-colors: active)", 1)[1].split("@media print", 1)[0]
@@ -8486,13 +8488,14 @@ process.stdout.write(JSON.stringify({
         self.assertIn("background: var(--accent)", button)
 
     def test_copied_focus_ring_clears_the_green_button(self):
-        """Focus blue on the copied green is about 1.30:1; use the label color outside the green."""
+        """The outer ring sits on the page, so use focus blue; the inner ring uses the label color outside the green."""
         css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
         ring = css.split(".command-head button.is-copied:focus-visible {", 1)[1].split("}", 1)[0]
-        self.assertIn("outline: 3px solid var(--accent-ink)", ring)
+        self.assertIn("outline: 3px solid var(--focus)", ring)
         self.assertIn("outline-offset: 6px", ring)
-        self.assertIn("box-shadow: 0 0 0 3px var(--ok)", ring)
-        self.assertNotIn("outline: 3px solid var(--focus)", ring)
+        self.assertIn("box-shadow: 0 0 0 3px var(--accent-ink)", ring)
+        self.assertNotIn("outline: 3px solid var(--accent-ink)", ring)
+        self.assertNotIn("box-shadow: 0 0 0 3px var(--ok)", ring)
         shared = css.split(".button.primary:focus-visible {", 1)[1].split("}", 1)[0]
         self.assertNotIn(".command-head button.is-copied:focus-visible", shared)
         forced = css.split("@media (forced-colors: active)", 1)[1].split("@media print", 1)[0]
@@ -19354,6 +19357,24 @@ class PrimaryFocusRingContrastTests(unittest.TestCase):
         self.assertIn("muse-app-7.19.0.0", section)
         self.assertIn("2027-01-01T18:07:36Z", section)
         self.assertIn("634e59eea2a0", section)
+        self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
+        self.assertIn("免责声明原文没有改", section)
+        self.assertIn("workflow 没有改", section)
+        self.assertIn("`web/vendor/` 没有改", section)
+        self.assertIn("number-flow", section)
+        self.assertIn("0.6.2", section)
+        self.assertIn("15.0.3", section)
+        self.assertNotIn("closes #", section)
+
+    def test_operations_records_the_filled_focus_rings(self):
+        text = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+        section = text.split("## M806（2027-01-02，填充控件焦点外圈改用页面背景对比）", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("7.19.0.0", section)
+        self.assertIn("shouldRelease", section)
+        self.assertIn("false", section)
+        self.assertIn("muse-app-7.19.0.0", section)
+        self.assertIn("2027-01-02T10:53:59Z", section)
+        self.assertIn("9b59be4bebdb", section)
         self.assertIn("已发布的 `Install-Muse.ps1` 没有改", section)
         self.assertIn("免责声明原文没有改", section)
         self.assertIn("workflow 没有改", section)
