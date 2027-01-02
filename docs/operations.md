@@ -4463,3 +4463,17 @@ StoreLink 先读 Display Catalog 找 `WuCategoryId`，再读 FE3 的 SOAP 正文
 落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。
 
 没有 429。本轮没有暂停轮换。
+
+## M809（2027-01-02，移动端无脚本页头去掉重复语言按钮）
+
+只读探测（仓库 `scripts/probe_release.py`，`DOTNET_EXE` 指向本机已有的 `~/.dotnet/dotnet`，`GITHUB_REPOSITORY=Happiness-J/muse-app-mirror`，未 force，未使用凭据，未下载官方安装包）：`generatedAt` 是 `2027-01-02T11:55:26Z`。商店版本仍是 `7.19.0.0`，包名 `Facebook.Muse_7.19.0.0_neutral_~_8xx8rvfyw5nnt`。`releaseExists` 是 true，`shouldRelease` 是 false，原因是 `release muse-app-7.19.0.0 already exists`。运行库 x64 与 arm64 仍是 `2.7.2.0`，`runtimeChanged` 为 false。没有新版，不发布。
+
+落地页移动端核查（隔离 headless Chrome + 本地 HTTP，320/360/390/414 宽，中文/英文、浅色/深色、展开全部折叠区、注入当前 Release 资产）：有脚本时 `scrollWidth` 与视口同宽，没有越界元素。无脚本时发现页头同时显示 `#lang-zh`、`#lang-en` 两个没有事件处理的按钮，以及 `lang-zh-static`、`lang-en-static` 两个普通链接；深色浅色只显示普通链接。320×760 和 390×844 的页头因此有 130px 高，占了三行。样式只隐藏了无脚本时的 `#theme-toggle`，漏了语言按钮。现在补上 `html:not(.js) .lang-switch button { display: none; }`。无脚本页头只留中文、English、深色、浅色四个普通链接，320×760 和 390×844 的页头高度降到 76px，`scrollWidth` 仍等于视口。有脚本时 320 宽页头 76px、390 宽 57px，`--header-offset` 分别是 84px 和 65px。
+
+隔离 headless Chrome 截图在 `/tmp/m809-shots`：无脚本 320×760、390×844 各浅色和深色，有脚本 320×760 中文浅色、390×844 英文深色、390×844 中文浅色；修复前无脚本 320×760 在 `/tmp/m809-nojs-320.png`。截图只作复核，不称高级。版本行是 `7.19.0.0`，number-flow 四段是 7/19/0/0，`respectMotionPreference=true`；`MuseNumberFlow` 与 `MuseMotion.animate` 是真实加载的本地集成，资源没有出站的 CDN 请求。样式查询串 `8e8d16195722`。
+
+已发布的 `Install-Muse.ps1` 没有改。免责声明原文没有改。workflow 没有改。官方包没有改。`web/vendor/` 没有改。
+
+落地页仍由 `web/vendor/boot.mjs` 引入本地 `number-flow` `0.6.2` 与 `motion` `15.0.3`。无 CDN。
+
+没有 429。本轮没有暂停轮换。

@@ -238,6 +238,7 @@ a:hover { text-decoration-thickness: 2px; }
   text-decoration: none;
 }
 html.js .no-js-choice { display: none; }
+html:not(.js) .lang-switch button { display: none; }
 .lang-switch .no-js-choice + .no-js-choice,
 .theme-switch .no-js-choice + .no-js-choice { border-left: 1px solid var(--line); }
 .theme-switch {
